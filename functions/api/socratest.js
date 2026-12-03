@@ -8,7 +8,7 @@
  *
  * Gerekli Ortam Değişkeni (Cloudflare Pages > Settings > Environment Variables):
  *   GEMINI_API_KEY   (Secret — zorunlu)
- *   GEMINI_MODEL     (Opsiyonel — varsayılan: gemini-2.5-flash)
+ *   GEMINI_MODEL     (Opsiyonel — varsayılan: gemini-3.5-flash-lite)
  */
 
 const ALLOWED_AXIOMS = [
@@ -188,7 +188,7 @@ function sanitizeNode(raw, stage) {
 
 export async function onRequestGet(context) {
   const configured = Boolean(context.env && context.env.GEMINI_API_KEY);
-  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-2.5-flash";
+  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-3.5-flash-lite";
   return jsonResponse({
     ok: true,
     service: "socratest",
@@ -219,7 +219,7 @@ export async function onRequestPost(context) {
   }
 
   const stage = clamp(payload.stage || 1, 1, 5);
-  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-2.5-flash";
+  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-3.5-flash-lite";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
