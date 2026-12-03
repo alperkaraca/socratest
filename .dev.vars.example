@@ -1,0 +1,4 @@
+# Yerel geliştirme (npx wrangler pages dev .) için bu dosyayı ".dev.vars" olarak kopyalayın.
+# ".dev.vars" dosyası .gitignore içinde olduğu için GitHub'a yüklenmez.
+GEMINI_API_KEY=BURAYA_GEMINI_API_ANAHTARINIZI_YAZIN
+GEMINI_MODEL=gemini-2.5-flash

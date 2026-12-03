@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Socratest — Akılcı Sokratik Diyalog &amp; Düşünce Laboratuvarı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #F6F1E7;
+      --bg-accent: #EDE4D3;
+      --surface: #FCF9F2;
+      --surface-hover: #F5EFE2;
+      --border: #E2D7C3;
+      --border-strong: #CBBBA0;
+      --ink: #1F1C18;
+      --ink-secondary: #5B5246;
+      --ink-muted: #847868;
+      --terracotta: #B64F31;
+      --terracotta-hover: #9B3F25;
+      --terracotta-soft: rgba(182, 79, 49, 0.10);
+      --gold: #A9823E;
+      --gold-soft: rgba(169, 130, 62, 0.13);
+      --olive: #4B634E;
+      --olive-soft: rgba(75, 99, 78, 0.12);
+      --shadow-sm: 0 2px 10px rgba(31, 28, 24, 0.04);
+      --shadow-md: 0 12px 34px rgba(31, 28, 24, 0.07);
+      --shadow-lg: 0 22px 54px rgba(31, 28, 24, 0.10);
+    }
+
+    html.dark {
+      --bg: #151311;
+      --bg-accent: #1E1B17;
+      --surface: #1D1A16;
+      --surface-hover: #26221C;
+      --border: #312B23;
+      --border-strong: #4A4135;
+      --ink: #F2ECE0;
+      --ink-secondary: #C5BAA8;
+      --ink-muted: #8E8271;
+      --terracotta: #D96B4B;
+      --terracotta-hover: #E57D5E;
+      --terracotta-soft: rgba(217, 107, 75, 0.15);
+      --gold: #CCA35A;
+      --gold-soft: rgba(204, 163, 90, 0.16);
+      --olive: #7AA07E;
+      --olive-soft: rgba(122, 160, 126, 0.16);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-accent), transparent 70%),
+        radial-gradient(circle at 90% 85%, var(--gold-soft), transparent 45%);
+    }
+
+    .font-serif-display {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    }
+
+    .marble-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .choice-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease,
+                  background-color 0.24s ease,
+                  box-shadow 0.24s ease;
+    }
+
+    .choice-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--terracotta);
+      background: var(--surface-hover);
+      box-shadow: var(--shadow-md);
+    }
+
+    .choice-card:active {
+      transform: translateY(0px) scale(0.995);
+    }
+
+    .choice-card:focus-visible {
+      outline: 2px solid var(--terracotta);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--terracotta);
+      color: #FCF9F2;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  box-shadow 0.2s ease;
+      box-shadow: 0 8px 22px rgba(182, 79, 49, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--terracotta-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(182, 79, 49, 0.32);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-stage {
+      animation: fadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .orbital-ring {
+      animation: slowSpin 42s linear infinite;
+    }
+
+    @keyframes pulseGentle {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .thinking-pulse {
+      animation: pulseGentle 1.8s ease-in-out infinite;
+    }
+
+    .greek-badge {
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid rgba(169, 130, 62, 0.28);
+    }
+
+    .choice-card:hover .greek-badge {
+      background: var(--terracotta);
+      color: #FCF9F2;
+      border-color: var(--terracotta);
+    }
+
+    .drawer-backdrop {
+      background: rgba(20, 17, 14, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .meander-line {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--terracotta), var(--gold), transparent);
+      opacity: 0.45;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#B64F31]/20">
+
+  <div class="meander-line w-full"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--border);">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
+          <img src="assets/socratest-bust.jpg" alt="Sokrates büstü" class="w-full h-full object-cover" />
+        </div>
+        <div class="leading-tight">
+          <div class="font-serif-display text-2xl font-bold tracking-tight" style="color: var(--ink);">Socratest</div>
+          <div class="text-[10px] uppercase tracking-[0.18em] font-medium hidden sm:block" style="color: var(--ink-muted);">Hibrit Diyalektik Motor</div>
+        </div>
+      </button>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button id="openReasoningBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele">
+          <i data-lucide="brain-circuit" class="w-4 h-4" style="color: var(--terracotta);"></i>
+          <span class="hidden sm:inline">Akıl Günlüğü</span>
+          <span id="axiomCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full font-semibold" style="background: var(--gold-soft); color: var(--gold);">0</span>
+        </button>
+
+        <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Önceki diyaloglar">
+          <i data-lucide="scroll-text" class="w-4 h-4" style="color: var(--gold);"></i>
+          <span class="hidden sm:inline">Arşiv</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" title="Temayı değiştir" aria-label="Temayı değiştir">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="appMain" class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-20"></main>
+
+  <!-- Reasoning Inspector Drawer (Akıl Günlüğü) -->
+  <div id="reasoningDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="reasoningBackdrop" class="drawer-backdrop absolute inset-0"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md border-l flex flex-col shadow-2xl transition-transform duration-300" style="background: var(--surface); border-color: var(--border);">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div class="flex items-center gap-2">
+          <i data-lucide="brain-circuit" class="w-5 h-5" style="color: var(--terracotta);"></i>
+          <div>
+            <h2 class="font-serif-display text-xl font-bold leading-none">Akıl Yürütme Günlüğü</h2>
+            <p class="text-[11px] mt-0.5" style="color: var(--ink-muted);">Aksiyom grafiği, çelişki &amp; hibrit motor</p>
+          </div>
+        </div>
+        <button id="closeReasoningBtn" type="button" class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center" aria-label="Kapat">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="reasoningContent" class="p-5 overflow-y-auto flex-1 space-y-5 text-sm"></div>
+    </aside>
+  </div>
+
+  <!-- Archive Modal -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div id="historyBackdrop" class="drawer-backdrop absolute inset-0"></div>
+    <div class="relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]" style="background: var(--surface); border-color: var(--border);">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scroll-text" class="w-5 h-5" style="color: var(--gold);"></i>
+          <h2 class="font-serif-display text-xl font-bold">Diyalog Arşivi</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="clearHistoryBtn" type="button" class="text-xs px-2.5 py-1 rounded-full btn-ghost">Temizle</button>
+          <button id="closeHistoryBtn" type="button" class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center" aria-label="Kapat">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="historyContent" class="p-5 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-lg border flex items-center gap-2" style="background: var(--ink); color: var(--bg); border-color: var(--border-strong);">
+      <i data-lucide="sparkles" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       SOCRATEST — HİBRİT AKILCI SOKRATİK DİYALEKTİK MOTORU
+       Cloudflare Pages Function (/api/socratest) + Yerleşik Yedek Motor
+       ========================================================================= */
+
+    const SOCRATEST_IMG = "assets/socratest-bust.jpg";
+    const API_ENDPOINT = "/api/socratest";
+
+    const AXES = [
+      { key: "epistemology", label: "Bilgi Kaynağı", neg: "Deneyimcilik", pos: "Akılcılık", short: "Akıl" },
+      { key: "ethics",       label: "Ahlak Temeli",  neg: "Sonuççuluk",   pos: "Ödev Etiği", short: "Ödev" },
+      { key: "agency",       label: "İrade & Kader", neg: "Belirlenim",   pos: "Özgür İrade", short: "İrade" },
+      { key: "ontology",     label: "Gerçeklik",     neg: "İnşacılık",    pos: "Evrensel Öz", short: "Öz" },
+      { key: "society",      label: "Birey & Polis", neg: "Bireysel Özerklik", pos: "Toplumsal Uyum", short: "Polis" },
+      { key: "meaning",      label: "Anlam Arayışı", neg: "Yaratılan Anlam",   pos: "İçkin Amaç", short: "Anlam" }
+    ];
+
+    const AXIOM_LABELS = {
+      universal_moral_law: "Evrensel ahlak yasası sonuçlardan üstündür",
+      outcome_justifies_means: "Eylemin değerini doğurduğu sonuç belirler",
+      truth_above_comfort: "Hakikat, huzur ve mutluluktan değerlidir",
+      comfort_over_harsh_truth: "İnsanın esenliği çıplak hakikatten önce gelir",
+      mind_over_senses: "Saf akıl, duyuların ötesinde güvenilir bilgi verir",
+      senses_anchor_truth: "Bilgi, somut deneyim ve gözlemden doğar",
+      radical_freedom: "İnsan kendi seçimlerinin mutlak failidir",
+      causal_determinism: "Her karar önceki nedenler zincirinin ürünüdür",
+      collective_priority: "Toplumsal adalet bireysel çıkardan üstündür",
+      individual_autonomy: "Bireyin vicdanı kolektif düzenden özerktir",
+      intrinsic_purpose: "Evrenin ve erdemin içkin bir amacı vardır",
+      constructed_meaning: "Anlam ve değerler insan tarafından inşa edilir",
+      skeptical_humility: "Kesin bilgi yerine sürekli sorgulama esastır",
+      virtue_is_knowledge: "Erdem, iyiyi bilmekle doğrudan özdeştir"
+    };
+
+    const CONTRADICTION_RULES = [
+      {
+        id: "deon_vs_util",
+        a: "universal_moral_law",
+        b: "outcome_justifies_means",
+        title: "İlke ile Sonuç Arasındaki Gerilim",
+        prompt: "Önceki yanıtında evrensel ilkelerin sonuçlardan bağımsız olarak korunması gerektiğini savundun; fakat ardından eylemin değerini doğurduğu sonuca bağladın. Bir kural hem koşulsuz hem de sonuca göre esnetilebilir olabilir mi?",
+        options: [
+          {
+            label: "Evrensel ilke esastır; sonuç cazip olsa da sınırı aşmam",
+            sub: "Ödev ahlakında tutarlılık sağlamak için sonuççu istisnadan vazgeçiyorum.",
+            effects: { ethics: 26, ontology: 10 },
+            axioms: ["universal_moral_law"],
+            resolveType: "keep_a",
+            reflection: "İlkeyi sarsılmaz bir temel olarak korudun. Sokrates için tutarlı bir ilke, geçici yarardan daha sağlam bir zemindir."
+          },
+          {
+            label: "Sonuçların ağırlığı ilkeyi yeniden şekillendirebilir",
+            sub: "Soyut kurallar insanı korumak içindir; zarar veriyorsa esnemelidir.",
+            effects: { ethics: -26, epistemology: -10 },
+            axioms: ["outcome_justifies_means"],
+            resolveType: "keep_b",
+            reflection: "Kuralları araçsallaştırarak tutarlı bir sonuççuluğa yöneldin. Artık ölçütün niyet değil, yarattığın etkidir."
+          },
+          {
+            label: "İlke genel pusuladır, felaket eşiğinde sonuç devreye girer",
+            sub: "İki yaklaşımı eşik-temelli akılcı bir sentezde birleştiriyorum.",
+            effects: { epistemology: 15, meaning: 10 },
+            axioms: ["skeptical_humility"],
+            resolveType: "synthesize",
+            reflection: "Çelişkiyi reddetmek yerine ona bir sınır çizdin. Bu, katı dogmatizmden pratik bilgeliğe (phronesis) geçiştir."
+          }
+        ]
+      },
+      {
+        id: "free_vs_det",
+        a: "radical_freedom",
+        b: "causal_determinism",
+        title: "Özgür İrade ile Nedensellik Çatışması",
+        prompt: "Bir yandan insanın kendi seçimlerinin mutlak faili olduğunu ileri sürdün; öte yandan kararların önceki nedenler zincirine bağlı olduğunu kabul ettin. Nedenselliğin yönettiği bir evrende gerçek sorumluluk nereye sığar?",
+        options: [
+          {
+            label: "Bilinç, nedenler zincirini kırabilecek özerk bir alandır",
+            sub: "Seçim anında fiziksel dürtülerin ötesine geçebilen bir irade vardır.",
+            effects: { agency: 28, meaning: -10 },
+            axioms: ["radical_freedom"],
+            resolveType: "keep_a",
+            reflection: "İradeyi nedenselliğin üstüne yerleştirdin. Bu duruş, her eylemde tam ahlaki sorumluluk üstlenmeyi gerektirir."
+          },
+          {
+            label: "Özgürlük hissi, bilmediğimiz nedenlerin bir yanılsamasıdır",
+            sub: "İnsanı anlamak için onu suçlamak yerine koşulları çözümlemeliyiz.",
+            effects: { agency: -28, epistemology: -10 },
+            axioms: ["causal_determinism"],
+            resolveType: "keep_b",
+            reflection: "Katı nedenselliği seçerek şefkatli ama kaderci bir akılcılığa vardın. Peki o hâlde bu seçimi de nedenler mi yaptı?"
+          },
+          {
+            label: "Koşullar belirlenir, ama o koşullara verdiğimiz tutum özgürdür",
+            sub: "Stoacı bağdaşımcılık: Rüzgârı değil, yelkenin açısını seçebiliriz.",
+            effects: { agency: 12, society: 12, epistemology: 14 },
+            axioms: ["virtue_is_knowledge"],
+            resolveType: "synthesize",
+            reflection: "İki ucu Stoacı bir sentezle uzlaştırdın: dışsal zorunluluk içinde içsel özerklik."
+          }
+        ]
+      },
+      {
+        id: "truth_vs_comfort",
+        a: "truth_above_comfort",
+        b: "comfort_over_harsh_truth",
+        title: "Hakikat ile Esenlik İkilemi",
+        prompt: "Diyaloğun bir noktasında hakikatin her şeyden üstün olduğunu söyledin, fakat başka bir adımda insanın esenliğini çıplak gerçeğin önüne koydun. İkisi çatıştığında hangisi diğerine boyun eğmeli?",
+        options: [
+          {
+            label: "Acı da olsa hakikat; çünkü yanılsama içindeki huzur sahtedir",
+            sub: "Gerçeklikten kopmuş bir mutluluk, uyanık bir yaşam sayılmaz.",
+            effects: { epistemology: 24, ontology: 18 },
+            axioms: ["truth_above_comfort"],
+            resolveType: "keep_a",
+            reflection: "Uyanık bir acıyı, uykudaki tatlı düşe tercih ettin. Mağaradan çıkış tam da bu cesaretle başlar."
+          },
+          {
+            label: "Esenlik esastır; hakikat insana hizmet ettiği sürece değerlidir",
+            sub: "Yıkıcı bir gerçek yerine yaşamı sürdüren bilgelik daha anlamlıdır.",
+            effects: { ethics: -20, meaning: -14 },
+            axioms: ["comfort_over_harsh_truth"],
+            resolveType: "keep_b",
+            reflection: "Hakikati insan yaşamının hizmetine verdin. Pragmatik ama derin bir insancıl tutum."
+          },
+          {
+            label: "Hakikat şefkatle ve taşınabilir bir zamanlamayla söylenmelidir",
+            sub: "Gerçeği saklamadan, onu yıkıcı bir silaha dönüştürmeden aktarırım.",
+            effects: { society: 16, ethics: 12 },
+            axioms: ["virtue_is_knowledge"],
+            resolveType: "synthesize",
+            reflection: "Hakikatin içeriği ile üslubunu birbirinden ayırdın. Bilgelik yalnızca ne bildiğin değil, nasıl sunduğundur."
+          }
+        ]
+      },
+      {
+        id: "col_vs_ind",
+        a: "collective_priority",
+        b: "individual_autonomy",
+        title: "Polis Yasası ile Bireysel Vicdan",
+        prompt: "Hem toplumsal düzenin ve ortak iyinin önceliğini savundun hem de bireysel vicdanın mutlak özerkliğini vurguladın. Çoğunluğun yasası ile tek bir kişinin haklı vicdanı çarpışırsa kimin sözü geçerli olur?",
+        options: [
+          {
+            label: "Bireyin vicdanı; çünkü adaletsiz bir yasa gerçek yasa değildir",
+            sub: "Çoğunluk yanılabilir; vicdan son sığınaktır.",
+            effects: { society: -26, agency: 16 },
+            axioms: ["individual_autonomy"],
+            resolveType: "keep_a",
+            reflection: "Bireysel vicdanı yasaların üstüne çıkardın. Tıpkı haksız emre direnen Antigone gibi."
+          },
+          {
+            label: "Ortak yasa korunmalıdır; düzeni içeriden ikna ederek değiştirmeliyiz",
+            sub: "Herkes kendi yasasını seçerse polis çöker ve kimse güvende kalmaz.",
+            effects: { society: 26, ethics: 12 },
+            axioms: ["collective_priority"],
+            resolveType: "keep_b",
+            reflection: "Sokrates'in Kriton diyaloğundaki duruşuna yaklaştın: yasayı çiğnemek yerine onu akılla düzeltmeye çalışmak."
+          },
+          {
+            label: "Vicdanım itiraz eder ama eylemimin bedelini kamusal olarak öderim",
+            sub: "Sivil itaatsizlik: Hem vicdana hem hukuk fikrine aynı anda sadık kalmak.",
+            effects: { ethics: 18, society: 8, agency: 12 },
+            axioms: ["universal_moral_law"],
+            resolveType: "synthesize",
+            reflection: "İki ilkeyi onurlu bir gerilimde birleştirdin: haksızlığa boyun eğmemek ama ortak sorumluluktan da kaçmamak."
+          }
+        ]
+      },
+      {
+        id: "mind_vs_sense",
+        a: "mind_over_senses",
+        b: "senses_anchor_truth",
+        title: "Saf Akıl ile Duyusal Deneyim",
+        prompt: "Bir yanıtında duyuların aldatıcı olduğunu ve aklın üstünlüğünü kabul ettin; diğerinde ise yalnızca somut gözleme güvenebileceğimizi ima ettin. Bilgi binasını hangi temel üzerine kuruyorsun?",
+        options: [
+          {
+            label: "Akıl kurucu mimardır; duyular yalnızca ham malzeme sağlar",
+            sub: "Kavramlar ve mantık ilkeleri olmadan gözlem kördür.",
+            effects: { epistemology: 26, ontology: 14 },
+            axioms: ["mind_over_senses"],
+            resolveType: "keep_a",
+            reflection: "Aklı bilginin hakemi ilan ettin. Duyular değişir, oysa mantığın yasaları sabit kalır."
+          },
+          {
+            label: "Deneyim son hakemdir; akıl gözlemle sınanmadıkça spekülasyondur",
+            sub: "Dünyaya değmeyen her düşünce kendi yankısında kaybolur.",
+            effects: { epistemology: -26, ontology: -12 },
+            axioms: ["senses_anchor_truth"],
+            resolveType: "keep_b",
+            reflection: "Ayaklarını somut dünyaya sağlam bastın. Aklın sınırını deneyimin direnciyle ölçüyorsun."
+          },
+          {
+            label: "Akıl haritayı çizer, deneyim araziyi doğrular; ikisi ayrılmaz",
+            sub: "Gözlemsiz kuram boş, kuramsız gözlem kördür.",
+            effects: { epistemology: 6, meaning: 10 },
+            axioms: ["skeptical_humility"],
+            resolveType: "synthesize",
+            reflection: "Rasyonalizm ile ampirizm arasında eleştirel bir köprü kurdun. Bilgi, akıl ile dünyanın karşılıklı diyaloğudur."
+          }
+        ]
+      },
+      {
+        id: "purpose_vs_construct",
+        a: "intrinsic_purpose",
+        b: "constructed_meaning",
+        title: "İçkin Amaç ile Yaratılan Anlam",
+        prompt: "Bir adımda evrenin ve değerlerin bizden bağımsız bir özü olduğunu kabul ettin; başka bir adımda anlamın tamamen insan zihnince kurulduğunu söyledin. Değerler keşfedilir mi, yoksa icat mı edilir?",
+        options: [
+          {
+            label: "Değerler keşfedilir; biz olmasak da hakikat ve adalet varlığını sürdürür",
+            sub: "Matematik yasaları gibi ahlak ve anlam da nesnel bir düzene sahiptir.",
+            effects: { ontology: 26, meaning: 24 },
+            axioms: ["intrinsic_purpose"],
+            resolveType: "keep_a",
+            reflection: "Nesnel bir kozmos fikrine sadık kaldın. İnsan anlamın yaratıcısı değil, onun dikkatli okurudur."
+          },
+          {
+            label: "Değerler icat edilir; evren sessizdir ve ona sesi biz veririz",
+            sub: "Anlamın insan yapımı olması onu değersiz değil, aksine eşsiz kılar.",
+            effects: { ontology: -26, meaning: -24 },
+            axioms: ["constructed_meaning"],
+            resolveType: "keep_b",
+            reflection: "Sessiz bir evrende kendi anlamını kurma sorumluluğunu üstlendin. Bu, yaratıcı bir özgürlüktür."
+          },
+          {
+            label: "Potansiyel evrende saklıdır, fakat onu anlamlı kılan insanın bilincidir",
+            sub: "Müzik hem doğanın akustik yasalarında hem de bestecinin kulağında doğar.",
+            effects: { meaning: 6, epistemology: 12 },
+            axioms: ["skeptical_humility"],
+            resolveType: "synthesize",
+            reflection: "Keşif ile icat arasındaki ikiliği aştın: anlam, insan bilinci ile evrenin karşılaşma anında filizlenir."
+          }
+        ]
+      }
+    ];
+
+    /* Yerleşik Yedek Motor — 6 Açılış İkilemi + 18 Özgün 2. Aşama Dalı */
+    const OPENING_DILEMMAS = [
+      {
+        id: "justice_law",
+        domain: "Adalet & Polis",
+        icon: "scale",
+        question: "Bir kentin yasası açıkça adaletsiz olsa da, o yasayı çiğnemek kentte büyük bir kargaşaya yol açacaksa, bilge bir yurttaş ne yapmalıdır?",
+        context: "Atina sokaklarında Sokrates'in en sık sorduğu soru: Yasa mı adaleti doğurur, yoksa adalet mi yasayı yargılar?",
+        options: [
+          {
+            id: "jl_a",
+            label: "Adaletsiz yasaya açıkça karşı çıkmalı, bedelini ödemelidir",
+            sub: "Adaletten kopmuş bir düzen, korundukça daha büyük bir çürümeye dönüşür.",
+            effects: { ethics: 24, society: -18, agency: 14 },
+            axioms: ["universal_moral_law", "individual_autonomy"],
+            branch: {
+              reflection: "Demek yasadan daha yüksek, evrensel bir adalet ölçütü olduğuna inanıyorsun. Peki bu cesur tutumun sınırını sınayalım:",
+              question: "Eğer her yurttaş kendi vicdanına göre hangi yasanın adaletsiz olduğuna karar verirse, ortak bir hukuk düzeni nasıl ayakta kalabilir?",
+              options: [
+                {
+                  label: "Vicdan öznel keyfilik değil, evrensel akılla gerekçelendirilebilir olmalıdır",
+                  sub: "Herkesin kabul edebileceği akılcı bir ilkeye dayanmayan itiraz geçersizdir.",
+                  effects: { epistemology: 22, ethics: 16, ontology: 12 },
+                  axioms: ["mind_over_senses", "universal_moral_law"]
+                },
+                {
+                  label: "Düzenin sarsılması pahasına da olsa bireyin özgürlüğü üstündür",
+                  sub: "Kör bir itaat yerine çalkantılı bir özgürlük daha onurludur.",
+                  effects: { society: -24, agency: 22, meaning: -10 },
+                  axioms: ["individual_autonomy", "radical_freedom"]
+                },
+                {
+                  label: "İtiraz yalnızca zarar görenlerin acısını azaltacaksa meşrudur",
+                  sub: "Eylemin haklılığını soyut ilke değil, yaratacağı iyileşme belirler.",
+                  effects: { ethics: -22, epistemology: -10 },
+                  axioms: ["outcome_justifies_means"]
+                }
+              ]
+            }
+          },
+          {
+            id: "jl_b",
+            label: "Yasaya uyarak düzeni korumalı, onu ikna ve diyalogla değiştirmelidir",
+            sub: "Kargaşa en çok savunmasızları ezer; kalıcı adalet sabırlı bir reform ister.",
+            effects: { society: 26, ethics: 10, epistemology: 12 },
+            axioms: ["collective_priority", "virtue_is_knowledge"],
+            branch: {
+              reflection: "Toplumsal barışı ve ortak sözleşmeyi koruyarak diyalog yolunu seçtin. O hâlde Sokrates gibi soralım:",
+              question: "Ya seni dinlemeyi reddeden ve konuşma özgürlüğünü dahi yasaklayan bir güçle karşı karşıyaysan, hâlâ itaat erdem sayılır mı?",
+              options: [
+                {
+                  label: "Hayır; diyalog kapısı kapandığında yasa meşruiyetini yitirir",
+                  sub: "Akıl yürütmenin engellendiği yerde sözleşme tek taraflı bozulmuştur.",
+                  effects: { society: -14, agency: 20, ethics: 14 },
+                  axioms: ["individual_autonomy", "truth_above_comfort"]
+                },
+                {
+                  label: "Kargaşanın yaratacağı yıkım daha büyükse, sessiz sabır yine de yeğdir",
+                  sub: "Duygusal tepki yerine en az zararı hesaplamak akılcı olandır.",
+                  effects: { ethics: -22, society: 18 },
+                  axioms: ["outcome_justifies_means", "comfort_over_harsh_truth"]
+                },
+                {
+                  label: "İtaat değil ama şiddetsiz hakikat tanıklığı sürdürülür",
+                  sub: "Düşünceyi zorla susturamazlar; hakikat örnek bir yaşamla yayılır.",
+                  effects: { ontology: 18, meaning: 18, ethics: 16 },
+                  axioms: ["universal_moral_law", "intrinsic_purpose"]
+                }
+              ]
+            }
+          },
+          {
+            id: "jl_c",
+            label: "Hangi yol daha az insanın zarar görmesini sağlıyorsa onu seçmelidir",
+            sub: "Ne yasa ne de isyan kutsaldır; tek gerçek ölçüt somut insan refahıdır.",
+            effects: { ethics: -26, epistemology: -12, ontology: -10 },
+            axioms: ["outcome_justifies_means", "senses_anchor_truth"],
+            branch: {
+              reflection: "İlkelere değil, doğrudan sonuçlara ve insan refahına odaklandın. Şimdi bu hesabın en hassas noktasına bakalım:",
+              question: "Geleceğin sonuçlarını hiçbir zaman kesin olarak bilemiyorsak, iyi niyetli ama yanlış hesaplanmış bir eylem yine de erdemli midir?",
+              options: [
+                {
+                  label: "Eldeki en iyi kanıt ve olasılıkla hareket ettiyse akılcıdır",
+                  sub: "Kusursuzluk bekleyemeyiz; deneyime dayalı öngörü elimizdeki en iyi pusuladır.",
+                  effects: { epistemology: -20, ethics: -14, meaning: -10 },
+                  axioms: ["senses_anchor_truth", "skeptical_humility"]
+                },
+                {
+                  label: "Hayır; sonuçlar öngörülemez olduğu için sarsılmaz ilkeler şarttır",
+                  sub: "Tahminler yanılabilir ama doğru bir ilke her zaman onurlu kalır.",
+                  effects: { ethics: 24, ontology: 14 },
+                  axioms: ["universal_moral_law"]
+                },
+                {
+                  label: "Sonuç kötü olsa bile niyetin saflığı eylemin değerini belirler",
+                  sub: "İnsan yalnızca kontrol edebildiği içsel kararından sorumludur.",
+                  effects: { agency: 20, ethics: 16, meaning: 12 },
+                  axioms: ["radical_freedom", "virtue_is_knowledge"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        id: "truth_happiness",
+        domain: "Hakikat & Mutluluk",
+        icon: "sun",
+        question: "Sana ömür boyu kusursuz bir huzur verecek ama tamamen yanılsamadan ibaret bir yaşam ile, acı ve belirsizlik barındıran gerçek bir yaşam arasında seçim sunulsaydı hangisini seçerdin?",
+        context: "İyi bir hayat, yalnızca iyi hissetmek midir, yoksa hakikatle temas hâlinde olmak mı?",
+        options: [
+          {
+            id: "th_a",
+            label: "Acılı da olsa gerçek yaşamı seçerim",
+            sub: "Yanılsama içinde mutlu olmak, aslında hiç yaşamamış olmak gibidir.",
+            effects: { epistemology: 20, ontology: 22, ethics: 12 },
+            axioms: ["truth_above_comfort", "intrinsic_purpose"],
+            branch: {
+              reflection: "Hakikati huzurun önüne koydun. Demek ki yaşamın değeri yalnızca hissettiğimiz hazla ölçülemez. Peki şunu düşün:",
+              question: "Acı veren hakikat seni hiçbir şekilde daha bilge ya da daha iyi biri yapmayacaksa, onu bilmek yine de değerli midir?",
+              options: [
+                {
+                  label: "Evet; hakikat araç değil, kendi başına en yüksek amaçtır",
+                  sub: "Bilmek, sonucundan bağımsız olarak insan zihninin özüne yakışandır.",
+                  effects: { ontology: 24, epistemology: 22, meaning: 18 },
+                  axioms: ["mind_over_senses", "intrinsic_purpose"]
+                },
+                {
+                  label: "Eğer hiçbir fark yaratmayacaksa, gereksiz acı çekmenin anlamı yoktur",
+                  sub: "Bilgi yaşamı derinleştirdiği ölçüde değerlidir, aksi hâlde yüktür.",
+                  effects: { ethics: -20, ontology: -14 },
+                  axioms: ["comfort_over_harsh_truth", "outcome_justifies_means"]
+                },
+                {
+                  label: "Gerçeklik, kendi anlamımızı özgürce kurabilmemizin tek zeminidir",
+                  sub: "Sahte bir sahnede alınan kararların gerçek bir ağırlığı olamaz.",
+                  effects: { agency: 24, meaning: -20 },
+                  axioms: ["radical_freedom", "constructed_meaning"]
+                }
+              ]
+            }
+          },
+          {
+            id: "th_b",
+            label: "Kusursuz huzur veren yanılsamayı seçerim",
+            sub: "Deneyimlediğim mutluluk benim için gerçekse, dışarıdan sahte sayılması neyi değiştirir?",
+            effects: { ethics: -22, ontology: -20, meaning: -14 },
+            axioms: ["comfort_over_harsh_truth", "senses_anchor_truth"],
+            branch: {
+              reflection: "Yaşanan deneyimin kalitesini nesnel gerçekliğin önüne yerleştirdin. Çok dürüst bir yaklaşım. Şimdi bir adım derine inelim:",
+              question: "Sevdiğin bir insanın sana olan bağlılığı da aslında kusursuz bir yanılsamadan ibaret olsaydı, hissettiğin mutluluk aynı değerde kalır mıydı?",
+              options: [
+                {
+                  label: "Hiç fark etmeyeceksem, hissettiğim sevgi yine de gerçektir",
+                  sub: "Bilinçte yaşanan her duygu kendi içinde eksiksiz bir hakikattir.",
+                  effects: { ontology: -24, epistemology: -16 },
+                  axioms: ["constructed_meaning", "senses_anchor_truth"]
+                },
+                {
+                  label: "Hayır; karşılıklı gerçek bir bağ olmadan o mutluluk eksiktir",
+                  sub: "Demek ki bazı değerler yalnızca içsel hazza indirgenemiyor.",
+                  effects: { ontology: 20, society: 18, ethics: 12 },
+                  axioms: ["truth_above_comfort", "collective_priority"]
+                },
+                {
+                  label: "Bunu seçme özgürlüğüm varsa kabul ederim; dayatılırsa reddederim",
+                  sub: "Asıl mesele yanılsama değil, kendi rızamla karar verip vermediğimdir.",
+                  effects: { agency: 26, society: -14 },
+                  axioms: ["radical_freedom", "individual_autonomy"]
+                }
+              ]
+            }
+          },
+          {
+            id: "th_c",
+            label: "Gerçeklik ile yanılsama arasındaki sınır zaten kesin değildir",
+            sub: "Duyularımız dünyayı her zaman yorumlayarak kurar; saf gerçeklik bir idealdir.",
+            effects: { epistemology: -14, ontology: -18, meaning: -12 },
+            axioms: ["skeptical_humility", "constructed_meaning"],
+            branch: {
+              reflection: "Kesin sınırlar çizmekten kaçınarak kuşkucu bir zemin seçtin. Sokrates de 'bildiğim tek şey hiçbir şey bilmediğimdir' demişti. Peki:",
+              question: "Eğer gerçekliğin kesin sınırını bilemiyorsak, bir yaşamın diğerinden daha değerli olduğuna nasıl karar verebiliriz?",
+              options: [
+                {
+                  label: "İçsel tutarlılık ve sürekli sorgulama ile; en az çelişen yol en iyisidir",
+                  sub: "Kesin hakikat olmasa da akılcı tutarlılık bizi yanılgıdan korur.",
+                  effects: { epistemology: 24, ethics: 14 },
+                  axioms: ["mind_over_senses", "virtue_is_knowledge"]
+                },
+                {
+                  label: "Acıyı azaltan ve dayanışmayı büyüten yaşam daha değerlidir",
+                  sub: "Metafizik kesinlik beklemeden somut iyiliği ölçüt alabiliriz.",
+                  effects: { society: 22, ethics: -16 },
+                  axioms: ["collective_priority", "outcome_justifies_means"]
+                },
+                {
+                  label: "Her birey kendi anlamını yaratır; ortak bir ölçek aramak boştur",
+                  sub: "Değer, insanın kendi varoluşuna attığı özgür imzadır.",
+                  effects: { agency: 22, meaning: -24, society: -16 },
+                  axioms: ["radical_freedom", "constructed_meaning"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        id: "free_will_fate",
+        domain: "Özgür İrade & Kader",
+        icon: "compass",
+        question: "Doğduğun çağ, genlerin, yetiştirilme biçimin ve karşılaştığın rastlantılar tüm karakterini şekillendirdiyse, bugün verdiğin kararlar gerçekten sana mı aittir?",
+        context: "İnsan kendi hikâyesinin yazarı mıdır, yoksa yazılmış bir akışın bilinçli okuyucusu mu?",
+        options: [
+          {
+            id: "fw_a",
+            label: "Evet; geçmişim beni etkiler ama son sözü her zaman iradem söyler",
+            sub: "Koşullar seçenekleri daraltabilir fakat seçme gücümü yok edemez.",
+            effects: { agency: 28, ethics: 14, society: -10 },
+            axioms: ["radical_freedom", "individual_autonomy"],
+            branch: {
+              reflection: "İradenin koşulları aşabilen bağımsız bir gücü olduğunu savundun. Şimdi bunu mantığın süzgecinden geçirelim:",
+              question: "İki seçenek arasında kaldığında birini seçmenin nedeni karakterin ve arzuların değilse, o seçim tamamen rastgele olmaz mı?",
+              options: [
+                {
+                  label: "Rastgele değil; akıl yürütme ile kendi arzularımı yeniden biçimlendirebilirim",
+                  sub: "Özgürlük dürtüye uymak değil, dürtüyü akılla tartıp yönlendirmektir.",
+                  effects: { epistemology: 24, agency: 16, ethics: 14 },
+                  axioms: ["mind_over_senses", "virtue_is_knowledge"]
+                },
+                {
+                  label: "Karakterim de önceki seçimlerimin toplamıdır; kendimi zamanla inşa ederim",
+                  sub: "Özgürlük tek bir an değil, yaşam boyu süren bir kendini yaratma sürecidir.",
+                  effects: { agency: 20, meaning: -18 },
+                  axioms: ["radical_freedom", "constructed_meaning"]
+                },
+                {
+                  label: "Belki de gerçekten tamamen özgür değiliz; sadece özgür olduğumuzu varsaymalıyız",
+                  sub: "Ahlak ve hukuk düzeni için özgürlük vazgeçilmez bir toplumsal kabuldür.",
+                  effects: { agency: -18, society: 20 },
+                  axioms: ["causal_determinism", "collective_priority"]
+                }
+              ]
+            }
+          },
+          {
+            id: "fw_b",
+            label: "Hayır; her kararım önceki nedenlerin kaçınılmaz bir devamıdır",
+            sub: "Bilinçli olduğumuz için seçtiğimizi sanıyoruz, oysa zincir çok önceden kurulmuştur.",
+            effects: { agency: -28, epistemology: -14, ontology: 12 },
+            axioms: ["causal_determinism", "senses_anchor_truth"],
+            branch: {
+              reflection: "Tutarlı bir nedensellik zincirini kabul ettin. Ancak bu fikrin insan yaşamına dokunduğu kritik bir nokta var:",
+              question: "Eğer kimse olduğundan farklı davranamıyorsa, bir suçluyu kınamak ya da bir kahramanı övmek ne kadar anlamlıdır?",
+              options: [
+                {
+                  label: "Övgü ve ceza ahlaki intikam değil, geleceği şekillendiren yeni nedenlerdir",
+                  sub: "Toplumun esenliği için davranışları yönlendiren akılcı araçlardır.",
+                  effects: { ethics: -22, society: 22 },
+                  axioms: ["outcome_justifies_means", "collective_priority"]
+                },
+                {
+                  label: "Gerçekten anlamsızdır; suçlamak yerine insanı doğuran koşulları iyileştirmeliyiz",
+                  sub: "Determinizm bizi yargılamaya değil, derin bir anlayışa ve şefkate çağırır.",
+                  effects: { society: 18, agency: -18, ethics: -10 },
+                  axioms: ["causal_determinism", "comfort_over_harsh_truth"]
+                },
+                {
+                  label: "İnsan yine de kendi içsel tutumunu ve kabullenişini seçebilir",
+                  sub: "Olaylar belirlenmiş olsa bile onlara verilen bilgece karşılık bize aittir.",
+                  effects: { agency: 16, meaning: 20, epistemology: 14 },
+                  axioms: ["intrinsic_purpose", "virtue_is_knowledge"]
+                }
+              ]
+            }
+          },
+          {
+            id: "fw_c",
+            label: "Özgürlük, nedenlerden kopmak değil; kendi nedenlerimizi bilerek seçmektir",
+            sub: "Bizi yöneten etkileri fark ettiğimiz anda onların esiri olmaktan çıkarız.",
+            effects: { agency: 12, epistemology: 22, meaning: 14 },
+            axioms: ["virtue_is_knowledge", "mind_over_senses"],
+            branch: {
+              reflection: "Farkındalığı özgürlüğün anahtarı olarak tanımladın. Spinoza ve Stoacılar da seninle aynı masada otururdu. Peki:",
+              question: "Bir insan kendisini yöneten tutkuları ve önyargıları tamamen fark ettiğinde, yine de bile bile yanlış olanı seçebilir mi?",
+              options: [
+                {
+                  label: "Hayır; iyiyi gerçekten bilen kişi zaten iyiyi seçer, kötülük bilgisizliktendir",
+                  sub: "Sokrates'in temel tezi: Gerçek kavrayış eylemi kendiliğinden dönüştürür.",
+                  effects: { epistemology: 24, ethics: 20, ontology: 16 },
+                  axioms: ["virtue_is_knowledge", "universal_moral_law"]
+                },
+                {
+                  label: "Evet; bilmek yetmez, irade ve karakter gücü de gerekir",
+                  sub: "İnsan bazen en doğru olanı görür ama yine de tutkularına yenik düşer.",
+                  effects: { agency: 20, epistemology: -12 },
+                  axioms: ["radical_freedom", "senses_anchor_truth"]
+                },
+                {
+                  label: "Yanlış dediğimiz şey zaten toplumun koyduğu göreli bir etikettir",
+                  sub: "İyi ve kötü evrensel değil, çağdan çağa değişen uzlaşılardır.",
+                  effects: { ontology: -24, meaning: -20 },
+                  axioms: ["constructed_meaning", "skeptical_humility"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        id: "virtue_interest",
+        domain: "Erdem & Çıkar",
+        icon: "flame",
+        question: "Hiç kimsenin asla öğrenmeyeceği, hiçbir ceza almayacağın kesin olsa bile, bir insan neden dürüst ve adil kalmayı seçer?",
+        context: "Görünmezlik yüzüğüne sahip olsaydın, ahlakın hâlâ aynı kalır mıydı?",
+        options: [
+          {
+            id: "vi_a",
+            label: "Çünkü erdemli olmak ruhun kendi içsel dengesi ve sağlığıdır",
+            sub: "Başkası görmese de haksızlık yapan kişi en çok kendi karakterini yaralar.",
+            effects: { ethics: 26, meaning: 22, ontology: 18 },
+            axioms: ["universal_moral_law", "intrinsic_purpose"],
+            branch: {
+              reflection: "Erdemi dışsal ödül ya da korkudan ayırıp ruhun içsel uyumu olarak gördün. Sokrates'in Devlet'teki savına çok yakınsın. Peki:",
+              question: "Eğer haksızlık yaparak hiçbir vicdan azabı duymayan ve gayet mutlu yaşayan biri varsa, ona erdemli olması gerektiğini hangi akılcı gerekçeyle kanıtlarsın?",
+              options: [
+                {
+                  label: "Hissettiği şey gerçek mutluluk değil, sığ bir tatmindir",
+                  sub: "Ruhun derin dinginliği ancak hakikat ve adaletle uyum içinde mümkündür.",
+                  effects: { ontology: 22, epistemology: 18, meaning: 18 },
+                  axioms: ["truth_above_comfort", "intrinsic_purpose"]
+                },
+                {
+                  label: "Herkesin böyle davrandığı bir dünyada kendisi de güvende kalamaz",
+                  sub: "Akılcı bir varlık, kendi ilkesinin evrensel bir yasa olmasını isteyebilmelidir.",
+                  effects: { ethics: 20, society: 20, epistemology: 16 },
+                  axioms: ["universal_moral_law", "collective_priority"]
+                },
+                {
+                  label: "Ona kanıtlayamam; erdem akılla zorlanmaz, özgürce seçilen bir varoluştur",
+                  sub: "İnsan nasıl bir kişi olmak istediğine kendisi karar verir.",
+                  effects: { agency: 24, meaning: -18 },
+                  axioms: ["radical_freedom", "constructed_meaning"]
+                }
+              ]
+            }
+          },
+          {
+            id: "vi_b",
+            label: "Aslında çoğu insan yakalanma korkusu ve toplumsal itibar yüzünden dürüsttür",
+            sub: "Ahlak, birlikte yaşayabilmek için kurduğumuz karşılıklı bir güvence anlaşmasıdır.",
+            effects: { ontology: -24, society: 16, ethics: -16 },
+            axioms: ["constructed_meaning", "outcome_justifies_means"],
+            branch: {
+              reflection: "Ahlakı romantize etmeden, onu toplumsal bir sözleşme ve karşılıklı çıkar dengesi olarak okudun. O hâlde şunu soralım:",
+              question: "Kimsenin bilmediği bir anda kendi çıkarın uğruna bu sözleşmeyi bozarsan, senin gözünde tek sorun yakalanma riski midir?",
+              options: [
+                {
+                  label: "Güven ağını zedelediği için dolaylı olarak herkese zarar verir",
+                  sub: "Tek tek küçük ihlaller sonunda hepimizin yaşadığı zemini çökertir.",
+                  effects: { society: 24, ethics: -12 },
+                  axioms: ["collective_priority", "outcome_justifies_means"]
+                },
+                {
+                  label: "Evet; zarar görmeyen kimse yoksa soyut bir suçtan söz edemeyiz",
+                  sub: "Ahlak somut zararı önlemek içindir, görünmez günahlar üretmek için değil.",
+                  effects: { ethics: -22, epistemology: -16, ontology: -14 },
+                  axioms: ["senses_anchor_truth", "comfort_over_harsh_truth"]
+                },
+                {
+                  label: "Hayır; başkası bilmese de kendi ilkeme ihanet etmiş olurum",
+                  sub: "Demek ki sözleşmenin ötesinde kişisel bir onur çizgim varmış.",
+                  effects: { ethics: 22, agency: 16 },
+                  axioms: ["universal_moral_law", "individual_autonomy"]
+                }
+              ]
+            }
+          },
+          {
+            id: "vi_c",
+            label: "Çünkü empati ve başkalarının acısını hissetme kapasitemiz doğuştandır",
+            sub: "İyilik soğuk bir hesap değil, diğer canlılarla kurduğumuz doğal bir bağdır.",
+            effects: { society: 22, epistemology: -12, meaning: 14 },
+            axioms: ["collective_priority", "senses_anchor_truth"],
+            branch: {
+              reflection: "Ahlakın kaynağını soyut kurallarda değil, doğrudan insani empatide buldun. Şimdi bu duygunun sınırını inceleyelim:",
+              question: "Empati genellikle kendimize yakın bulduklarımıza karşı güçlü, yabancılara karşı zayıftır. O hâlde yalnızca empatiye dayanmak adil olabilir mi?",
+              options: [
+                {
+                  label: "Hayır; empatiyi evrensel akıl ve eşitlik ilkesiyle genişletmeliyiz",
+                  sub: "Duygu kıvılcımı yakar, ama onu herkese eşit dağıtan akıldır.",
+                  effects: { epistemology: 22, ethics: 20 },
+                  axioms: ["mind_over_senses", "universal_moral_law"]
+                },
+                {
+                  label: "Yakın çevremize öncelik vermek doğaldır; evrensel tarafsızlık yapaydır",
+                  sub: "İnsan soyut insanlığı değil, dokunabildiği somut insanları koruyabilir.",
+                  effects: { society: -12, epistemology: -18, ethics: -14 },
+                  axioms: ["senses_anchor_truth", "comfort_over_harsh_truth"]
+                },
+                {
+                  label: "Hangi eylem toplam acıyı en çok azaltıyorsa ona odaklanmalıyız",
+                  sub: "Yakın ya da uzak fark etmeksizin somut fayda belirleyici olmalıdır.",
+                  effects: { ethics: -22, society: 16 },
+                  axioms: ["outcome_justifies_means", "collective_priority"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        id: "mind_reality",
+        domain: "Zihin & Gerçeklik",
+        icon: "eye",
+        question: "Bir geminin zamanla her bir tahtası çürüyüp yenisiyle değiştirilirse, ortaya çıkan gemi hâlâ aynı gemi midir?",
+        context: "Theseus'un Gemisi: Kimliğimizi oluşturan şey maddi parçalarımız mı, yoksa onları bir arada tutan form ve bellek mi?",
+        options: [
+          {
+            id: "mr_a",
+            label: "Evet; önemli olan parçalar değil, süreklilik ve işlevdir",
+            sub: "İnsan bedenindeki hücreler de yenilenir ama kişi aynı özü taşır.",
+            effects: { ontology: 22, epistemology: 18, meaning: 16 },
+            axioms: ["mind_over_senses", "intrinsic_purpose"],
+            branch: {
+              reflection: "Kimliği maddede değil, biçim ve süreklilikte aradın. Şimdi düşünce deneyini bir adım ileri taşıyalım:",
+              question: "Eğer sökülen eski tahtaların tamamı bir depoda birleştirilip ikinci bir gemi yapılırsa, şimdi hangisi 'gerçek' gemidir?",
+              options: [
+                {
+                  label: "Kesintisiz hikâyesi ve görevi süren yenilenmiş gemi gerçektir",
+                  sub: "Öz, parçaların geçmişinde değil, canlı süreklilikte yaşar.",
+                  effects: { meaning: 20, ontology: 14, epistemology: 14 },
+                  axioms: ["intrinsic_purpose", "mind_over_senses"]
+                },
+                {
+                  label: "İkisi de aynı gemi değildir; 'aynılık' yalnızca zihnimizin kolaylaştırıcı bir etiketidir",
+                  sub: "Doğa sürekli değişir; sabit kimlik kavramını biz uydururuz.",
+                  effects: { ontology: -26, meaning: -18 },
+                  axioms: ["constructed_meaning", "skeptical_humility"]
+                },
+                {
+                  label: "Özgün maddeden oluşan eski tahtalı gemi daha hakikidir",
+                  sub: "Somut köken ve fiziksel iz, soyut kavramlardan daha gerçektir.",
+                  effects: { epistemology: -22, ontology: 10 },
+                  axioms: ["senses_anchor_truth"]
+                }
+              ]
+            }
+          },
+          {
+            id: "mr_b",
+            label: "Hayır; her parça değiştiğinde yeni bir varlık doğmuştur",
+            sub: "Aynı nehirde iki kez yıkanılmaz; değişim özü de dönüştürür.",
+            effects: { ontology: -20, epistemology: -16, agency: 12 },
+            axioms: ["senses_anchor_truth", "constructed_meaning"],
+            branch: {
+              reflection: "Herakleitos gibi akışı ve değişimi esas aldın. Fakat bu bakış açısını kendi yaşamımıza uyguladığımızda ilginç bir soru doğar:",
+              question: "On yıl önceki hâlinle bugünkü sen farklı varlıklarsan, geçmişte verdiğin sözlerden veya yaptığın hatalardan bugün hâlâ sorumlu musun?",
+              options: [
+                {
+                  label: "Evet; bellek ve toplumsal bağ sorumluluğu sürdürür",
+                  sub: "Değişsek bile eylemlerimizin izleri bugünkü yaşamımıza bağlıdır.",
+                  effects: { society: 22, ethics: 18 },
+                  axioms: ["collective_priority", "universal_moral_law"]
+                },
+                {
+                  label: "Kısmen; değişmiş bir insanı geçmişinin hapishanesinde tutmamalıyız",
+                  sub: "İnsan kendini yeniden yaratabilir; geçmiş kader değildir.",
+                  effects: { agency: 24, meaning: -16 },
+                  axioms: ["radical_freedom", "constructed_meaning"]
+                },
+                {
+                  label: "Sorumluluk, geçmişi cezalandırmak değil geleceği onarmak için vardır",
+                  sub: "Kimlik felsefesinden çok bugünkü yararı gözetmeliyiz.",
+                  effects: { ethics: -22, epistemology: -10 },
+                  axioms: ["outcome_justifies_means"]
+                }
+              ]
+            }
+          },
+          {
+            id: "mr_c",
+            label: "Aynı olup olmadığı, o gemiyi hangi amaçla sorduğumuza bağlıdır",
+            sub: "Tarihçi için eski tahtalar, kaptan içinse denizdeki gemi 'aynı'dır.",
+            effects: { epistemology: -10, ontology: -18, meaning: -16 },
+            axioms: ["skeptical_humility", "constructed_meaning"],
+            branch: {
+              reflection: "Kavramların mutlak değil, bağlama ve amaca göre anlam kazandığını gördün. Peki bu esnekliğin bir sınırı var mı?",
+              question: "Eğer 'aynılık' ve 'gerçeklik' bakış açısına göre değişiyorsa, herkesin üzerinde uzlaşabileceği nesnel bir hakikat kalır mı?",
+              options: [
+                {
+                  label: "Gözlemlenebilir olgular ortaktır; yalnızca yorumlarımız değişir",
+                  sub: "Somut veri herkes için aynıdır, ona yüklediğimiz anlam farklılaşır.",
+                  effects: { epistemology: -22, ontology: 12 },
+                  axioms: ["senses_anchor_truth", "truth_above_comfort"]
+                },
+                {
+                  label: "Akıl yürütmenin ve matematiğin kuralları her bağlamın üstündedir",
+                  sub: "Yorumlar değişse de çelişmezlik ilkesi sarsılmaz.",
+                  effects: { epistemology: 26, ontology: 18 },
+                  axioms: ["mind_over_senses", "universal_moral_law"]
+                },
+                {
+                  label: "Mutlak hakikat yoktur; yalnızca birbirini dinleyen bakış açıları vardır",
+                  sub: "Bilgelik, kesinlik aramak değil çoğulluğu yönetebilmektir.",
+                  effects: { ontology: -22, society: 14 },
+                  axioms: ["skeptical_humility", "constructed_meaning"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        id: "meaning_existence",
+        domain: "Anlam & Varoluş",
+        icon: "sparkles",
+        question: "Yaptığın tüm işler ve bıraktığın tüm izler bin yıl sonra tamamen unutulacak olsa, bugün yaptığın iyi ve güzel şeylerin hâlâ bir anlamı var mıdır?",
+        context: "Bir eylemin değeri sonsuza dek sürmesinde mi, yoksa yaşandığı anın derinliğinde midir?",
+        options: [
+          {
+            id: "me_a",
+            label: "Evet; bir anın anlamı kalıcılığıyla değil, niteliğiyle ölçülür",
+            sub: "Bir melodi bittiği için değersizleşmez; tam aksine geçici olduğu için kıymetlidir.",
+            effects: { meaning: -20, agency: 20, ethics: 12 },
+            axioms: ["constructed_meaning", "radical_freedom"],
+            branch: {
+              reflection: "Anlamı sonsuzluk şartından kurtarıp yaşanan anın derinliğine yerleştirdin. Güzel bir sezgi. Şimdi bunu biraz zorlayalım:",
+              question: "Eğer kalıcılık önemli değilse, anlık bir haz yaşamak ile yıllarca emek verip bir sanat eseri üretmek arasında nasıl bir değer farkı vardır?",
+              options: [
+                {
+                  label: "Emek ve yaratım insanın bilincini ve özgürlüğünü büyütür",
+                  sub: "Sıradan haz tüketilir, oysa yaratım bizi daha derin bir varoluşa taşır.",
+                  effects: { agency: 20, epistemology: 16, meaning: -10 },
+                  axioms: ["radical_freedom", "virtue_is_knowledge"]
+                },
+                {
+                  label: "Başkalarının yaşamına dokunan ve acıyı azaltan eylem daha üstündür",
+                  sub: "Unutulacak olsak bile bugün birinin yükünü hafifletmek gerçektir.",
+                  effects: { society: 24, ethics: -14 },
+                  axioms: ["collective_priority", "outcome_justifies_means"]
+                },
+                {
+                  label: "Aslında nesnel bir hiyerarşi yoktur; hangisi insanı daha huzurlu kılıyorsa o iyidir",
+                  sub: "Büyük anlamlar peşinde koşmak bazen yaşamın kendisini kaçırmaktır.",
+                  effects: { ethics: -18, meaning: -16 },
+                  axioms: ["comfort_over_harsh_truth", "constructed_meaning"]
+                }
+              ]
+            }
+          },
+          {
+            id: "me_b",
+            label: "İzler silinse de yaptığımız iyilik evrensel bir düzenin parçasıdır",
+            sub: "İnsanlar unutsa bile hakikat ve erdem kendi başına sonsuz bir değer taşır.",
+            effects: { meaning: 26, ontology: 24, ethics: 16 },
+            axioms: ["intrinsic_purpose", "universal_moral_law"],
+            branch: {
+              reflection: "İnsan belleğinin ötesinde, iyiliğin ve hakikatin nesnel bir ağırlığı olduğuna inanıyorsun. Peki Sokrates'in sorusu şu:",
+              question: "Bu evrensel anlamı doğrudan göremiyor ve ölçemiyorsak, ona duyduğun güven akıldan mı yoksa bir umuttan mı besleniyor?",
+              options: [
+                {
+                  label: "Akıldan; çünkü evrendeki düzen ve mantık tesadüf olamaz",
+                  sub: "Düşünce yasaları ile doğa yasalarının uyumu içkin bir amaca işaret eder.",
+                  effects: { epistemology: 24, ontology: 20 },
+                  axioms: ["mind_over_senses", "intrinsic_purpose"]
+                },
+                {
+                  label: "Umuttan ve sezgi gücünden; yaşamı yaşanır kılan bu güvendir",
+                  sub: "Her şey kanıtlanmak zorunda değildir; bazı hakikatler yaşanarak sezilir.",
+                  effects: { epistemology: -16, meaning: 18 },
+                  axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"]
+                },
+                {
+                  label: "Belki de kesin bilemeyiz; ama yine de anlam varmış gibi erdemle yaşamalıyız",
+                  sub: "Kuşku içinde bile onurlu bir duruş seçmek en akılcı tavırdır.",
+                  effects: { ethics: 18, agency: 16 },
+                  axioms: ["skeptical_humility", "universal_moral_law"]
+                }
+              ]
+            }
+          },
+          {
+            id: "me_c",
+            label: "Unutulmak gerçeği değiştirir; insan geleceğe iz bırakarak anlam kazanır",
+            sub: "Tarihsel süreklilik ve sonraki kuşaklara aktardıklarımız bizi aşar.",
+            effects: { society: 22, meaning: 14, ethics: -10 },
+            axioms: ["collective_priority", "outcome_justifies_means"],
+            branch: {
+              reflection: "Anlamı bireysel yaşamın ötesine, insanlığın ortak tarihine ve gelecek kuşaklara bağladın. O hâlde şunu tartalım:",
+              question: "Bir kişinin sessizce, adı hiç bilinmeden yaptığı büyük bir fedakârlık mı daha anlamlıdır, yoksa adını tarihe yazdıran ama bencilce motive edilmiş bir başarı mı?",
+              options: [
+                {
+                  label: "Sessiz fedakârlık; çünkü gerçek iz isimde değil, yarattığı iyiliktedir",
+                  sub: "İsimler silinse de iyiliğin zincirleme etkisi kuşaklar boyu sürer.",
+                  effects: { ethics: 20, society: 20 },
+                  axioms: ["universal_moral_law", "collective_priority"]
+                },
+                {
+                  label: "Sonuçta insanlığa daha büyük somut fayda sağlayan başarı daha değerlidir",
+                  sub: "Tarih niyetleri değil, insanlığın ilerlemesine yapılan katkıyı ölçer.",
+                  effects: { ethics: -24, epistemology: -14 },
+                  axioms: ["outcome_justifies_means", "senses_anchor_truth"]
+                },
+                {
+                  label: "İkisi de insanın kendi değerini seçme biçimidir; dışarıdan yargılayamayız",
+                  sub: "Anlamın ölçüsü kişinin kendi içsel tutarlılığıdır.",
+                  effects: { agency: 20, society: -18, meaning: -14 },
+                  axioms: ["individual_autonomy", "constructed_meaning"]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ];
+
+    const STAGE3_EXPERIMENTS = {
+      epistemology: {
+        tag: "DÜŞÜNCE DENEYİ · BİLGİ SINIRI",
+        question: "Kusursuz bir yapay kâhin, senin tüm sorularına %100 doğru yanıtlar veriyor ama hiçbir yanıtının neden doğru olduğunu açıklamıyor. Bu kâhinin söylediklerini 'bilgi' sayar mısın?",
+        options: [
+          {
+            label: "Hayır; gerekçesini akılla kavrayamadığım doğru yanıt yalnızca kör inançtır",
+            sub: "Gerçek bilgi, 'ne' olduğunu değil 'neden' öyle olduğunu bilmektir.",
+            effects: { epistemology: 24, ontology: 12 },
+            axioms: ["mind_over_senses", "truth_above_comfort"]
+          },
+          {
+            label: "Evet; deneysel olarak her seferinde doğrulanan şey pratik bilgidir",
+            sub: "İşleyen ve sonuç veren öngörü, soyut açıklamalardan daha güvenilirdir.",
+            effects: { epistemology: -24, ethics: -10 },
+            axioms: ["senses_anchor_truth", "outcome_justifies_means"]
+          },
+          {
+            label: "Kâhine güvenirim ama nedenini araştırmaktan asla vazgeçmem",
+            sub: "Sorgulama durduğunda zihin körelir; kuşkuculuk aklın sigortasıdır.",
+            effects: { epistemology: 12, agency: 14 },
+            axioms: ["skeptical_humility", "virtue_is_knowledge"]
+          }
+        ]
+      },
+      ethics: {
+        tag: "DÜŞÜNCE DENEYİ · AHLAK EŞİĞİ",
+        question: "Bir salgın sırasında yalnızca tek bir kişiyi feda ederek bin kişinin hayatını kesin olarak kurtarabilecek bir karar senin elinde. Akıl ve vicdan sana ne emreder?",
+        options: [
+          {
+            label: "Masum bir insanı asla araç olarak kullanmam; kimseyi feda etmem",
+            sub: "Her insan kendi başına bir amaçtır; sayılar ahlaki sınırı silemez.",
+            effects: { ethics: 26, agency: 12 },
+            axioms: ["universal_moral_law", "individual_autonomy"]
+          },
+          {
+            label: "Ağır bir yük olsa da bin kişiyi kurtarmak için o kararı alırım",
+            sub: "Eylemsizlik de bir seçimdir; daha büyük yıkımı önlemek sorumluluktur.",
+            effects: { ethics: -26, society: 18 },
+            axioms: ["outcome_justifies_means", "collective_priority"]
+          },
+          {
+            label: "Ancak gönüllü bir feda varsa kabul ederim; zorlama adaleti yok eder",
+            sub: "Ortak iyi, bireyin rızasını çiğneyerek kurulamaz.",
+            effects: { ethics: 16, agency: 20 },
+            axioms: ["individual_autonomy", "universal_moral_law"]
+          }
+        ]
+      },
+      agency: {
+        tag: "DÜŞÜNCE DENEYİ · LAPLACE'IN ZİNCİRİ",
+        question: "Bir bilge, geçmişini ve karakterini kusursuzca inceleyip yarın sabah hangi kitabı seçeceğini zarfa yazıp mühürlese ve ertesi gün gerçekten o kitabı seçsen, bu seçim hâlâ özgür müdür?",
+        options: [
+          {
+            label: "Evet; öngörülebilir olmam, kararı kendi isteğimle verdiğim gerçeğini değiştirmez",
+            sub: "Özgürlük tutarsız olmak değil, kendi karakterimle uyumlu seçebilmektir.",
+            effects: { agency: 18, epistemology: 14 },
+            axioms: ["virtue_is_knowledge", "radical_freedom"]
+          },
+          {
+            label: "Hayır; önceden kesin olarak bilinebilen bir seçim aslında çoktan belirlenmiştir",
+            sub: "Başka türlü seçme ihtimalim yoksa özgürlük yalnızca bir sözcüktür.",
+            effects: { agency: -26, epistemology: -12 },
+            axioms: ["causal_determinism"]
+          },
+          {
+            label: "Zarfı açıp bilerek başka bir kitap seçerek öngörüyü bozabilirim",
+            sub: "Bilinç, kendisine sunulan kehaneti tersine çevirebilme gücüne sahiptir.",
+            effects: { agency: 24, society: -12 },
+            axioms: ["radical_freedom", "individual_autonomy"]
+          }
+        ]
+      },
+      ontology: {
+        tag: "DÜŞÜNCE DENEYİ · MAĞARANIN ÖTESİ",
+        question: "Tüm insanlık bir gün yok olsa, 'üçgenin iç açıları toplamı 180 derecedir' önermesi veya 'zulüm kötüdür' ilkesi var olmaya devam eder mi?",
+        options: [
+          {
+            label: "İkisi de insan zihninden bağımsız, zamansız hakikatlerdir",
+            sub: "Biz onları icat etmedik, akılla keşfettik.",
+            effects: { ontology: 26, meaning: 18 },
+            axioms: ["intrinsic_purpose", "universal_moral_law"]
+          },
+          {
+            label: "Matematik kalır ama 'iyi' ve 'kötü' yalnızca hisseden canlılarla vardır",
+            sub: "Doğa yasaları nesneldir, ahlaki değerler ise bilinçle doğar.",
+            effects: { ontology: -10, epistemology: -16, meaning: -12 },
+            axioms: ["senses_anchor_truth", "constructed_meaning"]
+          },
+          {
+            label: "İkisi de insan dilinin ve zihninin dünyayı düzenlemek için kurduğu modellerdir",
+            sub: "Zihin olmadan kavramlar da, yasalar da anlamını yitirir.",
+            effects: { ontology: -26, meaning: -20 },
+            axioms: ["constructed_meaning", "skeptical_humility"]
+          }
+        ]
+      },
+      society: {
+        tag: "DÜŞÜNCE DENEYİ · BİLGELERİN POLİSİ",
+        question: "Bir kentin tüm sorunlarını hatasız çözen ama yurttaşlara söz hakkı tanımayan bilge bir yönetim mi, yoksa sık sık hata yapan ama herkesin özgürce konuştuğu bir meclis mi daha iyidir?",
+        options: [
+          {
+            label: "Hata yapsa da özgür meclis; çünkü insan kendi kaderine katıldıkça olgunlaşır",
+            sub: "Sorgulama ve katılım olmadan verilen refah, altın bir kafestir.",
+            effects: { society: -18, agency: 24, epistemology: 12 },
+            axioms: ["individual_autonomy", "truth_above_comfort"]
+          },
+          {
+            label: "Ortak iyiyi ve barışı gerçekten sağlıyorsa bilge yönetim daha akılcıdır",
+            sub: "Yönetimin amacı kalabalıkları memnun etmek değil, adaleti gerçekleştirmektir.",
+            effects: { society: 24, ethics: -14, epistemology: 14 },
+            axioms: ["collective_priority", "outcome_justifies_means"]
+          },
+          {
+            label: "Bilgelik ancak özgür diyalogla test edildiğinde gerçek bilgelik olur",
+            sub: "Eleştirilmeyen hiçbir akıl uzun süre haklı kalamaz.",
+            effects: { epistemology: 20, society: 12 },
+            axioms: ["skeptical_humility", "virtue_is_knowledge"]
+          }
+        ]
+      },
+      meaning: {
+        tag: "DÜŞÜNCE DENEYİ · SİSİFOS'UN KAYASI",
+        question: "Her gün bir kayayı zirveye itip akşam tekrar aşağı yuvarlanmasını izlemek zorunda kalsaydın, bu döngüyü katlanılır —hatta anlamlı— kılan şey ne olurdu?",
+        options: [
+          {
+            label: "Zorunluluğa boyun eğmeden o mücadeleyi kendi zaferime dönüştürmek",
+            sub: "Anlam tepede değil, kayayı iterken gösterdiğim özgür iradededir.",
+            effects: { meaning: -24, agency: 24 },
+            axioms: ["constructed_meaning", "radical_freedom"]
+          },
+          {
+            label: "Bu çabanın göremediğim daha büyük bir kozmik ya da ahlaki düzenin parçası olması",
+            sub: "Evrende hiçbir bilinçli çaba boşa gitmez; her şey bir bütünün parçasıdır.",
+            effects: { meaning: 26, ontology: 20 },
+            axioms: ["intrinsic_purpose", "universal_moral_law"]
+          },
+          {
+            label: "Kayanın yuvarlanmasını durduracak yeni bir araç ve yöntem icat etmek",
+            sub: "Kaderi kabullenmek yerine akılla ve deneyimle koşulları değiştiririm.",
+            effects: { epistemology: -18, ethics: -16, agency: 14 },
+            axioms: ["senses_anchor_truth", "outcome_justifies_means"]
+          }
+        ]
+      }
+    };
+
+    const DEVILS_ADVOCATE = {
+      epistemology: {
+        title: "Aklın Sınırına İtiraz",
+        prompt: "Şimdiye dek yanıtların kendi içinde oldukça tutarlı. Sokrates olarak seni biraz sarsmama izin ver: Ya güvendiğin bilgi yöntemi, en önemli hakikatleri görmene engel olan bir mercekse?",
+        options: [
+          {
+            label: "Yöntemimi savunuyorum; kusursuz olmasa da elimizdeki en sağlam rehberdir",
+            sub: "Kuşkuya açık kalırım ama temel ilkemden vazgeçmem.",
+            effects: { epistemology: 14, ethics: 10 },
+            axioms: ["truth_above_comfort"]
+          },
+          {
+            label: "Haklısın; tek bir merceğe sıkışmak körlük doğurur, karşıt yönteme de alan açmalıyım",
+            sub: "Akıl ve deneyim birbirini denetlediğinde olgunlaşır.",
+            effects: { epistemology: -8, meaning: 8 },
+            axioms: ["skeptical_humility"]
+          },
+          {
+            label: "Önemli olan yöntemin kusursuzluğu değil, yaşamı nasıl iyileştirdiğidir",
+            sub: "Bilgiyi soyut bir put değil, pratik bir pusula olarak görürüm.",
+            effects: { ethics: -16, society: 12 },
+            axioms: ["outcome_justifies_means"]
+          }
+        ]
+      },
+      ethics: {
+        title: "Ahlaki Tutarlılığın Bedeli",
+        prompt: "Şimdiye dek ahlaki duruşunda hiç çelişkiye düşmedin. Fakat Sokrates sorar: İlkelerine sadık kalmak sevdiğin birinin zarar görmesine yol açsa bile aynı tutarlılığı koruyabilir misin?",
+        options: [
+          {
+            label: "Evet; sevgi uğruna adaletten sapmak gerçek sevgi değil, tarafgirliktir",
+            sub: "İlke, en zor sınava dayandığı ölçüde gerçektir.",
+            effects: { ethics: 20, ontology: 12 },
+            axioms: ["universal_moral_law"]
+          },
+          {
+            label: "Hayır; somut bir insanın acısı her soyut tutarlılıktan daha ağırdır",
+            sub: "İnsanı feda eden bir tutarlılık soğuk bir katılığa dönüşür.",
+            effects: { ethics: -20, society: 10 },
+            axioms: ["comfort_over_harsh_truth"]
+          },
+          {
+            label: "Böyle bir kırılma anında yeni bir orta yol ve sorumluluk yaratmaya çalışırım",
+            sub: "Katı ikilemlerin dışına çıkmak pratik bilgeliğin görevidir.",
+            effects: { agency: 16, epistemology: 12 },
+            axioms: ["virtue_is_knowledge"]
+          }
+        ]
+      },
+      default: {
+        title: "Sokrates'in Karşı Sorusu",
+        prompt: "Şimdiye kadar düşüncelerin şaşırtıcı derecede tutarlı ilerledi. O hâlde son sınavdan önce şu kuşkuyu paylaşalım: Tutarlı olmak, haklı olduğumuzun kanıtı mıdır — yoksa kendi inançlarımızı kusursuzca savunmayı öğrenmiş olmamız mı?",
+        options: [
+          {
+            label: "Tutarlılık hakikatin garantisi değil ama ön koşuludur; çelişkiyi ayıklamak şarttır",
+            sub: "Akıl yürütme hatasız ilerledikçe hakikate yaklaşırız.",
+            effects: { epistemology: 18, ontology: 12 },
+            axioms: ["mind_over_senses", "truth_above_comfort"]
+          },
+          {
+            label: "Haklısın; her kesinlikte küçük bir yanılma payı bırakmak bilgeliktir",
+            sub: "Sürekli yeniden sınanmaya açık olmayan fikir donuklaşır.",
+            effects: { epistemology: 8, meaning: -8 },
+            axioms: ["skeptical_humility"]
+          },
+          {
+            label: "Düşünce yalnızca eylemde ve yaşamda sınandığında gerçek değerini gösterir",
+            sub: "Masa başındaki tutarlılık değil, hayatın içindeki duruş belirleyicidir.",
+            effects: { agency: 16, ethics: -10, epistemology: -10 },
+            axioms: ["senses_anchor_truth", "radical_freedom"]
+          }
+        ]
+      }
+    };
+
+    const STAGE5_SYNTHESIS = {
+      tag: "SON AŞAMA · MAİOTİK SENTEZ",
+      question: "Tüm bu diyalogdan sonra, kendi düşünce pusulanın merkezine tek bir yol gösterici ilke kazıyacak olsan hangisini seçerdin?",
+      options: [
+        {
+          id: "syn_1",
+          label: "“Kendini bil; kontrol edebildiğin tek krallık kendi aklın ve erdemindir.”",
+          sub: "İçsel denge, akılcı özdenetim ve sarsılmaz ilke.",
+          effects: { epistemology: 16, ethics: 16, society: 10 },
+          axioms: ["virtue_is_knowledge"]
+        },
+        {
+          id: "syn_2",
+          label: "“Hakikati ara; görünenin ardındaki kalıcı özü keşfet.”",
+          sub: "Derin kavrayış, nesnel değerler ve felsefi sezgi.",
+          effects: { ontology: 20, meaning: 18, epistemology: 14 },
+          axioms: ["truth_above_comfort", "intrinsic_purpose"]
+        },
+        {
+          id: "syn_3",
+          label: "“Sorgulamayı sürdür; hiçbir kesinliğe teslim olmadan özgürce yarat.”",
+          sub: "Eleştirel açıklık, bireysel özerklik ve yaratılan anlam.",
+          effects: { agency: 18, meaning: -18, society: -12 },
+          axioms: ["radical_freedom", "skeptical_humility"]
+        },
+        {
+          id: "syn_4",
+          label: "“İnsana dokun; somut iyiliği ve ortak esenliği büyüt.”",
+          sub: "Pratik bilgelik, empati ve yaşayan sonuçlar.",
+          effects: { ethics: -18, society: 18, epistemology: -12 },
+          axioms: ["outcome_justifies_means", "collective_priority"]
+        }
+      ]
+    };
+
+    const ARCHETYPES = [
+      {
+        id: "stoic",
+        name: "Stoacı Akılcı",
+        greek: "ΛΟΓΟΣ · LOGOS",
+        motto: "Dışarıdaki fırtınayı değil, içindeki dümeni yönet.",
+        vector: { epistemology: 55, ethics: 50, agency: 25, ontology: 35, society: 45, meaning: 45 },
+        summary: "Düşünce yapın, akılcı özdenetim ve sarsılmaz içsel tutarlılık üzerine kurulu. Koşulların ağırlığını inkâr etmiyor, ancak insanın asıl özgürlüğünü olaylara verdiği bilinçli tutumda görüyorsun.",
+        philosopher: "Epiktetos & Marcus Aurelius",
+        quote: "Bizi sarsan olayların kendisi değil, o olaylar hakkında verdiğimiz yargılardır."
+      },
+      {
+        id: "platonist",
+        name: "Platoncu İdealist",
+        greek: "ΙΔΕΑ · IDEA",
+        motto: "Gölgelerin ötesinde, değişmeyen hakikat vardır.",
+        vector: { epistemology: 70, ethics: 60, agency: 20, ontology: 75, society: 25, meaning: 65 },
+        summary: "Geçici çıkarların ve duyusal yanılsamaların ötesinde kalıcı ilkeler ve nesnel hakikatler arıyorsun. Senin için adalet ve bilgi, uzlaşıdan değil saf akıldan doğar.",
+        philosopher: "Platon & Sokrates",
+        quote: "Sorgulanmamış bir hayat yaşamaya değmez."
+      },
+      {
+        id: "aristotelian",
+        name: "Aristotelesçi Bilge",
+        greek: "ΦΡΟΝΗΣΙΣ · PHRONESIS",
+        motto: "Erdem, iki aşırılık arasındaki akılcı dengedir.",
+        vector: { epistemology: 10, ethics: 15, agency: 30, ontology: 20, society: 55, meaning: 35 },
+        summary: "Katı dogmalar yerine pratik bilgeliği, ölçülülüğü ve toplumsal uyumu merkeze alıyorsun. Hakikati hem akılla hem de yaşam deneyimiyle sınayan dengeli bir düşünürsün.",
+        philosopher: "Aristoteles",
+        quote: "Biz sürekli ne yapıyorsak oyuz; öyleyse mükemmellik bir eylem değil, bir alışkanlıktır."
+      },
+      {
+        id: "epicurean",
+        name: "Epikürcü Faydacı",
+        greek: "ΑΤΑΡΑΞΙΑ · ATARAXIA",
+        motto: "Bilgelik, acıyı azaltıp yaşamın dinginliğini büyütmektir.",
+        vector: { epistemology: -45, ethics: -60, agency: -15, ontology: -35, society: 20, meaning: -25 },
+        summary: "Soyut kurallar yerine somut insan esenliğini, gözlemlenebilir sonuçları ve dinginliği önceliyorsun. Felsefeyi yaşamın acılarını dindiren pratik bir şifa sanatı olarak görüyorsun.",
+        philosopher: "Epiküros & John Stuart Mill",
+        quote: "İnsanın hiçbir acısını iyileştirmeyen filozofun sözü boştur."
+      },
+      {
+        id: "existentialist",
+        name: "Varoluşçu Özgürlükçü",
+        greek: "ΕΛΕΥΘΕΡΙΑ · ELEUTHERIA",
+        motto: "Anlam bulunmaz; özgür seçimlerle yeniden yaratılır.",
+        vector: { epistemology: 0, ethics: 5, agency: 75, ontology: -65, society: -55, meaning: -70 },
+        summary: "Bireysel özerkliği ve kendi değerlerini yaratma sorumluluğunu her şeyin üstünde tutuyorsun. Hazır kalıplara boyun eğmek yerine kendi yolunu cesaretle çizen bir zihnin var.",
+        philosopher: "Jean-Paul Sartre & Albert Camus",
+        quote: "İnsan, kendi kendisini ne yaparsa yalnızca odur."
+      },
+      {
+        id: "skeptic",
+        name: "Pironcu Kuşkucu",
+        greek: "ΕΠΟΧΗ · EPOCHE",
+        motto: "Kesin yargıyı askıya al ki hakikate yer açılsın.",
+        vector: { epistemology: -20, ethics: -10, agency: -35, ontology: -50, society: -10, meaning: -35 },
+        summary: "Dogmatik kesinliklere mesafeli duruyor, her iddianın karşıtını görebilen esnek ve eleştirel bir akıl yürütme sergiliyorsun. Senin gücün, bilmediğini kabul edebilme olgunluğunda yatıyor.",
+        philosopher: "Piron & Montaigne",
+        quote: "Ne biliyorum ki? Kuşku, zihni özgür tutan en berrak aynadır."
+      }
+    ];
+
+    /* =========================================================================
+       STATE & HYBRID ENGINE CONTROLLER
+       ========================================================================= */
+
+    const GREEK_LETTERS = ["α", "β", "γ", "δ"];
+    const STAGE_NAMES = [
+      { roman: "I", name: "Tez" },
+      { roman: "II", name: "Sorgu" },
+      { roman: "III", name: "Deney" },
+      { roman: "IV", name: "Elenchus" },
+      { roman: "V", name: "Sentez" }
+    ];
+
+    const state = {
+      view: "welcome", // 'welcome' | 'dialogue' | 'result'
+      darkMode: false,
+      engineMode: "hybrid", // 'hybrid' | 'local'
+      activeSource: "local", // 'gemini' | 'local'
+      isLoading: false,
+      lastDilemmaId: null,
+      activeDomainLabel: "Rastgele",
+      stage: 1,
+      currentDilemma: null,
+      currentNode: null,
+      vectors: { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 },
+      axioms: [],
+      tensionsDetected: [],
+      elenchusTriggered: null,
+      transcript: [],
+      historySnapshots: [],
+      savedArchive: [],
+      seenThemes: []
+    };
+
+    function canReachBackend() {
+      return (
+        state.engineMode === "hybrid" &&
+        (window.location.protocol === "https:" || window.location.protocol === "http:") &&
+        Boolean(window.location.origin) &&
+        window.location.origin !== "null"
+      );
+    }
+
+    function loadStorage() {
+      try {
+        const savedTheme = localStorage.getItem("socratest_theme");
+        if (savedTheme === "dark") {
+          state.darkMode = true;
+          document.documentElement.classList.add("dark");
+        }
+        const savedMode = localStorage.getItem("socratest_engine_mode");
+        if (savedMode === "hybrid" || savedMode === "local") {
+          state.engineMode = savedMode;
+        }
+        const rawArchive = localStorage.getItem("socratest_archive");
+        if (rawArchive) {
+          const parsed = JSON.parse(rawArchive);
+          if (Array.isArray(parsed)) state.savedArchive = parsed;
+        }
+        const rawThemes = localStorage.getItem("socratest_seen_themes");
+        if (rawThemes) {
+          const parsedThemes = JSON.parse(rawThemes);
+          if (Array.isArray(parsedThemes)) state.seenThemes = parsedThemes.slice(-40);
+        }
+      } catch (e) {}
+    }
+
+    function saveArchiveToStorage() {
+      try {
+        localStorage.setItem("socratest_archive", JSON.stringify(state.savedArchive.slice(0, 12)));
+      } catch (e) {}
+    }
+
+    function recordSeenTheme(themeKey) {
+      if (!themeKey) return;
+      const clean = String(themeKey).trim();
+      if (!clean) return;
+      if (!state.seenThemes.includes(clean)) {
+        state.seenThemes.push(clean);
+        if (state.seenThemes.length > 40) state.seenThemes.shift();
+        try {
+          localStorage.setItem("socratest_seen_themes", JSON.stringify(state.seenThemes));
+        } catch (e) {}
+      }
+    }
+
+    function setEngineMode(mode) {
+      state.engineMode = mode === "local" ? "local" : "hybrid";
+      try {
+        localStorage.setItem("socratest_engine_mode", state.engineMode);
+      } catch (e) {}
+      renderReasoningDrawer();
+      showToast(state.engineMode === "hybrid"
+        ? "Hibrit AI modu etkin (Gemini + Akılcı Motor)."
+        : "Yalnızca yerleşik akılcı motor etkin.");
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle("dark", state.darkMode);
+      try {
+        localStorage.setItem("socratest_theme", state.darkMode ? "dark" : "light");
+      } catch (e) {}
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const iconEl = document.getElementById("themeIcon");
+      if (!iconEl) return;
+      iconEl.setAttribute("data-lucide", state.darkMode ? "sun" : "moon");
+      refreshIcons();
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function pickRandomDilemma(excludeId) {
+      const pool = OPENING_DILEMMAS.filter(d => d.id !== excludeId);
+      const list = pool.length ? pool : OPENING_DILEMMAS;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    async function requestHybridNode(stage, domainLabel) {
+      if (!canReachBackend()) return null;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 14000);
+
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            stage,
+            domain: domainLabel || "rastgele",
+            vectors: state.vectors,
+            axioms: state.axioms,
+            tensions: state.tensionsDetected.map(t => ({
+              title: t.title,
+              a: AXIOM_LABELS[t.a] || t.a,
+              b: AXIOM_LABELS[t.b] || t.b
+            })),
+            transcript: state.transcript,
+            seenThemes: state.seenThemes
+          })
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.ok && data.node && Array.isArray(data.node.options) && data.node.options.length >= 2) {
+          state.activeSource = "gemini";
+          if (data.node.themeKey) recordSeenTheme(data.node.themeKey);
+          return data.node;
+        }
+        return null;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        return null;
+      }
+    }
+
+    async function startDialogueFlow(preferredDilemma) {
+      const fallbackDilemma = preferredDilemma || pickRandomDilemma(state.lastDilemmaId);
+      state.currentDilemma = fallbackDilemma;
+      state.lastDilemmaId = fallbackDilemma.id;
+      state.activeDomainLabel = preferredDilemma ? preferredDilemma.domain : "rastgele";
+      state.stage = 1;
+      state.vectors = { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 };
+      state.axioms = [];
+      state.tensionsDetected = [];
+      state.elenchusTriggered = null;
+      state.transcript = [];
+      state.historySnapshots = [];
+      state.view = "dialogue";
+      updateAxiomBadge();
+
+      if (canReachBackend()) {
+        state.isLoading = true;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const aiNode = await requestHybridNode(1, state.activeDomainLabel);
+        state.isLoading = false;
+        if (aiNode) {
+          state.currentNode = {
+            ...aiNode,
+            elenchusBadge: null
+          };
+          render();
+          renderReasoningDrawer();
+          return;
+        }
+      }
+
+      // Local built-in rational fallback
+      state.activeSource = "local";
+      recordSeenTheme(fallbackDilemma.domain);
+      state.currentNode = {
+        tag: `SORU I · ${fallbackDilemma.domain.toUpperCase()}`,
+        reflection: null,
+        elenchusBadge: null,
+        question: fallbackDilemma.question,
+        context: fallbackDilemma.context,
+        options: fallbackDilemma.options
+      };
+      render();
+      renderReasoningDrawer();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startRandomDialogue() {
+      startDialogueFlow(null);
+    }
+
+    function startDomainDialogue(dilemmaId) {
+      const found = OPENING_DILEMMAS.find(d => d.id === dilemmaId) || null;
+      startDialogueFlow(found);
+    }
+
+    function applyChoiceEffects(option) {
+      if (option.effects) {
+        Object.keys(option.effects).forEach(axis => {
+          if (axis in state.vectors) {
+            state.vectors[axis] = clamp(state.vectors[axis] + option.effects[axis], -100, 100);
+          }
+        });
+      }
+      if (Array.isArray(option.axioms)) {
+        option.axioms.forEach(ax => {
+          if (!state.axioms.includes(ax)) {
+            state.axioms.push(ax);
+          }
+        });
+      }
+      detectTensions();
+    }
+
+    function detectTensions() {
+      const found = [];
+      CONTRADICTION_RULES.forEach(rule => {
+        if (state.axioms.includes(rule.a) && state.axioms.includes(rule.b)) {
+          found.push(rule);
+        }
+      });
+      state.tensionsDetected = found;
+    }
+
+    function getDominantAxis() {
+      let bestKey = "epistemology";
+      let bestMag = -1;
+      AXES.forEach(ax => {
+        const mag = Math.abs(state.vectors[ax.key]);
+        if (mag > bestMag) {
+          bestMag = mag;
+          bestKey = ax.key;
+        }
+      });
+      return bestKey;
+    }
+
+    function computeConsistencyScore() {
+      const tensionPenalty = state.tensionsDetected.length * 14;
+      const synthesisBonus = state.elenchusTriggered && state.elenchusTriggered.resolved ? 10 : 0;
+      const raw = 96 - tensionPenalty + synthesisBonus;
+      return clamp(Math.round(raw), 54, 99);
+    }
+
+    function computeArchetype() {
+      let best = ARCHETYPES[0];
+      let bestDist = Infinity;
+      ARCHETYPES.forEach(arch => {
+        let sumSq = 0;
+        AXES.forEach(ax => {
+          const diff = (state.vectors[ax.key] || 0) - (arch.vector[ax.key] || 0);
+          sumSq += diff * diff;
+        });
+        const dist = Math.sqrt(sumSq);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = arch;
+        }
+      });
+      const maxDist = Math.sqrt(6 * 200 * 200);
+      const matchPct = clamp(Math.round((1 - bestDist / (maxDist * 0.55)) * 100), 64, 98);
+      return { ...best, matchPct };
+    }
+
+    function buildDynamicReflection(option, nextStage) {
+      if (option.reflection) return option.reflection;
+      const axisKey = getDominantAxis();
+      const axisMeta = AXES.find(a => a.key === axisKey);
+      const val = state.vectors[axisKey];
+      const pole = val >= 0 ? axisMeta.pos : axisMeta.neg;
+      if (nextStage === 3) {
+        return `Yanıtın seni özellikle "${pole}" eksenine yaklaştırdı. Şimdi bu ilkenin aşırı bir sınır durumunda hâlâ ayakta kalıp kalmadığını test edelim:`;
+      }
+      if (nextStage === 5) {
+        return `Dört aşamalık sorgulamada zihnin "${pole}" yönünde belirgin bir ağırlık kazandı. Artık dağınık fikirleri tek bir temel ilkede birleştirme zamanı:`;
+      }
+      return "Bu yanıtın mantıksal sonucunu bir adım daha ileri taşıyalım:";
+    }
+
+    function buildLocalNextNode(nextStage, prevOption) {
+      if (nextStage === 2 && prevOption.branch) {
+        return {
+          tag: "SORU II · KAVRAMSAL SORGULAMA",
+          reflection: prevOption.branch.reflection,
+          elenchusBadge: null,
+          question: prevOption.branch.question,
+          context: null,
+          options: prevOption.branch.options
+        };
+      }
+      if (nextStage === 2) {
+        const domAxis = getDominantAxis();
+        const exp = STAGE3_EXPERIMENTS[domAxis] || STAGE3_EXPERIMENTS.epistemology;
+        return {
+          tag: "SORU II · KAVRAMSAL SORGULAMA",
+          reflection: buildDynamicReflection(prevOption, 3),
+          elenchusBadge: null,
+          question: exp.question,
+          context: null,
+          options: exp.options
+        };
+      }
+      if (nextStage === 3) {
+        const domAxis = getDominantAxis();
+        const exp = STAGE3_EXPERIMENTS[domAxis] || STAGE3_EXPERIMENTS.epistemology;
+        return {
+          tag: `SORU III · ${exp.tag.replace("DÜŞÜNCE DENEYİ · ", "")}`,
+          reflection: buildDynamicReflection(prevOption, 3),
+          elenchusBadge: null,
+          question: exp.question,
+          context: "Sokratik yöntem, bir ilkenin sağlamlığını uç bir düşünce deneyiyle ölçer.",
+          options: exp.options
+        };
+      }
+      if (nextStage === 4) {
+        if (state.tensionsDetected.length > 0) {
+          const rule = state.tensionsDetected[0];
+          state.elenchusTriggered = {
+            type: "contradiction",
+            title: rule.title,
+            axiomA: AXIOM_LABELS[rule.a],
+            axiomB: AXIOM_LABELS[rule.b],
+            resolved: false
+          };
+          return {
+            tag: "SORU IV · ELENCHUS (ÇELİŞKİ YÜZLEŞMESİ)",
+            reflection: `Akılcı motor önceki yanıtların arasında mantıksal bir gerilim yakaladı: "${rule.title}".`,
+            elenchusBadge: {
+              a: AXIOM_LABELS[rule.a],
+              b: AXIOM_LABELS[rule.b]
+            },
+            question: rule.prompt,
+            context: "Sokrates'in elenchus yöntemi seni yenmek için değil, gizli çelişkileri arındırıp daha sağlam bir düşünce doğurmak içindir.",
+            options: rule.options
+          };
+        } else {
+          const domAxis = getDominantAxis();
+          const challenge = DEVILS_ADVOCATE[domAxis] || DEVILS_ADVOCATE.default;
+          state.elenchusTriggered = {
+            type: "devils_advocate",
+            title: challenge.title,
+            resolved: false
+          };
+          return {
+            tag: "SORU IV · ELENCHUS (TUTARLILIK SINAVI)",
+            reflection: "Önceki yanıtların arasında açık bir çelişki bulunmadı. Şimdi Sokrates karşıt cepheden en keskin itirazı yöneltiyor:",
+            elenchusBadge: null,
+            question: challenge.prompt,
+            context: null,
+            options: challenge.options
+          };
+        }
+      }
+      return {
+        tag: STAGE5_SYNTHESIS.tag,
+        reflection: buildDynamicReflection(prevOption, 5),
+        elenchusBadge: null,
+        question: STAGE5_SYNTHESIS.question,
+        context: "Bu son seçim, diyalektik portreni ve felsefi ekolünü kesinleştirecek.",
+        options: STAGE5_SYNTHESIS.options
+      };
+    }
+
+    async function handleSelectOption(optionIndex) {
+      if (state.isLoading) return;
+      const opt = state.currentNode && state.currentNode.options[optionIndex];
+      if (!opt) return;
+
+      state.historySnapshots.push({
+        stage: state.stage,
+        currentNode: state.currentNode,
+        vectors: { ...state.vectors },
+        axioms: [...state.axioms],
+        tensionsDetected: [...state.tensionsDetected],
+        elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
+        transcript: state.transcript.map(t => ({ ...t }))
+      });
+
+      const currentStageInfo = STAGE_NAMES[state.stage - 1];
+      applyChoiceEffects(opt);
+
+      state.transcript.push({
+        stage: state.stage,
+        stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name}`,
+        question: state.currentNode.question,
+        chosenLabel: opt.label,
+        chosenSub: opt.sub || "",
+        inferredAxioms: (opt.axioms || []).map(a => AXIOM_LABELS[a] || a)
+      });
+
+      if (state.stage === 4 && state.elenchusTriggered) {
+        state.elenchusTriggered.resolved = true;
+        state.elenchusTriggered.resolutionType = opt.resolveType || "answered";
+      }
+
+      if (state.stage >= 5) {
+        finishDialogue();
+        return;
+      }
+
+      const nextStage = state.stage + 1;
+      state.stage = nextStage;
+      updateAxiomBadge();
+
+      // Prepare Elenchus metadata on stage 4 before hybrid request
+      let elenchusBadge = null;
+      if (nextStage === 4 && state.tensionsDetected.length > 0) {
+        const rule = state.tensionsDetected[0];
+        state.elenchusTriggered = {
+          type: "contradiction",
+          title: rule.title,
+          axiomA: AXIOM_LABELS[rule.a],
+          axiomB: AXIOM_LABELS[rule.b],
+          resolved: false
+        };
+        elenchusBadge = {
+          a: AXIOM_LABELS[rule.a],
+          b: AXIOM_LABELS[rule.b]
+        };
+      }
+
+      if (canReachBackend()) {
+        state.isLoading = true;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel);
+        state.isLoading = false;
+        if (aiNode) {
+          state.currentNode = {
+            ...aiNode,
+            elenchusBadge
+          };
+          render();
+          renderReasoningDrawer();
+          return;
+        }
+      }
+
+      state.activeSource = "local";
+      state.currentNode = buildLocalNextNode(nextStage, opt);
+      render();
+      renderReasoningDrawer();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function handleStepBack() {
+      if (state.isLoading || !state.historySnapshots.length) return;
+      const prev = state.historySnapshots.pop();
+      state.stage = prev.stage;
+      state.currentNode = prev.currentNode;
+      state.vectors = prev.vectors;
+      state.axioms = prev.axioms;
+      state.tensionsDetected = prev.tensionsDetected;
+      state.elenchusTriggered = prev.elenchusTriggered;
+      state.transcript = prev.transcript;
+      updateAxiomBadge();
+      render();
+    }
+
+    function finishDialogue() {
+      const archetype = computeArchetype();
+      const consistency = computeConsistencyScore();
+      const entry = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+        domain: state.activeDomainLabel !== "rastgele"
+          ? state.activeDomainLabel
+          : (state.currentDilemma ? state.currentDilemma.domain : "Felsefi Diyalog"),
+        archetypeName: archetype.name,
+        greek: archetype.greek,
+        consistency,
+        axiomCount: state.axioms.length,
+        source: state.activeSource
+      };
+      state.savedArchive.unshift(entry);
+      saveArchiveToStorage();
+      state.view = "result";
+      updateAxiomBadge();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateAxiomBadge() {
+      const badge = document.getElementById("axiomCountBadge");
+      if (badge) badge.textContent = String(state.axioms.length);
+      renderReasoningDrawer();
+    }
+
+    /* =========================================================================
+       SVG RADAR COMPASS GENERATOR
+       ========================================================================= */
+
+    function buildRadarSVG(vectors) {
+      const cx = 160, cy = 148, r = 92;
+      const n = AXES.length;
+      const rings = [0.33, 0.66, 1.0];
+
+      function polar(index, radius) {
+        const angle = (Math.PI * 2 * index) / n - Math.PI / 2;
+        return {
+          x: cx + Math.cos(angle) * radius,
+          y: cy + Math.sin(angle) * radius
+        };
+      }
+
+      const ringPolys = rings.map(scale => {
+        const pts = AXES.map((_, i) => {
+          const p = polar(i, r * scale);
+          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+        }).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="${scale < 1 ? '3,3' : 'none'}" opacity="0.7" />`;
+      }).join("");
+
+      const spokes = AXES.map((_, i) => {
+        const p = polar(i, r);
+        return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`;
+      }).join("");
+
+      const dataPoints = AXES.map((ax, i) => {
+        const norm = ((vectors[ax.key] || 0) + 100) / 200;
+        const mag = 0.22 + norm * 0.78;
+        return polar(i, r * mag);
+      });
+      const polyStr = dataPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+      const dots = dataPoints.map(p =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--terracotta)" stroke="var(--surface)" stroke-width="2" />`
+      ).join("");
+
+      const labels = AXES.map((ax, i) => {
+        const p = polar(i, r + 24);
+        let anchor = "middle";
+        if (p.x < cx - 18) anchor = "end";
+        else if (p.x > cx + 18) anchor = "start";
+        return `<text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--ink-secondary)" font-size="11" font-weight="600" font-family="Inter, sans-serif">${ax.short}</text>`;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 320 296" class="w-full max-w-[300px] mx-auto h-auto" role="img" aria-label="6 eksenli felsefi düşünce pusulası">
+          ${ringPolys}
+          ${spokes}
+          <polygon points="${polyStr}" fill="var(--terracotta-soft)" stroke="var(--terracotta)" stroke-width="2.2" stroke-linejoin="round" />
+          ${dots}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       RENDER VIEWS
+       ========================================================================= */
+
+    function renderWelcome() {
+      const domainPills = OPENING_DILEMMAS.map(d => `
+        <button type="button" data-domain-id="${d.id}" class="domain-start-btn btn-ghost px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5">
+          <i data-lucide="${d.icon}" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
+          <span>${d.domain}</span>
+        </button>
+      `).join("");
+
+      return `
+        <section class="animate-stage text-center pt-4 sm:pt-8">
+          <div class="relative w-32 h-32 sm:w-36 sm:h-36 mx-auto mb-7">
+            <svg class="orbital-ring absolute -inset-2.5 w-[calc(100%+20px)] h-[calc(100%+20px)]" viewBox="0 0 160 160" fill="none">
+              <circle cx="80" cy="80" r="76" stroke="var(--gold)" stroke-width="1" stroke-dasharray="4 7" opacity="0.65" />
+              <circle cx="80" cy="4" r="3" fill="var(--terracotta)" />
+            </svg>
+            <div class="w-full h-full rounded-full overflow-hidden border-2 shadow-lg relative z-10" style="border-color: var(--gold); background: var(--surface);">
+              <img src="${SOCRATEST_IMG}" alt="Sokrates mermer büstü" class="w-full h-full object-cover" />
+            </div>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.2em] font-semibold mb-4" style="background: var(--gold-soft); color: var(--gold);">
+            <span>ΓΝΩΘΙ ΣΕΑΥΤΟΝ · Kendini Bil</span>
+          </div>
+
+          <h1 class="font-serif-display text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] mb-4" style="color: var(--ink);">
+            Sorularla Düşünce Doğuran<br class="hidden sm:inline" /> Akılcı Diyalog
+          </h1>
+
+          <p class="max-w-xl mx-auto text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-secondary);">
+            Socratest sana her seferinde taze bir felsefi ikilem sunar; verdiğin her yanıtın mantıksal sonuçlarını ve gizli çelişkilerini analiz ederek yeni sorularla kendi felsefi duruşunu inşa etmeni sağlar.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
+            <button id="startRandomBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Rastgele Diyaloğa Başla</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <span class="text-xs uppercase tracking-[0.16em] font-semibold" style="color: var(--ink-muted);">Veya Belirli Bir Konuyla Başla</span>
+              <span class="text-xs" style="color: var(--ink-muted);">5 Aşamalı Diyalektik</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${domainPills}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto text-left">
+            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <i data-lucide="git-branch" class="w-4 h-4 mb-2" style="color: var(--terracotta);"></i>
+              <div class="font-semibold text-sm mb-1">Hibrit Üretim</div>
+              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Cloudflare Pages üzerinde Gemini API ile tekrarsız sorular, çevrimdışında yerleşik yedek motor.</p>
+            </div>
+            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <i data-lucide="scale" class="w-4 h-4 mb-2" style="color: var(--gold);"></i>
+              <div class="font-semibold text-sm mb-1">Elenchus Motoru</div>
+              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Önceki ilkelerinle çeliştiğinde algoritma seni nazikçe yüzleştirip senteze davet eder.</p>
+            </div>
+            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <i data-lucide="compass" class="w-4 h-4 mb-2" style="color: var(--olive);"></i>
+              <div class="font-semibold text-sm mb-1">Düşünce Portresi</div>
+              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">6 felsefi eksende vektör analiziyle tutarlılık skorun ve ekolün çıkarılır.</p>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderDialogue() {
+      const consistency = computeConsistencyScore();
+
+      const stepperHTML = STAGE_NAMES.map((st, idx) => {
+        const num = idx + 1;
+        const isDone = num < state.stage;
+        const isActive = num === state.stage;
+        const dotStyle = isActive
+          ? "background: var(--terracotta); color: #FCF9F2; border-color: var(--terracotta);"
+          : isDone
+            ? "background: var(--olive); color: #FCF9F2; border-color: var(--olive);"
+            : "background: var(--surface); color: var(--ink-muted); border-color: var(--border-strong);";
+        return `
+          <div class="flex items-center ${idx < STAGE_NAMES.length - 1 ? 'flex-1' : ''}">
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-7 h-7 rounded-full border text-xs font-serif-display font-bold flex items-center justify-center transition-all" style="${dotStyle}">
+                ${isDone ? '✓' : st.roman}
+              </div>
+              <span class="text-[10px] uppercase tracking-wider font-medium hidden sm:block" style="color: ${isActive ? 'var(--ink)' : 'var(--ink-muted)'};">${st.name}</span>
+            </div>
+            ${idx < STAGE_NAMES.length - 1 ? `<div class="h-px flex-1 mx-2 transition-colors" style="background: ${isDone ? 'var(--olive)' : 'var(--border)'};"></div>` : ''}
+          </div>
+        `;
+      }).join("");
+
+      if (state.isLoading) {
+        return `
+          <section class="animate-stage">
+            <div class="mb-6">
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">Hibrit motor hazırlanıyor...</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / 5</span>
+              </div>
+              <div class="flex items-center justify-between px-1">${stepperHTML}</div>
+            </div>
+
+            <div class="marble-card rounded-3xl p-10 sm:p-12 text-center">
+              <div class="w-16 h-16 rounded-full overflow-hidden border-2 mx-auto mb-4 thinking-pulse" style="border-color: var(--gold);">
+                <img src="${SOCRATEST_IMG}" alt="Sokrates düşünüyor" class="w-full h-full object-cover" />
+              </div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mb-2" style="color: var(--ink);">
+                Sokrates ilkelerini tartıyor...
+              </h2>
+              <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--ink-muted);">
+                Önceki yanıtların, kabul ettiğin aksiyomlar ve tema geçmişin ışığında yeni bir soru hazırlanıyor.
+              </p>
+            </div>
+          </section>
+        `;
+      }
+
+      const node = state.currentNode;
+      if (!node) return "";
+
+      const reflectionHTML = node.reflection ? `
+        <div class="mb-5 p-4 sm:p-5 rounded-2xl border flex items-start gap-3.5" style="background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface)); border-color: var(--border);">
+          <div class="w-10 h-10 rounded-full overflow-hidden border shrink-0 mt-0.5" style="border-color: var(--gold);">
+            <img src="${SOCRATEST_IMG}" alt="Sokrates" class="w-full h-full object-cover" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Sokrates'in Çıkarımı</span>
+              ${node.elenchusBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">ÇELİŞKİ TESPİTİ</span>` : ''}
+            </div>
+            <p class="text-sm leading-relaxed" style="color: var(--ink);">${node.reflection}</p>
+            ${node.elenchusBadge ? `
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+                  <span class="block text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--ink-muted);">1. Kabul Edilen İlke</span>
+                  <span style="color: var(--ink);">${node.elenchusBadge.a}</span>
+                </div>
+                <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--terracotta);">
+                  <span class="block text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--terracotta);">2. Gerilim Yaratan İlke</span>
+                  <span style="color: var(--ink);">${node.elenchusBadge.b}</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      ` : "";
+
+      const optionsHTML = node.options.map((opt, idx) => `
+        <button type="button" data-option-index="${idx}" class="choice-card w-full text-left p-4 sm:p-5 rounded-2xl flex items-start gap-3.5 group">
+          <span class="greek-badge w-8 h-8 rounded-full flex items-center justify-center font-serif-display text-lg font-bold shrink-0 mt-0.5 transition-colors">
+            ${GREEK_LETTERS[idx] || (idx + 1)}
+          </span>
+          <div class="flex-1 min-w-0">
+            <div class="font-medium text-sm sm:text-[15px] leading-snug mb-1" style="color: var(--ink);">${opt.label}</div>
+            ${opt.sub ? `<div class="text-xs sm:text-[13px] leading-relaxed" style="color: var(--ink-muted);">${opt.sub}</div>` : ''}
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 mt-1.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" style="color: var(--terracotta);"></i>
+        </button>
+      `).join("");
+
+      const sourceBadge = state.activeSource === "gemini"
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Hibrit</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Motor</span>`;
+
+      return `
+        <section class="animate-stage">
+          <div class="mb-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                ${state.stage > 1 ? `
+                  <button id="stepBackBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Önceki Adım</span>
+                  </button>
+                ` : `
+                  <button id="shuffleQuestionBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5" style="color: var(--terracotta);"></i>
+                    <span>Rastgele Soru Değiştir</span>
+                  </button>
+                `}
+              </div>
+              <div class="flex items-center gap-2">
+                ${sourceBadge}
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / 5</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-1">${stepperHTML}</div>
+          </div>
+
+          ${reflectionHTML}
+
+          <div class="marble-card rounded-3xl p-6 sm:p-8 mb-5">
+            <div class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style="color: var(--terracotta);">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--terracotta);"></span>
+              <span>${node.tag}</span>
+            </div>
+
+            <h2 class="font-serif-display text-2xl sm:text-[32px] font-semibold leading-[1.24] tracking-tight mb-3" style="color: var(--ink);">
+              ${node.question}
+            </h2>
+
+            ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${node.context}</p>` : ''}
+          </div>
+
+          <div class="space-y-3 mb-6">
+            ${optionsHTML}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full" style="background: var(--olive);"></span>
+                <span>Tutarlılık: <strong style="color: var(--ink);">%${consistency}</strong></span>
+              </span>
+              <span>·</span>
+              <span>Çıkarılan Aksiyom: <strong style="color: var(--ink);">${state.axioms.length}</strong></span>
+              ${state.tensionsDetected.length ? `
+                <span>·</span>
+                <span style="color: var(--terracotta);">Gerilim: <strong>${state.tensionsDetected.length}</strong></span>
+              ` : ''}
+            </div>
+            <button id="inlineInspectBtn" type="button" class="font-medium underline underline-offset-4 hover:opacity-80" style="color: var(--gold);">
+              Algoritma analizini gör
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderResult() {
+      const archetype = computeArchetype();
+      const consistency = computeConsistencyScore();
+      const radarSVG = buildRadarSVG(state.vectors);
+
+      const spectrumBars = AXES.map(ax => {
+        const val = state.vectors[ax.key] || 0;
+        const pct = Math.round(((val + 100) / 200) * 100);
+        const dominant = val >= 8 ? ax.pos : val <= -8 ? ax.neg : "Dengeli";
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span style="color: var(--ink-muted);">${ax.neg}</span>
+              <span class="font-semibold" style="color: var(--ink);">${dominant}</span>
+              <span style="color: var(--ink-muted);">${ax.pos}</span>
+            </div>
+            <div class="h-2 rounded-full relative overflow-hidden" style="background: var(--bg-accent);">
+              <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
+              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: var(--terracotta);"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const axiomPills = state.axioms.slice(0, 6).map(ax => `
+        <div class="px-3 py-2 rounded-xl border text-xs leading-snug flex items-start gap-2" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+          <span style="color: var(--gold);">◆</span>
+          <span>${AXIOM_LABELS[ax] || ax}</span>
+        </div>
+      `).join("");
+
+      const elenchusNote = state.elenchusTriggered && state.elenchusTriggered.type === "contradiction"
+        ? `Diyalog sırasında <strong>"${state.elenchusTriggered.title}"</strong> gerilimi tespit edildi ve Elenchus aşamasında bu çelişkiyi bilinçli olarak ele aldın.`
+        : `Diyalog boyunca temel aksiyomların arasında açık bir mantıksal çelişki oluşmadı; karşıt tez sınavından tutarlı bir çizgiyle çıktın.`;
+
+      const transcriptHTML = state.transcript.map(item => `
+        <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+          <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1" style="color: var(--gold);">${item.stageLabel}</div>
+          <div class="font-serif-display text-lg font-semibold leading-snug mb-2" style="color: var(--ink);">${item.question}</div>
+          <div class="text-xs sm:text-sm font-medium mb-1" style="color: var(--terracotta);">→ ${item.chosenLabel}</div>
+          ${item.inferredAxioms.length ? `<div class="text-[11px]" style="color: var(--ink-muted);">Çıkarım: ${item.inferredAxioms.join(" · ")}</div>` : ''}
+        </div>
+      `).join("");
+
+      return `
+        <section class="animate-stage space-y-6">
+          <div class="marble-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <div class="w-24 h-24 rounded-full overflow-hidden border-2 shrink-0 shadow-md" style="border-color: var(--gold);">
+                <img src="${SOCRATEST_IMG}" alt="Sokrates" class="w-full h-full object-cover" />
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold mb-2" style="background: var(--gold-soft); color: var(--gold);">
+                  <span>${archetype.greek}</span>
+                  <span>·</span>
+                  <span>%${archetype.matchPct} UYUM</span>
+                </div>
+                <h1 class="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight mb-2" style="color: var(--ink);">
+                  ${archetype.name}
+                </h1>
+                <p class="font-serif-display italic text-lg sm:text-xl mb-3" style="color: var(--terracotta);">
+                  “${archetype.motto}”
+                </p>
+                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">
+                  ${archetype.summary}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t" style="border-color: var(--border);">
+              <div class="text-center sm:text-left">
+                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Tutarlılık</div>
+                <div class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--olive);">%${consistency}</div>
+              </div>
+              <div class="text-center sm:text-left">
+                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Aksiyom</div>
+                <div class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">${state.axioms.length}</div>
+              </div>
+              <div class="text-center sm:text-left">
+                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Yakın Filozof</div>
+                <div class="text-xs sm:text-sm font-semibold mt-1.5" style="color: var(--ink);">${archetype.philosopher}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="marble-card rounded-3xl p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-2">
+                <h2 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h2>
+                <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
+              </div>
+              ${radarSVG}
+              <div class="space-y-3 mt-3">
+                ${spectrumBars}
+              </div>
+            </div>
+
+            <div class="marble-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="font-serif-display text-xl font-bold">Kabul Ettiğin Aksiyomlar</h2>
+                  <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                </div>
+                <div class="space-y-2 mb-5">
+                  ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
+                </div>
+
+                <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
+                  <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
+                  ${elenchusNote}
+                </div>
+              </div>
+
+              <blockquote class="pt-4 border-t font-serif-display italic text-base leading-relaxed" style="border-color: var(--border); color: var(--ink-secondary);">
+                “${archetype.quote}”
+                <footer class="not-italic font-sans text-[11px] mt-1 font-medium" style="color: var(--ink-muted);">— ${archetype.philosopher}</footer>
+              </blockquote>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button id="newRandomBtn" type="button" class="btn-primary px-6 py-3 rounded-full text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+              <span>Yeni Rastgele Diyalog</span>
+            </button>
+            <button id="copyResultBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Portreyi Kopyala</span>
+            </button>
+            <button id="backHomeBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2">
+              <i data-lucide="home" class="w-4 h-4"></i>
+              <span>Ana Sayfa</span>
+            </button>
+          </div>
+
+          <details class="marble-card rounded-3xl p-5 sm:p-6 group">
+            <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-xl font-bold select-none">
+              <span class="flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4" style="color: var(--gold);"></i>
+                <span>Diyalog Dökümü (${state.transcript.length} Aşama)</span>
+              </span>
+              <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180" style="color: var(--ink-muted);"></i>
+            </summary>
+            <div class="mt-4 space-y-3">
+              ${transcriptHTML}
+            </div>
+          </details>
+        </section>
+      `;
+    }
+
+    function renderReasoningDrawer() {
+      const container = document.getElementById("reasoningContent");
+      if (!container) return;
+
+      const consistency = computeConsistencyScore();
+      const axisRows = AXES.map(ax => {
+        const val = state.vectors[ax.key] || 0;
+        const pct = Math.round(((val + 100) / 200) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span style="color: var(--ink-muted);">${ax.neg}</span>
+              <span class="font-semibold" style="color: var(--ink);">${ax.label} (${val > 0 ? '+' + val : val})</span>
+              <span style="color: var(--ink-muted);">${ax.pos}</span>
+            </div>
+            <div class="h-1.5 rounded-full relative" style="background: var(--bg-accent);">
+              <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
+              <div class="h-2.5 w-2.5 rounded-full absolute -top-0.5" style="left: calc(${pct}% - 5px); background: var(--terracotta);"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const axiomsList = state.axioms.length
+        ? state.axioms.map(a => `<li class="px-3 py-2 rounded-xl border text-xs" style="background: var(--bg); border-color: var(--border);">${AXIOM_LABELS[a] || a}</li>`).join("")
+        : `<li class="text-xs italic" style="color: var(--ink-muted);">Henüz bir aksiyom çıkarılmadı. Bir diyalog başlattığında motor seçimlerini burada çözümleyecek.</li>`;
+
+      const tensionsList = state.tensionsDetected.length
+        ? state.tensionsDetected.map(t => `
+            <div class="p-3 rounded-xl border text-xs" style="background: var(--terracotta-soft); border-color: var(--terracotta); color: var(--ink);">
+              <div class="font-semibold mb-1" style="color: var(--terracotta);">${t.title}</div>
+              <div>• ${AXIOM_LABELS[t.a]}</div>
+              <div>• ${AXIOM_LABELS[t.b]}</div>
+            </div>
+          `).join("")
+        : `<div class="p-3 rounded-xl border text-xs" style="background: var(--olive-soft); border-color: var(--olive); color: var(--ink);">Aktif mantıksal çelişki tespit edilmedi.</div>`;
+
+      container.innerHTML = `
+        <div class="p-3.5 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--border);">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Üretim Motoru</span>
+            <span class="text-[11px] font-semibold" style="color: ${state.activeSource === 'gemini' ? 'var(--olive)' : 'var(--gold)'};">
+              ${state.activeSource === 'gemini' ? 'Aktif: /api/socratest (Gemini)' : 'Aktif: Yerleşik Motor'}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="modeHybridBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors" style="${state.engineMode === 'hybrid' ? 'background: var(--terracotta); color: #FCF9F2; border-color: var(--terracotta);' : 'background: var(--surface); color: var(--ink-secondary); border-color: var(--border);'}">
+              Hibrit AI (Otomatik)
+            </button>
+            <button type="button" id="modeLocalBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors" style="${state.engineMode === 'local' ? 'background: var(--terracotta); color: #FCF9F2; border-color: var(--terracotta);' : 'background: var(--surface); color: var(--ink-secondary); border-color: var(--border);'}">
+              Yerleşik Motor
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[11px]" style="color: var(--ink-muted);">
+            <span>Tekrarsız tema belleği: <strong style="color: var(--ink);">${state.seenThemes.length}</strong></span>
+            ${state.seenThemes.length ? `<button type="button" id="resetThemesBtn" class="underline hover:opacity-80" style="color: var(--terracotta);">Sıfırla</button>` : ''}
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background: var(--bg); border-color: var(--border);">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Anlık Tutarlılık</div>
+            <div class="font-serif-display text-2xl font-bold" style="color: var(--olive);">%${consistency}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Baskın Eksen</div>
+            <div class="text-xs font-semibold" style="color: var(--ink);">${(AXES.find(a => a.key === getDominantAxis()) || AXES[0]).label}</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.15em] font-semibold mb-2.5" style="color: var(--ink-muted);">6 Boyutlu Felsefi Vektör</h3>
+          <div class="space-y-3">${axisRows}</div>
+        </div>
+
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.15em] font-semibold mb-2.5" style="color: var(--ink-muted);">Çelişki / Elenchus Dedektörü</h3>
+          <div class="space-y-2">${tensionsList}</div>
+        </div>
+
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.15em] font-semibold mb-2.5" style="color: var(--ink-muted);">Çıkarılan Aksiyomlar (${state.axioms.length})</h3>
+          <ul class="space-y-1.5">${axiomsList}</ul>
+        </div>
+      `;
+
+      const hybridBtn = document.getElementById("modeHybridBtn");
+      const localBtn = document.getElementById("modeLocalBtn");
+      const resetThemesBtn = document.getElementById("resetThemesBtn");
+      if (hybridBtn) hybridBtn.addEventListener("click", () => setEngineMode("hybrid"));
+      if (localBtn) localBtn.addEventListener("click", () => setEngineMode("local"));
+      if (resetThemesBtn) resetThemesBtn.addEventListener("click", () => {
+        state.seenThemes = [];
+        try { localStorage.removeItem("socratest_seen_themes"); } catch (e) {}
+        renderReasoningDrawer();
+        showToast("Tema belleği sıfırlandı.");
+      });
+    }
+
+    function renderHistoryModal() {
+      const container = document.getElementById("historyContent");
+      if (!container) return;
+
+      if (!state.savedArchive.length) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <i data-lucide="scroll-text" class="w-8 h-8 mx-auto mb-2 opacity-40" style="color: var(--gold);"></i>
+            <p class="text-sm font-medium mb-1">Henüz tamamlanmış bir diyalog yok</p>
+            <p class="text-xs" style="color: var(--ink-muted);">Bir Sokratik diyaloğu tamamladığında düşünce portren burada saklanır.</p>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      container.innerHTML = state.savedArchive.map(item => `
+        <div class="p-4 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--bg); border-color: var(--border);">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">${item.greek} · ${item.domain}</div>
+            <div class="font-serif-display text-lg font-bold" style="color: var(--ink);">${item.archetypeName}</div>
+            <div class="text-[11px]" style="color: var(--ink-muted);">${item.date} · ${item.axiomCount} aksiyom</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Tutarlılık</div>
+            <div class="font-serif-display text-xl font-bold" style="color: var(--olive);">%${item.consistency}</div>
+          </div>
+        </div>
+      `).join("");
+      refreshIcons();
+    }
+
+    function copyResultSummary() {
+      const archetype = computeArchetype();
+      const consistency = computeConsistencyScore();
+      const text = [
+        `Socratest — Düşünce Portrem`,
+        `Ekol: ${archetype.name} (${archetype.greek})`,
+        `İlke: "${archetype.motto}"`,
+        `Mantıksal Tutarlılık: %${consistency} | Çıkarılan Aksiyom: ${state.axioms.length}`,
+        `Özet: ${archetype.summary}`,
+        `Yakın Filozof: ${archetype.philosopher}`
+      ].join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Düşünce portren panoya kopyalandı.");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Düşünce portren panoya kopyalandı.");
+      } catch (e) {
+        showToast("Kopyalama desteklenmedi.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      const txt = document.getElementById("toastText");
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove("opacity-0", "translate-y-2");
+      el.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        el.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function render() {
+      const main = document.getElementById("appMain");
+      if (!main) return;
+
+      if (state.view === "welcome") {
+        main.innerHTML = renderWelcome();
+        const startBtn = document.getElementById("startRandomBtn");
+        if (startBtn) startBtn.addEventListener("click", startRandomDialogue);
+        main.querySelectorAll(".domain-start-btn").forEach(btn => {
+          btn.addEventListener("click", () => startDomainDialogue(btn.getAttribute("data-domain-id")));
+        });
+      } else if (state.view === "dialogue") {
+        main.innerHTML = renderDialogue();
+        main.querySelectorAll("[data-option-index]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-option-index"), 10);
+            handleSelectOption(idx);
+          });
+        });
+        const backBtn = document.getElementById("stepBackBtn");
+        if (backBtn) backBtn.addEventListener("click", handleStepBack);
+        const shuffleBtn = document.getElementById("shuffleQuestionBtn");
+        if (shuffleBtn) shuffleBtn.addEventListener("click", () => {
+          startRandomDialogue();
+          showToast("Yeni bir rastgele felsefi soru getirildi.");
+        });
+        const inspectBtn = document.getElementById("inlineInspectBtn");
+        if (inspectBtn) inspectBtn.addEventListener("click", openReasoningDrawer);
+      } else if (state.view === "result") {
+        main.innerHTML = renderResult();
+        const newBtn = document.getElementById("newRandomBtn");
+        if (newBtn) newBtn.addEventListener("click", startRandomDialogue);
+        const copyBtn = document.getElementById("copyResultBtn");
+        if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
+        const homeBtn = document.getElementById("backHomeBtn");
+        if (homeBtn) homeBtn.addEventListener("click", () => {
+          state.view = "welcome";
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+
+      refreshIcons();
+    }
+
+    function openReasoningDrawer() {
+      renderReasoningDrawer();
+      const drawer = document.getElementById("reasoningDrawer");
+      if (drawer) drawer.classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeReasoningDrawer() {
+      const drawer = document.getElementById("reasoningDrawer");
+      if (drawer) drawer.classList.add("hidden");
+    }
+
+    function openHistoryModal() {
+      renderHistoryModal();
+      const modal = document.getElementById("historyModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById("historyModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function initApp() {
+      loadStorage();
+      updateThemeIcon();
+
+      document.getElementById("brandHomeBtn").addEventListener("click", () => {
+        state.view = "welcome";
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+      document.getElementById("openReasoningBtn").addEventListener("click", openReasoningDrawer);
+      document.getElementById("closeReasoningBtn").addEventListener("click", closeReasoningDrawer);
+      document.getElementById("reasoningBackdrop").addEventListener("click", closeReasoningDrawer);
+
+      document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
+      document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
+      document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
+      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+        state.savedArchive = [];
+        saveArchiveToStorage();
+        renderHistoryModal();
+        showToast("Diyalog arşivi temizlendi.");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeReasoningDrawer();
+          closeHistoryModal();
+          return;
+        }
+        if (state.view === "dialogue" && !state.isLoading && state.currentNode && ["1", "2", "3", "4"].includes(e.key)) {
+          const idx = parseInt(e.key, 10) - 1;
+          if (idx < state.currentNode.options.length) {
+            handleSelectOption(idx);
+          }
+        }
+      });
+
+      render();
+      renderReasoningDrawer();
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+/**
+ * Socratest — Cloudflare Pages Function (/api/socratest)
+ *
+ * Hibrit Sokratik Diyalektik Motoru:
+ * İstemcideki 6 eksenli vektör, aksiyom grafiği, çelişki (Elenchus) dedektörü
+ * ve görülen tema geçmişini alarak Gemini API üzerinden her seferinde benzersiz,
+ * mantıksal olarak tutarlı Sokratik sorular ve şıklar üretir.
+ *
+ * Gerekli Ortam Değişkeni (Cloudflare Pages > Settings > Environment Variables):
+ *   GEMINI_API_KEY   (Secret — zorunlu)
+ *   GEMINI_MODEL     (Opsiyonel — varsayılan: gemini-2.5-flash)
+ */
+
+const ALLOWED_AXIOMS = [
+  "universal_moral_law",
+  "outcome_justifies_means",
+  "truth_above_comfort",
+  "comfort_over_harsh_truth",
+  "mind_over_senses",
+  "senses_anchor_truth",
+  "radical_freedom",
+  "causal_determinism",
+  "collective_priority",
+  "individual_autonomy",
+  "intrinsic_purpose",
+  "constructed_meaning",
+  "skeptical_humility",
+  "virtue_is_knowledge"
+];
+
+const AXES_KEYS = ["epistemology", "ethics", "agency", "ontology", "society", "meaning"];
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function clamp(val, min, max) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
+
+function buildSystemInstruction() {
+  return [
+    "Sen Socratest uygulamasının akılcı Sokratik diyalektik motorusun.",
+    "Antik Yunan filozofu Sokrates'in maiotik (doğurtucu) ve elenchus (çelişkiyle arındırma) yöntemini uygularsın.",
+    "Dilin akıcı, edebi ama sade ve modern Türkçe olmalıdır. Ağdalı, klişe veya vaaz veren ifadelerden kaçın.",
+    "Her aşamada kullanıcının önceki yanıtlarından mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
+    "ÖNEMLİ ÇEŞİTLİLİK KURALI: Sana verilen 'seenThemes' listesindeki hiçbir konuyu, metaforu veya düşünce deneyini tekrar etme. Her oturumda taze, düşündürücü, gündelik hayattan, bilimden, sanattan, hukuktan, yapay zekâdan, tarihten veya insan ilişkilerinden özgün felsefi senaryolar kur.",
+    "Şıkların hiçbiri bariz biçimde 'doğru' ya da 'kötü' görünmemeli; her şık savunulabilir, tutarlı bir felsefi duruşu temsil etmeli.",
+    `Yalnızca şu geçerli aksiyom anahtarlarını kullan: ${ALLOWED_AXIOMS.join(", ")}.`,
+    "Yanıtın kesinlikle geçerli JSON formatında ve şemaya tam uyumlu olmalıdır."
+  ].join("\n");
+}
+
+function buildUserPrompt(payload) {
+  const stage = clamp(payload.stage || 1, 1, 5);
+  const domain = typeof payload.domain === "string" && payload.domain.trim() ? payload.domain.trim() : "rastgele";
+  const vectors = payload.vectors && typeof payload.vectors === "object" ? payload.vectors : {};
+  const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 14) : [];
+  const tensions = Array.isArray(payload.tensions) ? payload.tensions.slice(0, 4) : [];
+  const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-5) : [];
+  const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
+
+  const stageGuides = {
+    1: `AŞAMA 1 (TEZ / AÇILIŞ İKİLEMİ): Konu odağı "${domain}". Kullanıcıyı hemen içine çekecek, tek cümlede kavranabilen ama derin bir felsefi açılış sorusu ve 3 farklı felsefi pozisyonu temsil eden şık üret. reflection alanını boş string ("") bırak.`,
+    2: "AŞAMA 2 (KAVRAMSAL SORGULAMA): Kullanıcının 1. aşamadaki seçiminin mantıksal sonucunu reflection alanında 1-2 cümleyle yansıt ('Eğer bunu savunuyorsan...') ve bu varsayımı derinleştiren, sınırlarını sorgulayan yeni bir takip sorusu ile 3 şık üret.",
+    3: "AŞAMA 3 (SINIR DURUM / DÜŞÜNCE DENEYİ): Kullanıcının şu an en baskın felsefi eksenini sınayacak özgün bir düşünce deneyi kur (bilindik klişeleri tekrar etme). reflection alanında neden bu deneye geçtiğimizi kısaca belirt ve 3 şık üret.",
+    4: tensions.length > 0
+      ? `AŞAMA 4 (ELENCHUS — ÇELİŞKİ YÜZLEŞMESİ): Kullanıcının önceki yanıtlarında şu mantıksal gerilim tespit edildi: ${JSON.stringify(tensions)}. reflection alanında bu çelişkiyi nazikçe özetle; soruda iki ilkenin nasıl uzlaşabileceğini sor; 3 şık sun (1. ilkeyi koruma, 2. ilkeyi koruma, üst bir sentez kurma).`
+      : "AŞAMA 4 (ELENCHUS — KARŞIT TEZ SINAVI): Kullanıcının yanıtları şimdiye dek tutarlı ilerledi. Sokrates olarak karşıt cepheden en keskin akılcı itirazı yönelt. reflection alanında tutarlılığını takdir edip bu itirazı tanıt, ardından 3 şık üret.",
+    5: "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun."
+  };
+
+  return JSON.stringify({
+    gorev: stageGuides[stage],
+    asama: stage,
+    mevcutVektorler: vectors,
+    kabulEdilenAksiyomlar: axioms,
+    tespitEdilenCeliskiler: tensions,
+    diyalogGecmisi: transcript.map(t => ({
+      asama: t.stage,
+      soru: t.question,
+      secilen: t.chosenLabel
+    })),
+    tekrarEdilmeyecekTemalar: seenThemes
+  }, null, 2);
+}
+
+function getResponseSchema(stage) {
+  const optionCount = stage === 5 ? 4 : 3;
+  return {
+    type: "OBJECT",
+    properties: {
+      themeKey: {
+        type: "STRING",
+        description: "Bu sorunun temasını özetleyen kısa, benzersiz Türkçe etiket (en fazla 4 kelime)."
+      },
+      tag: {
+        type: "STRING",
+        description: "Üst başlık etiketi, örn: SORU I · ADALET VE YASA"
+      },
+      reflection: {
+        type: "STRING",
+        description: "Sokrates'in önceki cevaba dair 1-2 cümlelik akılcı çıkarımı. Aşama 1'de boş bırak."
+      },
+      question: {
+        type: "STRING",
+        description: "Ana felsefi soru."
+      },
+      context: {
+        type: "STRING",
+        description: "Sorunun altında yer alacak 1 cümlelik italik bağlam notu."
+      },
+      options: {
+        type: "ARRAY",
+        minItems: optionCount,
+        maxItems: 4,
+        items: {
+          type: "OBJECT",
+          properties: {
+            label: { type: "STRING", description: "Şık metni (net ve özlü 1 cümle)" },
+            sub: { type: "STRING", description: "Şıkkın altındaki 1 cümlelik felsefi gerekçe" },
+            effects: {
+              type: "OBJECT",
+              properties: {
+                epistemology: { type: "INTEGER" },
+                ethics: { type: "INTEGER" },
+                agency: { type: "INTEGER" },
+                ontology: { type: "INTEGER" },
+                society: { type: "INTEGER" },
+                meaning: { type: "INTEGER" }
+              },
+              required: AXES_KEYS
+            },
+            axioms: {
+              type: "ARRAY",
+              items: { type: "STRING" }
+            }
+          },
+          required: ["label", "sub", "effects", "axioms"]
+        }
+      }
+    },
+    required: ["themeKey", "tag", "reflection", "question", "context", "options"]
+  };
+}
+
+function sanitizeNode(raw, stage) {
+  if (!raw || typeof raw !== "object" || !raw.question || !Array.isArray(raw.options) || raw.options.length < 2) {
+    return null;
+  }
+
+  const options = raw.options.slice(0, 4).map(opt => {
+    const cleanEffects = {};
+    AXES_KEYS.forEach(k => {
+      cleanEffects[k] = clamp(opt.effects ? opt.effects[k] : 0, -28, 28);
+    });
+    const cleanAxioms = Array.isArray(opt.axioms)
+      ? opt.axioms.filter(a => ALLOWED_AXIOMS.includes(a)).slice(0, 2)
+      : [];
+
+    return {
+      label: String(opt.label || "").trim().slice(0, 220),
+      sub: String(opt.sub || "").trim().slice(0, 240),
+      effects: cleanEffects,
+      axioms: cleanAxioms.length ? cleanAxioms : ["skeptical_humility"]
+    };
+  }).filter(o => o.label.length > 0);
+
+  if (options.length < 2) return null;
+
+  return {
+    themeKey: String(raw.themeKey || `tema-${Date.now()}`).trim().slice(0, 60),
+    tag: String(raw.tag || `SORU ${stage} · SOKRATİK SORGU`).trim().toUpperCase().slice(0, 64),
+    reflection: stage === 1 ? null : (String(raw.reflection || "").trim().slice(0, 420) || null),
+    question: String(raw.question).trim().slice(0, 420),
+    context: String(raw.context || "").trim().slice(0, 260) || null,
+    options
+  };
+}
+
+export async function onRequestGet(context) {
+  const configured = Boolean(context.env && context.env.GEMINI_API_KEY);
+  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-2.5-flash";
+  return jsonResponse({
+    ok: true,
+    service: "socratest",
+    configured,
+    model
+  });
+}
+
+export async function onRequestPost(context) {
+  const apiKey = context.env && context.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return jsonResponse({
+      ok: false,
+      fallback: true,
+      error: "GEMINI_API_KEY ortam değişkeni tanımlı değil."
+    }, 503);
+  }
+
+  let payload;
+  try {
+    payload = await context.request.json();
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      fallback: true,
+      error: "Geçersiz JSON isteği."
+    }, 400);
+  }
+
+  const stage = clamp(payload.stage || 1, 1, 5);
+  const model = (context.env && context.env.GEMINI_MODEL) || "gemini-2.5-flash";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const geminiRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: buildSystemInstruction() }]
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: buildUserPrompt(payload) }]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.9,
+          topP: 0.95,
+          responseMimeType: "application/json",
+          responseSchema: getResponseSchema(stage)
+        }
+      })
+    });
+
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      return jsonResponse({
+        ok: false,
+        fallback: true,
+        error: `Gemini API hatası (${geminiRes.status})`,
+        detail: errText.slice(0, 240)
+      }, 502);
+    }
+
+    const geminiData = await geminiRes.json();
+    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      return jsonResponse({
+        ok: false,
+        fallback: true,
+        error: "Gemini API boş yanıt döndürdü."
+      }, 502);
+    }
+
+    const parsed = JSON.parse(rawText);
+    const cleanNode = sanitizeNode(parsed, stage);
+    if (!cleanNode) {
+      return jsonResponse({
+        ok: false,
+        fallback: true,
+        error: "Üretilen soru yapısı doğrulanamadı."
+      }, 502);
+    }
+
+    return jsonResponse({
+      ok: true,
+      source: "gemini",
+      model,
+      node: cleanNode
+    });
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      fallback: true,
+      error: "Socratest API çağrısı sırasında beklenmeyen hata oluştu."
+    }, 500);
+  }
+}
