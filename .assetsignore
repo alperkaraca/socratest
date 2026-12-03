@@ -1,0 +1,8 @@
+worker.js
+wrangler.jsonc
+functions/
+README.md
+.gitignore
+.dev.vars
+.dev.vars.example
+.assetsignore
