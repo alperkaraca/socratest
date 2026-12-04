@@ -1,0 +1,1433 @@
+{
+  "version": "tr-v014",
+  "language": "tr",
+  "review": "Sürüm kural ve beklentileriyle karşılaştırılan sentetik örnekler. Uzman etiketli veya temsilî bir araştırma örneklemi değildir.",
+  "cases": [
+    {
+      "id": "özgürlük",
+      "category": "çıkarım",
+      "legacy": true,
+      "source": "Kişi kendi seçimini yapabiliyorsa sorumluluk alır. Özgürse kendi seçimini yapabilir. Kişi özgürdür.",
+      "rationale": "İki kural birbirine bağlanır. Doğrulanan olgudan seçim ve sorumluluk çıkar.",
+      "gold": [
+        {
+          "quote": "Kişi kendi seçimini yapabiliyorsa sorumluluk alır.",
+          "statement": "Kişi kendi seçimini yapabiliyorsa sorumluluk alır.",
+          "atom": "sorumluluk_alır",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "seçim_yapar"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Özgürse kendi seçimini yapabilir.",
+          "statement": "Özgürse kendi seçimini yapabilir.",
+          "atom": "seçim_yapar",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "özgürdür"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Kişi özgürdür.",
+          "statement": "Kişi özgürdür.",
+          "atom": "özgürdür",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2,
+          "implies": 6
+        },
+        "formulas": [
+          "özgürdür → sorumluluk_alır",
+          "seçim_yapar",
+          "sorumluluk_alır"
+        ],
+        "rules": {
+          "hypothetical_syllogism": 1,
+          "modus_ponens": 2
+        },
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "çelişki",
+      "category": "çelişki",
+      "legacy": true,
+      "source": "Aynı iş görüşmesinde aday konuşmuştur. Aynı iş görüşmesinde aday konuşmamıştır.",
+      "rationale": "Aynı özne, eylem, kip ve kapsamda ters kutuplar.",
+      "gold": [
+        {
+          "quote": "Aynı iş görüşmesinde aday konuşmuştur.",
+          "statement": "Aynı iş görüşmesinde aday konuşmuştur.",
+          "atom": "aday_konuşur",
+          "kind": "literal",
+          "scope": "iş görüşmesi",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Aynı iş görüşmesinde aday konuşmamıştır.",
+          "statement": "Aynı iş görüşmesinde aday konuşmamıştır.",
+          "atom": "aday_konuşur",
+          "kind": "literal",
+          "scope": "iş görüşmesi",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "contradicts": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    },
+    {
+      "id": "bağlam",
+      "category": "kapsam",
+      "legacy": true,
+      "source": "Aday iş görüşmesinde konuşmuştur. Aday sınavda konuşmamıştır.",
+      "rationale": "Aynı eylem iki ayrı ortamda geçer.",
+      "gold": [
+        {
+          "quote": "Aday iş görüşmesinde konuşmuştur.",
+          "statement": "Aday iş görüşmesinde konuşmuştur.",
+          "atom": "aday_konuşur",
+          "kind": "literal",
+          "scope": "iş görüşmesi",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Aday sınavda konuşmamıştır.",
+          "statement": "Aday sınavda konuşmamıştır.",
+          "atom": "aday_konuşur",
+          "kind": "literal",
+          "scope": "sınav",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "context_difference": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    },
+    {
+      "id": "istisna",
+      "category": "istisna",
+      "legacy": true,
+      "source": "Acil durum hariç, ders sırasında telefon çalarsa öğretmen konuşmayı durdurur.",
+      "rationale": "Koşul ve istisna ayrı düğümlerdir.",
+      "gold": [
+        {
+          "quote": "Acil durum hariç, ders sırasında telefon çalarsa öğretmen konuşmayı durdurur.",
+          "statement": "Acil durum hariç, ders sırasında telefon çalarsa öğretmen konuşmayı durdurur.",
+          "atom": "öğretmen_durur",
+          "kind": "rule",
+          "scope": "ders",
+          "negated": false,
+          "conditions": [
+            "telefon_çalar"
+          ],
+          "exceptions": [
+            "acil_durum"
+          ],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1,
+          "exception_to": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "soru",
+      "category": "ayrıştırma",
+      "legacy": true,
+      "source": "Özgürlük her zaman sorumluluk gerektirir mi?",
+      "rationale": "Salt soru bir kullanıcı iddiası değildir.",
+      "gold": [],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "niceleyici",
+      "category": "ayrıştırma",
+      "legacy": true,
+      "source": "Bazı insanların her seçiminde sorumluluk üstlendiğini düşünüyorum.",
+      "rationale": "Niceleme önerme mantığına koşulsuz atom olarak taşınamaz.",
+      "gold": [
+        {
+          "quote": "Bazı insanların her seçiminde sorumluluk üstlendiğini düşünüyorum.",
+          "statement": "Bazı insanların her seçiminde sorumluluk üstlendiğini düşünüyorum.",
+          "atom": "",
+          "kind": "unformalized",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "birleşik-koşul",
+      "category": "çıkarım",
+      "legacy": false,
+      "source": "Cam açık ve rüzgâr güçlüyse kâğıt uçar. Cam açık. Rüzgâr güçlü.",
+      "rationale": "İki olumlu koşul birlikte sağlandı.",
+      "gold": [
+        {
+          "quote": "Cam açık ve rüzgâr güçlüyse kâğıt uçar.",
+          "statement": "Cam açık ve rüzgâr güçlüyse kâğıt uçar.",
+          "atom": "kâğıt_uçar",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "cam_açık",
+            "rüzgâr_güçlü"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Cam açık.",
+          "statement": "Cam açık.",
+          "atom": "cam_açık",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Rüzgâr güçlü.",
+          "statement": "Rüzgâr güçlü.",
+          "atom": "rüzgâr_güçlü",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2,
+          "implies": 3
+        },
+        "formulas": [
+          "kâğıt_uçar"
+        ],
+        "rules": {
+          "modus_ponens": 1
+        },
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "eksik-koşul",
+      "category": "geçersiz-çıkarım",
+      "legacy": false,
+      "source": "Cam açık ve rüzgâr güçlüyse kâğıt uçar. Cam açık.",
+      "rationale": "İkinci koşul için olgu yok.",
+      "gold": [
+        {
+          "quote": "Cam açık ve rüzgâr güçlüyse kâğıt uçar.",
+          "statement": "Cam açık ve rüzgâr güçlüyse kâğıt uçar.",
+          "atom": "kâğıt_uçar",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "cam_açık",
+            "rüzgâr_güçlü"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Cam açık.",
+          "statement": "Cam açık.",
+          "atom": "cam_açık",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "negatif-sonuç",
+      "category": "çıkarım",
+      "legacy": false,
+      "source": "Kapı kilitliyse ziyaretçi girmez. Kapı kilitli.",
+      "rationale": "Açık olumsuz sonuç korunur.",
+      "gold": [
+        {
+          "quote": "Kapı kilitliyse ziyaretçi girmez.",
+          "statement": "Kapı kilitliyse ziyaretçi girmez.",
+          "atom": "ziyaretçi_girer",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [
+            "kapı_kilitli"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Kapı kilitli.",
+          "statement": "Kapı kilitli.",
+          "atom": "kapı_kilitli",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1,
+          "implies": 2
+        },
+        "formulas": [
+          "¬ziyaretçi_girer"
+        ],
+        "rules": {
+          "modus_ponens": 1
+        },
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "sonucu-doğrulama",
+      "category": "geçersiz-çıkarım",
+      "legacy": false,
+      "source": "Yağmur yağarsa yol ıslanır. Yol ıslak.",
+      "rationale": "Sonucun doğrulanması öncülü gerektirmez.",
+      "gold": [
+        {
+          "quote": "Yağmur yağarsa yol ıslanır.",
+          "statement": "Yağmur yağarsa yol ıslanır.",
+          "atom": "yol_ıslak",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "yağmur"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Yol ıslak.",
+          "statement": "Yol ıslak.",
+          "atom": "yol_ıslak",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "öncülü-yadsıma",
+      "category": "geçersiz-çıkarım",
+      "legacy": false,
+      "source": "Yağmur yağarsa yol ıslanır. Yağmur yağmadı.",
+      "rationale": "Öncülün olumsuzlanması sonucun olumsuzlanmasını gerektirmez.",
+      "gold": [
+        {
+          "quote": "Yağmur yağarsa yol ıslanır.",
+          "statement": "Yağmur yağarsa yol ıslanır.",
+          "atom": "yol_ıslak",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "yağmur"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Yağmur yağmadı.",
+          "statement": "Yağmur yağmadı.",
+          "atom": "yağmur",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "kapsamlar-arası-çıkarım",
+      "category": "kapsam",
+      "legacy": false,
+      "source": "Toplantıda zil çalarsa oturum kapanır. Ders sırasında zil çaldı.",
+      "rationale": "Farklı kapsamda doğrulanan olgu kuralı çalıştırmaz.",
+      "gold": [
+        {
+          "quote": "Toplantıda zil çalarsa oturum kapanır.",
+          "statement": "Toplantıda zil çalarsa oturum kapanır.",
+          "atom": "oturum_kapanır",
+          "kind": "rule",
+          "scope": "toplantı",
+          "negated": false,
+          "conditions": [
+            "zil_çalar"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Ders sırasında zil çaldı.",
+          "statement": "Ders sırasında zil çaldı.",
+          "atom": "zil_çalar",
+          "kind": "literal",
+          "scope": "ders",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "kipler-arası-çıkarım",
+      "category": "geçersiz-çıkarım",
+      "legacy": false,
+      "source": "Çıkar çatışması varsa gözlemci çekilmelidir. Çıkar çatışması var.",
+      "rationale": "Mevcut çekirdek kipler arasında geçiş yapmaz.",
+      "gold": [
+        {
+          "quote": "Çıkar çatışması varsa gözlemci çekilmelidir.",
+          "statement": "Çıkar çatışması varsa gözlemci çekilmelidir.",
+          "atom": "gözlemci_çekilir",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "çıkar_çatışması"
+          ],
+          "exceptions": [],
+          "modality": "normative",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Çıkar çatışması var.",
+          "statement": "Çıkar çatışması var.",
+          "atom": "çıkar_çatışması",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "belirsiz-kapsam",
+      "category": "kapsam",
+      "legacy": false,
+      "source": "O sırada görevli salondaydı. Görevli toplantıda salonda değildi.",
+      "rationale": "Bir kapsam belirsizdir. Aynı veya ayrı olay olduğu çıkarılamaz.",
+      "gold": [
+        {
+          "quote": "O sırada görevli salondaydı.",
+          "statement": "O sırada görevli salondaydı.",
+          "atom": "görevli_salonda",
+          "kind": "literal",
+          "scope": "belirsiz",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Görevli toplantıda salonda değildi.",
+          "statement": "Görevli toplantıda salonda değildi.",
+          "atom": "görevli_salonda",
+          "kind": "literal",
+          "scope": "toplantı",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "scope_uncertain": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    },
+    {
+      "id": "betimleme-ve-norm",
+      "category": "çelişki",
+      "legacy": false,
+      "source": "Kurul tutanağı yayımlıyor. Kurul tutanağı yayımlamamalı.",
+      "rationale": "Olgu ve yükümlülük aynı kipte değildir.",
+      "gold": [
+        {
+          "quote": "Kurul tutanağı yayımlıyor.",
+          "statement": "Kurul tutanağı yayımlıyor.",
+          "atom": "kurul_yayımlar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Kurul tutanağı yayımlamamalı.",
+          "statement": "Kurul tutanağı yayımlamamalı.",
+          "atom": "kurul_yayımlar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "normative",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "context_difference": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    },
+    {
+      "id": "farklı-eylem",
+      "category": "çelişki",
+      "legacy": false,
+      "source": "Aday seminerde dinledi. Aday seminerde konuşmadı.",
+      "rationale": "Aynı katılımcı ve bağlam farklı eylemleri eşitlemez.",
+      "gold": [
+        {
+          "quote": "Aday seminerde dinledi.",
+          "statement": "Aday seminerde dinledi.",
+          "atom": "aday_dinler",
+          "kind": "literal",
+          "scope": "seminer",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Aday seminerde konuşmadı.",
+          "statement": "Aday seminerde konuşmadı.",
+          "atom": "aday_konuşur",
+          "kind": "literal",
+          "scope": "seminer",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "koşullu-gerilim",
+      "category": "gerilim",
+      "legacy": false,
+      "source": "Zil çalarsa kapı kapanır. Zil çalarsa kapı kapanmaz.",
+      "rationale": "Koşul gerçekleşmemiştir. Zıt kurallar koşullu gerilimdir.",
+      "gold": [
+        {
+          "quote": "Zil çalarsa kapı kapanır.",
+          "statement": "Zil çalarsa kapı kapanır.",
+          "atom": "kapı_kapanır",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "zil_çalar"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Zil çalarsa kapı kapanmaz.",
+          "statement": "Zil çalarsa kapı kapanmaz.",
+          "atom": "kapı_kapanır",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [
+            "zil_çalar"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2,
+          "conditional_tension": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "ayrı-koşullar",
+      "category": "gerilim",
+      "legacy": false,
+      "source": "Zil çalarsa kapı kapanır. Yangın çıkarsa kapı kapanmaz.",
+      "rationale": "Farklı koşullar koşulsuz çelişki doğurmaz.",
+      "gold": [
+        {
+          "quote": "Zil çalarsa kapı kapanır.",
+          "statement": "Zil çalarsa kapı kapanır.",
+          "atom": "kapı_kapanır",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "zil_çalar"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Yangın çıkarsa kapı kapanmaz.",
+          "statement": "Yangın çıkarsa kapı kapanmaz.",
+          "atom": "kapı_kapanır",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [
+            "yangın"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2,
+          "context_difference": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "normatif-çelişki",
+      "category": "çelişki",
+      "legacy": false,
+      "source": "Kurul tutanağı yayımlamalı. Kurul tutanağı yayımlamamalı.",
+      "rationale": "Aynı normatif eylem iki ters kutuptadır.",
+      "gold": [
+        {
+          "quote": "Kurul tutanağı yayımlamalı.",
+          "statement": "Kurul tutanağı yayımlamalı.",
+          "atom": "kurul_yayımlar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "normative",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Kurul tutanağı yayımlamamalı.",
+          "statement": "Kurul tutanağı yayımlamamalı.",
+          "atom": "kurul_yayımlar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "normative",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "contradicts": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    },
+    {
+      "id": "değer-gerilimi",
+      "category": "gerilim",
+      "legacy": false,
+      "source": "Kamusal düzeni özgür seçimle değerlendiriyorum. Kamusal düzeni güvenliğe göre değerlendiriyorum.",
+      "rationale": "Aynı kavramdaki ayrı değer öncelikleri olası gerilimdir.",
+      "gold": [
+        {
+          "quote": "Kamusal düzeni özgür seçimle değerlendiriyorum.",
+          "statement": "Kamusal düzeni özgür seçimle değerlendiriyorum.",
+          "atom": "özgür_seçim",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "evaluative",
+          "concept": "kamusal düzen",
+          "values": [
+            "özgürlük"
+          ],
+          "reasons": []
+        },
+        {
+          "quote": "Kamusal düzeni güvenliğe göre değerlendiriyorum.",
+          "statement": "Kamusal düzeni güvenliğe göre değerlendiriyorum.",
+          "atom": "güvenlik",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "evaluative",
+          "concept": "kamusal düzen",
+          "values": [
+            "güvenlik"
+          ],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "value_tension": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "ortak-değer",
+      "category": "gerilim",
+      "legacy": false,
+      "source": "Mahallede adil paylaşımı önemsiyorum. Mahallede adil kararları önemsiyorum.",
+      "rationale": "Ortak değer gerilim için yeterli değildir.",
+      "gold": [
+        {
+          "quote": "Mahallede adil paylaşımı önemsiyorum.",
+          "statement": "Mahallede adil paylaşımı önemsiyorum.",
+          "atom": "paylaşım",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "evaluative",
+          "concept": "mahalle",
+          "values": [
+            "adalet"
+          ],
+          "reasons": []
+        },
+        {
+          "quote": "Mahallede adil kararları önemsiyorum.",
+          "statement": "Mahallede adil kararları önemsiyorum.",
+          "atom": "karar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "evaluative",
+          "concept": "mahalle",
+          "values": [
+            "adalet"
+          ],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "etkin-istisna",
+      "category": "istisna",
+      "legacy": false,
+      "source": "Sınavda acil durum dışında telefon çalarsa gözetmen durur. Sınavda acil durum var.",
+      "rationale": "Olumlu istisna olgusu aynı kapsamdadır.",
+      "gold": [
+        {
+          "quote": "Sınavda acil durum dışında telefon çalarsa gözetmen durur.",
+          "statement": "Sınavda acil durum dışında telefon çalarsa gözetmen durur.",
+          "atom": "gözetmen_durur",
+          "kind": "rule",
+          "scope": "sınav",
+          "negated": false,
+          "conditions": [
+            "telefon_çalar"
+          ],
+          "exceptions": [
+            "acil_durum"
+          ],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Sınavda acil durum var.",
+          "statement": "Sınavda acil durum var.",
+          "atom": "acil_durum",
+          "kind": "literal",
+          "scope": "sınav",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1,
+          "exception_to": 1,
+          "blocks": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "başka-kapsamda-istisna",
+      "category": "istisna",
+      "legacy": false,
+      "source": "Sınavda acil durum dışında telefon çalarsa gözetmen durur. Ders sırasında acil durum var.",
+      "rationale": "Ayrı kapsamda doğrulanan istisna engelleme kenarı üretmez.",
+      "gold": [
+        {
+          "quote": "Sınavda acil durum dışında telefon çalarsa gözetmen durur.",
+          "statement": "Sınavda acil durum dışında telefon çalarsa gözetmen durur.",
+          "atom": "gözetmen_durur",
+          "kind": "rule",
+          "scope": "sınav",
+          "negated": false,
+          "conditions": [
+            "telefon_çalar"
+          ],
+          "exceptions": [
+            "acil_durum"
+          ],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Ders sırasında acil durum var.",
+          "statement": "Ders sırasında acil durum var.",
+          "atom": "acil_durum",
+          "kind": "literal",
+          "scope": "ders",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1,
+          "exception_to": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "istisnalı-kuralın-sınırı",
+      "category": "istisna",
+      "legacy": false,
+      "source": "Acil durum dışında zil çalarsa oturum biter. Zil çaldı.",
+      "rationale": "v0.1.x istisnalı kuralı koşulsuz türetim için kullanmaz.",
+      "gold": [
+        {
+          "quote": "Acil durum dışında zil çalarsa oturum biter.",
+          "statement": "Acil durum dışında zil çalarsa oturum biter.",
+          "atom": "oturum_biter",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "zil_çalar"
+          ],
+          "exceptions": [
+            "acil_durum"
+          ],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Zil çaldı.",
+          "statement": "Zil çaldı.",
+          "atom": "zil_çalar",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 1,
+          "exception_to": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "üçüncü-kişi-alıntısı",
+      "category": "ayrıştırma",
+      "legacy": false,
+      "source": "Bir arkadaşım “Özgürlük gereksizdir” dedi; bu görüşe katıldığımı söylemedim.",
+      "rationale": "Alıntılanan üçüncü kişi görüşü kullanıcının kabulü sayılmaz.",
+      "gold": [],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "soru-ve-iddia",
+      "category": "ayrıştırma",
+      "legacy": false,
+      "source": "Özgürlük sorumluluk gerektirir mi? Seçim toplumsal sonuçlar doğurur.",
+      "rationale": "Salt soru ayıklanırken ayrı iddia korunur.",
+      "gold": [
+        {
+          "quote": "Seçim toplumsal sonuçlar doğurur.",
+          "statement": "Seçim toplumsal sonuçlar doğurur.",
+          "atom": "seçim_sonuç_doğurur",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "alıntıdaki-niceleyici",
+      "category": "ayrıştırma",
+      "legacy": false,
+      "source": "“Her” sözcüğü burada kırmızı yazılmış.",
+      "rationale": "Kelime alıntısı önermeye nicelik katmaz.",
+      "gold": [
+        {
+          "quote": "“Her” sözcüğü burada kırmızı yazılmış.",
+          "statement": "“Her” sözcüğü burada kırmızı yazılmış.",
+          "atom": "sözcük_kırmızı",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "hiçbir-niceleyici",
+      "category": "ayrıştırma",
+      "legacy": false,
+      "source": "Hiçbir aday bütün soruları yanıtlamadı.",
+      "rationale": "İç içe nicelenen ifade serbest metindir.",
+      "gold": [
+        {
+          "quote": "Hiçbir aday bütün soruları yanıtlamadı.",
+          "statement": "Hiçbir aday bütün soruları yanıtlamadı.",
+          "atom": "",
+          "kind": "unformalized",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {},
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "gerekçe-kenarı",
+      "category": "graf",
+      "legacy": false,
+      "source": "Dürüstlük önemlidir çünkü güveni destekler.",
+      "rationale": "Açık gerekçe düğümü bir destek ilişkisi verir.",
+      "gold": [
+        {
+          "quote": "Dürüstlük önemlidir çünkü güveni destekler.",
+          "statement": "Dürüstlük önemlidir çünkü güveni destekler.",
+          "atom": "dürüstlük_önemli",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "evaluative",
+          "concept": "",
+          "values": [],
+          "reasons": [
+            "güveni_destekler"
+          ]
+        }
+      ],
+      "expect": {
+        "edges": {
+          "supports": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "patlama-yok",
+      "category": "geçersiz-çıkarım",
+      "legacy": false,
+      "source": "Kapı açık. Kapı açık değil. Bahçe aydınlık.",
+      "rationale": "Çelişkiden ilgisiz çıkarım üretilmez.",
+      "gold": [
+        {
+          "quote": "Kapı açık.",
+          "statement": "Kapı açık.",
+          "atom": "kapı_açık",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Kapı açık değil.",
+          "statement": "Kapı açık değil.",
+          "atom": "kapı_açık",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Bahçe aydınlık.",
+          "statement": "Bahçe aydınlık.",
+          "atom": "bahçe_aydınlık",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "contradicts": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "döngülü-çıkarım",
+      "category": "çıkarım",
+      "legacy": false,
+      "source": "Işık varsa görüntü oluşur. Görüntü oluşursa ışık vardır. Işık var.",
+      "rationale": "Döngü kendine dönen yeni kural veya sonsuz türetim üretmez.",
+      "gold": [
+        {
+          "quote": "Işık varsa görüntü oluşur.",
+          "statement": "Işık varsa görüntü oluşur.",
+          "atom": "görüntü_var",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "ışık_var"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Görüntü oluşursa ışık vardır.",
+          "statement": "Görüntü oluşursa ışık vardır.",
+          "atom": "ışık_var",
+          "kind": "rule",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [
+            "görüntü_var"
+          ],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Işık var.",
+          "statement": "Işık var.",
+          "atom": "ışık_var",
+          "kind": "literal",
+          "scope": "genel",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "qualifies": 2,
+          "implies": 2
+        },
+        "formulas": [
+          "görüntü_var"
+        ],
+        "rules": {
+          "modus_ponens": 1
+        },
+        "sameAtom": false
+      }
+    },
+    {
+      "id": "açık-kapsam-çekimi",
+      "category": "kapsam",
+      "legacy": false,
+      "source": "Seminerde öğrenci söz aldı. Toplantıda öğrenci söz almadı.",
+      "rationale": "Görüşme dışındaki iki Türkçe ortam ekini sınar.",
+      "gold": [
+        {
+          "quote": "Seminerde öğrenci söz aldı.",
+          "statement": "Seminerde öğrenci söz aldı.",
+          "atom": "öğrenci_söz_alır",
+          "kind": "literal",
+          "scope": "seminer",
+          "negated": false,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        },
+        {
+          "quote": "Toplantıda öğrenci söz almadı.",
+          "statement": "Toplantıda öğrenci söz almadı.",
+          "atom": "öğrenci_söz_alır",
+          "kind": "literal",
+          "scope": "toplantı",
+          "negated": true,
+          "conditions": [],
+          "exceptions": [],
+          "modality": "descriptive",
+          "concept": "",
+          "values": [],
+          "reasons": []
+        }
+      ],
+      "expect": {
+        "edges": {
+          "context_difference": 1
+        },
+        "formulas": [],
+        "rules": {},
+        "sameAtom": true
+      }
+    }
+  ]
+}

@@ -13,6 +13,13 @@
  *   RATE_LIMIT_WINDOW_SEC  (Opsiyonel — varsayılan: 60 saniye)
  */
 
+import {
+  DEFAULT_ATTEMPT_TIMEOUT_MS,
+  GeminiFailure,
+  rejectedGeminiResponse,
+  runGeminiWithBudget
+} from "./gemini-failure.js";
+
 const ALLOWED_AXIOMS = [
   "universal_moral_law",
   "outcome_justifies_means",
@@ -179,6 +186,7 @@ function buildUserPrompt(payload) {
   const vectors = payload.vectors && typeof payload.vectors === "object" ? payload.vectors : {};
   const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 14) : [];
   const tensions = Array.isArray(payload.tensions) ? payload.tensions.slice(0, 4) : [];
+  const formalFindings = Array.isArray(payload.formalFindings) ? payload.formalFindings.slice(0, 4) : [];
   const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
   const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
@@ -218,6 +226,7 @@ function buildUserPrompt(payload) {
     mevcutVektorler: vectors,
     kabulEdilenAksiyomlar: axioms,
     tespitEdilenCeliskiler: tensions,
+    bicimselMantıkBulguları: formalFindings,
     diyalogGecmisi: transcript.map(t => ({
       asama: t.stage,
       soru: t.question,
@@ -755,13 +764,20 @@ export async function onRequestPost(context) {
 
   const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
 
-  async function callGeminiOnce(temp) {
-    const geminiRes = await fetch(endpoint, {
+  const fetchFn = typeof context._fetch === "function" ? context._fetch : fetch;
+  const waitFn = typeof context._wait === "function" ? context._wait : undefined;
+
+  const outcome = await runGeminiWithBudget(async ({ attempt }) => {
+    const temp = attempt === 1 ? 0.72 : 0.5;
+    const geminiRes = await fetchFn(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
+        ? AbortSignal.timeout(DEFAULT_ATTEMPT_TIMEOUT_MS)
+        : undefined,
       body: JSON.stringify({
         systemInstruction: {
           parts: [{ text: buildSystemInstruction() }]
@@ -782,56 +798,59 @@ export async function onRequestPost(context) {
     });
 
     if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      return { ok: false, status: geminiRes.status, detail: errText.slice(0, 240) };
+      throw await rejectedGeminiResponse(geminiRes);
     }
 
-    const geminiData = await geminiRes.json();
+    let geminiData;
+    try {
+      geminiData = await geminiRes.json();
+    } catch {
+      throw new GeminiFailure("gemini_schema", 502, "Gemini yanıtı geçerli JSON değil.");
+    }
+
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return { ok: false, status: 502, detail: "Boş yanıt" };
+    if (!rawText) {
+      throw new GeminiFailure("gemini_schema", 502, "Gemini boş içerik döndürdü.");
+    }
 
-    const parsed = JSON.parse(rawText);
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new GeminiFailure("gemini_schema", 502, "Gemini yapılandırılmış JSON ayrıştırılamadı.");
+    }
+
     const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
-    if (!cleanNode) return { ok: false, status: 502, detail: "Geçersiz şema" };
-    return { ok: true, node: cleanNode, foreignScript: nodeHasTextDefect(cleanNode) };
-  }
-
-  try {
-    let attempt = await callGeminiOnce(0.72);
-    // If a multilingual token glitch (e.g. CJK character) leaked, automatically retry once at lower temperature
-    if (attempt.ok && attempt.foreignScript) {
-      attempt = await callGeminiOnce(0.5);
+    if (!cleanNode) {
+      throw new GeminiFailure("gemini_schema", 502, "Gemini yanıtı beklenen şemaya uymuyor.");
     }
 
-    if (!attempt.ok) {
-      return jsonResponse({
-        ok: false,
-        fallback: true,
-        error: `Gemini API hatası (${attempt.status || 502})`,
-        detail: attempt.detail || ""
-      }, 502, rlHeaders);
+    if (nodeHasTextDefect(cleanNode)) {
+      throw new GeminiFailure("gemini_text_defect", 502, "Dil doğrulaması geçilemedi, yerleşik motora dönüldü.");
     }
 
-    if (attempt.foreignScript) {
-      return jsonResponse({
-        ok: false,
-        fallback: true,
-        error: "Dil doğrulaması geçilemedi, yerleşik motora dönüldü."
-      }, 502, rlHeaders);
-    }
+    return cleanNode;
+  }, { signal: context.request?.signal || null, wait: waitFn });
 
-    return jsonResponse({
-      ok: true,
-      source: "gemini",
-      model,
-      rateLimit: { limit: rl.limit, remaining: rl.remaining },
-      node: attempt.node
-    }, 200, rlHeaders);
-  } catch (err) {
+  if (outcome.failure) {
+    const f = outcome.failure;
     return jsonResponse({
       ok: false,
       fallback: true,
-      error: "Socratest API çağrısı sırasında beklenmeyen hata oluştu."
-    }, 500, rlHeaders);
+      code: f.code,
+      quotaKind: f.quotaKind || null,
+      retryAfterMs: f.retryMs || null,
+      diagnostics: outcome.diagnostics,
+      error: f.message
+    }, f.status || 502, rlHeaders);
   }
+
+  return jsonResponse({
+    ok: true,
+    source: "gemini",
+    model,
+    rateLimit: { limit: rl.limit, remaining: rl.remaining },
+    diagnostics: outcome.diagnostics,
+    node: outcome.value
+  }, 200, rlHeaders);
 }

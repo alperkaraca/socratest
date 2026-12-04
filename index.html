@@ -1774,6 +1774,10 @@
       tensionsDetected: [],
       fallaciesDetected: [],
       lastFallacyNote: null,
+      pendingOmegaDraft: null,
+      confirmedPropositions: [],
+      formalFindings: [],
+      lastFollowUpHint: null,
       elenchusTriggered: null,
       transcript: [],
       selectedMapNodeIdx: 0,
@@ -2008,6 +2012,109 @@
       return null;
     }
 
+    function normalizeTermTr(text) {
+      return String(text || "").normalize("NFC").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
+    }
+
+    function buildOmegaPropositionDraft(rawText) {
+      const quote = String(rawText || "").trim();
+      const lower = normalizeTermTr(quote);
+      const modality = /(meli|malı|gerekir|zorunlu|olmalıdır|yasak|haklı)/.test(lower)
+        ? "normative"
+        : /(değerli|iyi|kötü|güzel|çirkin|üstün|anlamlı)/.test(lower)
+          ? "evaluative"
+          : "descriptive";
+      const negated = /(değil|yoktur|olmaz|etmez|yapmaz|konuşmamış|verilmez|yasaktır|redded)/.test(lower);
+      let scope = "genel";
+      if (/(bazen|bazı durum|kimi zaman|koşula göre|duruma göre)/.test(lower)) {
+        scope = "belirsiz";
+      } else {
+        const ctxMatch = quote.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{3,28})(?:da|de|ta|te|nda|nde)/);
+        if (ctxMatch) scope = normalizeTermTr(ctxMatch[1]);
+      }
+      const words = lower.replace(/[^a-zçğıöşü\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["için", "ama", "fakat", "ancak", "çünkü", "değil", "olarak", "bazen", "bazı", "herkes", "insan"].includes(w));
+      const atom = words.slice(0, 2).join("_") || "temel_yargı";
+      return {
+        quote,
+        statement: quote,
+        modality,
+        scope,
+        negated,
+        atom
+      };
+    }
+
+    function evaluateConfirmedPropositions(list) {
+      const findings = [];
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          if (a.atom && a.atom === b.atom && a.negated !== b.negated) {
+            if (a.scope === b.scope && a.modality === b.modality && a.scope !== "belirsiz") {
+              findings.push({
+                type: "contradicts",
+                focus: `${a.quote} ↔ ${b.quote}`,
+                prompt: `Aynı kapsamda (“${a.scope}”) birbirini dışlayan iki yargıyı onayladın. Hangisini temel ilken olarak koruyorsun, yoksa aralarına bir koşul mu eklemek istersin?`
+              });
+            } else if ((a.scope === "belirsiz" || b.scope === "belirsiz") && a.modality === b.modality) {
+              findings.push({
+                type: "scope_uncertain",
+                focus: `${a.quote} ↔ ${b.quote}`,
+                prompt: "Onayladığın iki ifadenin kapsamı belirsiz görünüyor; bunları her durum için mi yoksa yalnızca belirli bir bağlam için mi savunuyorsun?"
+              });
+            } else {
+              findings.push({
+                type: "context_difference",
+                focus: `${a.scope} / ${b.scope}`,
+                prompt: `Bir yargın “${a.scope}”, diğeri “${b.scope}” bağlamında geçerli görünüyor. Bu iki alan arasındaki sınırı hangi ilkeyle çiziyorsun?`
+              });
+            }
+          }
+        }
+      }
+      return findings;
+    }
+
+    function openOmegaDraftPreview() {
+      const input = document.getElementById("customAnswerInput");
+      if (!input) return;
+      const text = input.value.trim();
+      if (text.length < 4) {
+        showToast("Önerme taslağı çıkarmak için önce düşünceni yaz.");
+        input.focus();
+        return;
+      }
+      state.pendingOmegaDraft = buildOmegaPropositionDraft(text);
+      render();
+    }
+
+    function cancelOmegaDraft() {
+      state.pendingOmegaDraft = null;
+      render();
+    }
+
+    function confirmOmegaDraftAndSubmit() {
+      if (!state.pendingOmegaDraft) return;
+      const scopeEl = document.getElementById("draftScopeInput");
+      const modEl = document.getElementById("draftModalitySelect");
+      const polEl = document.getElementById("draftPolaritySelect");
+      const confirmed = {
+        ...state.pendingOmegaDraft,
+        scope: normalizeTermTr(scopeEl ? scopeEl.value : state.pendingOmegaDraft.scope) || "genel",
+        modality: modEl ? modEl.value : state.pendingOmegaDraft.modality,
+        negated: polEl ? polEl.value === "negated" : state.pendingOmegaDraft.negated,
+        id: `p${state.confirmedPropositions.length + 1}`,
+        status: "user_confirmed"
+      };
+      state.confirmedPropositions.push(confirmed);
+      state.formalFindings = evaluateConfirmedPropositions(state.confirmedPropositions);
+      state.lastFollowUpHint = state.formalFindings.length ? state.formalFindings[state.formalFindings.length - 1] : null;
+      const textToSend = confirmed.quote;
+      state.pendingOmegaDraft = null;
+      handleSubmitCustomAnswer(textToSend);
+    }
+
     function pickRandomDilemma(excludeId) {
       const pool = OPENING_DILEMMAS.filter(d => d.id !== excludeId);
       const list = pool.length ? pool : OPENING_DILEMMAS;
@@ -2038,6 +2145,7 @@
               a: AXIOM_LABELS[t.a] || t.a,
               b: AXIOM_LABELS[t.b] || t.b
             })),
+            formalFindings: state.formalFindings.slice(-3),
             transcript: state.transcript,
             seenThemes: state.seenThemes
           })
@@ -2095,11 +2203,12 @@
       return { effects, axioms: axioms.slice(0, 2) };
     }
 
-    async function handleSubmitCustomAnswer() {
+    async function handleSubmitCustomAnswer(overrideText) {
       if (state.isLoading) return;
       const input = document.getElementById("customAnswerInput");
-      if (!input) return;
-      const text = input.value.trim();
+      const text = (typeof overrideText === "string" && overrideText.trim())
+        ? overrideText.trim()
+        : (input ? input.value.trim() : "");
       if (text.length < 4) {
         showToast("Lütfen düşünceni en az birkaç kelimeyle ifade et.");
         input.focus();
@@ -2115,6 +2224,9 @@
         tensionsDetected: [...state.tensionsDetected],
         fallaciesDetected: [...state.fallaciesDetected],
         lastFallacyNote: state.lastFallacyNote,
+        confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
+        formalFindings: state.formalFindings.map(f => ({ ...f })),
+        lastFollowUpHint: state.lastFollowUpHint,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       });
@@ -2342,6 +2454,10 @@
       state.tensionsDetected = [];
       state.fallaciesDetected = [];
       state.lastFallacyNote = null;
+      state.pendingOmegaDraft = null;
+      state.confirmedPropositions = [];
+      state.formalFindings = [];
+      state.lastFollowUpHint = null;
       state.elenchusTriggered = null;
       state.transcript = [];
       state.selectedMapNodeIdx = 0;
@@ -2678,6 +2794,9 @@
         tensionsDetected: [...state.tensionsDetected],
         fallaciesDetected: [...state.fallaciesDetected],
         lastFallacyNote: state.lastFallacyNote,
+        confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
+        formalFindings: state.formalFindings.map(f => ({ ...f })),
+        lastFollowUpHint: state.lastFollowUpHint,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       });
@@ -2765,6 +2884,10 @@
       state.tensionsDetected = prev.tensionsDetected;
       state.fallaciesDetected = prev.fallaciesDetected || [];
       state.lastFallacyNote = prev.lastFallacyNote || null;
+      state.pendingOmegaDraft = null;
+      state.confirmedPropositions = prev.confirmedPropositions || [];
+      state.formalFindings = prev.formalFindings || [];
+      state.lastFollowUpHint = prev.lastFollowUpHint || null;
       state.elenchusTriggered = prev.elenchusTriggered;
       state.transcript = prev.transcript;
       updateAxiomBadge();
@@ -3198,6 +3321,15 @@
                 <p style="color: var(--ink-secondary);">${state.lastFallacyNote.explanation}</p>
               </div>
             ` : ''}
+            ${state.lastFollowUpHint ? `
+              <div class="mt-3 p-3 rounded-xl border text-xs" style="background: var(--surface); border-color: var(--terracotta);">
+                <div class="flex items-center gap-1.5 font-semibold mb-0.5" style="color: var(--terracotta);">
+                  <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                  <span>Sokratik Takip İpucu</span>
+                </div>
+                <p style="color: var(--ink-secondary);">${state.lastFollowUpHint.prompt}</p>
+              </div>
+            ` : ''}
           </div>
         </div>
       ` : "";
@@ -3283,12 +3415,64 @@
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
-              <button id="submitCustomBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
-                <span>Yanıtla</span>
-                <i data-lucide="send" class="w-3.5 h-3.5"></i>
-              </button>
+              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? state.pendingOmegaDraft.quote : ''}</textarea>
+              <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
+                <button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
+                  <span>Önermeyi Netleştir</span>
+                </button>
+                <button id="submitCustomBtn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+                  <span>Yanıtla</span>
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
+            ${state.pendingOmegaDraft ? `
+              <div id="omegaDraftReviewCard" class="mt-3 p-4 sm:p-5 rounded-2xl border space-y-3.5 animate-stage" style="background: var(--bg); border-color: var(--gold);">
+                <div>
+                  <div class="text-xs font-semibold flex items-center gap-1.5 mb-1" style="color: var(--gold);">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Sözünü doğru anladığımdan emin olalım</span>
+                  </div>
+                  <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
+                    Aşağıdaki 3 kısa soruyu kontrol et; böylece Socrates cümleni yanlış bağlamda çelişki sanmadan değerlendirir.
+                  </p>
+                </div>
+                <p class="text-xs italic px-3 py-2 rounded-xl border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">“${state.pendingOmegaDraft.quote}”</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div class="space-y-1.5">
+                    <label for="draftScopeInput" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
+                    <input id="draftScopeInput" type="text" maxlength="50" value="${state.pendingOmegaDraft.scope}" placeholder="Örn: genel, iş hayatı, aile içi..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);" />
+                    <div class="flex flex-wrap gap-1">
+                      <button type="button" data-scope-preset="genel" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">Her zaman</button>
+                      <button type="button" data-scope-preset="belirsiz" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">Duruma göre</button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="draftModalitySelect" class="block font-semibold text-[11px]" style="color: var(--ink);">2. Bu cümleyle ne yapıyorsun?</label>
+                    <select id="draftModalitySelect" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
+                      <option value="descriptive" ${state.pendingOmegaDraft.modality === "descriptive" ? "selected" : ""}>Olan bir durumu anlatıyorum</option>
+                      <option value="normative" ${state.pendingOmegaDraft.modality === "normative" ? "selected" : ""}>Olması gereken bir kural koyuyorum</option>
+                      <option value="evaluative" ${state.pendingOmegaDraft.modality === "evaluative" ? "selected" : ""}>İyi / kötü diye değer biçiyorum</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="draftPolaritySelect" class="block font-semibold text-[11px]" style="color: var(--ink);">3. Yargının yönü ne?</label>
+                    <select id="draftPolaritySelect" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
+                      <option value="affirmative" ${!state.pendingOmegaDraft.negated ? "selected" : ""}>Olumlu — bunu savunuyorum</option>
+                      <option value="negated" ${state.pendingOmegaDraft.negated ? "selected" : ""}>Olumsuz — buna karşı çıkıyorum</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-1">
+                  <button id="cancelDraftBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Vazgeç</button>
+                  <button id="confirmDraftSendBtn" type="button" class="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                    <span>Doğru, Onayla ve Gönder</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            ` : ''}
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
@@ -4016,7 +4200,19 @@
             }
           });
         }
-        if (customBtn) customBtn.addEventListener("click", handleSubmitCustomAnswer);
+        if (customBtn) customBtn.addEventListener("click", () => handleSubmitCustomAnswer());
+        const previewDraftBtn = document.getElementById("previewDraftBtn");
+        if (previewDraftBtn) previewDraftBtn.addEventListener("click", openOmegaDraftPreview);
+        const cancelDraftBtn = document.getElementById("cancelDraftBtn");
+        if (cancelDraftBtn) cancelDraftBtn.addEventListener("click", cancelOmegaDraft);
+        const confirmDraftSendBtn = document.getElementById("confirmDraftSendBtn");
+        if (confirmDraftSendBtn) confirmDraftSendBtn.addEventListener("click", confirmOmegaDraftAndSubmit);
+        main.querySelectorAll(".draft-scope-preset").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const scopeEl = document.getElementById("draftScopeInput");
+            if (scopeEl) scopeEl.value = btn.getAttribute("data-scope-preset") || "genel";
+          });
+        });
       } else if (state.view === "result") {
         main.innerHTML = renderResult();
         const newBtn = document.getElementById("newRandomBtn");
@@ -4269,6 +4465,10 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          if (state.pendingOmegaDraft) {
+            cancelOmegaDraft();
+            return;
+          }
           closeReasoningDrawer();
           closeHistoryModal();
           closePhilosopherModal();
