@@ -1689,7 +1689,9 @@
       savedArchive: [],
       seenThemes: [],
       rateLimitInfo: null,
-      philosopherInsightCache: {}
+      philosopherInsightCache: {},
+      aiMatchedPhilosophers: null,
+      isMatchingPhilosophers: false
     };
 
     function canReachBackend() {
@@ -2127,6 +2129,8 @@
       state.elenchusTriggered = null;
       state.transcript = [];
       state.philosopherInsightCache = {};
+      state.aiMatchedPhilosophers = null;
+      state.isMatchingPhilosophers = false;
       state.historySnapshots = [];
       state.view = "dialogue";
       updateAxiomBadge();
@@ -2243,7 +2247,9 @@
       });
       const maxDist = Math.sqrt(6 * 200 * 200);
       const matchPct = clamp(Math.round((1 - bestDist / (maxDist * 0.55)) * 100), 64, 98);
-      const matchedPhilosophers = matchClosestPhilosophers(state.vectors);
+      const matchedPhilosophers = (Array.isArray(state.aiMatchedPhilosophers) && state.aiMatchedPhilosophers.length >= 2)
+        ? state.aiMatchedPhilosophers
+        : matchClosestPhilosophers(state.vectors);
       return {
         ...best,
         matchPct,
@@ -2466,8 +2472,56 @@
       saveArchiveToStorage();
       state.view = "result";
       updateAxiomBadge();
+      if (canReachBackend()) {
+        state.isMatchingPhilosophers = true;
+      }
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (canReachBackend()) {
+        fetchAIMatchedPhilosophers(archetype);
+      }
+    }
+
+    async function fetchAIMatchedPhilosophers(archetype) {
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "match_philosophers",
+            archetypeName: archetype.name,
+            vectors: state.vectors,
+            axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
+            transcript: state.transcript
+          })
+        });
+        clearTimeout(tid);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rateLimit) state.rateLimitInfo = data.rateLimit;
+          if (data && data.ok && Array.isArray(data.philosophers) && data.philosophers.length >= 2) {
+            state.aiMatchedPhilosophers = data.philosophers;
+            data.philosophers.forEach(p => {
+              state.philosopherInsightCache[p.id] = {
+                bio: p.bio,
+                connection: p.connection,
+                source: "gemini"
+              };
+            });
+          }
+        }
+      } catch (e) {
+        clearTimeout(tid);
+      } finally {
+        state.isMatchingPhilosophers = false;
+        if (state.view === "result") {
+          render();
+          renderReasoningDrawer();
+        }
+      }
     }
 
     function updateAxiomBadge() {
@@ -2899,7 +2953,10 @@
                 <div class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">${state.axioms.length}</div>
               </div>
               <div class="text-center sm:text-left">
-                <div class="text-[11px] uppercase tracking-wider mb-1.5" style="color: var(--ink-muted);">Yakın Filozoflar</div>
+                <div class="text-[11px] uppercase tracking-wider mb-1.5 flex items-center justify-center sm:justify-start gap-1.5" style="color: var(--ink-muted);">
+                  <span>Yakın Filozoflar</span>
+                  ${state.isMatchingPhilosophers ? `<span class="text-[10px] lowercase italic" style="color: var(--gold);">(modern eşleşme aranıyor...)</span>` : ''}
+                </div>
                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                   ${archetype.matchedPhilosophers.map(p => `
                     <button type="button" data-philosopher-id="${p.id}" class="open-philosopher-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5" style="background: var(--terracotta-soft); border-color: color-mix(in srgb, var(--terracotta) 35%, transparent); color: var(--terracotta);" title="${p.name} hakkında bilgi ve seninle ortak noktasını gör">
@@ -3445,7 +3502,7 @@
 
     async function openPhilosopherModal(philosopherId) {
       const archetype = computeArchetype();
-      const philosopher = PHILOSOPHERS_POOL.find(p => p.id === philosopherId) || archetype.matchedPhilosophers[0];
+      const philosopher = (state.aiMatchedPhilosophers || []).find(p => p.id === philosopherId) || PHILOSOPHERS_POOL.find(p => p.id === philosopherId) || archetype.matchedPhilosophers[0];
       const modal = document.getElementById("philosopherModal");
       const titleEl = document.getElementById("philosopherModalTitle");
       const subEl = document.getElementById("philosopherModalSub");

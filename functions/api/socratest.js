@@ -362,6 +362,112 @@ export async function onRequestPost(context) {
   const model = (context.env && context.env.GEMINI_MODEL) || DEFAULT_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
+  // Special mode: Dynamic AI Philosopher Matching (classical + modern/contemporary thinkers)
+  if (payload.mode === "match_philosophers") {
+    const archetypeName = String(payload.archetypeName || "").trim().slice(0, 80);
+    const vectors = payload.vectors && typeof payload.vectors === "object" ? payload.vectors : {};
+    const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 10) : [];
+    const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-5) : [];
+
+    const matchPrompt = JSON.stringify({
+      ekol: archetypeName,
+      vektorler: vectors,
+      kabulEdilenAksiyomlar: axioms,
+      diyalogOzeti: transcript.map(t => ({
+        soru: t.question,
+        yanit: t.chosenLabel
+      }))
+    }, null, 2);
+
+    const matchSystem = [
+      "Sen Socratest uygulamasının geniş kapsamlı felsefe tarihçisi ve çağdaş düşünce uzmanısın.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan; asla Türkçe harfsiz (ASCII) yazma. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozof adını gerektiğinde 'Socrates' olarak yaz.",
+      "GÖREV: Kullanıcının 5 aşamalık diyalog yanıtlarına, aksiyomlarına ve 6 eksenli vektörüne fikirsel olarak en çok benzeyen TAM 2 GERÇEK FİLOZOF seç.",
+      "ÇEŞİTLİLİK KURALI: İlk filozof Antik, Orta Çağ veya Klasik Modern dönemden (ör. Hypatia, Epiktetos, Spinoza, İbn Rüşd, Zhuangzi, Hume, Simone Weil, Kierkegaard vb.); İKİNCİ filozof mutlaka 20. veya 21. yüzyıl MODERN/ÇAĞDAŞ dönemden daha az bilinen ama güçlü bir düşünür olsun (ör. Byung-Chul Han, Martha Nussbaum, Derek Parfit, Iris Murdoch, Philippa Foot, Thomas Nagel, Hannah Arendt, Amartya Sen, Charles Taylor, Kwame Anthony Appiah, Giorgio Agamben, Judith Butler, Hartmut Rosa, Hans Jonas, Axel Honneth, Peter Singer, bell hooks vb.). Kurgusal kişi uydurma.",
+      "Her filozof için: name (ad), era (dönem ve akım, örn: '21. Yüzyıl · Çağdaş Felsefe'), bio (2-3 kısa Türkçe cümleyle tanıtım) ve connection (kullanıcıya doğrudan 'sen' diliyle hitap ederek yanıtlarının bu filozofun hangi görüşüyle kesiştiğini anlatan 2-3 cümle) alanlarını doldur."
+    ].join("\n");
+
+    const matchSchema = {
+      type: "OBJECT",
+      properties: {
+        philosophers: {
+          type: "ARRAY",
+          minItems: 2,
+          maxItems: 2,
+          items: {
+            type: "OBJECT",
+            properties: {
+              name: { type: "STRING" },
+              era: { type: "STRING" },
+              bio: { type: "STRING" },
+              connection: { type: "STRING" }
+            },
+            required: ["name", "era", "bio", "connection"]
+          }
+        }
+      },
+      required: ["philosophers"]
+    };
+
+    async function callMatchOnce(temp) {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: matchSystem }] },
+          contents: [{ role: "user", parts: [{ text: matchPrompt }] }],
+          generationConfig: {
+            temperature: temp,
+            topP: 0.9,
+            responseMimeType: "application/json",
+            responseSchema: matchSchema
+          }
+        })
+      });
+      if (!res.ok) return { ok: false, status: res.status };
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) return { ok: false, status: 502 };
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.philosophers) || parsed.philosophers.length < 2) {
+        return { ok: false, status: 502 };
+      }
+      const list = parsed.philosophers.slice(0, 2).map((p, i) => ({
+        id: `ai_phil_${i}_${Date.now()}`,
+        name: String(p.name || "").trim().slice(0, 80),
+        era: String(p.era || "").trim().slice(0, 80),
+        bio: String(p.bio || "").trim().slice(0, 460),
+        connection: String(p.connection || "").trim().slice(0, 520),
+        source: "gemini"
+      }));
+      const combined = list.map(p => `${p.name} ${p.era} ${p.bio} ${p.connection}`).join(" ");
+      const defect = list.some(p => !p.name || !p.bio || !p.connection) || FOREIGN_SCRIPT_RE.test(combined) || isMissingTurkishChars(combined);
+      return { ok: true, philosophers: list, defect };
+    }
+
+    try {
+      let attempt = await callMatchOnce(0.75);
+      if (attempt.ok && attempt.defect) {
+        attempt = await callMatchOnce(0.45);
+      }
+      if (!attempt.ok || attempt.defect) {
+        return jsonResponse({ ok: false, fallback: true, error: "Dinamik filozof eşleşmesi doğrulanamadı." }, 502, rlHeaders);
+      }
+      return jsonResponse({
+        ok: true,
+        source: "gemini",
+        model,
+        rateLimit: { limit: rl.limit, remaining: rl.remaining },
+        philosophers: attempt.philosophers
+      }, 200, rlHeaders);
+    } catch (err) {
+      return jsonResponse({ ok: false, fallback: true, error: "Filozof eşleştirme çağrısı başarısız." }, 500, rlHeaders);
+    }
+  }
+
   // Special mode: Philosopher Popup Insight (2-sentence bio + 2-3 sentence personalized connection)
   if (payload.mode === "philosopher_insight") {
     const philosopher = String(payload.philosopher || "").trim().slice(0, 120);
