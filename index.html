@@ -355,12 +355,65 @@
     const API_ENDPOINT = "/api/socratest";
 
     const AXES = [
-      { key: "epistemology", label: "Bilgi Kaynağı", neg: "Deneyimcilik", pos: "Akılcılık", short: "Akıl" },
-      { key: "ethics",       label: "Ahlak Temeli",  neg: "Sonuççuluk",   pos: "Ödev Etiği", short: "Ödev" },
-      { key: "agency",       label: "İrade & Kader", neg: "Belirlenim",   pos: "Özgür İrade", short: "İrade" },
-      { key: "ontology",     label: "Gerçeklik",     neg: "İnşacılık",    pos: "Evrensel Öz", short: "Öz" },
-      { key: "society",      label: "Birey & Polis", neg: "Bireysel Özerklik", pos: "Toplumsal Uyum", short: "Polis" },
-      { key: "meaning",      label: "Anlam Arayışı", neg: "Yaratılan Anlam",   pos: "İçkin Amaç", short: "Anlam" }
+      { key: "epistemology", label: "Bilgi Kaynağı", neg: "Deneyimcilik", pos: "Akılcılık", short: "Akıl", compatLabel: "Eleştirel Sentezci (Akıl + Deneyim)" },
+      { key: "ethics",       label: "Ahlak Temeli",  neg: "Sonuççuluk",   pos: "Ödev Etiği", short: "Ödev", compatLabel: "Eşiksel Etikçi (İlke + Sonuç)" },
+      { key: "agency",       label: "İrade & Kader", neg: "Belirlenim",   pos: "Özgür İrade", short: "İrade", compatLabel: "Bağdaştırıcı (Compatibilist)" },
+      { key: "ontology",     label: "Gerçeklik",     neg: "İnşacılık",    pos: "Evrensel Öz", short: "Öz", compatLabel: "Eleştirel Gerçekçi" },
+      { key: "society",      label: "Birey & Polis", neg: "Bireysel Özerklik", pos: "Toplumsal Uyum", short: "Polis", compatLabel: "Dengeli Cumhuriyetçi" },
+      { key: "meaning",      label: "Anlam Arayışı", neg: "Yaratılan Anlam",   pos: "İçkin Amaç", short: "Anlam", compatLabel: "Diyalektik Arayıcı" }
+    ];
+
+    const TAXONOMY_META = {
+      logical_contradiction: {
+        label: "Doğrudan Mantıksal Çelişki",
+        short: "Mantıksal Çelişki",
+        color: "var(--terracotta)",
+        bg: "var(--terracotta-soft)",
+        desc: "Aynı bağlamda birbirini dışlayan iki ontolojik veya nedensel önerme."
+      },
+      value_tension: {
+        label: "Değer Çatışması",
+        short: "Değer Gerilimi",
+        color: "var(--gold)",
+        bg: "var(--gold-soft)",
+        desc: "İkisi de savunulabilir iki normatif değer arasında öncelik gerilimi."
+      },
+      conditional_exception: {
+        label: "Koşullu İstisna",
+        short: "Koşullu İstisna",
+        color: "var(--gold)",
+        bg: "var(--gold-soft)",
+        desc: "Genel ilke korunurken belirli toplumsal veya pratik sınırlara izin verilmesi."
+      },
+      contextual_shift: {
+        label: "Bağlamsal Farklılık",
+        short: "Bağlamsal Farklılık",
+        color: "var(--olive)",
+        bg: "var(--olive-soft)",
+        desc: "Farklı alanlarda farklı bilgi veya değerlendirme yöntemlerinin birlikte kullanılması."
+      }
+    };
+
+    const DIALOGUE_MODES = [
+      { id: "quick", label: "Hızlı Sorgu", sub: "3 Aşama", icon: "zap", stages: [
+        { roman: "I", name: "Tez" },
+        { roman: "II", name: "Deney" },
+        { roman: "III", name: "Sentez" }
+      ]},
+      { id: "classic", label: "Klasik Sokratik", sub: "5 Aşama", icon: "columns-3", stages: [
+        { roman: "I", name: "Tez" },
+        { roman: "II", name: "Sorgu" },
+        { roman: "III", name: "Deney" },
+        { roman: "IV", name: "Elenchus" },
+        { roman: "V", name: "Sentez" }
+      ]},
+      { id: "devils_advocate", label: "Devil's Advocate", sub: "Karşıt Tez", icon: "flame", stages: [
+        { roman: "I", name: "Tez" },
+        { roman: "II", name: "İtiraz" },
+        { roman: "III", name: "Deney" },
+        { roman: "IV", name: "Elenchus" },
+        { roman: "V", name: "Derinleş" }
+      ]}
     ];
 
     const AXIOM_LABELS = {
@@ -383,6 +436,8 @@
     const CONTRADICTION_RULES = [
       {
         id: "deon_vs_util",
+        taxonomy: "value_tension",
+        severity: 0.65,
         a: "universal_moral_law",
         b: "outcome_justifies_means",
         title: "İlke ile Sonuç Arasındaki Gerilim",
@@ -416,6 +471,8 @@
       },
       {
         id: "free_vs_det",
+        taxonomy: "logical_contradiction",
+        severity: 1.0,
         a: "radical_freedom",
         b: "causal_determinism",
         title: "Özgür İrade ile Nedensellik Çatışması",
@@ -449,6 +506,8 @@
       },
       {
         id: "truth_vs_comfort",
+        taxonomy: "value_tension",
+        severity: 0.55,
         a: "truth_above_comfort",
         b: "comfort_over_harsh_truth",
         title: "Hakikat ile Esenlik İkilemi",
@@ -482,6 +541,8 @@
       },
       {
         id: "col_vs_ind",
+        taxonomy: "conditional_exception",
+        severity: 0.45,
         a: "collective_priority",
         b: "individual_autonomy",
         title: "Polis Yasası ile Bireysel Vicdan",
@@ -515,6 +576,8 @@
       },
       {
         id: "mind_vs_sense",
+        taxonomy: "contextual_shift",
+        severity: 0.45,
         a: "mind_over_senses",
         b: "senses_anchor_truth",
         title: "Saf Akıl ile Duyusal Deneyim",
@@ -548,6 +611,8 @@
       },
       {
         id: "purpose_vs_construct",
+        taxonomy: "logical_contradiction",
+        severity: 0.85,
         a: "intrinsic_purpose",
         b: "constructed_meaning",
         title: "İçkin Amaç ile Yaratılan Anlam",
@@ -1680,11 +1745,23 @@
       stage: 1,
       currentDilemma: null,
       currentNode: null,
+      dialogueMode: "classic", // 'quick' | 'classic' | 'devils_advocate'
       vectors: { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 },
+      poleWeights: {
+        epistemology: { neg: 0, pos: 0 },
+        ethics: { neg: 0, pos: 0 },
+        agency: { neg: 0, pos: 0 },
+        ontology: { neg: 0, pos: 0 },
+        society: { neg: 0, pos: 0 },
+        meaning: { neg: 0, pos: 0 }
+      },
       axioms: [],
       tensionsDetected: [],
+      fallaciesDetected: [],
+      lastFallacyNote: null,
       elenchusTriggered: null,
       transcript: [],
+      selectedMapNodeIdx: 0,
       historySnapshots: [],
       savedArchive: [],
       seenThemes: [],
@@ -1819,6 +1896,100 @@
       return Math.max(min, Math.min(max, val));
     }
 
+    function createEmptyPoleWeights() {
+      return {
+        epistemology: { neg: 0, pos: 0 },
+        ethics: { neg: 0, pos: 0 },
+        agency: { neg: 0, pos: 0 },
+        ontology: { neg: 0, pos: 0 },
+        society: { neg: 0, pos: 0 },
+        meaning: { neg: 0, pos: 0 }
+      };
+    }
+
+    function clonePoleWeights(pw) {
+      const out = createEmptyPoleWeights();
+      AXES.forEach(ax => {
+        if (pw && pw[ax.key]) {
+          out[ax.key] = { neg: pw[ax.key].neg || 0, pos: pw[ax.key].pos || 0 };
+        }
+      });
+      return out;
+    }
+
+    function getActiveModeConfig() {
+      return DIALOGUE_MODES.find(m => m.id === state.dialogueMode) || DIALOGUE_MODES[1];
+    }
+
+    function getMaxStages() {
+      if (state.dialogueMode === "quick") return 3;
+      if (state.dialogueMode === "devils_advocate") return 7;
+      return 5;
+    }
+
+    function getStageMeta(stageNum) {
+      const cfg = getActiveModeConfig();
+      if (stageNum <= cfg.stages.length) return cfg.stages[stageNum - 1];
+      const romans = ["I", "II", "III", "IV", "V", "VI", "VII"];
+      return { roman: romans[stageNum - 1] || String(stageNum), name: "Derinleş" };
+    }
+
+    function getAxisProfile(ax) {
+      const val = state.vectors[ax.key] || 0;
+      const pw = (state.poleWeights && state.poleWeights[ax.key]) || { neg: 0, pos: 0 };
+      const isCompatibilist = pw.neg >= 14 && pw.pos >= 14;
+      let label = "Dengeli";
+      if (isCompatibilist) {
+        label = ax.compatLabel || "Bağdaştırıcı Sentez";
+      } else if (val >= 8) {
+        label = ax.pos;
+      } else if (val <= -8) {
+        label = ax.neg;
+      }
+      return { val, negWeight: pw.neg, posWeight: pw.pos, isCompatibilist, label };
+    }
+
+    function detectLocalFallacy(text) {
+      const t = String(text || "").toLocaleLowerCase("tr-TR");
+      if (t.length < 18) return null;
+      if (/(ya .{2,35} ya da |sadece iki seçenek|başka yol yok|ya hep ya hiç)/.test(t)) {
+        return {
+          detected: true,
+          name: "Yanlış İkilem (False Dilemma)",
+          explanation: "İki uç dışında üçüncü veya ara bir olasılığı baştan dışlamış olabilirsin; acaba iki ucun ötesinde başka bir seçenek mümkün mü?"
+        };
+      }
+      if (/(herkes bilir|çoğunluk böyle|toplumun tamamı|herkes öyle)/.test(t)) {
+        return {
+          detected: true,
+          name: "Çoğunluğa Başvurma (Ad Populum)",
+          explanation: "Bir görüşün yaygın kabul görmesi, onun mantıksal olarak doğru veya ahlaken geçerli olduğunu tek başına kanıtlamaz."
+        };
+      }
+      if (/(hiçbir zaman|her zaman böyledir|tüm insanlar|asla değişmez|istisnasız herkes)/.test(t)) {
+        return {
+          detected: true,
+          name: "Acele Genelleme",
+          explanation: "Mutlak ifadeler ('her zaman', 'tüm insanlar') tek bir karşıt örnekle sarsılabilir; bu kuralın istisnası olabilir mi?"
+        };
+      }
+      if (/(izin verirsek sonu|bunu yaparsak her şey çöker|arkası gelir ve felaket)/.test(t)) {
+        return {
+          detected: true,
+          name: "Kaygan Zemin (Slippery Slope)",
+          explanation: "İlk adımdan en uç felaket senaryosuna zorunlu bir nedensellik bağı varsayılıyor; aradaki adımlar gerçekten kaçınılmaz mı?"
+        };
+      }
+      if (/(uzmanlar diyor|otorite|tarih boyunca böyle kabul edildi|gelenek böyle)/.test(t)) {
+        return {
+          detected: true,
+          name: "Otoriteye / Geleneğe Başvurma",
+          explanation: "Bir düşüncenin saygın bir kaynaktan veya gelenekten gelmesi değerli bir işarettir, ama kendi içinde gerekçe yerine geçmez."
+        };
+      }
+      return null;
+    }
+
     function pickRandomDilemma(excludeId) {
       const pool = OPENING_DILEMMAS.filter(d => d.id !== excludeId);
       const list = pool.length ? pool : OPENING_DILEMMAS;
@@ -1838,6 +2009,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             stage,
+            dialogueMode: state.dialogueMode || "classic",
             domain: domainLabel || "rastgele",
             customTopic: state.customTopic || "",
             customAnswer: customAnswer || "",
@@ -1920,27 +2092,41 @@
         stage: state.stage,
         currentNode: state.currentNode,
         vectors: { ...state.vectors },
+        poleWeights: clonePoleWeights(state.poleWeights),
         axioms: [...state.axioms],
         tensionsDetected: [...state.tensionsDetected],
+        fallaciesDetected: [...state.fallaciesDetected],
+        lastFallacyNote: state.lastFallacyNote,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       });
 
-      const currentStageInfo = STAGE_NAMES[state.stage - 1];
+      const currentStageInfo = getStageMeta(state.stage);
       const localAnalysis = analyzeLocalCustomAnswer(text);
+      const localFallacy = detectLocalFallacy(text);
+      const maxSt = getMaxStages();
 
-      // Apply local analysis immediately so Stage 5 or fallback has vectors ready
-      if (!canReachBackend() || state.stage >= 5) {
+      // Apply local analysis immediately if offline or final stage
+      if (!canReachBackend() || state.stage >= maxSt) {
         applyChoiceEffects(localAnalysis);
+        state.lastFallacyNote = localFallacy;
+        if (localFallacy && !state.fallaciesDetected.some(f => f.name === localFallacy.name)) {
+          state.fallaciesDetected.push({ ...localFallacy, stage: state.stage });
+        }
       }
 
       const transcriptIdx = state.transcript.length;
       state.transcript.push({
         stage: state.stage,
         stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`,
+        roleName: currentStageInfo.name,
+        isCustom: true,
+        rawText: text,
         question: state.currentNode.question,
         chosenLabel: `“${text}”`,
         chosenSub: "Kullanıcının kendi ifadesi",
+        effects: { ...localAnalysis.effects },
+        fallacy: localFallacy,
         inferredAxioms: localAnalysis.axioms.map(a => AXIOM_LABELS[a] || a)
       });
 
@@ -1949,7 +2135,7 @@
         state.elenchusTriggered.resolutionType = "custom_synthesis";
       }
 
-      if (state.stage >= 5) {
+      if (state.stage >= maxSt) {
         finishDialogue();
         return;
       }
@@ -1982,8 +2168,17 @@
             ? aiNode.answerAnalysis
             : localAnalysis;
           applyChoiceEffects(analysis);
+          const aiFallacy = (aiNode.answerAnalysis && aiNode.answerAnalysis.fallacyCheck && aiNode.answerAnalysis.fallacyCheck.detected)
+            ? aiNode.answerAnalysis.fallacyCheck
+            : localFallacy;
+          state.lastFallacyNote = aiFallacy || null;
+          if (aiFallacy && !state.fallaciesDetected.some(f => f.name === aiFallacy.name)) {
+            state.fallaciesDetected.push({ ...aiFallacy, stage: state.stage - 1 });
+          }
           if (state.transcript[transcriptIdx]) {
             state.transcript[transcriptIdx].inferredAxioms = analysis.axioms.map(a => AXIOM_LABELS[a] || a);
+            state.transcript[transcriptIdx].effects = { ...(analysis.effects || localAnalysis.effects) };
+            state.transcript[transcriptIdx].fallacy = aiFallacy || null;
           }
           if (nextStage === 4 && !elenchusBadge && state.tensionsDetected.length > 0) {
             const rule = state.tensionsDetected[0];
@@ -2124,10 +2319,14 @@
         : (preferredDilemma ? preferredDilemma.domain : "rastgele");
       state.stage = 1;
       state.vectors = { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 };
+      state.poleWeights = createEmptyPoleWeights();
       state.axioms = [];
       state.tensionsDetected = [];
+      state.fallaciesDetected = [];
+      state.lastFallacyNote = null;
       state.elenchusTriggered = null;
       state.transcript = [];
+      state.selectedMapNodeIdx = 0;
       state.philosopherInsightCache = {};
       state.aiMatchedPhilosophers = null;
       state.isMatchingPhilosophers = false;
@@ -2186,7 +2385,11 @@
       if (option.effects) {
         Object.keys(option.effects).forEach(axis => {
           if (axis in state.vectors) {
-            state.vectors[axis] = clamp(state.vectors[axis] + option.effects[axis], -100, 100);
+            const delta = Number(option.effects[axis]) || 0;
+            state.vectors[axis] = clamp(state.vectors[axis] + delta, -100, 100);
+            if (!state.poleWeights[axis]) state.poleWeights[axis] = { neg: 0, pos: 0 };
+            if (delta > 0) state.poleWeights[axis].pos = clamp(state.poleWeights[axis].pos + delta, 0, 100);
+            if (delta < 0) state.poleWeights[axis].neg = clamp(state.poleWeights[axis].neg + Math.abs(delta), 0, 100);
           }
         });
       }
@@ -2223,11 +2426,61 @@
       return bestKey;
     }
 
+    function computeConsistencyReport() {
+      let logicalCount = 0;
+      let nuanceCount = 0;
+      let weightedPenalty = 0;
+
+      state.tensionsDetected.forEach(t => {
+        const sev = typeof t.severity === "number" ? t.severity : 0.7;
+        if (t.taxonomy === "logical_contradiction") {
+          logicalCount += 1;
+          weightedPenalty += Math.round(sev * 18);
+        } else {
+          nuanceCount += 1;
+          weightedPenalty += Math.round(sev * 9);
+        }
+      });
+
+      const fallacyPenalty = Math.min(12, state.fallaciesDetected.length * 5);
+
+      let resolutionBonus = 0;
+      if (state.elenchusTriggered && state.elenchusTriggered.resolved) {
+        resolutionBonus = state.elenchusTriggered.resolutionType === "synthesize" || state.elenchusTriggered.resolutionType === "custom_synthesis" ? 11 : 6;
+      }
+
+      let justificationBonus = 0;
+      let customCount = 0;
+      state.transcript.forEach(item => {
+        if (item.isCustom && item.rawText) {
+          customCount += 1;
+          const hasConnector = /(çünkü|ancak|fakat|dolayısıyla|koşuluyla|rağmen|oysa|örneğin)/i.test(item.rawText);
+          if (item.rawText.length >= 45 && hasConnector) justificationBonus += 4;
+          else if (item.rawText.length >= 25) justificationBonus += 2;
+        }
+      });
+      justificationBonus = Math.min(8, justificationBonus);
+
+      const turns = state.transcript.length;
+      const base = turns === 0 ? 100 : 94;
+      const score = clamp(Math.round(base - weightedPenalty - fallacyPenalty + resolutionBonus + justificationBonus), 38, 98);
+
+      const rawConf = 38 + Math.min(turns, 6) * 8 + Math.min(state.axioms.length, 6) * 2 + Math.min(customCount, 3) * 4;
+      const confidencePct = clamp(rawConf, 40, 94);
+      const confidenceLabel = confidencePct >= 78 ? "Yüksek" : confidencePct >= 60 ? "Orta" : "Düşük";
+
+      return {
+        score,
+        logicalCount,
+        nuanceCount,
+        fallacyCount: state.fallaciesDetected.length,
+        confidencePct,
+        confidenceLabel
+      };
+    }
+
     function computeConsistencyScore() {
-      const tensionPenalty = state.tensionsDetected.length * 14;
-      const synthesisBonus = state.elenchusTriggered && state.elenchusTriggered.resolved ? 10 : 0;
-      const raw = 96 - tensionPenalty + synthesisBonus;
-      return clamp(Math.round(raw), 54, 99);
+      return computeConsistencyReport().score;
     }
 
     function computeArchetype() {
@@ -2274,6 +2527,40 @@
     }
 
     function buildLocalNextNode(nextStage, prevOption) {
+      if (state.dialogueMode === "quick") {
+        if (nextStage === 2) {
+          const domAxis = getDominantAxis();
+          const exp = STAGE3_EXPERIMENTS[domAxis] || STAGE3_EXPERIMENTS.epistemology;
+          return {
+            tag: `SORU II · HIZLI DÜŞÜNCE DENEYİ`,
+            reflection: buildDynamicReflection(prevOption, 3),
+            elenchusBadge: null,
+            question: exp.question,
+            context: "Hızlı sorguda tezini doğrudan bir sınır durum deneyiyle test ediyoruz.",
+            options: exp.options
+          };
+        }
+        return {
+          tag: "SORU III · HIZLI MAİOTİK SENTEZ",
+          reflection: buildDynamicReflection(prevOption, 5),
+          elenchusBadge: null,
+          question: STAGE5_SYNTHESIS.question,
+          context: "Bu son seçim, hızlı düşünce portreni kesinleştirecek.",
+          options: STAGE5_SYNTHESIS.options
+        };
+      }
+      if (state.dialogueMode === "devils_advocate" && nextStage >= 5) {
+        const domAxis = getDominantAxis();
+        const challenge = DEVILS_ADVOCATE[domAxis] || DEVILS_ADVOCATE.default;
+        return {
+          tag: `SORU ${getStageMeta(nextStage).roman} · DEVIL'S ADVOCATE (DERİN SORGULAMA)`,
+          reflection: "Şeytanın Avukatı modu: Savunmanı kabul etmeden önce en güçlü karşıt argümanı bir katman daha derine taşıyorum.",
+          elenchusBadge: null,
+          question: challenge.prompt,
+          context: "İstersen savunmanı sürdürebilir ya da aşağıdan doğrudan Düşünce Portresi'ne geçebilirsin.",
+          options: challenge.options
+        };
+      }
       if (nextStage === 2 && prevOption.branch) {
         return {
           tag: "SORU II · KAVRAMSAL SORGULAMA",
@@ -2366,21 +2653,29 @@
         stage: state.stage,
         currentNode: state.currentNode,
         vectors: { ...state.vectors },
+        poleWeights: clonePoleWeights(state.poleWeights),
         axioms: [...state.axioms],
         tensionsDetected: [...state.tensionsDetected],
+        fallaciesDetected: [...state.fallaciesDetected],
+        lastFallacyNote: state.lastFallacyNote,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       });
 
-      const currentStageInfo = STAGE_NAMES[state.stage - 1];
+      const currentStageInfo = getStageMeta(state.stage);
+      state.lastFallacyNote = null;
       applyChoiceEffects(opt);
 
       state.transcript.push({
         stage: state.stage,
         stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name}`,
+        roleName: currentStageInfo.name,
+        isCustom: false,
         question: state.currentNode.question,
         chosenLabel: opt.label,
         chosenSub: opt.sub || "",
+        effects: opt.effects ? { ...opt.effects } : {},
+        fallacy: null,
         inferredAxioms: (opt.axioms || []).map(a => AXIOM_LABELS[a] || a)
       });
 
@@ -2389,7 +2684,7 @@
         state.elenchusTriggered.resolutionType = opt.resolveType || "answered";
       }
 
-      if (state.stage >= 5) {
+      if (state.stage >= getMaxStages()) {
         finishDialogue();
         return;
       }
@@ -2445,8 +2740,11 @@
       state.stage = prev.stage;
       state.currentNode = prev.currentNode;
       state.vectors = prev.vectors;
+      state.poleWeights = prev.poleWeights || createEmptyPoleWeights();
       state.axioms = prev.axioms;
       state.tensionsDetected = prev.tensionsDetected;
+      state.fallaciesDetected = prev.fallaciesDetected || [];
+      state.lastFallacyNote = prev.lastFallacyNote || null;
       state.elenchusTriggered = prev.elenchusTriggered;
       state.transcript = prev.transcript;
       updateAxiomBadge();
@@ -2626,6 +2924,17 @@
             Socratest sana her seferinde taze bir felsefi ikilem sunar; verdiğin her yanıtın mantıksal sonuçlarını ve gizli çelişkilerini analiz ederek yeni sorularla kendi felsefi duruşunu inşa etmeni sağlar.
           </p>
 
+          <!-- Diyalog Modu Seçici -->
+          <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
+            ${DIALOGUE_MODES.map(m => `
+              <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
+                <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+                <span>${m.label}</span>
+                <span class="opacity-75 text-[10px] hidden sm:inline">· ${m.sub}</span>
+              </button>
+            `).join("")}
+          </div>
+
           <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
             <button id="startRandomBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -2691,9 +3000,12 @@
     }
 
     function renderDialogue() {
-      const consistency = computeConsistencyScore();
+      const consReport = computeConsistencyReport();
+      const consistency = consReport.score;
+      const activeModeCfg = getActiveModeConfig();
+      const totalDisplayStages = state.dialogueMode === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
 
-      const stepperHTML = STAGE_NAMES.map((st, idx) => {
+      const stepperHTML = activeModeCfg.stages.map((st, idx) => {
         const num = idx + 1;
         const isDone = num < state.stage;
         const isActive = num === state.stage;
@@ -2710,7 +3022,7 @@
               </div>
               <span class="text-[10px] uppercase tracking-wider font-medium hidden sm:block" style="color: ${isActive ? 'var(--ink)' : 'var(--ink-muted)'};">${st.name}</span>
             </div>
-            ${idx < STAGE_NAMES.length - 1 ? `<div class="h-px flex-1 mx-2 transition-colors" style="background: ${isDone ? 'var(--olive)' : 'var(--border)'};"></div>` : ''}
+            ${idx < activeModeCfg.stages.length - 1 ? `<div class="h-px flex-1 mx-2 transition-colors" style="background: ${isDone ? 'var(--olive)' : 'var(--border)'};"></div>` : ''}
           </div>
         `;
       }).join("");
@@ -2721,7 +3033,7 @@
             <div class="mb-6">
               <div class="flex items-center justify-between gap-2 mb-4">
                 <span class="text-xs font-medium" style="color: var(--ink-muted);">Hibrit motor hazırlanıyor...</span>
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / 5</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / ${totalDisplayStages}</span>
               </div>
               <div class="flex items-center justify-between px-1">${stepperHTML}</div>
             </div>
@@ -2767,6 +3079,15 @@
                 </div>
               </div>
             ` : ''}
+            ${state.lastFallacyNote ? `
+              <div class="mt-3 p-3 rounded-xl border text-xs" style="background: var(--surface); border-color: var(--gold);">
+                <div class="flex items-center gap-1.5 font-semibold mb-0.5" style="color: var(--gold);">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                  <span>Mantık & Safsata Notu: ${state.lastFallacyNote.name}</span>
+                </div>
+                <p style="color: var(--ink-secondary);">${state.lastFallacyNote.explanation}</p>
+              </div>
+            ` : ''}
           </div>
         </div>
       ` : "";
@@ -2809,7 +3130,8 @@
               </div>
               <div class="flex items-center gap-2">
                 ${sourceBadge}
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / 5</span>
+                ${state.dialogueMode === "devils_advocate" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">Devil's Advocate</span>` : ''}
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / ${totalDisplayStages}</span>
               </div>
             </div>
 
@@ -2866,9 +3188,16 @@
                 <span style="color: var(--terracotta);">Gerilim: <strong>${state.tensionsDetected.length}</strong></span>
               ` : ''}
             </div>
-            <button id="inlineInspectBtn" type="button" class="font-medium underline underline-offset-4 hover:opacity-80" style="color: var(--gold);">
-              Algoritma analizini gör
-            </button>
+            <div class="flex items-center gap-3">
+              ${state.dialogueMode === "devils_advocate" && state.stage >= 4 ? `
+                <button id="finishEarlyBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-colors" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
+                  Senteze Geç →
+                </button>
+              ` : ''}
+              <button id="inlineInspectBtn" type="button" class="font-medium underline underline-offset-4 hover:opacity-80" style="color: var(--gold);">
+                Algoritma analizini gör
+              </button>
+            </div>
           </div>
         </section>
       `;
@@ -2876,23 +3205,24 @@
 
     function renderResult() {
       const archetype = computeArchetype();
-      const consistency = computeConsistencyScore();
+      const consReport = computeConsistencyReport();
+      const consistency = consReport.score;
       const radarSVG = buildRadarSVG(state.vectors);
 
       const spectrumBars = AXES.map(ax => {
-        const val = state.vectors[ax.key] || 0;
-        const pct = Math.round(((val + 100) / 200) * 100);
-        const dominant = val >= 8 ? ax.pos : val <= -8 ? ax.neg : "Dengeli";
+        const prof = getAxisProfile(ax);
+        const pct = Math.round(((prof.val + 100) / 200) * 100);
         return `
           <div>
-            <div class="flex items-center justify-between text-xs mb-1">
+            <div class="flex items-center justify-between gap-2 text-xs mb-1">
               <span style="color: var(--ink-muted);">${ax.neg}</span>
-              <span class="font-semibold" style="color: var(--ink);">${dominant}</span>
+              <span class="font-semibold text-center ${prof.isCompatibilist ? 'px-2 py-0.5 rounded-full text-[11px]' : ''}" style="${prof.isCompatibilist ? 'background: var(--olive-soft); color: var(--olive);' : 'color: var(--ink);'}">${prof.label}</span>
               <span style="color: var(--ink-muted);">${ax.pos}</span>
             </div>
             <div class="h-2 rounded-full relative overflow-hidden" style="background: var(--bg-accent);">
               <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
-              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: var(--terracotta);"></div>
+              ${prof.isCompatibilist ? `<div class="absolute top-0 bottom-0 left-1/4 right-1/4 opacity-35 rounded-full" style="background: var(--olive);"></div>` : ''}
+              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: ${prof.isCompatibilist ? 'var(--olive)' : 'var(--terracotta)'};"></div>
             </div>
           </div>
         `;
@@ -2905,9 +3235,69 @@
         </div>
       `).join("");
 
-      const elenchusNote = state.elenchusTriggered && state.elenchusTriggered.type === "contradiction"
-        ? `Diyalog sırasında <strong>"${state.elenchusTriggered.title}"</strong> gerilimi tespit edildi ve Elenchus aşamasında bu çelişkiyi bilinçli olarak ele aldın.`
+      const tensionSummaryBadges = state.tensionsDetected.map(t => {
+        const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold mr-1.5 mt-1.5" style="background: ${meta.bg}; color: ${meta.color};">${meta.short}: ${t.title}</span>`;
+      }).join("");
+      const elenchusNote = state.tensionsDetected.length > 0
+        ? `Diyalogda <strong>${consReport.logicalCount} mantıksal çelişki</strong> ve <strong>${consReport.nuanceCount} değer/bağlam gerilimi</strong> ayrıştırıldı.${tensionSummaryBadges ? `<div class="mt-1">${tensionSummaryBadges}</div>` : ''}`
         : `Diyalog boyunca temel aksiyomların arasında açık bir mantıksal çelişki oluşmadı; karşıt tez sınavından tutarlı bir çizgiyle çıktın.`;
+
+      const safeMapIdx = clamp(state.selectedMapNodeIdx || 0, 0, Math.max(0, state.transcript.length - 1));
+      const selectedStep = state.transcript[safeMapIdx] || null;
+      const selectedEffectsHTML = selectedStep && selectedStep.effects
+        ? AXES.map(ax => {
+            const d = selectedStep.effects[ax.key] || 0;
+            if (!d) return "";
+            const pole = d > 0 ? ax.pos : ax.neg;
+            return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${d > 0 ? '+' : ''}${d} ${pole}</span>`;
+          }).filter(Boolean).join("")
+        : "";
+
+      const argumentMapHTML = state.transcript.length ? `
+        <div class="marble-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+            <div>
+              <h2 class="font-serif-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                <i data-lucide="git-branch" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                <span>Argüman Haritası</span>
+              </h2>
+              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezinden senteze giden akıl yürütme zinciri — vektör etkisini görmek için bir düğüme tıkla.</p>
+            </div>
+            ${state.fallaciesDetected.length ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${state.fallaciesDetected.length} Safsata Notu</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Temiz Akıl Yürütme</span>`}
+          </div>
+
+          <div class="space-y-2.5">
+            ${state.transcript.map((item, idx) => {
+              const isSelected = idx === safeMapIdx;
+              return `
+                <div class="relative">
+                  <button type="button" data-map-idx="${idx}" class="arg-map-node w-full text-left p-3.5 rounded-2xl border transition-all" style="background: ${isSelected ? 'color-mix(in srgb, var(--gold-soft) 60%, var(--surface))' : 'var(--bg)'}; border-color: ${isSelected ? 'var(--terracotta)' : 'var(--border)'};">
+                    <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                      <span class="text-[10px] uppercase tracking-[0.16em] font-bold" style="color: ${isSelected ? 'var(--terracotta)' : 'var(--gold)'};">${item.stageLabel}</span>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${item.fallacy ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">⚠ ${item.fallacy.name}</span>` : ''}
+                        ${(item.inferredAxioms || []).slice(0, 1).map(ax => `<span class="px-2 py-0.5 rounded-full text-[10px]" style="background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);">${ax.length > 38 ? ax.slice(0, 35) + '...' : ax}</span>`).join("")}
+                      </div>
+                    </div>
+                    <div class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--ink);">${item.chosenLabel}</div>
+                  </button>
+                  ${idx < state.transcript.length - 1 ? `<div class="h-3 w-px mx-auto" style="background: var(--gold);"></div>` : ''}
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          ${selectedStep ? `
+            <div class="mt-4 p-3.5 rounded-2xl border text-xs" style="background: var(--bg); border-color: var(--border);">
+              <div class="font-semibold uppercase tracking-wider text-[10px] mb-1.5" style="color: var(--gold);">Seçili Düğüm Analizi · ${selectedStep.stageLabel}</div>
+              <p class="mb-2" style="color: var(--ink-secondary);"><strong>Soru:</strong> ${selectedStep.question}</p>
+              ${selectedEffectsHTML ? `<div class="flex flex-wrap gap-1.5 mb-2">${selectedEffectsHTML}</div>` : ''}
+              ${selectedStep.fallacy ? `<p class="mt-1.5" style="color: var(--terracotta);"><strong>Mantık Notu (${selectedStep.fallacy.name}):</strong> ${selectedStep.fallacy.explanation}</p>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      ` : "";
 
       const transcriptHTML = state.transcript.map(item => `
         <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
@@ -2947,6 +3337,7 @@
               <div class="text-center sm:text-left">
                 <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Tutarlılık</div>
                 <div class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--olive);">%${consistency}</div>
+                <div class="text-[10px] mt-0.5" style="color: var(--ink-muted);">Veri Güveni: <strong style="color: var(--ink);">${consReport.confidenceLabel} (%${consReport.confidencePct})</strong></div>
               </div>
               <div class="text-center sm:text-left">
                 <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Aksiyom</div>
@@ -3040,6 +3431,8 @@
             </div>
           </div>
 
+          ${argumentMapHTML}
+
           <details class="marble-card rounded-3xl p-5 sm:p-6 group">
             <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-xl font-bold select-none">
               <span class="flex items-center gap-2">
@@ -3084,14 +3477,20 @@
         : `<li class="text-xs italic" style="color: var(--ink-muted);">Henüz bir aksiyom çıkarılmadı. Bir diyalog başlattığında motor seçimlerini burada çözümleyecek.</li>`;
 
       const tensionsList = state.tensionsDetected.length
-        ? state.tensionsDetected.map(t => `
-            <div class="p-3 rounded-xl border text-xs" style="background: var(--terracotta-soft); border-color: var(--terracotta); color: var(--ink);">
-              <div class="font-semibold mb-1" style="color: var(--terracotta);">${t.title}</div>
-              <div>• ${AXIOM_LABELS[t.a]}</div>
-              <div>• ${AXIOM_LABELS[t.b]}</div>
-            </div>
-          `).join("")
-        : `<div class="p-3 rounded-xl border text-xs" style="background: var(--olive-soft); border-color: var(--olive); color: var(--ink);">Aktif mantıksal çelişki tespit edilmedi.</div>`;
+        ? state.tensionsDetected.map(t => {
+            const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
+            return `
+              <div class="p-3 rounded-xl border text-xs" style="background: ${meta.bg}; border-color: ${meta.color}; color: var(--ink);">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-semibold" style="color: ${meta.color};">${t.title}</span>
+                  <span class="text-[10px] font-semibold uppercase" style="color: ${meta.color};">${meta.short}</span>
+                </div>
+                <div>• ${AXIOM_LABELS[t.a]}</div>
+                <div>• ${AXIOM_LABELS[t.b]}</div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="p-3 rounded-xl border text-xs" style="background: var(--olive-soft); border-color: var(--olive); color: var(--ink);">Aktif mantıksal çelişki veya değer gerilimi tespit edilmedi.</div>`;
 
       const devPanelHTML = state.devMode ? `
         <div class="p-3.5 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--gold);">
@@ -3318,6 +3717,15 @@
           });
         }
         if (startManualBtn) startManualBtn.addEventListener("click", submitManualTopic);
+        main.querySelectorAll(".dialogue-mode-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const mId = btn.getAttribute("data-mode-id");
+            if (mId && DIALOGUE_MODES.some(m => m.id === mId)) {
+              state.dialogueMode = mId;
+              render();
+            }
+          });
+        });
         main.querySelectorAll(".domain-start-btn").forEach(btn => {
           btn.addEventListener("click", () => startDomainDialogue(btn.getAttribute("data-domain-id")));
         });
@@ -3336,6 +3744,8 @@
           startRandomDialogue();
           showToast("Yeni bir rastgele felsefi soru getirildi.");
         });
+        const finishEarlyBtn = document.getElementById("finishEarlyBtn");
+        if (finishEarlyBtn) finishEarlyBtn.addEventListener("click", finishDialogue);
         const inspectBtn = document.getElementById("inlineInspectBtn");
         if (inspectBtn) inspectBtn.addEventListener("click", openReasoningDrawer);
         const customInput = document.getElementById("customAnswerInput");
@@ -3359,6 +3769,15 @@
         if (newBtn) newBtn.addEventListener("click", startRandomDialogue);
         main.querySelectorAll(".open-philosopher-btn").forEach(btn => {
           btn.addEventListener("click", () => openPhilosopherModal(btn.getAttribute("data-philosopher-id")));
+        });
+        main.querySelectorAll(".arg-map-node").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-map-idx"), 10);
+            if (Number.isFinite(idx)) {
+              state.selectedMapNodeIdx = idx;
+              render();
+            }
+          });
         });
         const copyBtn = document.getElementById("copyResultBtn");
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);

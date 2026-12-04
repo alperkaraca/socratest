@@ -102,7 +102,8 @@ function buildSystemInstruction() {
     "KESİN TÜRKÇE İMLA KURALI: Tüm metinlerde Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ ve doğru kullan. Asla 'dusunce', 'gercek', 'yasamis', 'ozgurluk' gibi Türkçe harfsiz (ASCII) yazım yapma. Japonca, Çince, Korece veya Kiril harfleri kullanma. Filozofun adını her zaman 'Socrates' olarak yaz.",
     "Her aşamada kullanıcının önceki yanıtından (seçtiği şık veya kendi yazdığı serbest metin) mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
     "Eğer kullanıcı 'kullaniciKonusuVeyaSorusu' gönderdiyse, tüm 5 aşamalı diyaloğu doğrudan kullanıcının bu konusu veya sorusu etrafında şekillendir; 1. aşamada reflection alanında kullanıcının sorusunu kısa ve akılcı bir Sokratik açılışla karşıla ve onu derinleştiren ilk sorgu sorusu ile 3 şık sun.",
-    "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap ve answerAnalysis alanında bu serbest yanıtın 6 eksenli etkisini (-25..25) ile 1-2 aksiyomunu belirle.",
+    "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap; answerAnalysis alanında 6 eksenli etkisini (-25..25), 1-2 aksiyomunu ve varsa belirgin bir mantık safsatası veya bilişsel önyargıyı (fallacyCheck) yargılamadan, Sokratik nezaketle belirle.",
+    "Eğer 'diyalogModu' değeri 'devils_advocate' ise, 2. aşamadan itibaren kullanıcının savunduğu teze karşı mümkün olan en güçlü, akılcı karşıt argümanı (Şeytanın Avukatı) kurarak savunmasını sına.",
     "ÖNEMLİ ÇEŞİTLİLİK KURALI: Sana verilen 'tekrarEdilmeyecekTemalar' listesindeki hiçbir konuyu, metaforu veya düşünce deneyini tekrar etme. Her oturumda taze, özgün felsefi senaryolar kur.",
     "Şıkların hiçbiri bariz biçimde 'doğru' ya da 'kötü' görünmemeli; her şık savunulabilir, tutarlı bir felsefi duruşu temsil etmeli.",
     `Yalnızca şu geçerli aksiyom anahtarlarını kullan: ${ALLOWED_AXIOMS.join(", ")}.`,
@@ -111,30 +112,48 @@ function buildSystemInstruction() {
 }
 
 function buildUserPrompt(payload) {
-  const stage = clamp(payload.stage || 1, 1, 5);
+  const dialogueMode = ["quick", "classic", "devils_advocate"].includes(payload.dialogueMode)
+    ? payload.dialogueMode
+    : "classic";
+  const maxStage = dialogueMode === "quick" ? 3 : (dialogueMode === "devils_advocate" ? 7 : 5);
+  const stage = clamp(payload.stage || 1, 1, maxStage);
   const domain = typeof payload.domain === "string" && payload.domain.trim() ? payload.domain.trim().slice(0, 60) : "rastgele";
   const vectors = payload.vectors && typeof payload.vectors === "object" ? payload.vectors : {};
   const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 14) : [];
   const tensions = Array.isArray(payload.tensions) ? payload.tensions.slice(0, 4) : [];
-  const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-5) : [];
+  const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
   const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
   const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 280) : "";
 
+  const isFinalStage = (dialogueMode === "quick" && stage === 3) || (dialogueMode === "classic" && stage === 5);
   const stageGuides = {
     1: customTopic
       ? `AŞAMA 1 (MANUEL KONU / KULLANICI SORUSU): Kullanıcı kendi konusunu/sorusunu verdi: "${customTopic}". Socrates olarak reflection alanında bu konunun/sorunun kalbindeki felsefi meseleye 1-2 cümlelik akılcı bir açılış yap; ardından doğrudan bu konu/soru üzerinden kullanıcıyı kendi varsayımını ortaya koymaya yönelten keskin bir ilk soru ve 3 farklı felsefi pozisyonu temsil eden şık üret.`
       : `AŞAMA 1 (TEZ / AÇILIŞ İKİLEMİ): Konu odağı "${domain}". Kullanıcıyı hemen içine çekecek, tek cümlede kavranabilen ama derin bir felsefi açılış sorusu ve 3 farklı felsefi pozisyonu temsil eden şık üret. reflection alanını boş string ("") bırak.`,
-    2: "AŞAMA 2 (KAVRAMSAL SORGULAMA): Kullanıcının 1. aşamadaki cevabının mantıksal sonucunu reflection alanında 1-2 cümleyle yansıt ('Eğer bunu savunuyorsan...') ve bu varsayımı derinleştiren, sınırlarını sorgulayan yeni bir takip sorusu ile 3 şık üret.",
-    3: "AŞAMA 3 (SINIR DURUM / DÜŞÜNCE DENEYİ): Kullanıcının şu an en baskın felsefi eksenini sınayacak özgün bir düşünce deneyi kur (bilindik klişeleri tekrar etme). reflection alanında neden bu deneye geçtiğimizi kısaca belirt ve 3 şık üret.",
+    2: dialogueMode === "quick"
+      ? "AŞAMA 2 (HIZLI DÜŞÜNCE DENEYİ): Kullanıcının ilk yanıtının altında yatan varsayımı kısa bir sınır durum deneyiyle sına. reflection alanında önceki yanıtın mantıksal sonucunu 1-2 cümleyle yansıt ve 3 şık üret."
+      : dialogueMode === "devils_advocate"
+        ? "AŞAMA 2 (ŞEYTANIN AVUKATI — İLK KARŞIT TEZ): Kullanıcının 1. aşamadaki savına karşı mümkün olan en güçlü, felsefi açıdan sağlam karşıt argümanı kur. reflection alanında bu karşıt cepheyi keskin ama saygılı biçimde sun ve 3 savunma/revizyon şıkkı üret."
+        : "AŞAMA 2 (KAVRAMSAL SORGULAMA): Kullanıcının 1. aşamadaki cevabının mantıksal sonucunu reflection alanında 1-2 cümleyle yansıt ('Eğer bunu savunuyorsan...') ve bu varsayımı derinleştiren, sınırlarını sorgulayan yeni bir takip sorusu ile 3 şık üret.",
+    3: dialogueMode === "quick"
+      ? "AŞAMA 3 (HIZLI MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu kısa sorgulamadaki yönelimine göre benimseyebileceği 4 özlü felsefi ilke (şık) sun."
+      : dialogueMode === "devils_advocate"
+        ? "AŞAMA 3 (ŞEYTANIN AVUKATI — UÇ SINIR DENEYİ): Kullanıcının savunmasını zorlayacak özgün bir düşünce deneyi kur ve tezinin en kırılgan noktasını hedefle. 3 şık üret."
+        : "AŞAMA 3 (SINIR DURUM / DÜŞÜNCE DENEYİ): Kullanıcının şu an en baskın felsefi eksenini sınayacak özgün bir düşünce deneyi kur (bilindik klişeleri tekrar etme). reflection alanında neden bu deneye geçtiğimizi kısaca belirt ve 3 şık üret.",
     4: tensions.length > 0
-      ? `AŞAMA 4 (ELENCHUS — ÇELİŞKİ YÜZLEŞMESİ): Kullanıcının önceki yanıtlarında şu mantıksal gerilim tespit edildi: ${JSON.stringify(tensions)}. reflection alanında bu çelişkiyi nazikçe özetle; soruda iki ilkenin nasıl uzlaşabileceğini sor; 3 şık sun (1. ilkeyi koruma, 2. ilkeyi koruma, üst bir sentez kurma).`
+      ? `AŞAMA 4 (ELENCHUS — GERİLİM & ÇELİŞKİ YÜZLEŞMESİ): Kullanıcının önceki yanıtlarında şu gerilim/çelişki tespit edildi: ${JSON.stringify(tensions)}. Mantıksal çelişki ile bağlamsal değer gerilimini ayırt ederek reflection alanında nazikçe özetle; soruda iki ilkenin nasıl uzlaşabileceğini sor; 3 şık sun (1. ilkeyi koruma, 2. ilkeyi koruma, üst bir sentez kurma).`
       : "AŞAMA 4 (ELENCHUS — KARŞIT TEZ SINAVI): Kullanıcının yanıtları şimdiye dek tutarlı ilerledi. Socrates olarak karşıt cepheden en keskin akılcı itirazı yönelt. reflection alanında tutarlılığını takdir edip bu itirazı tanıt, ardından 3 şık üret.",
-    5: "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun."
+    5: dialogueMode === "devils_advocate"
+      ? "AŞAMA 5 (ŞEYTANIN AVUKATI — DERİN ÇAPRAZ SORGU): Kullanıcının savunduğu ilkenin uzun vadeli toplumsal veya varoluşsal sonucunu sorgulayan keskin bir çapraz soru ve 3 şık üret."
+      : "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun."
   };
+  const activeGuide = stageGuides[stage] || "AŞAMA " + stage + " (DERİN AÇIK DİYALOG): Kullanıcının son yanıtındaki en kritik varsayımı seç, güçlü bir karşıt örnek veya düşünce deneyiyle derinleştir ve 3 savunulabilir felsefi şık üret.";
 
   return JSON.stringify({
-    gorev: stageGuides[stage],
+    gorev: activeGuide,
+    diyalogModu: dialogueMode,
+    finalAsamaMi: isFinalStage,
     asama: stage,
     kullaniciKonusuVeyaSorusu: customTopic || null,
     serbestYanit: customAnswer || null,
@@ -150,8 +169,9 @@ function buildUserPrompt(payload) {
   }, null, 2);
 }
 
-function getResponseSchema(stage) {
-  const optionCount = stage === 5 ? 4 : 3;
+function getResponseSchema(stage, dialogueMode = "classic") {
+  const isFinal = (dialogueMode === "quick" && stage === 3) || (dialogueMode === "classic" && stage === 5);
+  const optionCount = isFinal ? 4 : 3;
   return {
     type: "OBJECT",
     properties: {
@@ -194,9 +214,19 @@ function getResponseSchema(stage) {
           axioms: {
             type: "ARRAY",
             items: { type: "STRING" }
+          },
+          fallacyCheck: {
+            type: "OBJECT",
+            description: "Serbest yanıtta belirgin bir mantık safsatası veya bilişsel önyargı varsa doldur; yoksa detected=false bırak.",
+            properties: {
+              detected: { type: "BOOLEAN" },
+              name: { type: "STRING", description: "Örn: Yanlış İkilem, Acele Genelleme, Kaygan Zemin" },
+              explanation: { type: "STRING", description: "1 kısa, yargılayıcı olmayan Sokratik açıklama." }
+            },
+            required: ["detected", "name", "explanation"]
           }
         },
-        required: ["effects", "axioms"]
+        required: ["effects", "axioms", "fallacyCheck"]
       },
       options: {
         type: "ARRAY",
@@ -282,9 +312,18 @@ function sanitizeNode(raw, stage, hasCustomTopic = false) {
 
   if (options.length < 2) return null;
 
+  const rawFc = raw.answerAnalysis && raw.answerAnalysis.fallacyCheck;
+  const fallacyCheck = (rawFc && rawFc.detected && typeof rawFc.name === "string" && rawFc.name.trim())
+    ? {
+        detected: true,
+        name: String(rawFc.name).trim().slice(0, 64),
+        explanation: String(rawFc.explanation || "").trim().slice(0, 220)
+      }
+    : null;
   const answerAnalysis = raw.answerAnalysis ? {
     effects: sanitizeEffects(raw.answerAnalysis.effects),
-    axioms: sanitizeAxioms(raw.answerAnalysis.axioms)
+    axioms: sanitizeAxioms(raw.answerAnalysis.axioms),
+    fallacyCheck
   } : null;
 
   return {
@@ -556,7 +595,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  const stage = clamp(payload.stage || 1, 1, 5);
+  const stage = clamp(payload.stage || 1, 1, payload.dialogueMode === "devils_advocate" ? 7 : (payload.dialogueMode === "quick" ? 3 : 5));
 
   const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
 
@@ -581,7 +620,7 @@ export async function onRequestPost(context) {
           temperature: temp,
           topP: 0.9,
           responseMimeType: "application/json",
-          responseSchema: getResponseSchema(stage)
+          responseSchema: getResponseSchema(stage, payload.dialogueMode || "classic")
         }
       })
     });
