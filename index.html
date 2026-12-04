@@ -1515,6 +1515,8 @@
       isLoading: false,
       lastDilemmaId: null,
       activeDomainLabel: "Rastgele",
+      customTopic: "",
+      manualBoxOpen: false,
       stage: 1,
       currentDilemma: null,
       currentNode: null,
@@ -1632,6 +1634,7 @@
           body: JSON.stringify({
             stage,
             domain: domainLabel || "rastgele",
+            customTopic: state.customTopic || "",
             customAnswer: customAnswer || "",
             vectors: state.vectors,
             axioms: state.axioms,
@@ -1802,11 +1805,118 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    async function startDialogueFlow(preferredDilemma) {
+    function buildLocalCustomOpening(topicText) {
+      const shortTopic = topicText.length > 70 ? topicText.slice(0, 67) + "..." : topicText;
+      return {
+        tag: "SORU I · ÖZEL KONU & SORU",
+        reflection: `“${topicText}” meselesini doğrudan masaya getirdin. Sokrates gibi yanıt aramadan önce bu konuya hangi temel ilkeden baktığını netleştirelim:`,
+        elenchusBadge: null,
+        question: `“${shortTopic}” konusunda bir sonuca varırken sence belirleyici olan en temel ölçüt hangisidir?`,
+        context: "Seçtiğin ilke, Sokrates'in bir sonraki aşamada hangi varsayımını sınayacağını belirleyecek.",
+        options: [
+          {
+            label: "Evrensel akıl, mantıksal tutarlılık ve değişmez ilkeler belirleyici olmalıdır",
+            sub: "Geçici duygular veya koşullar yerine sarsılmaz akılcı ilkelere dayanırım.",
+            effects: { epistemology: 22, ethics: 18, ontology: 14 },
+            axioms: ["mind_over_senses", "universal_moral_law"],
+            branch: {
+              reflection: `“${shortTopic}” konusunda sarsılmaz akıl ve ilkeleri merkeze aldın. Peki bu ilkeyi gerçek yaşamın karmaşasında sınayalım:`,
+              question: "Savunduğun bu evrensel ilke somut bir durumda birinin zarar görmesine yol açsa bile ondan vazgeçmemek hâlâ bilgelik midir?",
+              options: [
+                {
+                  label: "Evet; ilkeden taviz verildiğinde geriye yalnızca keyfilik kalır",
+                  sub: "Adalet ve hakikat, anlık faydaya feda edilemez.",
+                  effects: { ethics: 22, ontology: 16 },
+                  axioms: ["universal_moral_law", "truth_above_comfort"]
+                },
+                {
+                  label: "Hayır; somut insan acısı soyut bir ilkeden daha ağırdır",
+                  sub: "Kurallar insanı korumak içindir; zarar veriyorsa esnemelidir.",
+                  effects: { ethics: -22, epistemology: -12 },
+                  axioms: ["outcome_justifies_means", "comfort_over_harsh_truth"]
+                },
+                {
+                  label: "İlkeyi korurum ama onu daha az zarar verecek yeni bir yolla uygularım",
+                  sub: "Pratik bilgelik, ilke ile gerçeklik arasında köprü kurmaktır.",
+                  effects: { epistemology: 12, society: 12 },
+                  axioms: ["virtue_is_knowledge"]
+                }
+              ]
+            }
+          },
+          {
+            label: "Somut deneyim, gözlemlenebilir sonuçlar ve insan esenliği belirleyici olmalıdır",
+            sub: "Soyut tartışmalar yerine bu konunun hayatta neyi iyileştirdiğine bakarım.",
+            effects: { epistemology: -20, ethics: -22, society: 12 },
+            axioms: ["senses_anchor_truth", "outcome_justifies_means"],
+            branch: {
+              reflection: `“${shortTopic}” meselesini somut sonuçlar ve esenlik üzerinden değerlendirdin. Şimdi bunun kritik sınırına bakalım:`,
+              question: "Kısa vadede huzur ve fayda sağlayan bir çözüm, uzun vadede hakikati veya özgürlüğü zedeliyorsa yine de doğru sayılır mı?",
+              options: [
+                {
+                  label: "Hayır; hakikat ve özgürlük olmadan kurulan huzur kalıcı değildir",
+                  sub: "Uzun vadeli iyilik ancak sağlam bir gerçeklik zeminiyle mümkündür.",
+                  effects: { epistemology: 18, agency: 16, ontology: 12 },
+                  axioms: ["truth_above_comfort", "radical_freedom"]
+                },
+                {
+                  label: "Evet; bugün somut acıyı dindirmek soyut ideallerden daha önceliklidir",
+                  sub: "Yaşanan gerçeklik, varsayımsal gelecekten daha somuttur.",
+                  effects: { ethics: -18, meaning: -12 },
+                  axioms: ["comfort_over_harsh_truth", "outcome_justifies_means"]
+                },
+                {
+                  label: "Çoğunluğun ortak yararı hangisinde ağır basıyorsa ona göre karar veririm",
+                  sub: "Bireysel sezgiden çok toplumsal dengeyi esas alırım.",
+                  effects: { society: 22, ethics: -10 },
+                  axioms: ["collective_priority"]
+                }
+              ]
+            }
+          },
+          {
+            label: "Bireyin özgür iradesi, kendi anlamını kurma hakkı ve eleştirel kuşku esas olmalıdır",
+            sub: "Tek bir doğru dayatmak yerine kişinin kendi bilincini ve sorgulamasını öncelerim.",
+            effects: { agency: 24, meaning: -18, society: -14 },
+            axioms: ["radical_freedom", "individual_autonomy"],
+            branch: {
+              reflection: `“${shortTopic}” konusunda bireysel özerkliği ve özgür sorgulamayı öne çıkardın. O hâlde Sokrates sorar:`,
+              question: "Herkes kendi özgür yorumunu ve değerini kurduğunda, iki kişinin yargısı birbiriyle çatışırsa ortak bir zemini nasıl bulabiliriz?",
+              options: [
+                {
+                  label: "Karşılıklı rıza ve kimseye zarar vermeme ilkesiyle",
+                  sub: "Özgürlüğüm, başkasının özerkliğini ihlal etmediği yerde anlamlıdır.",
+                  effects: { society: 16, ethics: 16 },
+                  axioms: ["individual_autonomy", "universal_moral_law"]
+                },
+                {
+                  label: "Ortak bir zemin şart değil; farklılıkların gerilimi düşünceyi canlı tutar",
+                  sub: "Kesin uzlaşı aramak yerine sürekli sorgulamayı sürdürmeliyiz.",
+                  effects: { ontology: -20, meaning: -16 },
+                  axioms: ["skeptical_humility", "constructed_meaning"]
+                },
+                {
+                  label: "Akıl yürütme ve diyalogla en tutarlı argümana yaklaşabiliriz",
+                  sub: "Özgürlük keyfilik değil, gerekçelendirilebilir düşünce üretmektir.",
+                  effects: { epistemology: 22, agency: 10 },
+                  axioms: ["mind_over_senses", "virtue_is_knowledge"]
+                }
+              ]
+            }
+          }
+        ]
+      };
+    }
+
+    async function startDialogueFlow(preferredDilemma, manualTopicText) {
+      const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
+      state.customTopic = cleanCustomTopic;
       const fallbackDilemma = preferredDilemma || pickRandomDilemma(state.lastDilemmaId);
       state.currentDilemma = fallbackDilemma;
       state.lastDilemmaId = fallbackDilemma.id;
-      state.activeDomainLabel = preferredDilemma ? preferredDilemma.domain : "rastgele";
+      state.activeDomainLabel = cleanCustomTopic
+        ? (cleanCustomTopic.length > 36 ? cleanCustomTopic.slice(0, 33) + "..." : cleanCustomTopic)
+        : (preferredDilemma ? preferredDilemma.domain : "rastgele");
       state.stage = 1;
       state.vectors = { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 };
       state.axioms = [];
@@ -1836,15 +1946,20 @@
 
       // Local built-in rational fallback
       state.activeSource = "local";
-      recordSeenTheme(fallbackDilemma.domain);
-      state.currentNode = {
-        tag: `SORU I · ${fallbackDilemma.domain.toUpperCase()}`,
-        reflection: null,
-        elenchusBadge: null,
-        question: fallbackDilemma.question,
-        context: fallbackDilemma.context,
-        options: fallbackDilemma.options
-      };
+      if (cleanCustomTopic) {
+        recordSeenTheme(cleanCustomTopic.slice(0, 40));
+        state.currentNode = buildLocalCustomOpening(cleanCustomTopic);
+      } else {
+        recordSeenTheme(fallbackDilemma.domain);
+        state.currentNode = {
+          tag: `SORU I · ${fallbackDilemma.domain.toUpperCase()}`,
+          reflection: null,
+          elenchusBadge: null,
+          question: fallbackDilemma.question,
+          context: fallbackDilemma.context,
+          options: fallbackDilemma.options
+        };
+      }
       render();
       renderReasoningDrawer();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2247,12 +2362,37 @@
             Socratest sana her seferinde taze bir felsefi ikilem sunar; verdiğin her yanıtın mantıksal sonuçlarını ve gizli çelişkilerini analiz ederek yeni sorularla kendi felsefi duruşunu inşa etmeni sağlar.
           </p>
 
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
             <button id="startRandomBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
               <span>Rastgele Diyaloğa Başla</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
+            <button id="toggleManualBoxBtn" type="button" class="btn-ghost px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2 w-full sm:w-auto justify-center" style="border-color: var(--gold); color: var(--ink);">
+              <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
+              <span>Kendi Konunu / Sorunu Sor</span>
+            </button>
+          </div>
+
+          <!-- Manuel Diyalog Konusu / Soru Kutusu -->
+          <div id="manualTopicPanel" class="${state.manualBoxOpen ? '' : 'hidden'} marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto mb-8 animate-stage">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs uppercase tracking-[0.16em] font-semibold flex items-center gap-1.5" style="color: var(--terracotta);">
+                <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+                <span>Sokrates'e Kendi Konunu veya Sorunu Ver</span>
+              </span>
+              <span id="manualTopicCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
+            </div>
+            <p class="text-xs mb-3 leading-relaxed" style="color: var(--ink-muted);">
+              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Sokrates tüm 5 aşamayı bu eksende şekillendirecek.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <textarea id="manualTopicInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
+              <button id="startManualBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
+                <span>Başlat</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
 
           <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
@@ -2822,6 +2962,45 @@
         main.innerHTML = renderWelcome();
         const startBtn = document.getElementById("startRandomBtn");
         if (startBtn) startBtn.addEventListener("click", startRandomDialogue);
+        const toggleManualBtn = document.getElementById("toggleManualBoxBtn");
+        const manualPanel = document.getElementById("manualTopicPanel");
+        const manualInput = document.getElementById("manualTopicInput");
+        const manualCount = document.getElementById("manualTopicCharCount");
+        const startManualBtn = document.getElementById("startManualBtn");
+
+        const submitManualTopic = () => {
+          if (!manualInput) return;
+          const val = manualInput.value.trim();
+          if (val.length < 3) {
+            showToast("Lütfen tartışmak istediğin konuyu veya soruyu yaz.");
+            manualInput.focus();
+            return;
+          }
+          state.manualBoxOpen = false;
+          startDialogueFlow(null, val);
+        };
+
+        if (toggleManualBtn && manualPanel) {
+          toggleManualBtn.addEventListener("click", () => {
+            state.manualBoxOpen = !state.manualBoxOpen;
+            manualPanel.classList.toggle("hidden", !state.manualBoxOpen);
+            if (state.manualBoxOpen && manualInput) {
+              setTimeout(() => manualInput.focus(), 60);
+            }
+          });
+        }
+        if (manualInput) {
+          manualInput.addEventListener("input", () => {
+            if (manualCount) manualCount.textContent = `${manualInput.value.length} / 260`;
+          });
+          manualInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitManualTopic();
+            }
+          });
+        }
+        if (startManualBtn) startManualBtn.addEventListener("click", submitManualTopic);
         main.querySelectorAll(".domain-start-btn").forEach(btn => {
           btn.addEventListener("click", () => startDomainDialogue(btn.getAttribute("data-domain-id")));
         });

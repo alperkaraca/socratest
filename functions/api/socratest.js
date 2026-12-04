@@ -100,6 +100,7 @@ function buildSystemInstruction() {
     "Antik Yunan filozofu Sokrates'in maiotik (doğurtucu) ve elenchus (çelişkiyle arındırma) yöntemini uygularsın.",
     "Dilin akıcı, edebi ama sade ve modern Türkçe olmalıdır. Ağdalı, klişe veya vaaz veren ifadelerden kaçın.",
     "Her aşamada kullanıcının önceki yanıtından (seçtiği şık veya kendi yazdığı serbest metin) mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
+    "Eğer kullanıcı 'kullaniciKonusuVeyaSorusu' gönderdiyse, tüm 5 aşamalı diyaloğu doğrudan kullanıcının bu konusu veya sorusu etrafında şekillendir; 1. aşamada reflection alanında kullanıcının sorusunu kısa ve akılcı bir Sokratik açılışla karşıla ve onu derinleştiren ilk sorgu sorusu ile 3 şık sun.",
     "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap ve answerAnalysis alanında bu serbest yanıtın 6 eksenli etkisini (-25..25) ile 1-2 aksiyomunu belirle.",
     "ÖNEMLİ ÇEŞİTLİLİK KURALI: Sana verilen 'tekrarEdilmeyecekTemalar' listesindeki hiçbir konuyu, metaforu veya düşünce deneyini tekrar etme. Her oturumda taze, özgün felsefi senaryolar kur.",
     "Şıkların hiçbiri bariz biçimde 'doğru' ya da 'kötü' görünmemeli; her şık savunulabilir, tutarlı bir felsefi duruşu temsil etmeli.",
@@ -117,9 +118,12 @@ function buildUserPrompt(payload) {
   const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-5) : [];
   const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
+  const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 280) : "";
 
   const stageGuides = {
-    1: `AŞAMA 1 (TEZ / AÇILIŞ İKİLEMİ): Konu odağı "${domain}". Kullanıcıyı hemen içine çekecek, tek cümlede kavranabilen ama derin bir felsefi açılış sorusu ve 3 farklı felsefi pozisyonu temsil eden şık üret. reflection alanını boş string ("") bırak.`,
+    1: customTopic
+      ? `AŞAMA 1 (MANUEL KONU / KULLANICI SORUSU): Kullanıcı kendi konusunu/sorusunu verdi: "${customTopic}". Sokrates olarak reflection alanında bu konunun/sorunun kalbindeki felsefi meseleye 1-2 cümlelik akılcı bir açılış yap; ardından doğrudan bu konu/soru üzerinden kullanıcıyı kendi varsayımını ortaya koymaya yönelten keskin bir ilk soru ve 3 farklı felsefi pozisyonu temsil eden şık üret.`
+      : `AŞAMA 1 (TEZ / AÇILIŞ İKİLEMİ): Konu odağı "${domain}". Kullanıcıyı hemen içine çekecek, tek cümlede kavranabilen ama derin bir felsefi açılış sorusu ve 3 farklı felsefi pozisyonu temsil eden şık üret. reflection alanını boş string ("") bırak.`,
     2: "AŞAMA 2 (KAVRAMSAL SORGULAMA): Kullanıcının 1. aşamadaki cevabının mantıksal sonucunu reflection alanında 1-2 cümleyle yansıt ('Eğer bunu savunuyorsan...') ve bu varsayımı derinleştiren, sınırlarını sorgulayan yeni bir takip sorusu ile 3 şık üret.",
     3: "AŞAMA 3 (SINIR DURUM / DÜŞÜNCE DENEYİ): Kullanıcının şu an en baskın felsefi eksenini sınayacak özgün bir düşünce deneyi kur (bilindik klişeleri tekrar etme). reflection alanında neden bu deneye geçtiğimizi kısaca belirt ve 3 şık üret.",
     4: tensions.length > 0
@@ -131,6 +135,7 @@ function buildUserPrompt(payload) {
   return JSON.stringify({
     gorev: stageGuides[stage],
     asama: stage,
+    kullaniciKonusuVeyaSorusu: customTopic || null,
     serbestYanit: customAnswer || null,
     mevcutVektorler: vectors,
     kabulEdilenAksiyomlar: axioms,
@@ -239,7 +244,7 @@ function sanitizeAxioms(rawAxioms) {
   return rawAxioms.filter(a => ALLOWED_AXIOMS.includes(a)).slice(0, 2);
 }
 
-function sanitizeNode(raw, stage) {
+function sanitizeNode(raw, stage, hasCustomTopic = false) {
   if (!raw || typeof raw !== "object" || !raw.question || !Array.isArray(raw.options) || raw.options.length < 2) {
     return null;
   }
@@ -264,7 +269,7 @@ function sanitizeNode(raw, stage) {
   return {
     themeKey: String(raw.themeKey || `tema-${Date.now()}`).trim().slice(0, 60),
     tag: String(raw.tag || `SORU ${stage} · SOKRATİK SORGU`).trim().toUpperCase().slice(0, 64),
-    reflection: stage === 1 ? null : (String(raw.reflection || "").trim().slice(0, 420) || null),
+    reflection: (stage === 1 && !hasCustomTopic) ? null : (String(raw.reflection || "").trim().slice(0, 420) || null),
     question: String(raw.question).trim().slice(0, 420),
     context: String(raw.context || "").trim().slice(0, 260) || null,
     answerAnalysis,
@@ -384,7 +389,8 @@ export async function onRequestPost(context) {
     }
 
     const parsed = JSON.parse(rawText);
-    const cleanNode = sanitizeNode(parsed, stage);
+    const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
+    const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
     if (!cleanNode) {
       return jsonResponse({
         ok: false,
