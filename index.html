@@ -1669,6 +1669,7 @@
     const state = {
       view: "welcome", // 'welcome' | 'dialogue' | 'result'
       darkMode: false,
+      devMode: false,
       engineMode: "hybrid", // 'hybrid' | 'local'
       activeSource: "local", // 'gemini' | 'local'
       isLoading: false,
@@ -1707,9 +1708,22 @@
           state.darkMode = true;
           document.documentElement.classList.add("dark");
         }
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("dev") === "1") {
+          state.devMode = true;
+          try { sessionStorage.setItem("socratest_dev_mode", "1"); } catch (e) {}
+        } else {
+          try {
+            if (sessionStorage.getItem("socratest_dev_mode") === "1") {
+              state.devMode = true;
+            }
+          } catch (e) {}
+        }
         const savedMode = localStorage.getItem("socratest_engine_mode");
-        if (savedMode === "hybrid" || savedMode === "local") {
+        if (state.devMode && (savedMode === "hybrid" || savedMode === "local")) {
           state.engineMode = savedMode;
+        } else {
+          state.engineMode = "hybrid";
         }
         const rawArchive = localStorage.getItem("socratest_archive");
         if (rawArchive) {
@@ -1741,6 +1755,35 @@
           localStorage.setItem("socratest_seen_themes", JSON.stringify(state.seenThemes));
         } catch (e) {}
       }
+    }
+
+    function enableDevMode() {
+      state.devMode = true;
+      state.manualBoxOpen = false;
+      state.view = "welcome";
+      try { sessionStorage.setItem("socratest_dev_mode", "1"); } catch (e) {}
+      render();
+      renderReasoningDrawer();
+      showToast("Geliştirici görünümü etkinleştirildi.");
+    }
+
+    function disableDevMode() {
+      state.devMode = false;
+      state.engineMode = "hybrid";
+      try {
+        sessionStorage.removeItem("socratest_dev_mode");
+        localStorage.removeItem("socratest_engine_mode");
+      } catch (e) {}
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("dev")) {
+          url.searchParams.delete("dev");
+          window.history.replaceState({}, "", url.toString());
+        }
+      } catch (e) {}
+      render();
+      renderReasoningDrawer();
+      showToast("Geliştirici görünümü kapatıldı.");
     }
 
     function setEngineMode(mode) {
@@ -2687,9 +2730,11 @@
         </button>
       `).join("");
 
-      const sourceBadge = state.activeSource === "gemini"
-        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Hibrit</span>`
-        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Motor</span>`;
+      const sourceBadge = state.devMode
+        ? (state.activeSource === "gemini"
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Hibrit</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Motor</span>`)
+        : "";
 
       return `
         <section class="animate-stage">
@@ -2970,10 +3015,14 @@
           `).join("")
         : `<div class="p-3 rounded-xl border text-xs" style="background: var(--olive-soft); border-color: var(--olive); color: var(--ink);">Aktif mantıksal çelişki tespit edilmedi.</div>`;
 
-      container.innerHTML = `
-        <div class="p-3.5 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--border);">
+      const devPanelHTML = state.devMode ? `
+        <div class="p-3.5 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--gold);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Geliştirici Paneli</span>
+            <button type="button" id="exitDevModeBtn" class="text-[11px] underline hover:opacity-80" style="color: var(--ink-muted);">Kapat</button>
+          </div>
           <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">Üretim Motoru</span>
+            <span class="text-[11px]" style="color: var(--ink-muted);">Üretim Motoru</span>
             <span class="text-[11px] font-semibold" style="color: ${state.activeSource === 'gemini' ? 'var(--olive)' : 'var(--gold)'};">
               ${state.activeSource === 'gemini' ? 'Aktif: /api/socratest (Gemini)' : 'Aktif: Yerleşik Motor'}
             </span>
@@ -2997,6 +3046,10 @@
             </div>
           ` : ''}
         </div>
+      ` : "";
+
+      container.innerHTML = `
+        ${devPanelHTML}
 
         <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background: var(--bg); border-color: var(--border);">
           <div>
@@ -3025,9 +3078,11 @@
         </div>
       `;
 
+      const exitDevBtn = document.getElementById("exitDevModeBtn");
       const hybridBtn = document.getElementById("modeHybridBtn");
       const localBtn = document.getElementById("modeLocalBtn");
       const resetThemesBtn = document.getElementById("resetThemesBtn");
+      if (exitDevBtn) exitDevBtn.addEventListener("click", disableDevMode);
       if (hybridBtn) hybridBtn.addEventListener("click", () => setEngineMode("hybrid"));
       if (localBtn) localBtn.addEventListener("click", () => setEngineMode("local"));
       if (resetThemesBtn) resetThemesBtn.addEventListener("click", () => {
@@ -3145,6 +3200,16 @@
         const submitManualTopic = () => {
           if (!manualInput) return;
           const val = manualInput.value.trim();
+          if (val === "alperkaraca?dev=1") {
+            manualInput.value = "";
+            enableDevMode();
+            return;
+          }
+          if (val === "alperkaraca?dev=0") {
+            manualInput.value = "";
+            disableDevMode();
+            return;
+          }
           if (val.length < 3) {
             showToast("Lütfen tartışmak istediğin konuyu veya soruyu yaz.");
             manualInput.focus();
@@ -3288,9 +3353,11 @@
         return;
       }
 
-      const badge = insight.source === "gemini"
-        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Çıkarımı</span>`
-        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Analiz</span>`;
+      const badge = state.devMode
+        ? (insight.source === "gemini"
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Çıkarımı</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Analiz</span>`)
+        : "";
 
       body.innerHTML = `
         <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
