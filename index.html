@@ -2952,6 +2952,10 @@
               <i data-lucide="shuffle" class="w-4 h-4"></i>
               <span>Yeni Rastgele Diyalog</span>
             </button>
+            <button id="resultManualToggleBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-semibold flex items-center gap-2" style="border-color: var(--gold); color: var(--ink);">
+              <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
+              <span>Kendi Konunu / Sorunu Sor</span>
+            </button>
             <button id="copyResultBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2">
               <i data-lucide="copy" class="w-4 h-4"></i>
               <span>Portreyi Kopyala</span>
@@ -2960,6 +2964,23 @@
               <i data-lucide="home" class="w-4 h-4"></i>
               <span>Ana Sayfa</span>
             </button>
+          </div>
+
+          <div id="resultManualPanel" class="hidden marble-card rounded-2xl p-5 sm:p-6 text-left animate-stage">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs uppercase tracking-[0.16em] font-semibold flex items-center gap-1.5" style="color: var(--terracotta);">
+                <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+                <span>Socrates'e Yeni Konu veya Soru Ver</span>
+              </span>
+              <span id="resultManualCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <textarea id="resultManualInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
+              <button id="resultManualStartBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
+                <span>Başlat</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
 
           <details class="marble-card rounded-3xl p-5 sm:p-6 group">
@@ -3290,6 +3311,53 @@
           render();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
+        const resManualToggle = document.getElementById("resultManualToggleBtn");
+        const resManualPanel = document.getElementById("resultManualPanel");
+        const resManualInput = document.getElementById("resultManualInput");
+        const resManualCount = document.getElementById("resultManualCharCount");
+        const resManualStart = document.getElementById("resultManualStartBtn");
+
+        const submitResultManual = () => {
+          if (!resManualInput) return;
+          const val = resManualInput.value.trim();
+          if (val === "alperkaraca?dev=1") {
+            resManualInput.value = "";
+            enableDevMode();
+            return;
+          }
+          if (val === "alperkaraca?dev=0") {
+            resManualInput.value = "";
+            disableDevMode();
+            return;
+          }
+          if (val.length < 3) {
+            showToast("Lütfen tartışmak istediğin konuyu veya soruyu yaz.");
+            resManualInput.focus();
+            return;
+          }
+          startDialogueFlow(null, val);
+        };
+
+        if (resManualToggle && resManualPanel) {
+          resManualToggle.addEventListener("click", () => {
+            resManualPanel.classList.toggle("hidden");
+            if (!resManualPanel.classList.contains("hidden") && resManualInput) {
+              setTimeout(() => resManualInput.focus(), 60);
+            }
+          });
+        }
+        if (resManualInput) {
+          resManualInput.addEventListener("input", () => {
+            if (resManualCount) resManualCount.textContent = `${resManualInput.value.length} / 260`;
+          });
+          resManualInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitResultManual();
+            }
+          });
+        }
+        if (resManualStart) resManualStart.addEventListener("click", submitResultManual);
       }
 
       refreshIcons();
