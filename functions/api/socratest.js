@@ -37,7 +37,7 @@ const MAX_BODY_BYTES = 16384; // 16 KB
 // Isolate-scoped IP sliding window rate limit map
 const ipBuckets = new Map();
 
-function checkRateLimit(request, env) {
+async function checkRateLimit(request, env) {
   const maxReq = Math.max(5, Math.min(200, Number(env?.RATE_LIMIT_MAX) || 30));
   const windowSec = Math.max(10, Math.min(3600, Number(env?.RATE_LIMIT_WINDOW_SEC) || 60));
   const windowMs = windowSec * 1000;
@@ -48,7 +48,37 @@ function checkRateLimit(request, env) {
     (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
     "anonymous";
 
-  // Periodic lightweight cleanup to keep memory bounded
+  // Persistent Cloudflare KV sliding-window rate limiter when SOCRATEST_RL is bound
+  if (env && env.SOCRATEST_RL && typeof env.SOCRATEST_RL.get === "function") {
+    try {
+      const kvKey = `rl:${clientIp}`;
+      const raw = await env.SOCRATEST_RL.get(kvKey);
+      const prev = raw ? JSON.parse(raw) : [];
+      const recent = Array.isArray(prev) ? prev.filter(ts => now - ts < windowMs) : [];
+
+      if (recent.length >= maxReq) {
+        const oldest = recent[0];
+        const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+        return { allowed: false, limit: maxReq, remaining: 0, retryAfter, store: "kv" };
+      }
+
+      recent.push(now);
+      await env.SOCRATEST_RL.put(kvKey, JSON.stringify(recent), {
+        expirationTtl: Math.max(60, windowSec + 15)
+      });
+      return {
+        allowed: true,
+        limit: maxReq,
+        remaining: Math.max(0, maxReq - recent.length),
+        retryAfter: 0,
+        store: "kv"
+      };
+    } catch (e) {
+      // Fall through to isolate limiter on KV error
+    }
+  }
+
+  // Isolate-scoped fallback limiter
   if (ipBuckets.size > 500) {
     for (const [ip, timestamps] of ipBuckets.entries()) {
       const fresh = timestamps.filter(ts => now - ts < windowMs);
@@ -64,7 +94,7 @@ function checkRateLimit(request, env) {
     const oldest = recent[0];
     const retryAfter = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     ipBuckets.set(clientIp, recent);
-    return { allowed: false, limit: maxReq, remaining: 0, retryAfter };
+    return { allowed: false, limit: maxReq, remaining: 0, retryAfter, store: "memory" };
   }
 
   recent.push(now);
@@ -73,8 +103,33 @@ function checkRateLimit(request, env) {
     allowed: true,
     limit: maxReq,
     remaining: Math.max(0, maxReq - recent.length),
-    retryAfter: 0
+    retryAfter: 0,
+    store: "memory"
   };
+}
+
+async function verifyTurnstileIfConfigured(request, env, payload) {
+  const secret = env && env.TURNSTILE_SECRET_KEY;
+  if (!secret) return { ok: true };
+  const token = (payload && typeof payload.turnstileToken === "string" && payload.turnstileToken.trim())
+    || request.headers.get("CF-Turnstile-Response")
+    || "";
+  if (!token) return { ok: false, error: "Bot doğrulama belirteci eksik." };
+  try {
+    const ip = request.headers.get("CF-Connecting-IP") || "";
+    const form = new URLSearchParams();
+    form.set("secret", secret);
+    form.set("response", token);
+    if (ip) form.set("remoteip", ip);
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: form
+    });
+    const data = await res.json();
+    return data && data.success ? { ok: true } : { ok: false, error: "Turnstile doğrulaması başarısız." };
+  } catch (e) {
+    return { ok: true };
+  }
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -83,6 +138,9 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "same-origin",
+      "X-Frame-Options": "DENY",
       ...extraHeaders
     }
   });
@@ -347,12 +405,13 @@ export async function onRequestGet(context) {
     service: "socratest",
     configured,
     model,
-    rateLimit: { maxRequests: maxReq, windowSeconds: windowSec }
+    rateLimit: { maxRequests: maxReq, windowSeconds: windowSec, store: context.env?.SOCRATEST_RL ? "kv" : "memory" },
+    turnstileEnabled: Boolean(context.env && context.env.TURNSTILE_SECRET_KEY)
   });
 }
 
 export async function onRequestPost(context) {
-  const rl = checkRateLimit(context.request, context.env);
+  const rl = await checkRateLimit(context.request, context.env);
   const rlHeaders = {
     "X-RateLimit-Limit": String(rl.limit),
     "X-RateLimit-Remaining": String(rl.remaining)
@@ -396,6 +455,11 @@ export async function onRequestPost(context) {
     payload = JSON.parse(rawBody);
   } catch (err) {
     return jsonResponse({ ok: false, fallback: true, error: "Geçersiz JSON isteği." }, 400, rlHeaders);
+  }
+
+  const tsCheck = await verifyTurnstileIfConfigured(context.request, context.env, payload);
+  if (!tsCheck.ok) {
+    return jsonResponse({ ok: false, fallback: true, error: tsCheck.error }, 403, rlHeaders);
   }
 
   const model = (context.env && context.env.GEMINI_MODEL) || DEFAULT_MODEL;
@@ -592,6 +656,98 @@ export async function onRequestPost(context) {
       }, 200, rlHeaders);
     } catch (err) {
       return jsonResponse({ ok: false, fallback: true, error: "Filozof analizi alınamadı." }, 500, rlHeaders);
+    }
+  }
+
+  if (payload.mode === "philosopher_arena") {
+    const archetypeName = typeof payload.archetypeName === "string" ? payload.archetypeName.trim().slice(0, 80) : "Felsefi Duruş";
+    const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 8) : [];
+    const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
+    const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 200) : "";
+
+    const arenaPrompt = JSON.stringify({
+      konu: customTopic || "Genel felsefi sorgulama",
+      kullaniciEkolu: archetypeName,
+      kabulEdilenAksiyomlar: axioms,
+      diyalogOzeti: transcript.map(t => ({ soru: t.question, yanit: t.chosenLabel }))
+    }, null, 2);
+
+    const arenaSystem = [
+      "Sen Socratest uygulamasının Filozoflar Arenası moderatörüsün.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozof adını 'Socrates' olarak yaz.",
+      "GÖREV: Kullanıcının diyalogda ulaştığı teze ve aksiyomlara, 4 büyük filozofun (Socrates, Aristoteles, Immanuel Kant, Friedrich Nietzsche) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.",
+      "Her filozofun yanıtı 2 kısa, keskin ve özgün cümle olsun; biri takdir/kesişim, diğeri o filozofun perspektifinden zihin açıcı bir itiraz veya meydan okuma içersin."
+    ].join("\n");
+
+    const arenaSchema = {
+      type: "OBJECT",
+      properties: {
+        critiques: {
+          type: "ARRAY",
+          minItems: 4,
+          maxItems: 4,
+          items: {
+            type: "OBJECT",
+            properties: {
+              name: { type: "STRING" },
+              tradition: { type: "STRING" },
+              stance: { type: "STRING", description: "Örn: Sokratik Sorgulama, Altın Orta, Ödev Etiği, Değerlerin Yeniden Değerlendirilmesi" },
+              response: { type: "STRING", description: "2 cümlelik doğrudan 'sen' diliyle felsefi yorum ve itiraz." }
+            },
+            required: ["name", "tradition", "stance", "response"]
+          }
+        }
+      },
+      required: ["critiques"]
+    };
+
+    async function callArenaOnce(temp) {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: arenaSystem }] },
+          contents: [{ role: "user", parts: [{ text: arenaPrompt }] }],
+          generationConfig: {
+            temperature: temp,
+            topP: 0.9,
+            responseMimeType: "application/json",
+            responseSchema: arenaSchema
+          }
+        })
+      });
+      if (!res.ok) return { ok: false };
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) return { ok: false };
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.critiques) || parsed.critiques.length < 4) return { ok: false };
+      const clean = parsed.critiques.slice(0, 4).map(c => ({
+        name: String(c.name || "").trim().slice(0, 60),
+        tradition: String(c.tradition || "").trim().slice(0, 60),
+        stance: String(c.stance || "").trim().slice(0, 80),
+        response: String(c.response || "").trim().slice(0, 420)
+      })).filter(c => c.name && c.response);
+      const combined = clean.map(c => c.name + " " + c.stance + " " + c.response).join(" ");
+      const defect = clean.length < 4 || FOREIGN_SCRIPT_RE.test(combined) || isMissingTurkishChars(combined);
+      return { ok: true, critiques: clean, defect };
+    }
+
+    try {
+      let ar = await callArenaOnce(0.72);
+      if (ar.ok && ar.defect) ar = await callArenaOnce(0.48);
+      if (!ar.ok || ar.defect) {
+        return jsonResponse({ ok: false, fallback: true, error: "Arena doğrulaması geçilemedi." }, 502, rlHeaders);
+      }
+      return jsonResponse({
+        ok: true,
+        source: "gemini",
+        model,
+        rateLimit: { limit: rl.limit, remaining: rl.remaining },
+        critiques: ar.critiques
+      }, 200, rlHeaders);
+    } catch (err) {
+      return jsonResponse({ ok: false, fallback: true, error: "Filozoflar Arenası yanıt veremedi." }, 500, rlHeaders);
     }
   }
 

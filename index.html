@@ -416,6 +416,21 @@
       ]}
     ];
 
+    const PHILOSOPHICAL_CORPUS = [
+      { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge", "skeptical_humility"], axis: "epistemology", dir: 1, note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi." },
+      { id: "aristotle_nicomachean", author: "Aristoteles", work: "Nikomakhos'a Etik", era: "MÖ 340", axioms: ["virtue_is_knowledge", "intrinsic_purpose"], axis: "ethics", dir: 1, note: "Pratik bilgelik (phronesis), altın orta ve karakter erdemi üzerine temel metin." },
+      { id: "epictetus_enchiridion", author: "Epiktetos", work: "Enkheiridion (El Kitabı)", era: "MS 125", axioms: ["radical_freedom", "causal_determinism"], axis: "agency", dir: 1, note: "Kontrolümüzdeki alan ile dışsal zorunluluklar arasındaki Stoacı ayrım." },
+      { id: "kant_groundwork", author: "Immanuel Kant", work: "Ahlak Metafiziğinin Temellendirilmesi", era: "1785", axioms: ["universal_moral_law", "mind_over_senses"], axis: "ethics", dir: 1, note: "Koşulsuz buyruk ve eylemin değerini sonuçtan bağımsız niyette arayan ödev etiği." },
+      { id: "mill_liberty", author: "John Stuart Mill", work: "Özgürlük Üzerine", era: "1859", axioms: ["outcome_justifies_means", "individual_autonomy"], axis: "society", dir: -1, note: "Zarar ilkesi, bireysel özerklik ve sonuççu ahlakın özgürlükçü savunusu." },
+      { id: "hume_enquiry", author: "David Hume", work: "İnsan Anlığı Üzerine Bir Soruşturma", era: "1748", axioms: ["senses_anchor_truth", "skeptical_humility"], axis: "epistemology", dir: -1, note: "Nedensellik kuşkusu ve bilginin duyusal deneyimle sınırlandırılması." },
+      { id: "nietzsche_beyond", author: "Friedrich Nietzsche", work: "İyinin ve Kötünün Ötesinde", era: "1886", axioms: ["constructed_meaning", "individual_autonomy"], axis: "meaning", dir: -1, note: "Verili ahlak sistemlerinin eleştirisi ve bireyin kendi değerlerini yaratması." },
+      { id: "sartre_existentialism", author: "Jean-Paul Sartre", work: "Varoluşçuluk Bir Hümanizmdir", era: "1946", axioms: ["radical_freedom", "constructed_meaning"], axis: "agency", dir: 1, note: "Varoluşun özden önce gelmesi ve mutlak seçim sorumluluğu." },
+      { id: "arendt_human_condition", author: "Hannah Arendt", work: "İnsanlık Durumu", era: "1958", axioms: ["collective_priority", "truth_above_comfort"], axis: "society", dir: 1, note: "Kamusal alan, eylem etiği ve çoğulcu polis içinde düşünme sorumluluğu." },
+      { id: "rawls_justice", author: "John Rawls", work: "Bir Adalet Kuramı", era: "1971", axioms: ["universal_moral_law", "collective_priority"], axis: "society", dir: 1, note: "Bilgisizlik peçesi düşünce deneyiyle hakkaniyet olarak adalet ilkeleri." },
+      { id: "nussbaum_fragility", author: "Martha Nussbaum", work: "İyiliğin Kırılganlığı", era: "1986", axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"], axis: "ethics", dir: -1, note: "Ahlaki şans, insani kırılganlık ve akıl ile duyguların etik birlikteliği." },
+      { id: "han_burnout", author: "Byung-Chul Han", work: "Yorgunluk Toplumu", era: "2010", axioms: ["constructed_meaning", "causal_determinism"], axis: "meaning", dir: -1, note: "Modern performans toplumunda özgürlük yanılsaması ve öz-sömürü eleştirisi." }
+    ];
+
     const AXIOM_LABELS = {
       universal_moral_law: "Evrensel ahlak yasası sonuçlardan üstündür",
       outcome_justifies_means: "Eylemin değerini doğurduğu sonuç belirler",
@@ -1768,7 +1783,10 @@
       rateLimitInfo: null,
       philosopherInsightCache: {},
       aiMatchedPhilosophers: null,
-      isMatchingPhilosophers: false
+      isMatchingPhilosophers: false,
+      arenaCritiques: null,
+      isLoadingArena: false,
+      historyRangeDays: 30
     };
 
     function canReachBackend() {
@@ -1819,7 +1837,7 @@
 
     function saveArchiveToStorage() {
       try {
-        localStorage.setItem("socratest_archive", JSON.stringify(state.savedArchive.slice(0, 12)));
+        localStorage.setItem("socratest_archive", JSON.stringify(state.savedArchive.slice(0, 60)));
       } catch (e) {}
     }
 
@@ -2330,6 +2348,8 @@
       state.philosopherInsightCache = {};
       state.aiMatchedPhilosophers = null;
       state.isMatchingPhilosophers = false;
+      state.arenaCritiques = null;
+      state.isLoadingArena = false;
       state.historySnapshots = [];
       state.view = "dialogue";
       updateAxiomBadge();
@@ -2756,6 +2776,7 @@
       const consistency = computeConsistencyScore();
       const entry = {
         id: Date.now(),
+        timestamp: Date.now(),
         date: new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
         domain: state.activeDomainLabel !== "rastgele"
           ? state.activeDomainLabel
@@ -2764,6 +2785,7 @@
         greek: archetype.greek,
         consistency,
         axiomCount: state.axioms.length,
+        vectors: { ...state.vectors },
         source: state.activeSource
       };
       state.savedArchive.unshift(entry);
@@ -2820,6 +2842,92 @@
           renderReasoningDrawer();
         }
       }
+    }
+
+    function getRelevantCorpusWorks() {
+      const scored = PHILOSOPHICAL_CORPUS.map(item => {
+        let score = 0;
+        item.axioms.forEach(ax => { if (state.axioms.includes(ax)) score += 3; });
+        const vec = state.vectors[item.axis] || 0;
+        if (vec * item.dir > 10) score += 2;
+        return { ...item, score };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, 3);
+    }
+
+    function buildLocalArenaCritiques(archetype) {
+      const topAxiom = state.axioms.length ? (AXIOM_LABELS[state.axioms[0]] || state.axioms[0]) : archetype.motto;
+      return [
+        {
+          name: "Socrates",
+          tradition: "Antik Atina · Sokratik Yöntem",
+          stance: "Sorgulayan Diyalektik",
+          response: `“${topAxiom}” çizginde tutarlı bir omurga kurmuşsun. Ancak bu ilkeyi hiç çıkarının olmadığı değil, en sevdiğin şeyi kaybetme pahasına sınadığında da aynı kesinlikle savunabilir misin?`
+        },
+        {
+          name: "Aristoteles",
+          tradition: "Antik Yunan · Erdem Etiği",
+          stance: "Altın Orta (Phronesis)",
+          response: `Soyut ilkeler önemli olsa da bilgelik iki aşırı uç arasındaki ölçülü dengeyi somut yaşamda kurabilmektir. Ortaya koyduğun ${archetype.name.toLowerCase()} duruşun günlük alışkanlıklara nasıl dönüşeceğini de sormalısın.`
+        },
+        {
+          name: "Immanuel Kant",
+          tradition: "Aydınlanma · Ödev Etiği",
+          stance: "Evrensel Yasa Sınavı",
+          response: `Diyalogdaki temel seçiminin herkes için bağlayıcı bir evrensel yasaya dönüşmesini gerçekten isteyebilir misin? Eğer istisna arıyorsan, dayandığın şey ahlaki ilke değil yalnızca geçici bir eğilimdir.`
+        },
+        {
+          name: "Friedrich Nietzsche",
+          tradition: "19. Yüzyıl · Perspektivizm",
+          stance: "Değerlerin Sınanması",
+          response: `Kendine kurduğun bu düşünsel çerçeve gerçekten senin yaratıcı iradenden mi doğdu, yoksa toplumun sana miras bıraktığı güvenli kalıpları mı yeniden cilalıyorsun? Gerçek özgürlük, en çok güvendiğin aksiyomu bile çekiçle yoklamaktır.`
+        }
+      ];
+    }
+
+    async function runPhilosopherArena() {
+      if (state.isLoadingArena) return;
+      const archetype = computeArchetype();
+      if (!canReachBackend()) {
+        state.arenaCritiques = buildLocalArenaCritiques(archetype);
+        render();
+        return;
+      }
+      state.isLoadingArena = true;
+      render();
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "philosopher_arena",
+            archetypeName: archetype.name,
+            customTopic: state.customTopic || state.activeDomainLabel,
+            axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
+            transcript: state.transcript
+          })
+        });
+        clearTimeout(tid);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rateLimit) state.rateLimitInfo = data.rateLimit;
+          if (data && data.ok && Array.isArray(data.critiques) && data.critiques.length >= 4) {
+            state.arenaCritiques = data.critiques;
+            state.isLoadingArena = false;
+            render();
+            return;
+          }
+        }
+      } catch (e) {
+        clearTimeout(tid);
+      }
+      state.arenaCritiques = buildLocalArenaCritiques(archetype);
+      state.isLoadingArena = false;
+      render();
     }
 
     function updateAxiomBadge() {
@@ -2978,23 +3086,25 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto text-left">
-            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-              <i data-lucide="git-branch" class="w-4 h-4 mb-2" style="color: var(--terracotta);"></i>
-              <div class="font-semibold text-sm mb-1">Hibrit Üretim</div>
-              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Cloudflare Pages üzerinde Gemini API ile tekrarsız sorular, çevrimdışında yerleşik yedek motor.</p>
+          ${state.devMode ? `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto text-left">
+              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
+                <i data-lucide="git-branch" class="w-4 h-4 mb-2" style="color: var(--terracotta);"></i>
+                <div class="font-semibold text-sm mb-1">Hibrit Üretim</div>
+                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Cloudflare Workers üzerinde Gemini API ile tekrarsız sorular, çevrimdışında yerleşik yedek motor.</p>
+              </div>
+              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
+                <i data-lucide="scale" class="w-4 h-4 mb-2" style="color: var(--gold);"></i>
+                <div class="font-semibold text-sm mb-1">Elenchus Motoru</div>
+                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Önceki ilkelerinle çeliştiğinde algoritma mantıksal çelişki ile değer gerilimini ayrıştırır.</p>
+              </div>
+              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
+                <i data-lucide="compass" class="w-4 h-4 mb-2" style="color: var(--olive);"></i>
+                <div class="font-semibold text-sm mb-1">Düşünce Portresi</div>
+                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">6 felsefi eksende çok boyutlu vektör analizi, veri güveni ve argüman haritası çıkarılır.</p>
+              </div>
             </div>
-            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-              <i data-lucide="scale" class="w-4 h-4 mb-2" style="color: var(--gold);"></i>
-              <div class="font-semibold text-sm mb-1">Elenchus Motoru</div>
-              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Önceki ilkelerinle çeliştiğinde algoritma seni nazikçe yüzleştirip senteze davet eder.</p>
-            </div>
-            <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-              <i data-lucide="compass" class="w-4 h-4 mb-2" style="color: var(--olive);"></i>
-              <div class="font-semibold text-sm mb-1">Düşünce Portresi</div>
-              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">6 felsefi eksende vektör analiziyle tutarlılık skorun ve ekolün çıkarılır.</p>
-            </div>
-          </div>
+          ` : ''}
         </section>
       `;
     }
@@ -3128,9 +3238,15 @@
                   </button>
                 `}
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap justify-end">
                 ${sourceBadge}
                 ${state.dialogueMode === "devils_advocate" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">Devil's Advocate</span>` : ''}
+                ${state.dialogueMode === "devils_advocate" && state.stage >= 4 ? `
+                  <button id="finishEarlyTopBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-all hover:opacity-90 flex items-center gap-1" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
+                    <span>Senteze Geç</span>
+                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                  </button>
+                ` : ''}
                 <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / ${totalDisplayStages}</span>
               </div>
             </div>
@@ -3433,6 +3549,75 @@
 
           ${argumentMapHTML}
 
+          <!-- Filozoflar Arenası (Faz 3) -->
+          <div class="marble-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-serif-display text-xl sm:text-2xl font-bold flex items-center gap-2">
+                  <i data-lucide="swords" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                  <span>Filozoflar Arenası</span>
+                </h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezini aynı anda Socrates, Aristoteles, Kant ve Nietzsche'nin süzgecinden geçir.</p>
+              </div>
+              ${!state.arenaCritiques && !state.isLoadingArena ? `
+                <button id="launchArenaBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Arenayı Başlat</span>
+                </button>
+              ` : ''}
+            </div>
+
+            ${state.isLoadingArena ? `
+              <div class="py-6 text-center">
+                <div class="w-10 h-10 rounded-full overflow-hidden border-2 mx-auto mb-2.5 thinking-pulse" style="border-color: var(--gold);">
+                  <img src="${SOCRATEST_IMG}" alt="Arena hazırlanıyor" class="w-full h-full object-cover" />
+                </div>
+                <p class="text-xs font-medium" style="color: var(--ink-muted);">Dört filozof tezini kendi sisteminden değerlendiriyor...</p>
+              </div>
+            ` : state.arenaCritiques ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${state.arenaCritiques.map(c => `
+                  <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="font-serif-display text-lg font-bold" style="color: var(--ink);">${c.name}</span>
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${c.stance}</span>
+                    </div>
+                    <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${c.tradition}</div>
+                    <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${c.response}</p>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `
+              <div class="p-4 rounded-2xl border border-dashed text-xs text-center" style="border-color: var(--border-strong); color: var(--ink-muted);">
+                “Arenayı Başlat” dediğinde dört farklı felsefi ekol senin diyalog sonucuna kendi perspektifinden eşzamanlı itiraz ve yorum üretir.
+              </div>
+            `}
+          </div>
+
+          <!-- Birincil Felsefi Kaynaklar (Doğrulanabilir Eser Referansları) -->
+          <div class="marble-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <div>
+                <h2 class="font-serif-display text-xl font-bold flex items-center gap-2">
+                  <i data-lucide="library" class="w-4 h-4" style="color: var(--gold);"></i>
+                  <span>Duruşunla Örtüşen Birincil Eserler</span>
+                </h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Aksiyomların ve baskın eksenlerinle doğrudan ilişkili doğrulanmış felsefi kaynaklar.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${getRelevantCorpusWorks().map(w => `
+                <div class="p-3.5 rounded-2xl border flex flex-col justify-between" style="background: var(--bg); border-color: var(--border);">
+                  <div>
+                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--gold);">${w.author} · ${w.era}</div>
+                    <div class="font-serif-display text-base font-bold leading-snug mb-1.5" style="color: var(--ink);">${w.work}</div>
+                    <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
           <details class="marble-card rounded-3xl p-5 sm:p-6 group">
             <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-xl font-bold select-none">
               <span class="flex items-center gap-2">
@@ -3579,26 +3764,93 @@
           <div class="text-center py-8">
             <i data-lucide="scroll-text" class="w-8 h-8 mx-auto mb-2 opacity-40" style="color: var(--gold);"></i>
             <p class="text-sm font-medium mb-1">Henüz tamamlanmış bir diyalog yok</p>
-            <p class="text-xs" style="color: var(--ink-muted);">Bir Sokratik diyaloğu tamamladığında düşünce portren burada saklanır.</p>
+            <p class="text-xs" style="color: var(--ink-muted);">Bir Sokratik diyaloğu tamamladığında düşünce portren ve entelektüel gelişim grafiğin burada saklanır.</p>
           </div>
         `;
         refreshIcons();
         return;
       }
 
-      container.innerHTML = state.savedArchive.map(item => `
-        <div class="p-4 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--bg); border-color: var(--border);">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">${item.greek} · ${item.domain}</div>
-            <div class="font-serif-display text-lg font-bold" style="color: var(--ink);">${item.archetypeName}</div>
-            <div class="text-[11px]" style="color: var(--ink-muted);">${item.date} · ${item.axiomCount} aksiyom</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Tutarlılık</div>
-            <div class="font-serif-display text-xl font-bold" style="color: var(--olive);">%${item.consistency}</div>
-          </div>
-        </div>
+      const rangeDays = state.historyRangeDays || 30;
+      const cutoff = Date.now() - rangeDays * 24 * 60 * 60 * 1000;
+      const filtered = state.savedArchive.filter(item => !item.timestamp || item.timestamp >= cutoff);
+      const avgConsistency = filtered.length
+        ? Math.round(filtered.reduce((s, it) => s + (Number(it.consistency) || 0), 0) / filtered.length)
+        : 0;
+
+      // Build mini SVG consistency sparkline (chronological order)
+      const chrono = [...filtered].reverse();
+      let chartHTML = "";
+      if (chrono.length >= 2) {
+        const w = 360, h = 84, pad = 14;
+        const pts = chrono.map((it, i) => {
+          const x = pad + (i / (chrono.length - 1)) * (w - pad * 2);
+          const norm = clamp(((Number(it.consistency) || 50) - 35) / 65, 0, 1);
+          const y = h - pad - norm * (h - pad * 2);
+          return { x: x.toFixed(1), y: y.toFixed(1), val: it.consistency };
+        });
+        const poly = pts.map(p => `${p.x},${p.y}`).join(" ");
+        const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="var(--terracotta)" stroke="var(--surface)" stroke-width="1.5" />`).join("");
+        chartHTML = `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-20 overflow-visible">
+            <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)" stroke-width="1" />
+            <polyline fill="none" stroke="var(--olive)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+            ${dots}
+          </svg>
+        `;
+      } else {
+        chartHTML = `<p class="text-[11px] italic py-2" style="color: var(--ink-muted);">Gelişim eğrisini çizmek için en az 2 tamamlanmış diyalog gerekir.</p>`;
+      }
+
+      const rangePills = [30, 90, 365].map(d => `
+        <button type="button" data-history-days="${d}" class="history-range-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors" style="${rangeDays === d ? 'background: var(--terracotta); color: #FCF9F2;' : 'background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);'}">
+          ${d} Gün
+        </button>
       `).join("");
+
+      const evolutionPanel = `
+        <div class="p-4 rounded-2xl border mb-4" style="background: var(--bg); border-color: var(--border);">
+          <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+            <span class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Entelektüel Gelişim · Son ${rangeDays} Gün</span>
+            <div class="flex items-center gap-1.5">${rangePills}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-2">
+            <div>
+              <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Ortalama Tutarlılık</div>
+              <div class="font-serif-display text-2xl font-bold" style="color: var(--olive);">%${avgConsistency}</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Diyalog Sayısı</div>
+              <div class="font-serif-display text-2xl font-bold" style="color: var(--ink);">${filtered.length}</div>
+            </div>
+          </div>
+          ${chartHTML}
+        </div>
+      `;
+
+      const listHTML = filtered.length
+        ? filtered.map(item => `
+            <div class="p-4 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--bg); border-color: var(--border);">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">${item.greek} · ${item.domain}</div>
+                <div class="font-serif-display text-lg font-bold" style="color: var(--ink);">${item.archetypeName}</div>
+                <div class="text-[11px]" style="color: var(--ink-muted);">${item.date} · ${item.axiomCount} aksiyom</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Tutarlılık</div>
+                <div class="font-serif-display text-xl font-bold" style="color: var(--olive);">%${item.consistency}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="text-xs text-center py-4" style="color: var(--ink-muted);">Bu zaman aralığında kayıtlı diyalog bulunmuyor.</p>`;
+
+      container.innerHTML = evolutionPanel + `<div class="space-y-2.5">${listHTML}</div>`;
+      container.querySelectorAll(".history-range-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.historyRangeDays = parseInt(btn.getAttribute("data-history-days"), 10) || 30;
+          renderHistoryModal();
+        });
+      });
       refreshIcons();
     }
 
@@ -3744,6 +3996,8 @@
           startRandomDialogue();
           showToast("Yeni bir rastgele felsefi soru getirildi.");
         });
+        const finishEarlyTopBtn = document.getElementById("finishEarlyTopBtn");
+        if (finishEarlyTopBtn) finishEarlyTopBtn.addEventListener("click", finishDialogue);
         const finishEarlyBtn = document.getElementById("finishEarlyBtn");
         if (finishEarlyBtn) finishEarlyBtn.addEventListener("click", finishDialogue);
         const inspectBtn = document.getElementById("inlineInspectBtn");
@@ -3779,6 +4033,8 @@
             }
           });
         });
+        const arenaBtn = document.getElementById("launchArenaBtn");
+        if (arenaBtn) arenaBtn.addEventListener("click", runPhilosopherArena);
         const copyBtn = document.getElementById("copyResultBtn");
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
         const homeBtn = document.getElementById("backHomeBtn");
