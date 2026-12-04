@@ -172,3 +172,50 @@ test("8. Sprint 4: Serbest yanıt önerme taslağı onay öncesi kaydedilmez, on
   assert.equal(findings.length, 1);
   assert.equal(findings[0].type, "context_difference");
 });
+
+test("9. Öncelik 1: Aynı bağlamda konuştu/konuşmadı çelişki, farklı bağlamda (görüşme vs sınav) bağlam farkı üretir", () => {
+  const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
+  const a1 = eng.buildOmegaPropositionDraft("İş görüşmesinde konuştu.");
+  const a2 = eng.buildOmegaPropositionDraft("İş görüşmesinde konuşmadı.");
+  const sameCtx = eng.evaluateConfirmedPropositions([
+    { ...a1, id: "p1", status: "user_confirmed" },
+    { ...a2, id: "p2", status: "user_confirmed" }
+  ]);
+  assert.equal(sameCtx.length, 1);
+  assert.equal(sameCtx[0].type, "contradicts");
+  assert.equal(sameCtx[0].propA.quote, "İş görüşmesinde konuştu.");
+  assert.equal(sameCtx[0].propB.quote, "İş görüşmesinde konuşmadı.");
+  assert.ok(sameCtx[0].rationale.includes("aynı bağlamda"));
+
+  const b2 = eng.buildOmegaPropositionDraft("Sınavda konuşmadı.");
+  const diffCtx = eng.evaluateConfirmedPropositions([
+    { ...a1, id: "p1", status: "user_confirmed" },
+    { ...b2, id: "p3", status: "user_confirmed" }
+  ]);
+  assert.equal(diffCtx.length, 1);
+  assert.equal(diffCtx[0].type, "context_difference");
+  assert.ok(diffCtx[0].rationale.includes("çelişki sayılmaz"));
+});
+
+test("10. Öncelik 2: İki cümleli serbest yanıt Netleştirme panelinde iki ayrı iddiaya ayrılır", () => {
+  const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
+  const drafts = eng.buildOmegaClaimDrafts("İnsan, sonuçlarını öngörebildiği seçimlerden sorumludur. Baskı altındaysa sorumluluğu azalır.");
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[0].scope, "genel");
+  assert.equal(drafts[1].scope, "baskı altında");
+});
+
+test("11. Öncelik 3: Alıntı kaynakları eşleşen filozoflarla ezilmez ve tüm birincil eserlerin okunabilir bağlantısı vardır", () => {
+  const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
+  eng.state.aiMatchedPhilosophers = [
+    { id: "spinoza", name: "Baruch Spinoza", era: "17. yy" },
+    { id: "jonas", name: "Hans Jonas", era: "20. yy" }
+  ];
+  eng.state.vectors = { epistemology: 10, ethics: 15, agency: 30, ontology: 20, society: 55, meaning: 35 };
+  const arch = eng.computeArchetype();
+  assert.equal(arch.id, "aristotelian");
+  assert.ok(arch.quoteAuthor.includes("Will Durant"));
+  assert.ok(arch.quoteWork.includes("The Story of Philosophy"));
+  assert.ok(!arch.quoteAuthor.includes("Spinoza"));
+  assert.ok(eng.PHILOSOPHICAL_CORPUS.every(w => typeof w.url === "string" && w.url.startsWith("https://")));
+});

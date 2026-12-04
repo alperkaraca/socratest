@@ -494,18 +494,18 @@
     ];
 
     const PHILOSOPHICAL_CORPUS = [
-      { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge", "skeptical_humility"], axis: "epistemology", dir: 1, note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi." },
-      { id: "aristotle_nicomachean", author: "Aristoteles", work: "Nikomakhos'a Etik", era: "MÖ 340", axioms: ["virtue_is_knowledge", "intrinsic_purpose"], axis: "ethics", dir: 1, note: "Pratik bilgelik (phronesis), altın orta ve karakter erdemi üzerine temel metin." },
-      { id: "epictetus_enchiridion", author: "Epiktetos", work: "Enkheiridion (El Kitabı)", era: "MS 125", axioms: ["radical_freedom", "causal_determinism"], axis: "agency", dir: 1, note: "Kontrolümüzdeki alan ile dışsal zorunluluklar arasındaki Stoacı ayrım." },
-      { id: "kant_groundwork", author: "Immanuel Kant", work: "Ahlak Metafiziğinin Temellendirilmesi", era: "1785", axioms: ["universal_moral_law", "mind_over_senses"], axis: "ethics", dir: 1, note: "Koşulsuz buyruk ve eylemin değerini sonuçtan bağımsız niyette arayan ödev etiği." },
-      { id: "mill_liberty", author: "John Stuart Mill", work: "Özgürlük Üzerine", era: "1859", axioms: ["outcome_justifies_means", "individual_autonomy"], axis: "society", dir: -1, note: "Zarar ilkesi, bireysel özerklik ve sonuççu ahlakın özgürlükçü savunusu." },
-      { id: "hume_enquiry", author: "David Hume", work: "İnsan Anlığı Üzerine Bir Soruşturma", era: "1748", axioms: ["senses_anchor_truth", "skeptical_humility"], axis: "epistemology", dir: -1, note: "Nedensellik kuşkusu ve bilginin duyusal deneyimle sınırlandırılması." },
-      { id: "nietzsche_beyond", author: "Friedrich Nietzsche", work: "İyinin ve Kötünün Ötesinde", era: "1886", axioms: ["constructed_meaning", "individual_autonomy"], axis: "meaning", dir: -1, note: "Verili ahlak sistemlerinin eleştirisi ve bireyin kendi değerlerini yaratması." },
-      { id: "sartre_existentialism", author: "Jean-Paul Sartre", work: "Varoluşçuluk Bir Hümanizmdir", era: "1946", axioms: ["radical_freedom", "constructed_meaning"], axis: "agency", dir: 1, note: "Varoluşun özden önce gelmesi ve mutlak seçim sorumluluğu." },
-      { id: "arendt_human_condition", author: "Hannah Arendt", work: "İnsanlık Durumu", era: "1958", axioms: ["collective_priority", "truth_above_comfort"], axis: "society", dir: 1, note: "Kamusal alan, eylem etiği ve çoğulcu polis içinde düşünme sorumluluğu." },
-      { id: "rawls_justice", author: "John Rawls", work: "Bir Adalet Kuramı", era: "1971", axioms: ["universal_moral_law", "collective_priority"], axis: "society", dir: 1, note: "Bilgisizlik peçesi düşünce deneyiyle hakkaniyet olarak adalet ilkeleri." },
-      { id: "nussbaum_fragility", author: "Martha Nussbaum", work: "İyiliğin Kırılganlığı", era: "1986", axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"], axis: "ethics", dir: -1, note: "Ahlaki şans, insani kırılganlık ve akıl ile duyguların etik birlikteliği." },
-      { id: "han_burnout", author: "Byung-Chul Han", work: "Yorgunluk Toplumu", era: "2010", axioms: ["constructed_meaning", "causal_determinism"], axis: "meaning", dir: -1, note: "Modern performans toplumunda özgürlük yanılsaması ve öz-sömürü eleştirisi." }
+      { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge", "skeptical_humility"], axis: "epistemology", dir: 1, note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi.", url: "https://classics.mit.edu/Plato/apology.html", sourceLabel: "MIT Classics (Tam Metin)" },
+      { id: "aristotle_nicomachean", author: "Aristoteles", work: "Nikomakhos'a Etik", era: "MÖ 340", axioms: ["virtue_is_knowledge", "intrinsic_purpose"], axis: "ethics", dir: 1, note: "Pratik bilgelik (phronesis), altın orta ve karakter erdemi üzerine temel metin.", url: "https://www.gutenberg.org/ebooks/8438", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "epictetus_enchiridion", author: "Epiktetos", work: "Enkheiridion (El Kitabı)", era: "MS 125", axioms: ["radical_freedom", "causal_determinism"], axis: "agency", dir: 1, note: "Kontrolümüzdeki alan ile dışsal zorunluluklar arasındaki Stoacı ayrım.", url: "https://classics.mit.edu/Epictetus/epicench.html", sourceLabel: "MIT Classics (Tam Metin)" },
+      { id: "kant_groundwork", author: "Immanuel Kant", work: "Ahlak Metafiziğinin Temellendirilmesi", era: "1785", axioms: ["universal_moral_law", "mind_over_senses"], axis: "ethics", dir: 1, note: "Koşulsuz buyruk ve eylemin değerini sonuçtan bağımsız niyette arayan ödev etiği.", url: "https://plato.stanford.edu/entries/kant-moral/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "mill_liberty", author: "John Stuart Mill", work: "Özgürlük Üzerine", era: "1859", axioms: ["outcome_justifies_means", "individual_autonomy"], axis: "society", dir: -1, note: "Zarar ilkesi, bireysel özerklik ve sonuççu ahlakın özgürlükçü savunusu.", url: "https://www.gutenberg.org/ebooks/34901", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "hume_enquiry", author: "David Hume", work: "İnsan Anlığı Üzerine Bir Soruşturma", era: "1748", axioms: ["senses_anchor_truth", "skeptical_humility"], axis: "epistemology", dir: -1, note: "Nedensellik kuşkusu ve bilginin duyusal deneyimle sınırlandırılması.", url: "https://www.gutenberg.org/ebooks/9662", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "nietzsche_beyond", author: "Friedrich Nietzsche", work: "İyinin ve Kötünün Ötesinde", era: "1886", axioms: ["constructed_meaning", "individual_autonomy"], axis: "meaning", dir: -1, note: "Verili ahlak sistemlerinin eleştirisi ve bireyin kendi değerlerini yaratması.", url: "https://www.gutenberg.org/ebooks/4363", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "sartre_existentialism", author: "Jean-Paul Sartre", work: "Varoluşçuluk Bir Hümanizmdir", era: "1946", axioms: ["radical_freedom", "constructed_meaning"], axis: "agency", dir: 1, note: "Varoluşun özden önce gelmesi ve mutlak seçim sorumluluğu.", url: "https://www.marxists.org/reference/archive/sartre/works/exist/sartre.htm", sourceLabel: "Tam Metin Arşivi" },
+      { id: "arendt_human_condition", author: "Hannah Arendt", work: "İnsanlık Durumu", era: "1958", axioms: ["collective_priority", "truth_above_comfort"], axis: "society", dir: 1, note: "Kamusal alan, eylem etiği ve çoğulcu toplum içinde düşünme sorumluluğu.", url: "https://plato.stanford.edu/entries/arendt/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "rawls_justice", author: "John Rawls", work: "Bir Adalet Kuramı", era: "1971", axioms: ["universal_moral_law", "collective_priority"], axis: "society", dir: 1, note: "Bilgisizlik peçesi düşünce deneyiyle hakkaniyet olarak adalet ilkeleri.", url: "https://plato.stanford.edu/entries/rawls/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "nussbaum_fragility", author: "Martha Nussbaum", work: "İyiliğin Kırılganlığı", era: "1986", axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"], axis: "ethics", dir: -1, note: "Ahlaki şans, insani kırılganlık ve akıl ile duyguların etik birlikteliği.", url: "https://www.cambridge.org/core/books/fragility-of-goodness/B212012979833A828690B9CA907A87BF", sourceLabel: "Cambridge University Press" },
+      { id: "han_burnout", author: "Byung-Chul Han", work: "Yorgunluk Toplumu", era: "2010", axioms: ["constructed_meaning", "causal_determinism"], axis: "meaning", dir: -1, note: "Modern performans toplumunda özgürlük yanılsaması ve öz-sömürü eleştirisi.", url: "https://www.sup.org/books/theory-and-philosophy/burnout-society/excerpt/chapter-1", sourceLabel: "Stanford Univ. Press (1. Bölüm)" }
     ];
 
     const AXIOM_LABELS = {
@@ -1620,7 +1620,9 @@
         vector: { epistemology: 55, ethics: 50, agency: 25, ontology: 35, society: 45, meaning: 45 },
         summary: "Düşünce yapın, akılcı özdenetim ve sarsılmaz içsel tutarlılık üzerine kurulu. Koşulların ağırlığını inkâr etmiyor, ancak insanın asıl özgürlüğünü olaylara verdiği bilinçli tutumda görüyorsun.",
         philosopher: "Epiktetos & Marcus Aurelius",
-        quote: "Bizi sarsan olayların kendisi değil, o olaylar hakkında verdiğimiz yargılardır."
+        quote: "Bizi sarsan olayların kendisi değil, o olaylar hakkında verdiğimiz yargılardır.",
+        quoteAuthor: "Epiktetos",
+        quoteWork: "Enkheiridion (El Kitabı), §5"
       },
       {
         id: "platonist",
@@ -1630,7 +1632,9 @@
         vector: { epistemology: 70, ethics: 60, agency: 20, ontology: 75, society: 25, meaning: 65 },
         summary: "Geçici çıkarların ve duyusal yanılsamaların ötesinde kalıcı ilkeler ve nesnel hakikatler arıyorsun. Senin için adalet ve bilgi, uzlaşıdan değil saf akıldan doğar.",
         philosopher: "Platon & Socrates",
-        quote: "Sorgulanmamış bir hayat yaşamaya değmez."
+        quote: "Sorgulanmamış bir hayat yaşamaya değmez.",
+        quoteAuthor: "Platon (Socrates'in ağzından)",
+        quoteWork: "Sokrates'in Savunması (Apologia), 38a"
       },
       {
         id: "aristotelian",
@@ -1640,7 +1644,9 @@
         vector: { epistemology: 10, ethics: 15, agency: 30, ontology: 20, society: 55, meaning: 35 },
         summary: "Katı dogmalar yerine pratik bilgeliği, ölçülülüğü ve toplumsal uyumu merkeze alıyorsun. Hakikati hem akılla hem de yaşam deneyimiyle sınayan dengeli bir düşünürsün.",
         philosopher: "Aristoteles",
-        quote: "Biz sürekli ne yapıyorsak oyuz; öyleyse mükemmellik bir eylem değil, bir alışkanlıktır."
+        quote: "Biz sürekli ne yapıyorsak oyuz; öyleyse mükemmellik bir eylem değil, bir alışkanlıktır.",
+        quoteAuthor: "Will Durant (Aristoteles özeti)",
+        quoteWork: "The Story of Philosophy (1926)"
       },
       {
         id: "epicurean",
@@ -1650,7 +1656,9 @@
         vector: { epistemology: -45, ethics: -60, agency: -15, ontology: -35, society: 20, meaning: -25 },
         summary: "Soyut kurallar yerine somut insan esenliğini, gözlemlenebilir sonuçları ve dinginliği önceliyorsun. Felsefeyi yaşamın acılarını dindiren pratik bir şifa sanatı olarak görüyorsun.",
         philosopher: "Epiküros & John Stuart Mill",
-        quote: "İnsanın hiçbir acısını iyileştirmeyen filozofun sözü boştur."
+        quote: "İnsanın hiçbir acısını iyileştirmeyen filozofun sözü boştur.",
+        quoteAuthor: "Epiküros",
+        quoteWork: "Porphyrios, Ad Marcellam §31 aktarımı"
       },
       {
         id: "existentialist",
@@ -1660,7 +1668,9 @@
         vector: { epistemology: 0, ethics: 5, agency: 75, ontology: -65, society: -55, meaning: -70 },
         summary: "Bireysel özerkliği ve kendi değerlerini yaratma sorumluluğunu her şeyin üstünde tutuyorsun. Hazır kalıplara boyun eğmek yerine kendi yolunu cesaretle çizen bir zihnin var.",
         philosopher: "Jean-Paul Sartre & Albert Camus",
-        quote: "İnsan, kendi kendisini ne yaparsa yalnızca odur."
+        quote: "İnsan, kendi kendisini ne yaparsa yalnızca odur.",
+        quoteAuthor: "Jean-Paul Sartre",
+        quoteWork: "Varoluşçuluk Bir Hümanizmdir (1946)"
       },
       {
         id: "skeptic",
@@ -1670,7 +1680,9 @@
         vector: { epistemology: -20, ethics: -10, agency: -35, ontology: -50, society: -10, meaning: -35 },
         summary: "Dogmatik kesinliklere mesafeli duruyor, her iddianın karşıtını görebilen esnek ve eleştirel bir akıl yürütme sergiliyorsun. Senin gücün, bilmediğini kabul edebilme olgunluğunda yatıyor.",
         philosopher: "Piron & Montaigne",
-        quote: "Ne biliyorum ki? Kuşku, zihni özgür tutan en berrak aynadır."
+        quote: "Ne biliyorum ki? (Que sais-je?)",
+        quoteAuthor: "Michel de Montaigne",
+        quoteWork: "Denemeler, II.12 (Raymond Sebond'un Savunması)"
       }
     ];
 
@@ -1848,7 +1860,9 @@
         meaning: { neg: 0, pos: 0 }
       },
       axioms: [],
+      axiomSources: {},
       tensionsDetected: [],
+      openRelationId: null,
       fallaciesDetected: [],
       lastFallacyNote: null,
       pendingOmegaDraft: null,
@@ -2098,24 +2112,72 @@
       return String(text || "").normalize("NFC").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
     }
 
+    const MODALITY_LABELS_TR = {
+      descriptive: "Durum tespiti",
+      normative: "Kural / norm",
+      evaluative: "Değer yargısı"
+    };
+
+    function splitIntoClaims(rawText) {
+      const cleaned = String(rawText || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) return [];
+      const sentences = cleaned
+        .split(/(?<=[.!?;])\s+/)
+        .map(s => s.trim())
+        .filter(s => s.length >= 4);
+      const result = [];
+      sentences.forEach(s => {
+        const pivotParts = s
+          .split(/\s*,\s*(?=(?:ancak|ama|fakat|öte yandan|buna karşın|lakin)\b)/i)
+          .map(x => x.trim())
+          .filter(Boolean);
+        if (pivotParts.length > 1 && pivotParts.every(x => x.length >= 8)) {
+          pivotParts.forEach(part => result.push(part));
+        } else {
+          result.push(s);
+        }
+      });
+      return result.length ? result.slice(0, 4) : [cleaned];
+    }
+
+    function stemTurkishToken(word) {
+      let w = normalizeTermTr(word).replace(/[^a-zçğıöşü]/g, "");
+      if (w.length <= 4) return w;
+      w = w.replace(/(mamıştır|memiştir|mamış|memiş|madır|medir|madı|medi|maz|mez|mıyor|miyor|muyor|müyor|mıştır|miştir|muştur|müştür|mış|miş|muş|müş|tır|tir|tur|tür|dır|dir|dur|dür|dı|di|du|dü|tı|ti|tu|tü|yor|ecek|acak)$/, "");
+      return w.length >= 3 ? w : normalizeTermTr(word).replace(/[^a-zçğıöşü]/g, "");
+    }
+
     function buildOmegaPropositionDraft(rawText) {
       const quote = String(rawText || "").trim();
       const lower = normalizeTermTr(quote);
       const modality = /(meli|malı|gerekir|zorunlu|olmalıdır|yasak|haklı)/.test(lower)
         ? "normative"
-        : /(değerli|iyi|kötü|güzel|çirkin|üstün|anlamlı)/.test(lower)
+        : /(değerli|iyi|kötü|güzel|çirkin|üstün|anlamlı|azalır|artar)/.test(lower)
           ? "evaluative"
           : "descriptive";
-      const negated = /(değil|yoktur|olmaz|etmez|yapmaz|konuşmamış|verilmez|yasaktır|redded)/.test(lower);
+      const negated = /(değil|yoktur|olmaz|etmez|yapmaz|verilmez|yasaktır|redded|[a-zçğıöşü]+(?:mamış|memiş|madı|medi|mıyor|miyor|muyor|müyor|maz|mez)(?:tır|tir|tur|tür)?(?=$|[\s.,!?;:]))/.test(lower);
       let scope = "genel";
+      let predicateSource = lower;
       if (/(bazen|bazı durum|kimi zaman|koşula göre|duruma göre)/.test(lower)) {
         scope = "belirsiz";
       } else {
-        const ctxMatch = quote.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{3,28})(?:da|de|ta|te|nda|nde)/);
-        if (ctxMatch) scope = normalizeTermTr(ctxMatch[1]);
+        const condMatch = lower.match(/^([a-zçğıöşü\s]{3,32}?)(?:ndaysa|ndeyse|taysa|teyse|daysa|deyse|ysa|yse)(?=$|[\s.,!?;:])/);
+        const locMatch = quote.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{2,32}?)(?:nde|nda|te|ta|de|da)(?=$|[\s.,!?;:])/);
+        if (condMatch) {
+          scope = /baskı altı/.test(condMatch[0]) ? "baskı altında" : normalizeTermTr(condMatch[1]);
+          predicateSource = lower.slice(condMatch[0].length).trim() || lower;
+        } else if (locMatch) {
+          scope = normalizeTermTr(locMatch[1]);
+          predicateSource = lower.slice(locMatch[0].length).trim() || lower;
+        }
       }
-      const words = lower.replace(/[^a-zçğıöşü\s]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["için", "ama", "fakat", "ancak", "çünkü", "değil", "olarak", "bazen", "bazı", "herkes", "insan"].includes(w));
-      const atom = words.slice(0, 2).join("_") || "temel_yargı";
+      const stopWords = new Set(["için", "ama", "fakat", "ancak", "çünkü", "değil", "olarak", "bazen", "bazı", "herkes", "insan", "aday", "kişi", "biri", "daha", "kadar", "göre"]);
+      const tokens = predicateSource
+        .replace(/[^a-zçğıöşü\s]/g, " ")
+        .split(/\s+/)
+        .map(stemTurkishToken)
+        .filter(w => w.length >= 3 && !stopWords.has(w));
+      const atom = tokens.slice(0, 2).join("_") || "temel_yargı";
       return {
         quote,
         statement: quote,
@@ -2126,36 +2188,98 @@
       };
     }
 
+    function buildOmegaClaimDrafts(rawText) {
+      return splitIntoClaims(rawText).map((claimText, idx) => ({
+        ...buildOmegaPropositionDraft(claimText),
+        draftIndex: idx
+      }));
+    }
+
     function evaluateConfirmedPropositions(list) {
       const findings = [];
       for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i];
           const b = list[j];
-          if (a.atom && a.atom === b.atom && a.negated !== b.negated) {
-            if (a.scope === b.scope && a.modality === b.modality && a.scope !== "belirsiz") {
+          const sameAtom = Boolean(
+            a.atom && b.atom &&
+            (a.atom === b.atom || a.atom.split("_").some(t => t.length >= 4 && b.atom.split("_").includes(t)))
+          );
+          if (sameAtom && a.negated !== b.negated) {
+            const scopeA = normalizeTermTr(a.scope || "genel");
+            const scopeB = normalizeTermTr(b.scope || "genel");
+            const propA = {
+              id: a.id || `p${i + 1}`,
+              quote: a.quote,
+              scope: scopeA,
+              modality: a.modality,
+              negated: a.negated,
+              stageLabel: a.stageLabel || "Serbest Yanıt"
+            };
+            const propB = {
+              id: b.id || `p${j + 1}`,
+              quote: b.quote,
+              scope: scopeB,
+              modality: b.modality,
+              negated: b.negated,
+              stageLabel: b.stageLabel || "Serbest Yanıt"
+            };
+            const findingId = `formal_${propA.id}_${propB.id}`;
+            if (scopeA === scopeB && a.modality === b.modality && scopeA !== "belirsiz") {
               findings.push({
+                id: findingId,
                 type: "contradicts",
+                typeLabel: "Doğrudan Çelişki",
+                propA,
+                propB,
                 focus: `${a.quote} ↔ ${b.quote}`,
-                prompt: `Aynı kapsamda (“${a.scope}”) birbirini dışlayan iki yargıyı onayladın. Hangisini temel ilken olarak koruyorsun, yoksa aralarına bir koşul mu eklemek istersin?`
+                rationale: `Her iki ifade de aynı bağlamda (“${scopeA}”) ve aynı kipte (${MODALITY_LABELS_TR[a.modality] || a.modality}) karşıt yönlü yargı bildiriyor.`,
+                prompt: `Aynı kapsamda (“${scopeA}”) birbirini dışlayan iki yargıyı onayladın. Hangisini temel ilken olarak koruyorsun, yoksa aralarına bir koşul mu eklemek istersin?`
               });
-            } else if ((a.scope === "belirsiz" || b.scope === "belirsiz") && a.modality === b.modality) {
+            } else if ((scopeA === "belirsiz" || scopeB === "belirsiz") && a.modality === b.modality) {
               findings.push({
+                id: findingId,
                 type: "scope_uncertain",
+                typeLabel: "Kapsam Belirsizliği",
+                propA,
+                propB,
                 focus: `${a.quote} ↔ ${b.quote}`,
+                rationale: `İki ifade karşıt yönlü ancak en az birinin geçerlilik alanı “belirsiz” bırakılmış; kapsam daraltılırsa çelişki ortadan kalkabilir.`,
                 prompt: "Onayladığın iki ifadenin kapsamı belirsiz görünüyor; bunları her durum için mi yoksa yalnızca belirli bir bağlam için mi savunuyorsun?"
               });
             } else {
               findings.push({
+                id: findingId,
                 type: "context_difference",
-                focus: `${a.scope} / ${b.scope}`,
-                prompt: `Bir yargın “${a.scope}”, diğeri “${b.scope}” bağlamında geçerli görünüyor. Bu iki alan arasındaki sınırı hangi ilkeyle çiziyorsun?`
+                typeLabel: "Bağlam Farkı",
+                propA,
+                propB,
+                focus: `${scopeA} / ${scopeB}`,
+                rationale: `İlk ifade “${scopeA}”, ikinci ifade ise “${scopeB}” bağlamı için onaylandı. Farklı koşullara işaret ettikleri için mantıksal çelişki sayılmazlar.`,
+                prompt: `Bir yargın “${scopeA}”, diğeri “${scopeB}” bağlamında geçerli görünüyor. Bu iki alan arasındaki sınırı hangi ilkeyle çiziyorsun?`
               });
             }
           }
         }
       }
       return findings;
+    }
+
+    function updateConfirmedPropositionScope(propId, newScope) {
+      const target = state.confirmedPropositions.find(p => p.id === propId);
+      if (!target) return;
+      target.scope = normalizeTermTr(newScope) || "genel";
+      state.transcript.forEach(item => {
+        if (Array.isArray(item.confirmedPropositions)) {
+          item.confirmedPropositions.forEach(cp => {
+            if (cp.id === propId) cp.scope = target.scope;
+          });
+        }
+      });
+      state.formalFindings = evaluateConfirmedPropositions(state.confirmedPropositions);
+      state.lastFollowUpHint = state.formalFindings.length ? state.formalFindings[state.formalFindings.length - 1] : null;
+      render();
+      renderReasoningDrawer();
     }
 
     function openOmegaDraftPreview() {
@@ -2167,7 +2291,10 @@
         input.focus();
         return;
       }
-      state.pendingOmegaDraft = buildOmegaPropositionDraft(text);
+      state.pendingOmegaDraft = {
+        rawText: text,
+        claims: buildOmegaClaimDrafts(text)
+      };
       render();
     }
 
@@ -2177,24 +2304,32 @@
     }
 
     function confirmOmegaDraftAndSubmit() {
-      if (!state.pendingOmegaDraft) return;
-      const scopeEl = document.getElementById("draftScopeInput");
-      const modEl = document.getElementById("draftModalitySelect");
-      const polEl = document.getElementById("draftPolaritySelect");
-      const confirmed = {
-        ...state.pendingOmegaDraft,
-        scope: normalizeTermTr(scopeEl ? scopeEl.value : state.pendingOmegaDraft.scope) || "genel",
-        modality: modEl ? modEl.value : state.pendingOmegaDraft.modality,
-        negated: polEl ? polEl.value === "negated" : state.pendingOmegaDraft.negated,
-        id: `p${state.confirmedPropositions.length + 1}`,
-        status: "user_confirmed"
-      };
-      state.confirmedPropositions.push(confirmed);
+      if (!state.pendingOmegaDraft || !Array.isArray(state.pendingOmegaDraft.claims)) return;
+      const currentStageInfo = getStageMeta(state.stage);
+      const stageLabel = `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`;
+      const newlyConfirmed = [];
+      state.pendingOmegaDraft.claims.forEach((claim, idx) => {
+        const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
+        const modEl = document.getElementById(`draftModalitySelect_${idx}`);
+        const polEl = document.getElementById(`draftPolaritySelect_${idx}`);
+        const confirmed = {
+          ...claim,
+          scope: normalizeTermTr(scopeEl ? scopeEl.value : claim.scope) || "genel",
+          modality: modEl ? modEl.value : claim.modality,
+          negated: polEl ? polEl.value === "negated" : claim.negated,
+          id: `p${state.confirmedPropositions.length + 1}`,
+          stage: state.stage,
+          stageLabel,
+          status: "user_confirmed"
+        };
+        state.confirmedPropositions.push(confirmed);
+        newlyConfirmed.push(confirmed);
+      });
       state.formalFindings = evaluateConfirmedPropositions(state.confirmedPropositions);
       state.lastFollowUpHint = state.formalFindings.length ? state.formalFindings[state.formalFindings.length - 1] : null;
-      const textToSend = confirmed.quote;
+      const textToSend = state.pendingOmegaDraft.rawText;
       state.pendingOmegaDraft = null;
-      handleSubmitCustomAnswer(textToSend);
+      handleSubmitCustomAnswer(textToSend, newlyConfirmed);
     }
 
     function pickRandomDilemma(excludeId) {
@@ -2285,7 +2420,7 @@
       return { effects, axioms: axioms.slice(0, 2) };
     }
 
-    async function handleSubmitCustomAnswer(overrideText) {
+    async function handleSubmitCustomAnswer(overrideText, confirmedClaims = null) {
       if (state.isLoading) return;
       const input = document.getElementById("customAnswerInput");
       const text = (typeof overrideText === "string" && overrideText.trim())
@@ -2318,9 +2453,15 @@
       const localFallacy = detectLocalFallacy(text);
       const maxSt = getMaxStages();
 
+      const customSourceMeta = {
+        stage: state.stage,
+        stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`,
+        quote: text,
+        confirmedScopes: Array.isArray(confirmedClaims) ? confirmedClaims.map(c => c.scope) : []
+      };
       // Apply local analysis immediately if offline or final stage
       if (!canReachBackend() || state.stage >= maxSt) {
-        applyChoiceEffects(localAnalysis);
+        applyChoiceEffects(localAnalysis, customSourceMeta);
         state.lastFallacyNote = localFallacy;
         if (localFallacy && !state.fallaciesDetected.some(f => f.name === localFallacy.name)) {
           state.fallaciesDetected.push({ ...localFallacy, stage: state.stage });
@@ -2339,6 +2480,7 @@
         chosenSub: "Kullanıcının kendi ifadesi",
         effects: { ...localAnalysis.effects },
         fallacy: localFallacy,
+        confirmedPropositions: Array.isArray(confirmedClaims) ? confirmedClaims.map(c => ({ ...c })) : [],
         inferredAxioms: localAnalysis.axioms.map(a => AXIOM_LABELS[a] || a)
       });
 
@@ -2379,7 +2521,7 @@
           const analysis = aiNode.answerAnalysis && aiNode.answerAnalysis.axioms && aiNode.answerAnalysis.axioms.length
             ? aiNode.answerAnalysis
             : localAnalysis;
-          applyChoiceEffects(analysis);
+          applyChoiceEffects(analysis, customSourceMeta);
           const aiFallacy = (aiNode.answerAnalysis && aiNode.answerAnalysis.fallacyCheck && aiNode.answerAnalysis.fallacyCheck.detected)
             ? aiNode.answerAnalysis.fallacyCheck
             : localFallacy;
@@ -2402,7 +2544,7 @@
           return;
         }
         // Fallback if backend failed after not applying localAnalysis
-        applyChoiceEffects(localAnalysis);
+        applyChoiceEffects(localAnalysis, customSourceMeta);
       }
 
       state.activeSource = "local";
@@ -2533,7 +2675,9 @@
       state.vectors = { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 };
       state.poleWeights = createEmptyPoleWeights();
       state.axioms = [];
+      state.axiomSources = {};
       state.tensionsDetected = [];
+      state.openRelationId = null;
       state.fallaciesDetected = [];
       state.lastFallacyNote = null;
       state.pendingOmegaDraft = null;
@@ -2603,7 +2747,7 @@
       startDialogueFlow(found);
     }
 
-    function applyChoiceEffects(option) {
+    function applyChoiceEffects(option, sourceMeta = null) {
       if (option.effects) {
         Object.keys(option.effects).forEach(axis => {
           if (axis in state.vectors) {
@@ -2620,6 +2764,9 @@
           if (!state.axioms.includes(ax)) {
             state.axioms.push(ax);
           }
+          if (sourceMeta && !state.axiomSources[ax]) {
+            state.axiomSources[ax] = { ...sourceMeta };
+          }
         });
       }
       detectTensions();
@@ -2629,7 +2776,11 @@
       const found = [];
       CONTRADICTION_RULES.forEach(rule => {
         if (state.axioms.includes(rule.a) && state.axioms.includes(rule.b)) {
-          found.push(rule);
+          found.push({
+            ...rule,
+            sourceA: state.axiomSources[rule.a] || null,
+            sourceB: state.axiomSources[rule.b] || null
+          });
         }
       });
       state.tensionsDetected = found;
@@ -2729,7 +2880,9 @@
         ...best,
         matchPct,
         matchedPhilosophers,
-        philosopher: matchedPhilosophers.map(p => p.name).join(" & ")
+        philosopher: matchedPhilosophers.map(p => p.name).join(" & "),
+        quoteAuthor: best.quoteAuthor || best.philosopher,
+        quoteWork: best.quoteWork || ""
       };
     }
 
@@ -2889,7 +3042,12 @@
 
       const currentStageInfo = getStageMeta(state.stage);
       state.lastFallacyNote = null;
-      applyChoiceEffects(opt);
+      applyChoiceEffects(opt, {
+        stage: state.stage,
+        stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name}`,
+        quote: opt.label,
+        confirmedScopes: []
+      });
 
       state.transcript.push({
         stage: state.stage,
@@ -3633,7 +3791,7 @@
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? state.pendingOmegaDraft.quote : ''}</textarea>
+              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? state.pendingOmegaDraft.rawText : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
                 <button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
@@ -3645,42 +3803,53 @@
                 </button>
               </div>
             </div>
-            ${state.pendingOmegaDraft ? `
+            ${state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims) ? `
               <div id="omegaDraftReviewCard" class="mt-3 p-4 sm:p-5 rounded-2xl border space-y-3.5 animate-stage" style="background: var(--bg); border-color: var(--gold);">
                 <div>
                   <div class="text-xs font-semibold flex items-center gap-1.5 mb-1" style="color: var(--gold);">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Sözünü doğru anladığımdan emin olalım</span>
+                    <span>Sözünü doğru anladığımdan emin olalım (${state.pendingOmegaDraft.claims.length} ${state.pendingOmegaDraft.claims.length > 1 ? 'ayrı iddia' : 'iddia'})</span>
                   </div>
                   <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
-                    Aşağıdaki 3 kısa soruyu kontrol et; böylece Socrates cümleni yanlış bağlamda çelişki sanmadan değerlendirir.
+                    ${state.pendingOmegaDraft.claims.length > 1
+                      ? 'Cümlendeki her ayrı iddiayı kendi kapsamıyla netleştirebilirsin; böylece aralarındaki ayrım sonuç ekranına kadar korunur.'
+                      : 'Aşağıdaki 3 kısa soruyu kontrol et; böylece Socrates cümleni yanlış bağlamda çelişki sanmadan değerlendirir.'}
                   </p>
                 </div>
-                <p class="text-xs italic px-3 py-2 rounded-xl border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">“${state.pendingOmegaDraft.quote}”</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div class="space-y-1.5">
-                    <label for="draftScopeInput" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
-                    <input id="draftScopeInput" type="text" maxlength="50" value="${state.pendingOmegaDraft.scope}" placeholder="Örn: genel, iş hayatı, aile içi..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);" />
-                    <div class="flex flex-wrap gap-1">
-                      <button type="button" data-scope-preset="genel" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">Her zaman</button>
-                      <button type="button" data-scope-preset="belirsiz" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">Duruma göre</button>
+                <div class="space-y-3">
+                  ${state.pendingOmegaDraft.claims.map((claim, idx) => `
+                    <div class="p-3 rounded-xl border space-y-2.5" style="background: var(--surface); border-color: var(--border);">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] uppercase tracking-[0.14em] font-bold" style="color: var(--terracotta);">İddia ${idx + 1}</span>
+                      </div>
+                      <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${claim.quote}”</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                        <div class="space-y-1">
+                          <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
+                          <input id="draftScopeInput_${idx}" type="text" maxlength="50" value="${claim.scope}" placeholder="Örn: genel, baskı altında, iş..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                          <div class="flex flex-wrap gap-1">
+                            <button type="button" data-claim-idx="${idx}" data-scope-preset="genel" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Her zaman</button>
+                            <button type="button" data-claim-idx="${idx}" data-scope-preset="belirsiz" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Duruma göre</button>
+                          </div>
+                        </div>
+                        <div class="space-y-1">
+                          <label for="draftModalitySelect_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">2. Bu cümleyle ne yapıyorsun?</label>
+                          <select id="draftModalitySelect_${idx}" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
+                            <option value="descriptive" ${claim.modality === "descriptive" ? "selected" : ""}>Olan bir durumu anlatıyorum</option>
+                            <option value="normative" ${claim.modality === "normative" ? "selected" : ""}>Olması gereken bir kural koyuyorum</option>
+                            <option value="evaluative" ${claim.modality === "evaluative" ? "selected" : ""}>İyi / kötü diye değer biçiyorum</option>
+                          </select>
+                        </div>
+                        <div class="space-y-1">
+                          <label for="draftPolaritySelect_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">3. Yargının yönü ne?</label>
+                          <select id="draftPolaritySelect_${idx}" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
+                            <option value="affirmative" ${!claim.negated ? "selected" : ""}>Olumlu — bunu savunuyorum</option>
+                            <option value="negated" ${claim.negated ? "selected" : ""}>Olumsuz — buna karşı çıkıyorum</option>
+                          </select>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="draftModalitySelect" class="block font-semibold text-[11px]" style="color: var(--ink);">2. Bu cümleyle ne yapıyorsun?</label>
-                    <select id="draftModalitySelect" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
-                      <option value="descriptive" ${state.pendingOmegaDraft.modality === "descriptive" ? "selected" : ""}>Olan bir durumu anlatıyorum</option>
-                      <option value="normative" ${state.pendingOmegaDraft.modality === "normative" ? "selected" : ""}>Olması gereken bir kural koyuyorum</option>
-                      <option value="evaluative" ${state.pendingOmegaDraft.modality === "evaluative" ? "selected" : ""}>İyi / kötü diye değer biçiyorum</option>
-                    </select>
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="draftPolaritySelect" class="block font-semibold text-[11px]" style="color: var(--ink);">3. Yargının yönü ne?</label>
-                    <select id="draftPolaritySelect" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
-                      <option value="affirmative" ${!state.pendingOmegaDraft.negated ? "selected" : ""}>Olumlu — bunu savunuyorum</option>
-                      <option value="negated" ${state.pendingOmegaDraft.negated ? "selected" : ""}>Olumsuz — buna karşı çıkıyorum</option>
-                    </select>
-                  </div>
+                  `).join("")}
                 </div>
                 <div class="flex items-center justify-end gap-2 pt-1">
                   <button id="cancelDraftBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Vazgeç</button>
@@ -3772,6 +3941,121 @@
           }).filter(Boolean).join("")
         : "";
 
+      const formalContradictionCount = state.formalFindings.filter(f => f.type === "contradicts").length;
+      const totalLogicalContradictions = consReport.logicalCount + formalContradictionCount;
+      const mapHeaderBadges = [];
+      if (totalLogicalContradictions > 0) {
+        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">${totalLogicalContradictions} Mantıksal Çelişki</span>`);
+      }
+      if (consReport.nuanceCount > 0) {
+        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${consReport.nuanceCount} Değer/Bağlam Gerilimi</span>`);
+      }
+      if (state.fallaciesDetected.length > 0) {
+        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${state.fallaciesDetected.length} Safsata Notu</span>`);
+      } else {
+        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${totalLogicalContradictions === 0 ? 'Tutarlı Akıl Yürütme · Safsata Yok' : 'Safsata Yok'}</span>`);
+      }
+
+      const auditableRelations = [
+        ...state.formalFindings.map(f => ({
+          id: f.id,
+          kind: "formal",
+          badge: f.typeLabel,
+          isContradiction: f.type === "contradicts",
+          title: f.type === "contradicts" ? "Onaylanan İki Önerme Arasında Çelişki" : (f.type === "context_difference" ? "Bağlam Farkı (Çelişki Değil)" : "Kapsam Belirsizliği"),
+          sourceA: f.propA,
+          sourceB: f.propB,
+          rationale: f.rationale,
+          editable: true
+        })),
+        ...state.tensionsDetected.map(t => {
+          const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
+          return {
+            id: `tension_${t.id}`,
+            kind: "axiom",
+            badge: meta.short,
+            isContradiction: t.taxonomy === "logical_contradiction",
+            title: t.title,
+            sourceA: {
+              stageLabel: (t.sourceA && t.sourceA.stageLabel) || "Aksiyom A",
+              quote: (t.sourceA && t.sourceA.quote) || (AXIOM_LABELS[t.a] || t.a),
+              scope: (t.sourceA && t.sourceA.confirmedScopes && t.sourceA.confirmedScopes.length) ? t.sourceA.confirmedScopes.join(", ") : "genel",
+              axiomLabel: AXIOM_LABELS[t.a] || t.a
+            },
+            sourceB: {
+              stageLabel: (t.sourceB && t.sourceB.stageLabel) || "Aksiyom B",
+              quote: (t.sourceB && t.sourceB.quote) || (AXIOM_LABELS[t.b] || t.b),
+              scope: (t.sourceB && t.sourceB.confirmedScopes && t.sourceB.confirmedScopes.length) ? t.sourceB.confirmedScopes.join(", ") : "genel",
+              axiomLabel: AXIOM_LABELS[t.b] || t.b
+            },
+            rationale: t.taxonomy === "logical_contradiction"
+              ? `Bu iki yanıttan çıkarılan ilkeler (“${AXIOM_LABELS[t.a] || t.a}” ve “${AXIOM_LABELS[t.b] || t.b}”) aynı kapsamda birlikte doğru olamaz.`
+              : `Bu iki yanıt farklı değer öncelikleri arasında felsefi bir gerilim oluşturuyor; kesin bir mantıksal çelişki değil, bilinçli bir denge alanıdır.`,
+            editable: false
+          };
+        })
+      ];
+
+      const relationsInspectorHTML = auditableRelations.length ? `
+        <div class="mt-4 pt-4 border-t space-y-2.5" style="border-color: var(--border);">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] uppercase tracking-[0.14em] font-bold" style="color: var(--ink-secondary);">Tespit Edilen İlişkiler ve Çelişki Gerekçeleri</span>
+            <span class="text-[10px]" style="color: var(--ink-muted);">İki kaynak cümleyi yan yana görmek için tıkla</span>
+          </div>
+          ${auditableRelations.map(rel => {
+            const isOpen = state.openRelationId === rel.id;
+            return `
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--bg); border-color: ${rel.isContradiction ? 'color-mix(in srgb, var(--terracotta) 40%, var(--border))' : 'var(--border)'};">
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: ${rel.isContradiction ? 'var(--terracotta-soft)' : 'var(--gold-soft)'}; color: ${rel.isContradiction ? 'var(--terracotta)' : 'var(--gold)'};">${rel.badge}</span>
+                    <span class="text-xs font-semibold" style="color: var(--ink);">${rel.title}</span>
+                  </div>
+                  <button type="button" data-relation-id="${rel.id}" class="toggle-relation-btn text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors" style="background: var(--surface); border-color: var(--border-strong); color: var(--terracotta);">
+                    ${isOpen ? 'Kapat' : (rel.isContradiction ? 'Neden çelişki? · İncele' : 'Bu ilişkiyi incele')}
+                  </button>
+                </div>
+                ${isOpen ? `
+                  <div class="px-3.5 pb-3.5 pt-2 border-t space-y-3 text-xs" style="border-color: var(--border);">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 1 · ${rel.sourceA.stageLabel}</div>
+                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${rel.sourceA.quote}”</p>
+                        <div class="flex flex-wrap gap-1.5 text-[10px]">
+                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${rel.sourceA.scope}</span>
+                          ${rel.sourceA.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceA.axiomLabel}</span>` : ''}
+                        </div>
+                        ${rel.editable ? `
+                          <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
+                            <input type="text" data-edit-prop-id="${rel.sourceA.id}" value="${rel.sourceA.scope}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            <button type="button" data-save-prop-id="${rel.sourceA.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                      <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 2 · ${rel.sourceB.stageLabel}</div>
+                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${rel.sourceB.quote}”</p>
+                        <div class="flex flex-wrap gap-1.5 text-[10px]">
+                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${rel.sourceB.scope}</span>
+                          ${rel.sourceB.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceB.axiomLabel}</span>` : ''}
+                        </div>
+                        ${rel.editable ? `
+                          <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
+                            <input type="text" data-edit-prop-id="${rel.sourceB.id}" value="${rel.sourceB.scope}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            <button type="button" data-save-prop-id="${rel.sourceB.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                    <p class="leading-relaxed" style="color: var(--ink-secondary);"><strong>Gerekçe:</strong> ${rel.rationale}</p>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : "";
+
       const argumentMapHTML = state.transcript.length ? `
         <div class="marble-card rounded-3xl p-5 sm:p-6">
           <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
@@ -3780,22 +4064,28 @@
                 <i data-lucide="git-branch" class="w-4 h-4" style="color: var(--terracotta);"></i>
                 <span>Argüman Haritası</span>
               </h2>
-              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezinden senteze giden akıl yürütme zinciri — vektör etkisini görmek için bir düğüme tıkla.</p>
+              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezinden senteze giden akıl yürütme zinciri — vektör etkisini ve onaylı önermeleri görmek için bir düğüme tıkla.</p>
             </div>
-            ${state.fallaciesDetected.length ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${state.fallaciesDetected.length} Safsata Notu</span>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Temiz Akıl Yürütme</span>`}
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${mapHeaderBadges.join("")}
+            </div>
           </div>
 
           <div class="space-y-2.5">
             ${state.transcript.map((item, idx) => {
               const isSelected = idx === safeMapIdx;
+              const propBadge = Array.isArray(item.confirmedPropositions) && item.confirmedPropositions.length
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${item.confirmedPropositions.length} Onaylı Önerme</span>`
+                : "";
               return `
                 <div class="relative">
                   <button type="button" data-map-idx="${idx}" class="arg-map-node w-full text-left p-3.5 rounded-2xl border transition-all" style="background: ${isSelected ? 'color-mix(in srgb, var(--gold-soft) 60%, var(--surface))' : 'var(--bg)'}; border-color: ${isSelected ? 'var(--terracotta)' : 'var(--border)'};">
                     <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
                       <span class="text-[10px] uppercase tracking-[0.16em] font-bold" style="color: ${isSelected ? 'var(--terracotta)' : 'var(--gold)'};">${item.stageLabel}</span>
                       <div class="flex items-center gap-1.5 flex-wrap">
+                        ${propBadge}
                         ${item.fallacy ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">⚠ ${item.fallacy.name}</span>` : ''}
-                        ${(item.inferredAxioms || []).slice(0, 1).map(ax => `<span class="px-2 py-0.5 rounded-full text-[10px]" style="background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);">${ax.length > 38 ? ax.slice(0, 35) + '...' : ax}</span>`).join("")}
+                        ${!propBadge ? (item.inferredAxioms || []).slice(0, 1).map(ax => `<span class="px-2 py-0.5 rounded-full text-[10px]" style="background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);">${ax.length > 38 ? ax.slice(0, 35) + '...' : ax}</span>`).join("") : ''}
                       </div>
                     </div>
                     <div class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--ink);">${item.chosenLabel}</div>
@@ -3810,10 +4100,24 @@
             <div class="mt-4 p-3.5 rounded-2xl border text-xs" style="background: var(--bg); border-color: var(--border);">
               <div class="font-semibold uppercase tracking-wider text-[10px] mb-1.5" style="color: var(--gold);">Seçili Düğüm Analizi · ${selectedStep.stageLabel}</div>
               <p class="mb-2" style="color: var(--ink-secondary);"><strong>Soru:</strong> ${selectedStep.question}</p>
+              ${Array.isArray(selectedStep.confirmedPropositions) && selectedStep.confirmedPropositions.length ? `
+                <div class="mb-2.5 space-y-1.5">
+                  <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--olive);">Onayladığın Önermeler</div>
+                  ${selectedStep.confirmedPropositions.map(cp => `
+                    <div class="px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background: var(--surface); border-color: var(--border);">
+                      <span class="italic" style="color: var(--ink);">“${cp.quote}”</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${cp.scope} · ${MODALITY_LABELS_TR[cp.modality] || cp.modality}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : ''}
               ${selectedEffectsHTML ? `<div class="flex flex-wrap gap-1.5 mb-2">${selectedEffectsHTML}</div>` : ''}
+              ${selectedStep.inferredAxioms && selectedStep.inferredAxioms.length ? `<p class="text-[11px]" style="color: var(--ink-muted);"><strong>Eksen / Aksiyom Eşleşmesi:</strong> ${selectedStep.inferredAxioms.join(" · ")}</p>` : ''}
               ${selectedStep.fallacy ? `<p class="mt-1.5" style="color: var(--terracotta);"><strong>Mantık Notu (${selectedStep.fallacy.name}):</strong> ${selectedStep.fallacy.explanation}</p>` : ''}
             </div>
           ` : ''}
+
+          ${relationsInspectorHTML}
         </div>
       ` : "";
 
@@ -3911,7 +4215,7 @@
 
               <blockquote class="pt-4 border-t font-serif-display italic text-base leading-relaxed" style="border-color: var(--border); color: var(--ink-secondary);">
                 “${archetype.quote}”
-                <footer class="not-italic font-sans text-[11px] mt-1 font-medium" style="color: var(--ink-muted);">— ${archetype.philosopher}</footer>
+                <footer class="not-italic font-sans text-[11px] mt-1 font-medium" style="color: var(--ink-muted);">— ${archetype.quoteAuthor}${archetype.quoteWork ? `, <cite class="italic">${archetype.quoteWork}</cite>` : ''}</footer>
               </blockquote>
             </div>
           </div>
@@ -4012,12 +4316,18 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               ${getRelevantCorpusWorks().map(w => `
-                <div class="p-3.5 rounded-2xl border flex flex-col justify-between" style="background: var(--bg); border-color: var(--border);">
+                <div class="p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5" style="background: var(--bg); border-color: var(--border);">
                   <div>
                     <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--gold);">${w.author} · ${w.era}</div>
                     <div class="font-serif-display text-base font-bold leading-snug mb-1.5" style="color: var(--ink);">${w.work}</div>
                     <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
                   </div>
+                  ${w.url ? `
+                    <a href="${w.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);">
+                      <span>${w.sourceLabel || 'Kaynağı Oku'}</span>
+                      <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                    </a>
+                  ` : ''}
                 </div>
               `).join("")}
             </div>
@@ -4430,7 +4740,8 @@
         if (confirmDraftSendBtn) confirmDraftSendBtn.addEventListener("click", confirmOmegaDraftAndSubmit);
         main.querySelectorAll(".draft-scope-preset").forEach(btn => {
           btn.addEventListener("click", () => {
-            const scopeEl = document.getElementById("draftScopeInput");
+            const idx = btn.getAttribute("data-claim-idx") || "0";
+            const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
             if (scopeEl) scopeEl.value = btn.getAttribute("data-scope-preset") || "genel";
           });
         });
@@ -4453,6 +4764,23 @@
             if (Number.isFinite(idx)) {
               state.selectedMapNodeIdx = idx;
               render();
+            }
+          });
+        });
+        main.querySelectorAll(".toggle-relation-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const rid = btn.getAttribute("data-relation-id");
+            state.openRelationId = state.openRelationId === rid ? null : rid;
+            render();
+          });
+        });
+        main.querySelectorAll(".save-scope-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const propId = btn.getAttribute("data-save-prop-id");
+            const inputEl = main.querySelector(`.revise-scope-input[data-edit-prop-id="${propId}"]`);
+            if (propId && inputEl) {
+              updateConfirmedPropositionScope(propId, inputEl.value);
+              showToast("Kapsam güncellendi ve ilişki yeniden değerlendirildi.");
             }
           });
         });

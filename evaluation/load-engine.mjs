@@ -81,7 +81,7 @@ export function loadSocratestBrowserEngine(repoRoot) {
       createEmptyPoleWeights, getAxisProfile, detectLocalFallacy, analyzeLocalCustomAnswer,
       applyChoiceEffects, detectTensions, computeConsistencyReport, computeConsistencyScore,
       computeArchetype, getRelevantCorpusWorks, buildLocalArenaCritiques,
-      buildOmegaPropositionDraft, evaluateConfirmedPropositions, startDialogueFlow, handleSelectOption, handleStepBack, finishDialogue,
+      buildOmegaPropositionDraft, splitIntoClaims, buildOmegaClaimDrafts, updateConfirmedPropositionScope, PHILOSOPHICAL_CORPUS, ARCHETYPES, evaluateConfirmedPropositions, startDialogueFlow, handleSelectOption, handleStepBack, finishDialogue,
       saveArchiveToStorage, loadStorage, renderWelcome, renderDialogue, renderResult, renderHistoryModal
     };`,
     sandbox
