@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Socratest — Akılcı Sokratik Diyalog &amp; Düşünce Laboratuvarı</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -209,7 +211,7 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-[#B64F31]/20">
+<body class="antialiased selection:bg-[#B64F31]/20 flex flex-col">
 
   <div class="meander-line w-full"></div>
 
@@ -246,7 +248,31 @@
   </header>
 
   <!-- Main Workspace -->
-  <main id="appMain" class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-20"></main>
+  <main id="appMain" class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-16 flex-1"></main>
+
+  <!-- Classical Editorial Footer -->
+  <footer class="mt-auto border-t" style="border-color: var(--border); background: color-mix(in srgb, var(--surface) 72%, transparent);">
+    <div class="meander-line w-full opacity-35"></div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full overflow-hidden border shrink-0" style="border-color: var(--gold); background: var(--surface);">
+          <img src="assets/socratest-bust.jpg" alt="Socratest amblemi" class="w-full h-full object-cover" />
+        </div>
+        <div class="text-center sm:text-left">
+          <div class="font-serif-display text-base font-bold tracking-wide leading-none" style="color: var(--ink);">Socratest</div>
+          <div class="text-[11px] mt-1" style="color: var(--ink-muted);">© 2026 Socratest · Tüm hakları saklıdır.</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 px-4 py-2 rounded-full border" style="background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-sm);">
+        <span class="text-[10px] uppercase tracking-[0.18em] font-medium" style="color: var(--ink-muted);">Powered by</span>
+        <span class="w-1 h-1 rounded-full" style="background: var(--gold);"></span>
+        <a href="https://github.com/alperkaraca" target="_blank" rel="noopener noreferrer" class="font-serif-display text-[15px] font-bold tracking-wide transition-colors hover:opacity-80" style="color: var(--terracotta);">
+          Alper Karaca
+        </a>
+      </div>
+    </div>
+  </footer>
 
   <!-- Reasoning Inspector Drawer (Akıl Günlüğü) -->
   <div id="reasoningDrawer" class="fixed inset-0 z-50 hidden">
@@ -1499,7 +1525,8 @@
       transcript: [],
       historySnapshots: [],
       savedArchive: [],
-      seenThemes: []
+      seenThemes: [],
+      rateLimitInfo: null
     };
 
     function canReachBackend() {
@@ -1591,7 +1618,7 @@
       return list[Math.floor(Math.random() * list.length)];
     }
 
-    async function requestHybridNode(stage, domainLabel) {
+    async function requestHybridNode(stage, domainLabel, customAnswer) {
       if (!canReachBackend()) return null;
 
       const controller = new AbortController();
@@ -1605,6 +1632,7 @@
           body: JSON.stringify({
             stage,
             domain: domainLabel || "rastgele",
+            customAnswer: customAnswer || "",
             vectors: state.vectors,
             axioms: state.axioms,
             tensions: state.tensionsDetected.map(t => ({
@@ -1618,8 +1646,20 @@
         });
         clearTimeout(timeoutId);
 
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+
+        if (res.status === 429 || (data && data.rateLimited)) {
+          const waitSec = (data && data.retryAfter) ? data.retryAfter : 30;
+          state.rateLimitInfo = { remaining: 0, limit: Number(res.headers.get("X-RateLimit-Limit")) || 30, retryAfter: waitSec };
+          showToast(`Hız sınırı aşıldı (${waitSec} sn). Yerleşik motorla devam ediliyor.`);
+          return null;
+        }
+
         if (!res.ok) return null;
-        const data = await res.json();
+        if (data && data.rateLimit) {
+          state.rateLimitInfo = data.rateLimit;
+        }
         if (data && data.ok && data.node && Array.isArray(data.node.options) && data.node.options.length >= 2) {
           state.activeSource = "gemini";
           if (data.node.themeKey) recordSeenTheme(data.node.themeKey);
@@ -1630,6 +1670,136 @@
         clearTimeout(timeoutId);
         return null;
       }
+    }
+
+    function analyzeLocalCustomAnswer(text) {
+      const lower = String(text || "").toLocaleLowerCase("tr-TR");
+      const effects = { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 };
+      const axioms = [];
+      const addAx = (k) => { if (!axioms.includes(k)) axioms.push(k); };
+
+      if (/ak[ıi]l|mant[ıi]k|kan[ıi]t|tutar|düşün/.test(lower)) { effects.epistemology += 18; addAx("mind_over_senses"); }
+      if (/deney|gözlem|somut|hisset|pratik|yaşa/.test(lower)) { effects.epistemology -= 16; addAx("senses_anchor_truth"); }
+      if (/ilke|ödev|vicdan|dürüst|adalet|onur|ahlak/.test(lower)) { effects.ethics += 20; addAx("universal_moral_law"); }
+      if (/sonuç|fayda|yarar|zarar|acı|mutlu|huzur/.test(lower)) { effects.ethics -= 18; addAx("outcome_justifies_means"); }
+      if (/özgür|irade|seçim|karar|sorumlu/.test(lower)) { effects.agency += 20; addAx("radical_freedom"); }
+      if (/kader|neden|belirlen|koşul|zorunlu|geçmiş/.test(lower)) { effects.agency -= 18; addAx("causal_determinism"); }
+      if (/toplum|ortak|yasa|düzen|barış|insanlık/.test(lower)) { effects.society += 18; addAx("collective_priority"); }
+      if (/birey|kendi|özerk|itiraz|isyan|bağımsız/.test(lower)) { effects.society -= 16; addAx("individual_autonomy"); }
+      if (/hakikat|gerçek|öz|evrensel|amaç|doğa/.test(lower)) { effects.ontology += 16; effects.meaning += 14; addAx("intrinsic_purpose"); }
+      if (/yarat|inşa|uydur|göreli|yorum|etiket/.test(lower)) { effects.ontology -= 16; effects.meaning -= 16; addAx("constructed_meaning"); }
+      if (/kuşku|şüphe|bilmi|emin|sorgula|belirsiz/.test(lower)) { effects.epistemology += 8; addAx("skeptical_humility"); }
+
+      if (!axioms.length) {
+        effects.epistemology += 10;
+        addAx("skeptical_humility");
+      }
+      return { effects, axioms: axioms.slice(0, 2) };
+    }
+
+    async function handleSubmitCustomAnswer() {
+      if (state.isLoading) return;
+      const input = document.getElementById("customAnswerInput");
+      if (!input) return;
+      const text = input.value.trim();
+      if (text.length < 4) {
+        showToast("Lütfen düşünceni en az birkaç kelimeyle ifade et.");
+        input.focus();
+        return;
+      }
+
+      state.historySnapshots.push({
+        stage: state.stage,
+        currentNode: state.currentNode,
+        vectors: { ...state.vectors },
+        axioms: [...state.axioms],
+        tensionsDetected: [...state.tensionsDetected],
+        elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
+        transcript: state.transcript.map(t => ({ ...t }))
+      });
+
+      const currentStageInfo = STAGE_NAMES[state.stage - 1];
+      const localAnalysis = analyzeLocalCustomAnswer(text);
+
+      // Apply local analysis immediately so Stage 5 or fallback has vectors ready
+      if (!canReachBackend() || state.stage >= 5) {
+        applyChoiceEffects(localAnalysis);
+      }
+
+      const transcriptIdx = state.transcript.length;
+      state.transcript.push({
+        stage: state.stage,
+        stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`,
+        question: state.currentNode.question,
+        chosenLabel: `“${text}”`,
+        chosenSub: "Kullanıcının kendi ifadesi",
+        inferredAxioms: localAnalysis.axioms.map(a => AXIOM_LABELS[a] || a)
+      });
+
+      if (state.stage === 4 && state.elenchusTriggered) {
+        state.elenchusTriggered.resolved = true;
+        state.elenchusTriggered.resolutionType = "custom_synthesis";
+      }
+
+      if (state.stage >= 5) {
+        finishDialogue();
+        return;
+      }
+
+      const nextStage = state.stage + 1;
+      state.stage = nextStage;
+      updateAxiomBadge();
+
+      let elenchusBadge = null;
+      if (nextStage === 4 && state.tensionsDetected.length > 0) {
+        const rule = state.tensionsDetected[0];
+        state.elenchusTriggered = {
+          type: "contradiction",
+          title: rule.title,
+          axiomA: AXIOM_LABELS[rule.a],
+          axiomB: AXIOM_LABELS[rule.b],
+          resolved: false
+        };
+        elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
+      }
+
+      if (canReachBackend()) {
+        state.isLoading = true;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, text);
+        state.isLoading = false;
+        if (aiNode) {
+          const analysis = aiNode.answerAnalysis && aiNode.answerAnalysis.axioms && aiNode.answerAnalysis.axioms.length
+            ? aiNode.answerAnalysis
+            : localAnalysis;
+          applyChoiceEffects(analysis);
+          if (state.transcript[transcriptIdx]) {
+            state.transcript[transcriptIdx].inferredAxioms = analysis.axioms.map(a => AXIOM_LABELS[a] || a);
+          }
+          if (nextStage === 4 && !elenchusBadge && state.tensionsDetected.length > 0) {
+            const rule = state.tensionsDetected[0];
+            elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
+          }
+          state.currentNode = { ...aiNode, elenchusBadge };
+          updateAxiomBadge();
+          render();
+          return;
+        }
+        // Fallback if backend failed after not applying localAnalysis
+        applyChoiceEffects(localAnalysis);
+      }
+
+      state.activeSource = "local";
+      const snippet = text.length > 90 ? text.slice(0, 87) + "..." : text;
+      const fallbackNode = buildLocalNextNode(nextStage, {
+        label: text,
+        reflection: `“${snippet}” diyerek özgün bir bakış açısı getirdin. Şimdi bu yaklaşımının mantıksal sınırını birlikte sınayalım:`
+      });
+      state.currentNode = fallbackNode;
+      updateAxiomBadge();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     async function startDialogueFlow(preferredDilemma) {
@@ -2255,8 +2425,26 @@
             ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${node.context}</p>` : ''}
           </div>
 
-          <div class="space-y-3 mb-6">
+          <div class="space-y-3 mb-5">
             ${optionsHTML}
+          </div>
+
+          <!-- Serbest Tartışma Kutusu -->
+          <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
+                <span class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: var(--ink-secondary);">Veya Kendi Düşünceni Yaz</span>
+              </div>
+              <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
+              <button id="submitCustomBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
+                <span>Yanıtla</span>
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
@@ -2488,6 +2676,12 @@
             <span>Tekrarsız tema belleği: <strong style="color: var(--ink);">${state.seenThemes.length}</strong></span>
             ${state.seenThemes.length ? `<button type="button" id="resetThemesBtn" class="underline hover:opacity-80" style="color: var(--terracotta);">Sıfırla</button>` : ''}
           </div>
+          ${state.rateLimitInfo ? `
+            <div class="flex items-center justify-between text-[11px] pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);">
+              <span>API Hız Sınırı (Kalan):</span>
+              <strong style="color: ${state.rateLimitInfo.remaining > 5 ? 'var(--olive)' : 'var(--terracotta)'};">${state.rateLimitInfo.remaining} / ${state.rateLimitInfo.limit}</strong>
+            </div>
+          ` : ''}
         </div>
 
         <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background: var(--bg); border-color: var(--border);">
@@ -2648,6 +2842,21 @@
         });
         const inspectBtn = document.getElementById("inlineInspectBtn");
         if (inspectBtn) inspectBtn.addEventListener("click", openReasoningDrawer);
+        const customInput = document.getElementById("customAnswerInput");
+        const customBtn = document.getElementById("submitCustomBtn");
+        const charCount = document.getElementById("customCharCount");
+        if (customInput) {
+          customInput.addEventListener("input", () => {
+            if (charCount) charCount.textContent = `${customInput.value.length} / 280`;
+          });
+          customInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmitCustomAnswer();
+            }
+          });
+        }
+        if (customBtn) customBtn.addEventListener("click", handleSubmitCustomAnswer);
       } else if (state.view === "result") {
         main.innerHTML = renderResult();
         const newBtn = document.getElementById("newRandomBtn");
@@ -2719,6 +2928,8 @@
           closeHistoryModal();
           return;
         }
+        const activeTag = document.activeElement ? document.activeElement.tagName : "";
+        if (activeTag === "TEXTAREA" || activeTag === "INPUT") return;
         if (state.view === "dialogue" && !state.isLoading && state.currentNode && ["1", "2", "3", "4"].includes(e.key)) {
           const idx = parseInt(e.key, 10) - 1;
           if (idx < state.currentNode.options.length) {
