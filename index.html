@@ -198,14 +198,14 @@
     .philosopher-preloader {
       position: relative;
       overflow: hidden;
-      height: 34px;
+      height: 36px;
       border-radius: 999px;
-      border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
-      background: color-mix(in srgb, var(--gold-soft) 55%, transparent);
+      border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+      background: color-mix(in srgb, var(--gold-soft) 60%, transparent);
       display: flex;
       align-items: center;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
-      mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
     }
 
     .philosopher-marquee-track {
@@ -214,13 +214,13 @@
       gap: 14px;
       width: max-content;
       padding-right: 14px;
-      animation: bustGlide 3.4s linear infinite;
+      animation: bustGlide 2.8s linear infinite;
       will-change: transform;
     }
 
     .philosopher-bust-badge {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
@@ -3026,31 +3026,34 @@
       }
 
       const startTime = typeof performance !== "undefined" ? performance.now() : Date.now();
-      const consDuration = 920;
-      const axDuration = 760;
-      const totalDuration = Math.max(consDuration, axDuration);
+      const startDelay = 260;
+      const consDuration = 1450;
+      const axDuration = 1200;
+      const totalDuration = startDelay + Math.max(consDuration, axDuration);
 
-      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeCons = (t) => 1 - Math.pow(1 - t, 2.4);
+      const easeAx = (t) => 1 - Math.pow(1 - t, 1.7);
 
       const step = (now) => {
         if (state.view !== "result") {
           state._revealRaf = null;
           return;
         }
-        const elapsed = Math.max(0, now - startTime);
+        const rawElapsed = Math.max(0, now - startTime);
+        const elapsed = Math.max(0, rawElapsed - startDelay);
         const consProgress = Math.min(1, elapsed / consDuration);
         const axProgress = Math.min(1, elapsed / axDuration);
 
         if (consEl) {
-          const curCons = Math.round(targetCons * easeOutCubic(consProgress));
+          const curCons = Math.round(targetCons * easeCons(consProgress));
           consEl.textContent = `%${curCons}`;
         }
         if (axEl) {
-          const curAx = Math.round(targetAx * easeOutCubic(axProgress));
+          const curAx = Math.round(targetAx * easeAx(axProgress));
           axEl.textContent = `${curAx}`;
         }
 
-        if (elapsed < totalDuration) {
+        if (rawElapsed < totalDuration) {
           state._revealRaf = requestAnimationFrame(step);
         } else {
           if (consEl) consEl.textContent = `%${targetCons}`;
@@ -3133,7 +3136,7 @@
             render();
             renderReasoningDrawer();
           }
-        }, 1150);
+        }, 1750);
       }
       if (canReachBackend()) {
         fetchAIMatchedPhilosophers(archetype);
