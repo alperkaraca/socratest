@@ -99,7 +99,7 @@ function buildSystemInstruction() {
     "Sen Socratest uygulamasının akılcı Sokratik diyalektik motorusun.",
     "Antik Yunan filozofu Socrates'in maiotik (doğurtucu) ve elenchus (çelişkiyle arındırma) yöntemini uygularsın.",
     "Dilin akıcı, edebi ama sade ve modern Türkçe olmalıdır. Ağdalı, klişe veya vaaz veren ifadelerden kaçın.",
-    "KESİN ALFABE KURALI: Yalnızca standart Türkçe Latin alfabesi kullan (ç, ğ, ı, İ, ö, ş, ü dahil). Asla Japonca, Çince, Korece, Kiril veya başka alfabelerden karakter üretme. Filozofun adını her zaman 'Socrates' olarak yaz.",
+    "KESİN TÜRKÇE İMLA KURALI: Tüm metinlerde Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ ve doğru kullan. Asla 'dusunce', 'gercek', 'yasamis', 'ozgurluk' gibi Türkçe harfsiz (ASCII) yazım yapma. Japonca, Çince, Korece veya Kiril harfleri kullanma. Filozofun adını her zaman 'Socrates' olarak yaz.",
     "Her aşamada kullanıcının önceki yanıtından (seçtiği şık veya kendi yazdığı serbest metin) mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
     "Eğer kullanıcı 'kullaniciKonusuVeyaSorusu' gönderdiyse, tüm 5 aşamalı diyaloğu doğrudan kullanıcının bu konusu veya sorusu etrafında şekillendir; 1. aşamada reflection alanında kullanıcının sorusunu kısa ve akılcı bir Sokratik açılışla karşıla ve onu derinleştiren ilk sorgu sorusu ile 3 şık sun.",
     "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap ve answerAnalysis alanında bu serbest yanıtın 6 eksenli etkisini (-25..25) ile 1-2 aksiyomunu belirle.",
@@ -246,14 +246,23 @@ function sanitizeAxioms(rawAxioms) {
 }
 
 const FOREIGN_SCRIPT_RE = /[\u3000-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F]/;
+const TURKISH_DIACRITICS_RE = /[çğıİöşüÇĞÖŞÜ]/;
 
-function nodeHasForeignScript(node) {
+function isMissingTurkishChars(combinedText) {
+  if (!combinedText || combinedText.length < 70) return false;
+  return !TURKISH_DIACRITICS_RE.test(combinedText);
+}
+
+function nodeHasTextDefect(node) {
   if (!node) return true;
   const texts = [node.themeKey, node.tag, node.reflection, node.question, node.context];
   if (Array.isArray(node.options)) {
     node.options.forEach(o => { texts.push(o.label, o.sub); });
   }
-  return texts.some(t => typeof t === "string" && FOREIGN_SCRIPT_RE.test(t));
+  const validTexts = texts.filter(t => typeof t === "string" && t.length > 0);
+  if (validTexts.some(t => FOREIGN_SCRIPT_RE.test(t))) return true;
+  if (isMissingTurkishChars(validTexts.join(" "))) return true;
+  return false;
 }
 
 function sanitizeNode(raw, stage, hasCustomTopic = false) {
@@ -376,7 +385,8 @@ export async function onRequestPost(context) {
 
     const insightSystem = [
       "Sen Socratest uygulamasının felsefe tarihçisi ve akılcı yorumcususun.",
-      "Yalnızca standart Türkçe Latin alfabesi kullan (ç, ğ, ı, İ, ö, ş, ü dahil). Asla Japonca, Çince, Korece, Kiril veya başka alfabelerden karakter üretme. Filozofun adını gerektiğinde 'Socrates' olarak yaz.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan; asla 'yasamis', 'dusunce', 'gorusu' gibi Türkçe harfsiz yazma. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozofun adını gerektiğinde 'Socrates' olarak yaz.",
+      "ÜSLUP: connection alanında kullanıcıya doğrudan 'sen' diliyle hitap et ('Kullanıcının...' diye üçüncü şahıs kullanma).",
       "bio alanı: Verilen filozof hakkında (dönemi, coğrafyası ve temel düşüncesiyle birlikte) 2-3 kısa, özlü ve akıcı Türkçe cümle yaz. Az bilinen bir filozofsa onu merak uyandırıcı ve anlaşılır biçimde tanıt.",
       "connection alanı: Kullanıcının diyalogda ulaştığı fikirsel sonuç, kabul ettiği aksiyomlar ve somut yanıtlarının bu filozofun hangi görüşüyle kesiştiğini anlatan en fazla 2-3 cümlelik net bir çıkarım yaz."
     ].join("\n");
@@ -390,7 +400,7 @@ export async function onRequestPost(context) {
       required: ["bio", "connection"]
     };
 
-    try {
+    async function callInsightOnce(temp) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -401,26 +411,30 @@ export async function onRequestPost(context) {
           systemInstruction: { parts: [{ text: insightSystem }] },
           contents: [{ role: "user", parts: [{ text: insightPrompt }] }],
           generationConfig: {
-            temperature: 0.65,
+            temperature: temp,
             topP: 0.9,
             responseMimeType: "application/json",
             responseSchema: insightSchema
           }
         })
       });
-
-      if (!res.ok) {
-        return jsonResponse({ ok: false, fallback: true, error: `Gemini API hatası (${res.status})` }, 502, rlHeaders);
-      }
-
+      if (!res.ok) return { ok: false, status: res.status };
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) return jsonResponse({ ok: false, fallback: true, error: "Boş yanıt." }, 502, rlHeaders);
-
+      if (!text) return { ok: false, status: 502 };
       const parsed = JSON.parse(text);
       const bio = String(parsed.bio || "").trim().slice(0, 420);
       const connection = String(parsed.connection || "").trim().slice(0, 520);
-      if (!bio || !connection || FOREIGN_SCRIPT_RE.test(bio) || FOREIGN_SCRIPT_RE.test(connection)) {
+      const defect = !bio || !connection || FOREIGN_SCRIPT_RE.test(bio) || FOREIGN_SCRIPT_RE.test(connection) || isMissingTurkishChars(bio + " " + connection);
+      return { ok: true, bio, connection, defect };
+    }
+
+    try {
+      let ins = await callInsightOnce(0.65);
+      if (ins.ok && ins.defect) {
+        ins = await callInsightOnce(0.45);
+      }
+      if (!ins.ok || ins.defect) {
         return jsonResponse({ ok: false, fallback: true, error: "İçerik doğrulaması geçilemedi." }, 502, rlHeaders);
       }
 
@@ -429,7 +443,7 @@ export async function onRequestPost(context) {
         source: "gemini",
         model,
         rateLimit: { limit: rl.limit, remaining: rl.remaining },
-        insight: { bio, connection }
+        insight: { bio: ins.bio, connection: ins.connection }
       }, 200, rlHeaders);
     } catch (err) {
       return jsonResponse({ ok: false, fallback: true, error: "Filozof analizi alınamadı." }, 500, rlHeaders);
@@ -478,7 +492,7 @@ export async function onRequestPost(context) {
     const parsed = JSON.parse(rawText);
     const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
     if (!cleanNode) return { ok: false, status: 502, detail: "Geçersiz şema" };
-    return { ok: true, node: cleanNode, foreignScript: nodeHasForeignScript(cleanNode) };
+    return { ok: true, node: cleanNode, foreignScript: nodeHasTextDefect(cleanNode) };
   }
 
   try {
