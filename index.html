@@ -3255,6 +3255,37 @@
       `;
     }
 
+    function renderMatchedPhilosopherChips(archetype, animateChips) {
+      return `
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+          ${archetype.matchedPhilosophers.map((p, idx) => `
+            <button type="button" data-philosopher-id="${p.id}" class="open-philosopher-btn ${animateChips ? 'philosopher-chip-reveal' : ''} inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5" style="${animateChips ? `animation-delay: ${idx * 110}ms; ` : ''}background: var(--terracotta-soft); border-color: color-mix(in srgb, var(--terracotta) 35%, transparent); color: var(--terracotta);" title="${p.name} hakkında bilgi ve seninle ortak noktasını gör">
+              <span>${p.name}</span>
+              <i data-lucide="info" class="w-3 h-3 shrink-0 opacity-80"></i>
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function revealPhilosophersInPlace() {
+      const slot = document.getElementById("matchedPhilosophersSlot");
+      const statusEl = document.getElementById("matchedPhilosophersStatus");
+      if (!slot) {
+        render();
+        return;
+      }
+      const archetype = computeArchetype();
+      const shouldAnimate = !state.philosopherChipsAnimated && !prefersReducedMotion();
+      slot.innerHTML = renderMatchedPhilosopherChips(archetype, shouldAnimate);
+      if (statusEl) statusEl.textContent = "";
+      state.philosopherChipsAnimated = true;
+      slot.querySelectorAll(".open-philosopher-btn").forEach(btn => {
+        btn.addEventListener("click", () => openPhilosopherModal(btn.getAttribute("data-philosopher-id")));
+      });
+      refreshIcons();
+    }
+
     function finishDialogue() {
       const archetype = computeArchetype();
       const consistency = computeConsistencyScore();
@@ -3291,8 +3322,7 @@
           state.philosopherRevealDone = true;
           state._philRevealTimer = null;
           if (state.view === "result" && !state.isMatchingPhilosophers) {
-            render();
-            renderReasoningDrawer();
+            revealPhilosophersInPlace();
           }
         }, 1750);
       }
@@ -3337,7 +3367,7 @@
       } finally {
         state.isMatchingPhilosophers = false;
         if (state.view === "result" && state.philosopherRevealDone) {
-          render();
+          revealPhilosophersInPlace();
           renderReasoningDrawer();
         }
       }
@@ -4168,19 +4198,14 @@
               <div class="text-center sm:text-left">
                 <div class="text-[11px] uppercase tracking-wider mb-1.5 flex items-center justify-center sm:justify-start gap-1.5" style="color: var(--ink-muted);">
                   <span>Yakın Filozoflar</span>
-                  ${(!state.philosopherRevealDone || state.isMatchingPhilosophers) ? `<span class="text-[10px] lowercase italic" style="color: var(--gold);">(${state.isMatchingPhilosophers ? 'eşleşme aranıyor...' : 'belirleniyor...'})</span>` : ''}
+                  <span id="matchedPhilosophersStatus" class="text-[10px] lowercase italic" style="color: var(--gold);">${(!state.philosopherRevealDone || state.isMatchingPhilosophers) ? `(${state.isMatchingPhilosophers ? 'eşleşme aranıyor...' : 'belirleniyor...'})` : ''}</span>
                 </div>
-                ${(!state.philosopherRevealDone || state.isMatchingPhilosophers)
-                  ? renderPhilosopherBustPreloader()
-                  : `<div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-                      ${archetype.matchedPhilosophers.map((p, idx) => `
-                        <button type="button" data-philosopher-id="${p.id}" class="open-philosopher-btn ${state.philosopherChipsAnimated ? '' : 'philosopher-chip-reveal'} inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5" style="${state.philosopherChipsAnimated ? '' : `animation-delay: ${idx * 110}ms; `}background: var(--terracotta-soft); border-color: color-mix(in srgb, var(--terracotta) 35%, transparent); color: var(--terracotta);" title="${p.name} hakkında bilgi ve seninle ortak noktasını gör">
-                          <span>${p.name}</span>
-                          <i data-lucide="info" class="w-3 h-3 shrink-0 opacity-80"></i>
-                        </button>
-                      `).join("")}
-                    </div>`
-                }
+                <div id="matchedPhilosophersSlot">
+                  ${(!state.philosopherRevealDone || state.isMatchingPhilosophers)
+                    ? renderPhilosopherBustPreloader()
+                    : renderMatchedPhilosopherChips(archetype, !state.philosopherChipsAnimated)
+                  }
+                </div>
               </div>
             </div>
           </div>
