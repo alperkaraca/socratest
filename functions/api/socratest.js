@@ -97,8 +97,9 @@ function clamp(val, min, max) {
 function buildSystemInstruction() {
   return [
     "Sen Socratest uygulamasının akılcı Sokratik diyalektik motorusun.",
-    "Antik Yunan filozofu Sokrates'in maiotik (doğurtucu) ve elenchus (çelişkiyle arındırma) yöntemini uygularsın.",
+    "Antik Yunan filozofu Socrates'in maiotik (doğurtucu) ve elenchus (çelişkiyle arındırma) yöntemini uygularsın.",
     "Dilin akıcı, edebi ama sade ve modern Türkçe olmalıdır. Ağdalı, klişe veya vaaz veren ifadelerden kaçın.",
+    "KESİN ALFABE KURALI: Yalnızca standart Türkçe Latin alfabesi kullan (ç, ğ, ı, İ, ö, ş, ü dahil). Asla Japonca, Çince, Korece, Kiril veya başka alfabelerden karakter üretme. Filozofun adını her zaman 'Socrates' olarak yaz.",
     "Her aşamada kullanıcının önceki yanıtından (seçtiği şık veya kendi yazdığı serbest metin) mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
     "Eğer kullanıcı 'kullaniciKonusuVeyaSorusu' gönderdiyse, tüm 5 aşamalı diyaloğu doğrudan kullanıcının bu konusu veya sorusu etrafında şekillendir; 1. aşamada reflection alanında kullanıcının sorusunu kısa ve akılcı bir Sokratik açılışla karşıla ve onu derinleştiren ilk sorgu sorusu ile 3 şık sun.",
     "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap ve answerAnalysis alanında bu serbest yanıtın 6 eksenli etkisini (-25..25) ile 1-2 aksiyomunu belirle.",
@@ -122,13 +123,13 @@ function buildUserPrompt(payload) {
 
   const stageGuides = {
     1: customTopic
-      ? `AŞAMA 1 (MANUEL KONU / KULLANICI SORUSU): Kullanıcı kendi konusunu/sorusunu verdi: "${customTopic}". Sokrates olarak reflection alanında bu konunun/sorunun kalbindeki felsefi meseleye 1-2 cümlelik akılcı bir açılış yap; ardından doğrudan bu konu/soru üzerinden kullanıcıyı kendi varsayımını ortaya koymaya yönelten keskin bir ilk soru ve 3 farklı felsefi pozisyonu temsil eden şık üret.`
+      ? `AŞAMA 1 (MANUEL KONU / KULLANICI SORUSU): Kullanıcı kendi konusunu/sorusunu verdi: "${customTopic}". Socrates olarak reflection alanında bu konunun/sorunun kalbindeki felsefi meseleye 1-2 cümlelik akılcı bir açılış yap; ardından doğrudan bu konu/soru üzerinden kullanıcıyı kendi varsayımını ortaya koymaya yönelten keskin bir ilk soru ve 3 farklı felsefi pozisyonu temsil eden şık üret.`
       : `AŞAMA 1 (TEZ / AÇILIŞ İKİLEMİ): Konu odağı "${domain}". Kullanıcıyı hemen içine çekecek, tek cümlede kavranabilen ama derin bir felsefi açılış sorusu ve 3 farklı felsefi pozisyonu temsil eden şık üret. reflection alanını boş string ("") bırak.`,
     2: "AŞAMA 2 (KAVRAMSAL SORGULAMA): Kullanıcının 1. aşamadaki cevabının mantıksal sonucunu reflection alanında 1-2 cümleyle yansıt ('Eğer bunu savunuyorsan...') ve bu varsayımı derinleştiren, sınırlarını sorgulayan yeni bir takip sorusu ile 3 şık üret.",
     3: "AŞAMA 3 (SINIR DURUM / DÜŞÜNCE DENEYİ): Kullanıcının şu an en baskın felsefi eksenini sınayacak özgün bir düşünce deneyi kur (bilindik klişeleri tekrar etme). reflection alanında neden bu deneye geçtiğimizi kısaca belirt ve 3 şık üret.",
     4: tensions.length > 0
       ? `AŞAMA 4 (ELENCHUS — ÇELİŞKİ YÜZLEŞMESİ): Kullanıcının önceki yanıtlarında şu mantıksal gerilim tespit edildi: ${JSON.stringify(tensions)}. reflection alanında bu çelişkiyi nazikçe özetle; soruda iki ilkenin nasıl uzlaşabileceğini sor; 3 şık sun (1. ilkeyi koruma, 2. ilkeyi koruma, üst bir sentez kurma).`
-      : "AŞAMA 4 (ELENCHUS — KARŞIT TEZ SINAVI): Kullanıcının yanıtları şimdiye dek tutarlı ilerledi. Sokrates olarak karşıt cepheden en keskin akılcı itirazı yönelt. reflection alanında tutarlılığını takdir edip bu itirazı tanıt, ardından 3 şık üret.",
+      : "AŞAMA 4 (ELENCHUS — KARŞIT TEZ SINAVI): Kullanıcının yanıtları şimdiye dek tutarlı ilerledi. Socrates olarak karşıt cepheden en keskin akılcı itirazı yönelt. reflection alanında tutarlılığını takdir edip bu itirazı tanıt, ardından 3 şık üret.",
     5: "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun."
   };
 
@@ -164,7 +165,7 @@ function getResponseSchema(stage) {
       },
       reflection: {
         type: "STRING",
-        description: "Sokrates'in önceki cevaba dair 1-2 cümlelik akılcı çıkarımı. Aşama 1'de boş bırak."
+        description: "Socrates'in önceki cevaba dair 1-2 cümlelik akılcı çıkarımı. Aşama 1'de boş bırak."
       },
       question: {
         type: "STRING",
@@ -242,6 +243,17 @@ function sanitizeEffects(rawEffects) {
 function sanitizeAxioms(rawAxioms) {
   if (!Array.isArray(rawAxioms)) return [];
   return rawAxioms.filter(a => ALLOWED_AXIOMS.includes(a)).slice(0, 2);
+}
+
+const FOREIGN_SCRIPT_RE = /[\u3000-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F]/;
+
+function nodeHasForeignScript(node) {
+  if (!node) return true;
+  const texts = [node.themeKey, node.tag, node.reflection, node.question, node.context];
+  if (Array.isArray(node.options)) {
+    node.options.forEach(o => { texts.push(o.label, o.sub); });
+  }
+  return texts.some(t => typeof t === "string" && FOREIGN_SCRIPT_RE.test(t));
 }
 
 function sanitizeNode(raw, stage, hasCustomTopic = false) {
@@ -338,11 +350,97 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, fallback: true, error: "Geçersiz JSON isteği." }, 400, rlHeaders);
   }
 
-  const stage = clamp(payload.stage || 1, 1, 5);
   const model = (context.env && context.env.GEMINI_MODEL) || DEFAULT_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
-  try {
+  // Special mode: Philosopher Popup Insight (2-sentence bio + 2-3 sentence personalized connection)
+  if (payload.mode === "philosopher_insight") {
+    const philosopher = String(payload.philosopher || "").trim().slice(0, 120);
+    const archetypeName = String(payload.archetypeName || "").trim().slice(0, 80);
+    const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 10) : [];
+    const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-5) : [];
+
+    if (!philosopher) {
+      return jsonResponse({ ok: false, fallback: true, error: "Filozof bilgisi eksik." }, 400, rlHeaders);
+    }
+
+    const insightPrompt = JSON.stringify({
+      filozof: philosopher,
+      ekol: archetypeName,
+      kabulEdilenAksiyomlar: axioms,
+      diyalogOzeti: transcript.map(t => ({
+        soru: t.question,
+        yanit: t.chosenLabel
+      }))
+    }, null, 2);
+
+    const insightSystem = [
+      "Sen Socratest uygulamasının felsefe tarihçisi ve akılcı yorumcususun.",
+      "Yalnızca standart Türkçe Latin alfabesi kullan (ç, ğ, ı, İ, ö, ş, ü dahil). Asla Japonca, Çince, Korece, Kiril veya başka alfabelerden karakter üretme. Filozofun adını gerektiğinde 'Socrates' olarak yaz.",
+      "bio alanı: Verilen filozof hakkında (dönemi, coğrafyası ve temel düşüncesiyle birlikte) 2-3 kısa, özlü ve akıcı Türkçe cümle yaz. Az bilinen bir filozofsa onu merak uyandırıcı ve anlaşılır biçimde tanıt.",
+      "connection alanı: Kullanıcının diyalogda ulaştığı fikirsel sonuç, kabul ettiği aksiyomlar ve somut yanıtlarının bu filozofun hangi görüşüyle kesiştiğini anlatan en fazla 2-3 cümlelik net bir çıkarım yaz."
+    ].join("\n");
+
+    const insightSchema = {
+      type: "OBJECT",
+      properties: {
+        bio: { type: "STRING", description: "Filozof(lar) hakkında tam 2 kısa cümlelik bilgi." },
+        connection: { type: "STRING", description: "Kullanıcının yanıtlarının bu filozof(lar)ın hangi fikriyle birleştiğine dair 2-3 cümlelik çıkarım." }
+      },
+      required: ["bio", "connection"]
+    };
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: insightSystem }] },
+          contents: [{ role: "user", parts: [{ text: insightPrompt }] }],
+          generationConfig: {
+            temperature: 0.65,
+            topP: 0.9,
+            responseMimeType: "application/json",
+            responseSchema: insightSchema
+          }
+        })
+      });
+
+      if (!res.ok) {
+        return jsonResponse({ ok: false, fallback: true, error: `Gemini API hatası (${res.status})` }, 502, rlHeaders);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) return jsonResponse({ ok: false, fallback: true, error: "Boş yanıt." }, 502, rlHeaders);
+
+      const parsed = JSON.parse(text);
+      const bio = String(parsed.bio || "").trim().slice(0, 420);
+      const connection = String(parsed.connection || "").trim().slice(0, 520);
+      if (!bio || !connection || FOREIGN_SCRIPT_RE.test(bio) || FOREIGN_SCRIPT_RE.test(connection)) {
+        return jsonResponse({ ok: false, fallback: true, error: "İçerik doğrulaması geçilemedi." }, 502, rlHeaders);
+      }
+
+      return jsonResponse({
+        ok: true,
+        source: "gemini",
+        model,
+        rateLimit: { limit: rl.limit, remaining: rl.remaining },
+        insight: { bio, connection }
+      }, 200, rlHeaders);
+    } catch (err) {
+      return jsonResponse({ ok: false, fallback: true, error: "Filozof analizi alınamadı." }, 500, rlHeaders);
+    }
+  }
+
+  const stage = clamp(payload.stage || 1, 1, 5);
+
+  const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
+
+  async function callGeminiOnce(temp) {
     const geminiRes = await fetch(endpoint, {
       method: "POST",
       headers: {
@@ -360,8 +458,8 @@ export async function onRequestPost(context) {
           }
         ],
         generationConfig: {
-          temperature: 0.9,
-          topP: 0.95,
+          temperature: temp,
+          topP: 0.9,
           responseMimeType: "application/json",
           responseSchema: getResponseSchema(stage)
         }
@@ -370,32 +468,40 @@ export async function onRequestPost(context) {
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text();
-      return jsonResponse({
-        ok: false,
-        fallback: true,
-        error: `Gemini API hatası (${geminiRes.status})`,
-        detail: errText.slice(0, 240)
-      }, 502, rlHeaders);
+      return { ok: false, status: geminiRes.status, detail: errText.slice(0, 240) };
     }
 
     const geminiData = await geminiRes.json();
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
+    if (!rawText) return { ok: false, status: 502, detail: "Boş yanıt" };
+
+    const parsed = JSON.parse(rawText);
+    const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
+    if (!cleanNode) return { ok: false, status: 502, detail: "Geçersiz şema" };
+    return { ok: true, node: cleanNode, foreignScript: nodeHasForeignScript(cleanNode) };
+  }
+
+  try {
+    let attempt = await callGeminiOnce(0.72);
+    // If a multilingual token glitch (e.g. CJK character) leaked, automatically retry once at lower temperature
+    if (attempt.ok && attempt.foreignScript) {
+      attempt = await callGeminiOnce(0.5);
+    }
+
+    if (!attempt.ok) {
       return jsonResponse({
         ok: false,
         fallback: true,
-        error: "Gemini API boş yanıt döndürdü."
+        error: `Gemini API hatası (${attempt.status || 502})`,
+        detail: attempt.detail || ""
       }, 502, rlHeaders);
     }
 
-    const parsed = JSON.parse(rawText);
-    const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
-    const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
-    if (!cleanNode) {
+    if (attempt.foreignScript) {
       return jsonResponse({
         ok: false,
         fallback: true,
-        error: "Üretilen soru yapısı doğrulanamadı."
+        error: "Dil doğrulaması geçilemedi, yerleşik motora dönüldü."
       }, 502, rlHeaders);
     }
 
@@ -404,7 +510,7 @@ export async function onRequestPost(context) {
       source: "gemini",
       model,
       rateLimit: { limit: rl.limit, remaining: rl.remaining },
-      node: cleanNode
+      node: attempt.node
     }, 200, rlHeaders);
   } catch (err) {
     return jsonResponse({

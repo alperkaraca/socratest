@@ -220,7 +220,7 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
         <div class="w-9 h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
-          <img src="assets/socratest-bust.jpg" alt="Sokrates büstü" class="w-full h-full object-cover" />
+          <img src="assets/socratest-bust.jpg" alt="Socrates büstü" class="w-full h-full object-cover" />
         </div>
         <div class="leading-tight">
           <div class="font-serif-display text-2xl font-bold tracking-tight" style="color: var(--ink);">Socratest</div>
@@ -314,6 +314,29 @@
     </div>
   </div>
 
+  <!-- Philosopher Insight Modal -->
+  <div id="philosopherModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div id="philosopherBackdrop" class="drawer-backdrop absolute inset-0"></div>
+    <div class="relative w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-stage" style="background: var(--surface); border-color: var(--border);">
+      <div class="meander-line w-full"></div>
+      <div class="px-6 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--gold-soft); color: var(--gold);">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="philosopherModalSub" class="text-[10px] uppercase tracking-[0.16em] font-semibold truncate" style="color: var(--gold);"></div>
+            <h2 id="philosopherModalTitle" class="font-serif-display text-2xl font-bold leading-tight truncate"></h2>
+          </div>
+        </div>
+        <button id="closePhilosopherBtn" type="button" class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center shrink-0" aria-label="Kapat">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="philosopherModalContent" class="p-6 overflow-y-auto space-y-4 text-sm leading-relaxed"></div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
     <div class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-lg border flex items-center gap-2" style="background: var(--ink); color: var(--bg); border-color: var(--border-strong);">
@@ -371,7 +394,7 @@
             effects: { ethics: 26, ontology: 10 },
             axioms: ["universal_moral_law"],
             resolveType: "keep_a",
-            reflection: "İlkeyi sarsılmaz bir temel olarak korudun. Sokrates için tutarlı bir ilke, geçici yarardan daha sağlam bir zemindir."
+            reflection: "İlkeyi sarsılmaz bir temel olarak korudun. Socrates için tutarlı bir ilke, geçici yarardan daha sağlam bir zemindir."
           },
           {
             label: "Sonuçların ağırlığı ilkeyi yeniden şekillendirebilir",
@@ -478,7 +501,7 @@
             effects: { society: 26, ethics: 12 },
             axioms: ["collective_priority"],
             resolveType: "keep_b",
-            reflection: "Sokrates'in Kriton diyaloğundaki duruşuna yaklaştın: yasayı çiğnemek yerine onu akılla düzeltmeye çalışmak."
+            reflection: "Socrates'in Kriton diyaloğundaki duruşuna yaklaştın: yasayı çiğnemek yerine onu akılla düzeltmeye çalışmak."
           },
           {
             label: "Vicdanım itiraz eder ama eylemimin bedelini kamusal olarak öderim",
@@ -565,7 +588,7 @@
         domain: "Adalet & Polis",
         icon: "scale",
         question: "Bir kentin yasası açıkça adaletsiz olsa da, o yasayı çiğnemek kentte büyük bir kargaşaya yol açacaksa, bilge bir yurttaş ne yapmalıdır?",
-        context: "Atina sokaklarında Sokrates'in en sık sorduğu soru: Yasa mı adaleti doğurur, yoksa adalet mi yasayı yargılar?",
+        context: "Atina sokaklarında Socrates'in en sık sorduğu soru: Yasa mı adaleti doğurur, yoksa adalet mi yasayı yargılar?",
         options: [
           {
             id: "jl_a",
@@ -605,7 +628,7 @@
             effects: { society: 26, ethics: 10, epistemology: 12 },
             axioms: ["collective_priority", "virtue_is_knowledge"],
             branch: {
-              reflection: "Toplumsal barışı ve ortak sözleşmeyi koruyarak diyalog yolunu seçtin. O hâlde Sokrates gibi soralım:",
+              reflection: "Toplumsal barışı ve ortak sözleşmeyi koruyarak diyalog yolunu seçtin. O hâlde Socrates gibi soralım:",
               question: "Ya seni dinlemeyi reddeden ve konuşma özgürlüğünü dahi yasaklayan bir güçle karşı karşıyaysan, hâlâ itaat erdem sayılır mı?",
               options: [
                 {
@@ -738,7 +761,7 @@
             effects: { epistemology: -14, ontology: -18, meaning: -12 },
             axioms: ["skeptical_humility", "constructed_meaning"],
             branch: {
-              reflection: "Kesin sınırlar çizmekten kaçınarak kuşkucu bir zemin seçtin. Sokrates de 'bildiğim tek şey hiçbir şey bilmediğimdir' demişti. Peki:",
+              reflection: "Kesin sınırlar çizmekten kaçınarak kuşkucu bir zemin seçtin. Socrates de 'bildiğim tek şey hiçbir şey bilmediğimdir' demişti. Peki:",
               question: "Eğer gerçekliğin kesin sınırını bilemiyorsak, bir yaşamın diğerinden daha değerli olduğuna nasıl karar verebiliriz?",
               options: [
                 {
@@ -845,7 +868,7 @@
               options: [
                 {
                   label: "Hayır; iyiyi gerçekten bilen kişi zaten iyiyi seçer, kötülük bilgisizliktendir",
-                  sub: "Sokrates'in temel tezi: Gerçek kavrayış eylemi kendiliğinden dönüştürür.",
+                  sub: "Socrates'in temel tezi: Gerçek kavrayış eylemi kendiliğinden dönüştürür.",
                   effects: { epistemology: 24, ethics: 20, ontology: 16 },
                   axioms: ["virtue_is_knowledge", "universal_moral_law"]
                 },
@@ -880,7 +903,7 @@
             effects: { ethics: 26, meaning: 22, ontology: 18 },
             axioms: ["universal_moral_law", "intrinsic_purpose"],
             branch: {
-              reflection: "Erdemi dışsal ödül ya da korkudan ayırıp ruhun içsel uyumu olarak gördün. Sokrates'in Devlet'teki savına çok yakınsın. Peki:",
+              reflection: "Erdemi dışsal ödül ya da korkudan ayırıp ruhun içsel uyumu olarak gördün. Socrates'in Devlet'teki savına çok yakınsın. Peki:",
               question: "Eğer haksızlık yaparak hiçbir vicdan azabı duymayan ve gayet mutlu yaşayan biri varsa, ona erdemli olması gerektiğini hangi akılcı gerekçeyle kanıtlarsın?",
               options: [
                 {
@@ -1115,7 +1138,7 @@
             effects: { meaning: 26, ontology: 24, ethics: 16 },
             axioms: ["intrinsic_purpose", "universal_moral_law"],
             branch: {
-              reflection: "İnsan belleğinin ötesinde, iyiliğin ve hakikatin nesnel bir ağırlığı olduğuna inanıyorsun. Peki Sokrates'in sorusu şu:",
+              reflection: "İnsan belleğinin ötesinde, iyiliğin ve hakikatin nesnel bir ağırlığı olduğuna inanıyorsun. Peki Socrates'in sorusu şu:",
               question: "Bu evrensel anlamı doğrudan göremiyor ve ölçemiyorsak, ona duyduğun güven akıldan mı yoksa bir umuttan mı besleniyor?",
               options: [
                 {
@@ -1324,7 +1347,7 @@
     const DEVILS_ADVOCATE = {
       epistemology: {
         title: "Aklın Sınırına İtiraz",
-        prompt: "Şimdiye dek yanıtların kendi içinde oldukça tutarlı. Sokrates olarak seni biraz sarsmama izin ver: Ya güvendiğin bilgi yöntemi, en önemli hakikatleri görmene engel olan bir mercekse?",
+        prompt: "Şimdiye dek yanıtların kendi içinde oldukça tutarlı. Socrates olarak seni biraz sarsmama izin ver: Ya güvendiğin bilgi yöntemi, en önemli hakikatleri görmene engel olan bir mercekse?",
         options: [
           {
             label: "Yöntemimi savunuyorum; kusursuz olmasa da elimizdeki en sağlam rehberdir",
@@ -1348,7 +1371,7 @@
       },
       ethics: {
         title: "Ahlaki Tutarlılığın Bedeli",
-        prompt: "Şimdiye dek ahlaki duruşunda hiç çelişkiye düşmedin. Fakat Sokrates sorar: İlkelerine sadık kalmak sevdiğin birinin zarar görmesine yol açsa bile aynı tutarlılığı koruyabilir misin?",
+        prompt: "Şimdiye dek ahlaki duruşunda hiç çelişkiye düşmedin. Fakat Socrates sorar: İlkelerine sadık kalmak sevdiğin birinin zarar görmesine yol açsa bile aynı tutarlılığı koruyabilir misin?",
         options: [
           {
             label: "Evet; sevgi uğruna adaletten sapmak gerçek sevgi değil, tarafgirliktir",
@@ -1371,7 +1394,7 @@
         ]
       },
       default: {
-        title: "Sokrates'in Karşı Sorusu",
+        title: "Socrates'in Karşı Sorusu",
         prompt: "Şimdiye kadar düşüncelerin şaşırtıcı derecede tutarlı ilerledi. O hâlde son sınavdan önce şu kuşkuyu paylaşalım: Tutarlı olmak, haklı olduğumuzun kanıtı mıdır — yoksa kendi inançlarımızı kusursuzca savunmayı öğrenmiş olmamız mı?",
         options: [
           {
@@ -1449,7 +1472,7 @@
         motto: "Gölgelerin ötesinde, değişmeyen hakikat vardır.",
         vector: { epistemology: 70, ethics: 60, agency: 20, ontology: 75, society: 25, meaning: 65 },
         summary: "Geçici çıkarların ve duyusal yanılsamaların ötesinde kalıcı ilkeler ve nesnel hakikatler arıyorsun. Senin için adalet ve bilgi, uzlaşıdan değil saf akıldan doğar.",
-        philosopher: "Platon & Sokrates",
+        philosopher: "Platon & Socrates",
         quote: "Sorgulanmamış bir hayat yaşamaya değmez."
       },
       {
@@ -1498,6 +1521,142 @@
        STATE & HYBRID ENGINE CONTROLLER
        ========================================================================= */
 
+    const PHILOSOPHERS_POOL = [
+      {
+        id: "epictetus", name: "Epiktetos", era: "Antik Roma · Stoacılık",
+        vector: { epistemology: 55, ethics: 55, agency: 35, ontology: 30, society: 40, meaning: 50 },
+        bio: "Hierapolisli Epiktetos, kölelikten özgürlüğe geçip Roma'nın en etkili Stoacı öğretmenlerinden biri oldu. İnsan mutluluğunun dış olayları değil, yalnızca kendi yargılarımızı ve tepkilerimizi yönetmekte yattığını savunur."
+      },
+      {
+        id: "marcus_aurelius", name: "Marcus Aurelius", era: "Antik Roma · Stoacılık",
+        vector: { epistemology: 50, ethics: 60, agency: 20, ontology: 40, society: 70, meaning: 55 },
+        bio: "Roma İmparatoru Marcus Aurelius, savaş cephelerinde kendine yazdığı 'Kendime Düşünceler' ile Stoacı ödev ahlakını ölümsüzleştirdi. Gücün ortasında bile ölçülü kalmayı ve ortak iyiye hizmet etmeyi erdemin temeli sayar."
+      },
+      {
+        id: "hypatia", name: "Hypatia", era: "İskenderiye · Yeni Platonculuk",
+        vector: { epistemology: 85, ethics: 45, agency: 30, ontology: 75, society: 15, meaning: 60 },
+        bio: "4. yüzyıl İskenderiye'sinin önde gelen matematikçisi, astronomu ve filozofu Hypatia, dogmalara karşı özgür akıl yürütmenin simgesidir. Hakikate korkusuzca soru sorarak ve matematiksel berraklıkla ulaşılabileceğini savundu."
+      },
+      {
+        id: "plato", name: "Platon", era: "Antik Yunan · İdealizm",
+        vector: { epistemology: 75, ethics: 65, agency: 15, ontology: 85, society: 45, meaning: 75 },
+        bio: "Socrates'in öğrencisi ve Akademia'nın kurucusu Platon, duyularla algılanan değişken dünyanın ötesinde değişmez hakikatler (idealar) olduğunu öne sürdü. Adalet ve iyiliğin geçici çıkarlardan değil, evrensel akıldan doğduğunu savunur."
+      },
+      {
+        id: "aristotle", name: "Aristoteles", era: "Antik Yunan · Erdem Etiği",
+        vector: { epistemology: 5, ethics: 25, agency: 30, ontology: 35, society: 60, meaning: 45 },
+        bio: "Platon'un öğrencisi Aristoteles, mantıktan biyolojiye ve etiğe dek pek çok bilimin temelini gözlem ve akılla birleştirerek attı. Ona göre erdem, katı kurallarda değil iki aşırılık arasındaki akılcı dengede (altın orta) yaşar."
+      },
+      {
+        id: "diogenes", name: "Sinoplu Diyojen", era: "Antik Yunan · Kinik Felsefe",
+        vector: { epistemology: -10, ethics: 35, agency: 70, ontology: -35, society: -85, meaning: -35 },
+        bio: "Sinoplu Diyojen, toplumun yapay statü, servet ve gösteriş kurallarını alaya alarak radikal bir sadelik içinde yaşadı. Gerçek özgürlüğün mülkiyetten ve kalabalıkların onayından bağımsızlaşmakla mümkün olduğunu savunur."
+      },
+      {
+        id: "heraclitus", name: "Herakleitos", era: "Efes · Süreç Felsefesi",
+        vector: { epistemology: 20, ethics: -5, agency: -10, ontology: -65, society: -20, meaning: 25 },
+        bio: "Efesli Herakleitos, 'aynı nehirde iki kez yıkanılmaz' sözüyle evrenin değişmez bir öz değil, sürekli bir akış ve karşıtların gerilimi olduğunu öne sürdü. Ona göre gerçek bilgelik, değişimin içindeki gizli düzeni (Logos) kavrayabilmektir."
+      },
+      {
+        id: "epicurus", name: "Epiküros", era: "Antik Yunan · Epikürcülük",
+        vector: { epistemology: -50, ethics: -55, agency: 10, ontology: -30, society: 5, meaning: -25 },
+        bio: "Atina'da 'Bahçe' okulunu kuran Epiküros, felsefenin amacını korkulardan ve gereksiz arzulardan arınmış dingin bir yaşam (ataraxia) olarak tanımladı. Gerçek mutluluğu lükste değil, dostlukta, ölçülülükte ve acıyı azaltmakta görür."
+      },
+      {
+        id: "pyrrho", name: "Elisli Piron", era: "Antik Yunan · Kuşkuculuk",
+        vector: { epistemology: -25, ethics: -15, agency: -30, ontology: -60, society: -10, meaning: -45 },
+        bio: "Antik kuşkuculuğun kurucusu Elisli Piron, hiçbir iddianın mutlak kesinlikle kanıtlanamayacağını savunarak yargıyı askıya almayı (epokhe) önerdi. Kesinlik takıntısından vazgeçmenin zihne derin bir dinginlik getirdiğine inanır."
+      },
+      {
+        id: "ibn_rushd", name: "İbn Rüşd (Averroes)", era: "Endülüs · Akılcı Felsefe",
+        vector: { epistemology: 80, ethics: 35, agency: 25, ontology: 55, society: 40, meaning: 65 },
+        bio: "12. yüzyıl Endülüs'ünün büyük filozofu ve yargıcı İbn Rüşd, Aristoteles'i yeniden yorumlayarak hem İslam dünyasında hem Avrupa Rönesansı'nda akılcılığın önünü açtı. Hakikatin hakikatle çelişemeyeceğini ve aklın özgürce sorgulaması gerektiğini savundu."
+      },
+      {
+        id: "farabi", name: "Farabi", era: "Orta Asya · Siyaset Felsefesi",
+        vector: { epistemology: 65, ethics: 50, agency: 15, ontology: 65, society: 80, meaning: 70 },
+        bio: "'İkinci Öğretmen' olarak anılan Farabi, erdemli bir toplumun (El-Medinetü'l-Fazıla) ancak bilgi, adalet ve iş birliğiyle kurulabileceğini savundu. Bireysel olgunluğun toplumsal uyumdan koparılamayacağını öne sürer."
+      },
+      {
+        id: "ibn_khaldun", name: "İbn Haldun", era: "Kuzey Afrika · Tarih Felsefesi",
+        vector: { epistemology: -55, ethics: -25, agency: -45, ontology: -20, society: 70, meaning: -10 },
+        bio: "14. yüzyılda sosyoloji ve tarih felsefesinin öncüsü sayılan İbn Haldun, toplumların yükseliş ve çöküşünü soyut masallarla değil, somut ekonomik ve toplumsal yasalarla (asabiyet) açıkladı. Gerçekçi gözlemi kuramsal varsayımların önüne koyar."
+      },
+      {
+        id: "zhuangzi", name: "Zhuangzi", era: "Antik Çin · Taoculuk",
+        vector: { epistemology: -15, ethics: -20, agency: 20, ontology: -75, society: -55, meaning: -40 },
+        bio: "MÖ 4. yüzyılda yaşamış Çinli bilge Zhuangzi, kelebek rüyası gibi unutulmaz öyküleriyle sabit kimliklere ve katı ahlak kalıplarına mizahla meydan okudu. Doğal akışla uyum içinde, esnek ve önyargısız bir özgürlüğü savunur."
+      },
+      {
+        id: "nagarjuna", name: "Nagarjuna", era: "Antik Hindistan · Orta Yol",
+        vector: { epistemology: 30, ethics: 10, agency: -25, ontology: -85, society: 15, meaning: -35 },
+        bio: "2. yüzyıl Hint filozofu Nagarjuna, hiçbir şeyin tek başına bağımsız bir öze sahip olmadığını, her varlığın karşılıklı ilişkiler ağında doğduğunu (bağımlı varoluş) mantıksal olarak kanıtlamaya çalıştı. Katı dogmaları aşan eleştirel bir orta yol önerir."
+      },
+      {
+        id: "spinoza", name: "Baruch Spinoza", era: "Hollanda · Rasyonalizm",
+        vector: { epistemology: 85, ethics: 30, agency: -75, ontology: 70, society: 25, meaning: 55 },
+        bio: "17. yüzyılda gözlük camı yontarak geçinen Baruch Spinoza, evreni kesintisiz bir nedensellik ağı olarak tanımlayan cesur bir akılcıydı. Özgürlüğün nedenselliği inkâr etmek değil, bizi yöneten nedenleri akılla kavramak olduğunu savunur."
+      },
+      {
+        id: "hume", name: "David Hume", era: "İskoçya · Ampirizm",
+        vector: { epistemology: -80, ethics: -35, agency: -40, ontology: -55, society: 20, meaning: -35 },
+        bio: "İskoç Aydınlanması'nın keskin düşünürü David Hume, tüm bilgilerimizin duyusal deneyim ve alışkanlıklardan doğduğunu savunarak saf aklın sınırlarını gösterdi. Ahlakın soğuk mantıktan çok insani empati ve duygudaşlıktan beslendiğine inanır."
+      },
+      {
+        id: "kant", name: "Immanuel Kant", era: "Almanya · Ödev Etiği",
+        vector: { epistemology: 65, ethics: 90, agency: 60, ontology: 50, society: 35, meaning: 50 },
+        bio: "Modern felsefenin dönüm noktası Immanuel Kant, bir eylemin ahlaki değerini sonuçlarında değil, herkes için evrensel yasa olabilecek niyet ve ödevde aradı. Hiçbir insanın başka bir amaç uğruna yalnızca araç olarak kullanılamayacağını savunur."
+      },
+      {
+        id: "mill", name: "John Stuart Mill", era: "İngiltere · Faydacılık",
+        vector: { epistemology: -50, ethics: -80, agency: 25, ontology: -35, society: 40, meaning: -20 },
+        bio: "19. yüzyıl filozofu John Stuart Mill, en çok insan için en büyük iyiliği hedefleyen faydacılığı bireysel ifade özgürlüğüyle birleştirdi. Başkasına zarar vermediği sürece bireyin özgürlüğünün kutsal olduğunu savundu."
+      },
+      {
+        id: "kierkegaard", name: "Søren Kierkegaard", era: "Danimarka · Varoluşçuluk",
+        vector: { epistemology: -15, ethics: 45, agency: 80, ontology: 20, society: -65, meaning: 35 },
+        bio: "Varoluşçuluğun öncüsü Søren Kierkegaard, kalabalığın konforlu taklitçiliği yerine bireyin kendi hakikati için sorumluluk almasını savundu. Yaşamın en kritik kararlarının soğuk hesapla değil, cesur bir varoluşsal seçimle verildiğini söyler."
+      },
+      {
+        id: "simone_weil", name: "Simone Weil", era: "Fransa · Ahlak & Dikkat Etiği",
+        vector: { epistemology: 25, ethics: 75, agency: 25, ontology: 55, society: 55, meaning: 65 },
+        bio: "20. yüzyılın en özgün düşünürlerinden Simone Weil, fabrikalarda işçi olarak çalışıp düşüncesini doğrudan adalet ve empatiyle sınadı. Gerçek ahlakın başkalarının acısına önyargısız ve derin bir dikkat yöneltmekle başladığını savundu."
+      },
+      {
+        id: "hannah_arendt", name: "Hannah Arendt", era: "Almanya / ABD · Siyaset Felsefesi",
+        vector: { epistemology: 30, ethics: 55, agency: 55, ontology: -10, society: 65, meaning: -15 },
+        bio: "Siyaset kuramcısı Hannah Arendt, kötülüğün çoğu zaman canavarlıktan değil 'düşünmeyi bırakmaktan' ve kör itaatten doğduğunu gösterdi. Özgür kamusal diyaloğu ve bireysel yargı cesaretini insan onurunun temeli sayar."
+      },
+      {
+        id: "sartre", name: "Jean-Paul Sartre", era: "Fransa · Varoluşçuluk",
+        vector: { epistemology: 5, ethics: 10, agency: 90, ontology: -75, society: -55, meaning: -85 },
+        bio: "Jean-Paul Sartre, 'varoluş özden önce gelir' ilkesiyle insanın doğuştan belirlenmiş bir kaderi olmadığını, kendi seçimlerinin toplamı olduğunu savundu. Özgürlüğün bir lüks değil, kaçınılmaz bir sorumluluk olduğunu vurgular."
+      },
+      {
+        id: "camus", name: "Albert Camus", era: "Cezayir / Fransa · Absürdizm",
+        vector: { epistemology: -15, ethics: 15, agency: 75, ontology: -65, society: -20, meaning: -80 },
+        bio: "Albert Camus, evrenin sessizliği ile insanın anlam arayışı arasındaki gerilimi 'absürt' olarak tanımladı ve buna rağmen yaşamı onurla kucaklamayı önerdi. Sisifos'u mutlu hayal ederek mücadelenin kendisini anlama dönüştürür."
+      },
+      {
+        id: "montaigne", name: "Michel de Montaigne", era: "Fransa · Hümanist Kuşkuculuk",
+        vector: { epistemology: -35, ethics: -5, agency: 10, ontology: -45, society: -15, meaning: -30 },
+        bio: "Deneme türünün kurucusu Michel de Montaigne, kulesine çekilip 'Ne biliyorum ki?' sorusuyla insan doğasının çelişkilerini dürüstçe inceledi. Dogmatik fanatizme karşı hoşgörüyü, kendini tanımayı ve alçakgönüllü kuşkuyu savundu."
+      }
+    ];
+
+    function matchClosestPhilosophers(vectors) {
+      const scored = PHILOSOPHERS_POOL.map(p => {
+        let sumSq = 0;
+        AXES.forEach(ax => {
+          const diff = (vectors[ax.key] || 0) - (p.vector[ax.key] || 0);
+          sumSq += diff * diff;
+        });
+        return { ...p, dist: Math.sqrt(sumSq) };
+      });
+      scored.sort((a, b) => a.dist - b.dist);
+      return scored.slice(0, 2);
+    }
+
     const GREEK_LETTERS = ["α", "β", "γ", "δ"];
     const STAGE_NAMES = [
       { roman: "I", name: "Tez" },
@@ -1528,7 +1687,8 @@
       historySnapshots: [],
       savedArchive: [],
       seenThemes: [],
-      rateLimitInfo: null
+      rateLimitInfo: null,
+      philosopherInsightCache: {}
     };
 
     function canReachBackend() {
@@ -1809,10 +1969,10 @@
       const shortTopic = topicText.length > 70 ? topicText.slice(0, 67) + "..." : topicText;
       return {
         tag: "SORU I · ÖZEL KONU & SORU",
-        reflection: `“${topicText}” meselesini doğrudan masaya getirdin. Sokrates gibi yanıt aramadan önce bu konuya hangi temel ilkeden baktığını netleştirelim:`,
+        reflection: `“${topicText}” meselesini doğrudan masaya getirdin. Socrates gibi yanıt aramadan önce bu konuya hangi temel ilkeden baktığını netleştirelim:`,
         elenchusBadge: null,
         question: `“${shortTopic}” konusunda bir sonuca varırken sence belirleyici olan en temel ölçüt hangisidir?`,
-        context: "Seçtiğin ilke, Sokrates'in bir sonraki aşamada hangi varsayımını sınayacağını belirleyecek.",
+        context: "Seçtiğin ilke, Socrates'in bir sonraki aşamada hangi varsayımını sınayacağını belirleyecek.",
         options: [
           {
             label: "Evrensel akıl, mantıksal tutarlılık ve değişmez ilkeler belirleyici olmalıdır",
@@ -1880,7 +2040,7 @@
             effects: { agency: 24, meaning: -18, society: -14 },
             axioms: ["radical_freedom", "individual_autonomy"],
             branch: {
-              reflection: `“${shortTopic}” konusunda bireysel özerkliği ve özgür sorgulamayı öne çıkardın. O hâlde Sokrates sorar:`,
+              reflection: `“${shortTopic}” konusunda bireysel özerkliği ve özgür sorgulamayı öne çıkardın. O hâlde Socrates sorar:`,
               question: "Herkes kendi özgür yorumunu ve değerini kurduğunda, iki kişinin yargısı birbiriyle çatışırsa ortak bir zemini nasıl bulabiliriz?",
               options: [
                 {
@@ -1923,6 +2083,7 @@
       state.tensionsDetected = [];
       state.elenchusTriggered = null;
       state.transcript = [];
+      state.philosopherInsightCache = {};
       state.historySnapshots = [];
       state.view = "dialogue";
       updateAxiomBadge();
@@ -2039,7 +2200,13 @@
       });
       const maxDist = Math.sqrt(6 * 200 * 200);
       const matchPct = clamp(Math.round((1 - bestDist / (maxDist * 0.55)) * 100), 64, 98);
-      return { ...best, matchPct };
+      const matchedPhilosophers = matchClosestPhilosophers(state.vectors);
+      return {
+        ...best,
+        matchPct,
+        matchedPhilosophers,
+        philosopher: matchedPhilosophers.map(p => p.name).join(" & ")
+      };
     }
 
     function buildDynamicReflection(option, nextStage) {
@@ -2110,7 +2277,7 @@
               b: AXIOM_LABELS[rule.b]
             },
             question: rule.prompt,
-            context: "Sokrates'in elenchus yöntemi seni yenmek için değil, gizli çelişkileri arındırıp daha sağlam bir düşünce doğurmak içindir.",
+            context: "Socrates'in elenchus yöntemi seni yenmek için değil, gizli çelişkileri arındırıp daha sağlam bir düşünce doğurmak içindir.",
             options: rule.options
           };
         } else {
@@ -2123,7 +2290,7 @@
           };
           return {
             tag: "SORU IV · ELENCHUS (TUTARLILIK SINAVI)",
-            reflection: "Önceki yanıtların arasında açık bir çelişki bulunmadı. Şimdi Sokrates karşıt cepheden en keskin itirazı yöneltiyor:",
+            reflection: "Önceki yanıtların arasında açık bir çelişki bulunmadı. Şimdi Socrates karşıt cepheden en keskin itirazı yöneltiyor:",
             elenchusBadge: null,
             question: challenge.prompt,
             context: null,
@@ -2346,7 +2513,7 @@
               <circle cx="80" cy="4" r="3" fill="var(--terracotta)" />
             </svg>
             <div class="w-full h-full rounded-full overflow-hidden border-2 shadow-lg relative z-10" style="border-color: var(--gold); background: var(--surface);">
-              <img src="${SOCRATEST_IMG}" alt="Sokrates mermer büstü" class="w-full h-full object-cover" />
+              <img src="${SOCRATEST_IMG}" alt="Socrates mermer büstü" class="w-full h-full object-cover" />
             </div>
           </div>
 
@@ -2379,12 +2546,12 @@
             <div class="flex items-center justify-between gap-2 mb-2.5">
               <span class="text-xs uppercase tracking-[0.16em] font-semibold flex items-center gap-1.5" style="color: var(--terracotta);">
                 <i data-lucide="feather" class="w-3.5 h-3.5"></i>
-                <span>Sokrates'e Kendi Konunu veya Sorunu Ver</span>
+                <span>Socrates'e Kendi Konunu veya Sorunu Ver</span>
               </span>
               <span id="manualTopicCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
             </div>
             <p class="text-xs mb-3 leading-relaxed" style="color: var(--ink-muted);">
-              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Sokrates tüm 5 aşamayı bu eksende şekillendirecek.
+              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Socrates tüm 5 aşamayı bu eksende şekillendirecek.
             </p>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <textarea id="manualTopicInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
@@ -2464,10 +2631,10 @@
 
             <div class="marble-card rounded-3xl p-10 sm:p-12 text-center">
               <div class="w-16 h-16 rounded-full overflow-hidden border-2 mx-auto mb-4 thinking-pulse" style="border-color: var(--gold);">
-                <img src="${SOCRATEST_IMG}" alt="Sokrates düşünüyor" class="w-full h-full object-cover" />
+                <img src="${SOCRATEST_IMG}" alt="Socrates düşünüyor" class="w-full h-full object-cover" />
               </div>
               <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mb-2" style="color: var(--ink);">
-                Sokrates ilkelerini tartıyor...
+                Socrates ilkelerini tartıyor...
               </h2>
               <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--ink-muted);">
                 Önceki yanıtların, kabul ettiğin aksiyomlar ve tema geçmişin ışığında yeni bir soru hazırlanıyor.
@@ -2483,11 +2650,11 @@
       const reflectionHTML = node.reflection ? `
         <div class="mb-5 p-4 sm:p-5 rounded-2xl border flex items-start gap-3.5" style="background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface)); border-color: var(--border);">
           <div class="w-10 h-10 rounded-full overflow-hidden border shrink-0 mt-0.5" style="border-color: var(--gold);">
-            <img src="${SOCRATEST_IMG}" alt="Sokrates" class="w-full h-full object-cover" />
+            <img src="${SOCRATEST_IMG}" alt="Socrates" class="w-full h-full object-cover" />
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <span class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Sokrates'in Çıkarımı</span>
+              <span class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Socrates'in Çıkarımı</span>
               ${node.elenchusBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">ÇELİŞKİ TESPİTİ</span>` : ''}
             </div>
             <p class="text-sm leading-relaxed" style="color: var(--ink);">${node.reflection}</p>
@@ -2657,7 +2824,7 @@
           <div class="marble-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
               <div class="w-24 h-24 rounded-full overflow-hidden border-2 shrink-0 shadow-md" style="border-color: var(--gold);">
-                <img src="${SOCRATEST_IMG}" alt="Sokrates" class="w-full h-full object-cover" />
+                <img src="${SOCRATEST_IMG}" alt="Socrates" class="w-full h-full object-cover" />
               </div>
               <div class="text-center sm:text-left flex-1">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold mb-2" style="background: var(--gold-soft); color: var(--gold);">
@@ -2687,8 +2854,15 @@
                 <div class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">${state.axioms.length}</div>
               </div>
               <div class="text-center sm:text-left">
-                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Yakın Filozof</div>
-                <div class="text-xs sm:text-sm font-semibold mt-1.5" style="color: var(--ink);">${archetype.philosopher}</div>
+                <div class="text-[11px] uppercase tracking-wider mb-1.5" style="color: var(--ink-muted);">Yakın Filozoflar</div>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                  ${archetype.matchedPhilosophers.map(p => `
+                    <button type="button" data-philosopher-id="${p.id}" class="open-philosopher-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5" style="background: var(--terracotta-soft); border-color: color-mix(in srgb, var(--terracotta) 35%, transparent); color: var(--terracotta);" title="${p.name} hakkında bilgi ve seninle ortak noktasını gör">
+                      <span>${p.name}</span>
+                      <i data-lucide="info" class="w-3 h-3 shrink-0 opacity-80"></i>
+                    </button>
+                  `).join("")}
+                </div>
               </div>
             </div>
           </div>
@@ -3040,6 +3214,9 @@
         main.innerHTML = renderResult();
         const newBtn = document.getElementById("newRandomBtn");
         if (newBtn) newBtn.addEventListener("click", startRandomDialogue);
+        main.querySelectorAll(".open-philosopher-btn").forEach(btn => {
+          btn.addEventListener("click", () => openPhilosopherModal(btn.getAttribute("data-philosopher-id")));
+        });
         const copyBtn = document.getElementById("copyResultBtn");
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
         const homeBtn = document.getElementById("backHomeBtn");
@@ -3076,6 +3253,126 @@
       if (modal) modal.classList.add("hidden");
     }
 
+    function buildLocalPhilosopherInsight(philosopher, archetype) {
+      const bio = philosopher.bio;
+      const topAxioms = state.axioms.slice(0, 2).map(a => AXIOM_LABELS[a] || a);
+      const lastStep = state.transcript[state.transcript.length - 1];
+      let connection = "";
+      if (topAxioms.length >= 2) {
+        connection = `Diyalog boyunca özellikle “${topAxioms[0]}” ve “${topAxioms[1]}” ilkelerini savunman, ${philosopher.name} ile aynı düşünsel zeminde buluşmanı sağladı.`;
+      } else if (topAxioms.length === 1) {
+        connection = `Yanıtlarında “${topAxioms[0]}” düşüncesini merkeze alman, doğrudan ${philosopher.name} çizgisiyle kesişiyor.`;
+      } else {
+        connection = `5 aşamalık sorgulamada ortaya koyduğun ${archetype.name.toLowerCase()} denge, ${philosopher.name} yaklaşımının temel ruhuyla örtüşüyor.`;
+      }
+      if (lastStep && lastStep.chosenLabel) {
+        const cleanLast = lastStep.chosenLabel.replace(/[“”"]/g, "").slice(0, 95);
+        connection += ` Özellikle finalde “${cleanLast}” yönünde durman bu ortaklığı güçlendirdi.`;
+      }
+      return { bio, connection, source: "local" };
+    }
+
+    function renderPhilosopherModalBody(insight, isLoading) {
+      const body = document.getElementById("philosopherModalContent");
+      if (!body) return;
+      if (isLoading) {
+        body.innerHTML = `
+          <div class="py-8 text-center">
+            <div class="w-12 h-12 rounded-full overflow-hidden border-2 mx-auto mb-3 thinking-pulse" style="border-color: var(--gold);">
+              <img src="${SOCRATEST_IMG}" alt="Socrates analiz ediyor" class="w-full h-full object-cover" />
+            </div>
+            <p class="font-serif-display text-xl font-semibold mb-1" style="color: var(--ink);">Ortak felsefi zemin çözümleniyor...</p>
+            <p class="text-xs" style="color: var(--ink-muted);">Yanıtların filozofun temel düşüncesiyle karşılaştırılıyor.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const badge = insight.source === "gemini"
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Çıkarımı</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Analiz</span>`;
+
+      body.innerHTML = `
+        <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+          <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1.5" style="color: var(--gold);">Kimdir?</div>
+          <p class="text-sm leading-relaxed" style="color: var(--ink);">${insight.bio}</p>
+        </div>
+
+        <div class="p-4 rounded-2xl border" style="background: color-mix(in srgb, var(--terracotta-soft) 55%, var(--surface)); border-color: var(--border);">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color: var(--terracotta);">Fikirsel Kesişim Noktanız</span>
+            ${badge}
+          </div>
+          <p class="text-sm leading-relaxed" style="color: var(--ink);">${insight.connection}</p>
+        </div>
+      `;
+    }
+
+    async function openPhilosopherModal(philosopherId) {
+      const archetype = computeArchetype();
+      const philosopher = PHILOSOPHERS_POOL.find(p => p.id === philosopherId) || archetype.matchedPhilosophers[0];
+      const modal = document.getElementById("philosopherModal");
+      const titleEl = document.getElementById("philosopherModalTitle");
+      const subEl = document.getElementById("philosopherModalSub");
+      if (!modal || !titleEl || !subEl || !philosopher) return;
+
+      titleEl.textContent = philosopher.name;
+      subEl.textContent = philosopher.era;
+      modal.classList.remove("hidden");
+      refreshIcons();
+
+      if (state.philosopherInsightCache[philosopher.id]) {
+        renderPhilosopherModalBody(state.philosopherInsightCache[philosopher.id], false);
+        return;
+      }
+
+      if (canReachBackend()) {
+        renderPhilosopherModalBody(null, true);
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 12000);
+        try {
+          const res = await fetch(API_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              mode: "philosopher_insight",
+              philosopher: `${philosopher.name} (${philosopher.era})`,
+              archetypeName: archetype.name,
+              axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
+              transcript: state.transcript
+            })
+          });
+          clearTimeout(tid);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.rateLimit) state.rateLimitInfo = data.rateLimit;
+            if (data && data.ok && data.insight && data.insight.bio && data.insight.connection) {
+              const cached = {
+                bio: data.insight.bio,
+                connection: data.insight.connection,
+                source: "gemini"
+              };
+              state.philosopherInsightCache[philosopher.id] = cached;
+              renderPhilosopherModalBody(cached, false);
+              return;
+            }
+          }
+        } catch (e) {
+          clearTimeout(tid);
+        }
+      }
+
+      const localInsight = buildLocalPhilosopherInsight(philosopher, archetype);
+      state.philosopherInsightCache[philosopher.id] = localInsight;
+      renderPhilosopherModalBody(localInsight, false);
+    }
+
+    function closePhilosopherModal() {
+      const modal = document.getElementById("philosopherModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
     function initApp() {
       loadStorage();
       updateThemeIcon();
@@ -3094,6 +3391,8 @@
       document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
       document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
       document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
+      document.getElementById("closePhilosopherBtn").addEventListener("click", closePhilosopherModal);
+      document.getElementById("philosopherBackdrop").addEventListener("click", closePhilosopherModal);
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
         state.savedArchive = [];
         saveArchiveToStorage();
@@ -3105,6 +3404,7 @@
         if (e.key === "Escape") {
           closeReasoningDrawer();
           closeHistoryModal();
+          closePhilosopherModal();
           return;
         }
         const activeTag = document.activeElement ? document.activeElement.tagName : "";

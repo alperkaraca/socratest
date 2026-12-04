@@ -14,7 +14,7 @@
 socratest/
 ├── index.html                  # Arayüz, 6 eksenli akılcı motor ve /api/socratest istemcisi
 ├── assets/
-│   └── socratest-bust.jpg      # Klasik Sokrates büstü görseli
+│   └── socratest-bust.jpg      # Klasik Socrates büstü görseli
 ├── functions/
 │   └── api/
 │       └── socratest.js        # Cloudflare Pages Function (Gemini API proxy)
