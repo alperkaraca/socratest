@@ -55,7 +55,7 @@ export function runQuantifierReasoner(records, options = {}) {
 
   const active = records.filter(r =>
     r && r.ast && r.status !== "retracted" && r.status !== "defeated" &&
-    r.scope !== "belirsiz" && r.kind !== "unformalized"
+    r.scope !== "belirsiz" && (r.kind !== "unformalized" || r.formalAstConfirmed === true)
   );
 
   const known = new Map();

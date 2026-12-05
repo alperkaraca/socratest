@@ -2,6 +2,8 @@ import { acceptDraft, MAX_ACCEPTED, RELATIONS, SCHEMA_VERSION, normalizeWhitespa
 export { MAX_ACCEPTED };
 import { buildGraph, buildMultiLogicGraph } from "./graph.js";
 import { runReasoningRouter } from "../reasoning/router.js";
+import { AST, validateAst } from "../reasoning/ast.js";
+import { buildFormalAstCandidate } from "../semantic/semantic-to-ast.js";
 
 // Session implementation of the boundary a future D1 repository can load/save.
 export function createSession() {
@@ -21,8 +23,29 @@ export function createSession() {
       record.sourceText = normalizeWhitespace(source || draft?.sourceText || record.quote);
       if (draft && typeof draft.stage === "number") record.stage = draft.stage;
       if (draft && typeof draft.stageLabel === "string") record.stageLabel = draft.stageLabel;
-      if (draft && draft.ast && typeof draft.ast === "object") record.ast = draft.ast;
-      if (draft && draft.defeasible) record.defeasible = true;
+      let candidateAst = draft && draft.ast && typeof draft.ast === "object" ? draft.ast : null;
+      if (!candidateAst && draft && draft.confirmFormalAst && draft.formalAstCandidate?.ast) {
+        candidateAst = draft.formalAstCandidate.ast;
+      }
+      if (candidateAst) {
+        const astCheck = validateAst(candidateAst, {
+          context: { scope: record.scope || "genel", modality: record.modality || "descriptive" }
+        });
+        if (!astCheck.valid) {
+          throw new Error(`Geçersiz biçimsel AST yapısı: ${astCheck.errors.join(", ")}`);
+        }
+        record.ast = structuredClone(candidateAst);
+        record.formalAstConfirmed = true;
+        if (record.scope === "belirsiz" && ["Universal", "DefeasibleRule", "Normative"].includes(candidateAst.type)) {
+          record.scope = "genel";
+        }
+      }
+      if (draft && draft.formalAstCandidate && typeof draft.formalAstCandidate === "object") {
+        record.formalAstCandidate = structuredClone(draft.formalAstCandidate);
+      }
+      if (draft && (draft.defeasible || (draft.confirmFormalAst && draft.formalAstCandidate?.logicType === "defeasible"))) {
+        record.defeasible = true;
+      }
       if (!previous) sequence++;
       records.set(id, record);
       return record;
@@ -119,8 +142,44 @@ export function createSession() {
         formalizationReason: patch.formalizationReason !== undefined ? patch.formalizationReason : previous.formalizationReason,
         relationCandidates: patch.relationCandidates !== undefined ? patch.relationCandidates : previous.relationCandidates,
         stage: previous.stage,
-        stageLabel: previous.stageLabel
+        stageLabel: previous.stageLabel,
+        defeasible: patch.defeasible !== undefined ? Boolean(patch.defeasible) : Boolean(previous.defeasible)
       };
+
+      // Sprint 03.1 AST Revision Integrity: preserve, update, or rebuild AST cleanly across revisions
+      if (patch.ast === null) {
+        merged.ast = null;
+        merged.formalAstConfirmed = false;
+      } else if (patch.ast && typeof patch.ast === "object") {
+        merged.ast = patch.ast;
+      } else if (previous.ast && typeof previous.ast === "object") {
+        const structuralChange =
+          (patch.atom !== undefined && patch.atom !== previous.atom) ||
+          (patch.conditions !== undefined) ||
+          (patch.kind !== undefined && patch.kind !== previous.kind) ||
+          (patch.modality !== undefined && patch.modality !== previous.modality) ||
+          (patch.quantifier !== undefined && patch.quantifier !== previous.quantifier);
+        const onlyNegationFlip = !structuralChange &&
+          patch.negated !== undefined &&
+          Boolean(patch.negated) !== Boolean(previous.negated) &&
+          ["Proposition", "Predicate", "Negation"].includes(previous.ast.type);
+
+        if (!structuralChange && !onlyNegationFlip) {
+          merged.ast = structuredClone(previous.ast);
+        } else if (onlyNegationFlip) {
+          merged.ast = previous.ast.type === "Negation"
+            ? structuredClone(previous.ast.operand)
+            : AST.not(structuredClone(previous.ast));
+        } else {
+          const rebuilt = buildFormalAstCandidate(merged, merged.sourceText);
+          if (rebuilt && rebuilt.ast) {
+            merged.ast = rebuilt.ast;
+            merged.formalAstCandidate = rebuilt;
+            if (rebuilt.logicType === "defeasible") merged.defeasible = true;
+          }
+        }
+      }
+
       // Ground against original full sourceText so sourceSpan is preserved accurately across revisions
       return this.accept(merged, previous.sourceText || previous.quote, previous.origin, id);
     },

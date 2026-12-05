@@ -375,10 +375,17 @@ export function evaluateCases(modeName, cases, extractorFn) {
   const f1 = (precision !== null && recall !== null && (precision + recall) > 0)
     ? (2 * precision * recall) / (precision + recall)
     : (hasGoldContra ? 0 : null);
-  const falseContradictionRate = fp + tn > 0 ? fp / (fp + tn) : 0;
-  const formalizationCoverageVal = goldFormalizableTotal > 0 ? round4(formalizedCoveredCount / goldFormalizableTotal) : 1;
-  const overFormalizationRateVal = goldUnformalizableTotal > 0 ? round4(overFormalizedCount / goldUnformalizableTotal) : 0;
-  const abstentionRateVal = goldUnformalizableTotal > 0 ? round4(abstainedCount / goldUnformalizableTotal) : 1;
+  function metricEntry(numerator, denominator) {
+    if (!denominator || denominator <= 0) {
+      return { numerator: 0, denominator: 0, value: null, status: "not_evaluated" };
+    }
+    return { numerator, denominator, value: round4(numerator / denominator), status: "evaluated" };
+  }
+
+  const falseContradictionRate = fp + tn > 0 ? round4(fp / (fp + tn)) : null;
+  const formalizationCoverageVal = goldFormalizableTotal > 0 ? round4(formalizedCoveredCount / goldFormalizableTotal) : null;
+  const overFormalizationRateVal = goldUnformalizableTotal > 0 ? round4(overFormalizedCount / goldUnformalizableTotal) : null;
+  const abstentionRateVal = goldUnformalizableTotal > 0 ? round4(abstainedCount / goldUnformalizableTotal) : null;
   const isTrivialAbstention = goldFormalizableTotal > 0 && formalizedCoveredCount === 0;
 
   const categoryBreakdown = {};
@@ -393,6 +400,9 @@ export function evaluateCases(modeName, cases, extractorFn) {
   }
 
   const passedCases = evaluatedCases - failures.filter(f => f.reason !== "provider_failure").length;
+  const semanticFailedCases = failures.filter(f => f.reason !== "provider_failure").length;
+  const endToEndPassRate = cases.length > 0 ? round4(passedCases / cases.length) : null;
+  const conditionalSemanticAccuracy = evaluatedCases > 0 ? round4(passedCases / evaluatedCases) : null;
 
   return {
     mode: modeName,
@@ -401,49 +411,65 @@ export function evaluateCases(modeName, cases, extractorFn) {
     evaluatedCases,
     passedCases,
     failedCases: cases.length - passedCases,
+    semanticFailedCases,
+    endToEndPassRate,
+    conditionalSemanticAccuracy,
     providerFailure: {
       failedCases: providerFailedCases,
       failedTurns: providerFailedTurns,
-      failureRate: cases.length > 0 ? round4(providerFailedCases / cases.length) : 0,
+      failureRate: cases.length > 0 ? round4(providerFailedCases / cases.length) : null,
       failureCodes
     },
     hybridFallback: {
       fallbackCases,
-      fallbackRate: cases.length > 0 ? round4(fallbackCases / cases.length) : 0
+      fallbackRate: cases.length > 0 ? round4(fallbackCases / cases.length) : null
     },
     metrics: {
-      schemaValidRate: evaluatedCases > 0 ? round4(schemaValidCases / evaluatedCases) : 0,
-      groundingRate: totalDrafts > 0 ? round4(groundedDrafts / totalDrafts) : 0,
-      claimPrecision: round4(claimPrecision),
-      claimRecall: round4(claimRecall),
-      claimF1: round4(claimF1),
-      modalityAccuracy: modalityTotal > 0 ? round4(modalityCorrect / modalityTotal) : 0,
-      negationScopeAccuracy: negScopeTotal > 0 ? round4(negScopeCorrect / negScopeTotal) : 0,
-      quantifierAccuracy: quantifierTotal > 0 ? round4(quantifierCorrect / quantifierTotal) : 0,
+      schemaValidRate: evaluatedCases > 0 ? round4(schemaValidCases / evaluatedCases) : null,
+      groundingRate: totalDrafts > 0 ? round4(groundedDrafts / totalDrafts) : null,
+      claimPrecision: claimPredTotal > 0 ? round4(claimPrecision) : null,
+      claimRecall: claimGoldTotal > 0 ? round4(claimRecall) : null,
+      claimF1: (claimPredTotal > 0 || claimGoldTotal > 0) ? round4(claimF1) : null,
+      modalityAccuracy: modalityTotal > 0 ? round4(modalityCorrect / modalityTotal) : null,
+      negationScopeAccuracy: negScopeTotal > 0 ? round4(negScopeCorrect / negScopeTotal) : null,
+      quantifierAccuracy: quantifierTotal > 0 ? round4(quantifierCorrect / quantifierTotal) : null,
       formalizationCoverage: formalizationCoverageVal,
       overFormalizationRate: overFormalizationRateVal,
       unsupportedFormalizationCount: overFormalizedCount,
       abstentionRate: abstentionRateVal,
       falseAttributionCount,
-      falseAttributionRate: attrGoldTotal > 0 ? round4(falseAttributionCount / attrGoldTotal) : 0,
-      attributionSafetyRate: attrGoldTotal > 0 ? round4((attrGoldTotal - falseAttributionCount) / attrGoldTotal) : 1,
+      falseAttributionRate: attrGoldTotal > 0 ? round4(falseAttributionCount / attrGoldTotal) : null,
+      attributionSafetyRate: attrGoldTotal > 0 ? round4((attrGoldTotal - falseAttributionCount) / attrGoldTotal) : null,
       contradictionPrecision: precision === null ? null : round4(precision),
       contradictionPrecisionStatus,
       contradictionRecall: recall === null ? null : round4(recall),
       contradictionF1: f1 === null ? null : round4(f1),
-      falseContradictionRate: round4(falseContradictionRate),
+      falseContradictionRate,
       formalizationSafetySummary: {
         formalizationCoverage: formalizationCoverageVal,
-        falseContradictionRate: round4(falseContradictionRate),
+        falseContradictionRate,
         overFormalizationRate: overFormalizationRateVal,
         unsupportedFormalizationCount: overFormalizedCount,
         abstentionRate: abstentionRateVal,
         isTrivialAbstention,
         passesSafetyAndCoverage: overFormalizedCount === 0 && fp === 0 && falseAttributionCount === 0 && !isTrivialAbstention
       },
-      contextSeparationAccuracy: ctxTotal > 0 ? round4(ctxCorrect / ctxTotal) : 1,
-      derivationAccuracy: derivTotal > 0 ? round4(derivCorrect / derivTotal) : 1,
-      avgLatencyMs: evaluatedCases > 0 ? round4(totalLatencyMs / evaluatedCases) : 0,
+      contextSeparationAccuracy: ctxTotal > 0 ? round4(ctxCorrect / ctxTotal) : null,
+      derivationAccuracy: derivTotal > 0 ? round4(derivCorrect / derivTotal) : null,
+      metricRatios: {
+        endToEndPass: metricEntry(passedCases, cases.length),
+        conditionalSemanticPass: metricEntry(passedCases, evaluatedCases),
+        formalizationCoverage: metricEntry(formalizedCoveredCount, goldFormalizableTotal),
+        overFormalization: metricEntry(overFormalizedCount, goldUnformalizableTotal),
+        abstention: metricEntry(abstainedCount, goldUnformalizableTotal),
+        attributionSafety: metricEntry(attrGoldTotal - falseAttributionCount, attrGoldTotal),
+        contextSeparation: metricEntry(ctxCorrect, ctxTotal),
+        derivation: metricEntry(derivCorrect, derivTotal),
+        contradictionPrecision: metricEntry(tp, tp + fp),
+        contradictionRecall: metricEntry(tp, tp + fn),
+        falseContradiction: metricEntry(fp, fp + tn)
+      },
+      avgLatencyMs: evaluatedCases > 0 ? round4(totalLatencyMs / evaluatedCases) : null,
       totalDurationMs: Date.now() - startedAll,
       confusionMatrix: { tp, fp, fn, tn },
       categoryBreakdown
@@ -522,6 +548,173 @@ export function evaluateSplitWithCache(cases, liveTurnCache = null, liveMeta = n
   return { A_local, B_gemini_raw, C_gemini_validated, H_hybrid_fallback, D_gold_sade };
 }
 
+/**
+ * Sprint 03.1 Resilient Live Gemini Extraction Loop:
+ * - Configurable request pacing (`paceMs`)
+ * - Bounded exponential backoff with jitter + `Retry-After` compliance
+ * - Real HTTP attempt accounting against `apiBudget`
+ * - Consecutive rate-limit circuit breaker (`maxConsecutiveRateLimits`)
+ * - Checkpoint & resume + `--rerun-failed` support
+ */
+export async function runLiveExtractionLoop(cases, {
+  apiKey,
+  model = "gemini-3.5-flash-lite",
+  apiBudget = 30,
+  paceMs = 1200,
+  maxRetries = 2,
+  maxWaitMs = 15000,
+  backoffBaseMs = 1500,
+  jitterRatio = 0.25,
+  maxConsecutiveRateLimits = 3,
+  checkpointPath = null,
+  rerunFailed = false,
+  fetchFn = fetch,
+  waitFn = (ms) => new Promise(r => setTimeout(r, ms)),
+  randomFn = Math.random
+} = {}) {
+  const liveCache = new Map();
+  if (checkpointPath && fs.existsSync(checkpointPath)) {
+    try {
+      const loaded = JSON.parse(fs.readFileSync(checkpointPath, "utf8"));
+      if (loaded && loaded.cases && typeof loaded.cases === "object") {
+        for (const [cid, entries] of Object.entries(loaded.cases)) {
+          if (Array.isArray(entries)) liveCache.set(cid, entries);
+        }
+      }
+    } catch {
+      // Ignore corrupt checkpoint and start clean
+    }
+  }
+
+  let logicalCalls = 0;
+  let httpAttempts = 0;
+  let totalTokens = 0;
+  let totalLatencyMs = 0;
+  let budgetExceededTurns = 0;
+  let circuitBreakerTripped = false;
+  let circuitBreakerSkippedTurns = 0;
+  let consecutiveRateLimits = 0;
+  let resumedCases = 0;
+  let rerunCases = 0;
+
+  function saveCheckpoint() {
+    if (!checkpointPath) return;
+    fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
+    const serialized = {
+      version: "3.1.0",
+      updatedAt: new Date().toISOString(),
+      model,
+      cases: Object.fromEntries(liveCache.entries())
+    };
+    fs.writeFileSync(checkpointPath, JSON.stringify(serialized, null, 2) + "\n", "utf8");
+  }
+
+  let hasMadeRequest = false;
+
+  for (const tc of cases) {
+    const existing = liveCache.get(tc.id);
+    if (existing && Array.isArray(existing) && existing.length === tc.turns.length) {
+      const hasFailure = existing.some(e => !e || !e.ok);
+      if (!rerunFailed || !hasFailure) {
+        resumedCases += 1;
+        continue;
+      }
+      rerunCases += 1;
+    }
+
+    const turnEntries = [];
+    for (const turnText of tc.turns) {
+      if (circuitBreakerTripped) {
+        circuitBreakerSkippedTurns += 1;
+        turnEntries.push({ ok: false, failureCode: "circuit_breaker_rate_limited" });
+        continue;
+      }
+      if (httpAttempts >= apiBudget) {
+        budgetExceededTurns += 1;
+        turnEntries.push({ ok: false, failureCode: "budget_exceeded" });
+        continue;
+      }
+
+      if (hasMadeRequest && paceMs > 0) {
+        await waitFn(paceMs);
+      }
+      hasMadeRequest = true;
+
+      const remainingBudget = Math.max(1, apiBudget - httpAttempts);
+      const allowedAttempts = Math.min(maxRetries + 1, remainingBudget);
+      logicalCalls += 1;
+
+      const res = await runGeminiSemanticExtract({
+        apiKey,
+        model,
+        text: turnText,
+        fetchFn,
+        waitFn,
+        maxAttempts: allowedAttempts,
+        maxWaitMs,
+        backoffBaseMs,
+        jitterRatio,
+        randomFn
+      });
+
+      const usedAttempts = Math.max(1, Number(res.diagnostics?.attempts) || 1);
+      httpAttempts += usedAttempts;
+      totalLatencyMs += res.telemetry?.latencyMs || res.latencyMs || 0;
+      totalTokens += res.telemetry?.tokenUsage?.totalTokens || 0;
+
+      if (res.ok) {
+        consecutiveRateLimits = 0;
+        turnEntries.push({
+          ok: true,
+          rawDrafts: res.rawDrafts || [],
+          validatedDrafts: res.drafts || [],
+          attempts: usedAttempts
+        });
+      } else {
+        const code = res.failure?.code || "gemini_error";
+        if (code === "gemini_rate_limited" || code === "gemini_quota_exhausted") {
+          consecutiveRateLimits += 1;
+          if (consecutiveRateLimits >= maxConsecutiveRateLimits) {
+            circuitBreakerTripped = true;
+          }
+        } else {
+          consecutiveRateLimits = 0;
+        }
+        turnEntries.push({
+          ok: false,
+          failureCode: code,
+          attempts: usedAttempts
+        });
+      }
+    }
+
+    liveCache.set(tc.id, turnEntries);
+    saveCheckpoint();
+  }
+
+  return {
+    liveCache,
+    telemetry: {
+      model,
+      logicalCalls,
+      httpAttempts,
+      apiCalls: httpAttempts,
+      apiBudget,
+      budgetExceededTurns,
+      circuitBreakerTripped,
+      circuitBreakerSkippedTurns,
+      maxConsecutiveRateLimits,
+      paceMs,
+      maxRetries,
+      resumedCases,
+      rerunCases,
+      totalTokens,
+      totalLatencyMs,
+      avgApiLatencyMs: logicalCalls > 0 ? round4(totalLatencyMs / logicalCalls) : null
+    }
+  };
+}
+
 // CLI execution
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
@@ -557,54 +750,32 @@ if (isMain) {
       : "--live bayrağı verilmedi (çevrimdışı çalışma); canlı Gemini değerlendirmesi çalıştırılmadı."
   };
 
+  const getNumArg = (flag, fallback) => {
+    const i = args.indexOf(flag);
+    return i >= 0 && Number.isFinite(Number(args[i + 1])) ? Math.max(0, Number(args[i + 1])) : fallback;
+  };
+  const paceMs = getNumArg("--pace-ms", 1200);
+  const maxRetries = getNumArg("--max-retries", 2);
+  const maxConsecutiveRateLimits = Math.max(1, getNumArg("--max-consecutive-rl", 3));
+  const ckIdx = args.indexOf("--checkpoint");
+  const checkpointPath = ckIdx >= 0 && args[ckIdx + 1] ? path.resolve(repoRoot, args[ckIdx + 1]) : null;
+  const rerunFailed = args.includes("--rerun-failed");
+
   if (isLive && process.env.GEMINI_API_KEY) {
     const apiKey = process.env.GEMINI_API_KEY;
     const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    liveCacheEval = new Map();
-    let apiCalls = 0;
-    let totalTokens = 0;
-    let totalLatencyMs = 0;
-    let budgetExceeded = 0;
-
-    for (const tc of evalTargetCases) {
-      const turnEntries = [];
-      for (const turnText of tc.turns) {
-        if (apiCalls >= apiBudget) {
-          budgetExceeded += 1;
-          turnEntries.push({ ok: false, failureCode: "budget_exceeded" });
-          continue;
-        }
-        apiCalls += 1;
-        const res = await runGeminiSemanticExtract({ apiKey, model, text: turnText });
-        totalLatencyMs += res.telemetry?.latencyMs || res.latencyMs || 0;
-        totalTokens += res.telemetry?.tokenUsage?.totalTokens || 0;
-        if (res.ok) {
-          turnEntries.push({
-            ok: true,
-            rawDrafts: res.rawDrafts || [],
-            validatedDrafts: res.drafts || []
-          });
-        } else {
-          turnEntries.push({
-            ok: false,
-            failureCode: res.failure?.code || "gemini_error"
-          });
-        }
-      }
-      liveCacheEval.set(tc.id, turnEntries);
-    }
-
-    liveMeta = {
-      telemetry: {
-        model,
-        apiCalls,
-        apiBudget,
-        budgetExceededTurns: budgetExceeded,
-        totalTokens,
-        totalLatencyMs,
-        avgApiLatencyMs: apiCalls > 0 ? round4(totalLatencyMs / apiCalls) : 0
-      }
-    };
+    const liveRun = await runLiveExtractionLoop(evalTargetCases, {
+      apiKey,
+      model,
+      apiBudget,
+      paceMs,
+      maxRetries,
+      maxConsecutiveRateLimits,
+      checkpointPath,
+      rerunFailed
+    });
+    liveCacheEval = liveRun.liveCache;
+    liveMeta = { telemetry: liveRun.telemetry };
   }
 
   // Strictly separate independent 81-case eval split from 27-case dev split

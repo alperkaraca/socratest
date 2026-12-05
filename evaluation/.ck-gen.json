@@ -1,0 +1,1735 @@
+{
+  "version": "3.1.0",
+  "updatedAt": "2026-12-05T17:48:14.368Z",
+  "model": "gemini-3.5-flash-lite",
+  "cases": {
+    "GEN-DC-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Bilim nesneldir.",
+            "statement": "Bilim nesneldir.",
+            "subject": "Bilim",
+            "predicate": "nesneldir",
+            "object": "",
+            "concept": "bilim",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "bilim_nesnel",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Bilim nesneldir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 16
+            },
+            "statement": "Bilim nesneldir.",
+            "subject": "bilim",
+            "predicate": "nesneldir",
+            "object": "",
+            "arguments": [],
+            "concept": "bilim",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "bilim_nesnel",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "bilim_nesnel"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "bilim_nesnel",
+              "explanationTr": "\"bilim_nesnel\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Bilim nesnel değildir.",
+            "statement": "Bilim nesnel değildir.",
+            "subject": "bilim",
+            "predicate": "nesneldir",
+            "object": "",
+            "concept": "bilim",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "bilim_nesnel",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Bilim nesnel değildir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 22
+            },
+            "statement": "Bilim nesnel değildir.",
+            "subject": "bilim",
+            "predicate": "nesneldir",
+            "object": "",
+            "arguments": [],
+            "concept": "bilim",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "bilim_nesnel",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Proposition",
+                  "atom": "bilim_nesnel"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "¬bilim_nesnel",
+              "explanationTr": "\"bilim_nesnel\" ifadesinin geçerli OLMADIĞI belirtilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-DC-02": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Sanat özerktir.",
+            "statement": "Sanat özerktir.",
+            "subject": "Sanat",
+            "predicate": "özerktir",
+            "object": "",
+            "concept": "Sanat",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sanat_ozerk",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Sanat özerktir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 15
+            },
+            "statement": "Sanat özerktir.",
+            "subject": "sanat",
+            "predicate": "özerktir",
+            "object": "",
+            "arguments": [],
+            "concept": "sanat",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sanat_ozerk",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "sanat_ozerk"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "sanat_ozerk",
+              "explanationTr": "\"sanat_ozerk\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Sanat özerk değildir.",
+            "statement": "Sanat özerk değildir.",
+            "subject": "Sanat",
+            "predicate": "özerk değildir",
+            "object": "",
+            "concept": "sanat",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sanat_ozerk",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Sanat özerk değildir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 21
+            },
+            "statement": "Sanat özerk değildir.",
+            "subject": "sanat",
+            "predicate": "özerk değildir",
+            "object": "",
+            "arguments": [],
+            "concept": "sanat",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sanat_ozerk",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Proposition",
+                  "atom": "sanat_ozerk"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "¬sanat_ozerk",
+              "explanationTr": "\"sanat_ozerk\" ifadesinin geçerli OLMADIĞI belirtilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-CTX-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Kütüphanede sessiz kalırım.",
+            "statement": "Kütüphanede sessiz kalırım.",
+            "subject": "ben",
+            "predicate": "sessiz kal",
+            "object": "",
+            "concept": "sessizlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "kütüphane",
+            "scope": "kütüphane",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sessiz_kal",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Kütüphanede sessiz kalırım.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 27
+            },
+            "statement": "Kütüphanede sessiz kalırım.",
+            "subject": "ben",
+            "predicate": "sessiz kal",
+            "object": "",
+            "arguments": [],
+            "concept": "sessizlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "kütüphane",
+            "scope": "kütüphane",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sessiz_kal",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "sessiz_kal"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "sessiz_kal",
+              "explanationTr": "\"sessiz_kal\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Konserde sessiz kalmam.",
+            "statement": "Konserde sessiz kalmam.",
+            "subject": "",
+            "predicate": "sessiz kalmak",
+            "object": "",
+            "concept": "sessizlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "konser",
+            "scope": "konser",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sessiz_kal",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Konserde sessiz kalmam.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 23
+            },
+            "statement": "Konserde sessiz kalmam.",
+            "subject": "",
+            "predicate": "sessiz kalmak",
+            "object": "",
+            "arguments": [],
+            "concept": "sessizlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "konser",
+            "scope": "konser",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "sessiz_kal",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Proposition",
+                  "atom": "sessiz_kal"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "¬sessiz_kal",
+              "explanationTr": "\"sessiz_kal\" ifadesinin geçerli OLMADIĞI belirtilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-CTX-02": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Okulda kurallara uyarım.",
+            "statement": "Okulda kurallara uyarım.",
+            "subject": "ben",
+            "predicate": "uymak",
+            "object": "kurallar",
+            "concept": "kural_uyma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "okul",
+            "scope": "okul",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "kurallara_uy",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Okulda kurallara uyarım.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 24
+            },
+            "statement": "Okulda kurallara uyarım.",
+            "subject": "ben",
+            "predicate": "uymak",
+            "object": "kurallar",
+            "arguments": [],
+            "concept": "kural_uyma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "okul",
+            "scope": "okul",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "kurallara_uy",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "kurallara_uy"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "kurallara_uy",
+              "explanationTr": "\"kurallara_uy\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Tatilde kurallara uymam.",
+            "statement": "Tatilde kurallara uymam.",
+            "subject": "ben",
+            "predicate": "uymam",
+            "object": "kurallara",
+            "concept": "kural",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "tatil",
+            "scope": "tatil",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "kurallara_uy",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Tatilde kurallara uymam.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 24
+            },
+            "statement": "Tatilde kurallara uymam.",
+            "subject": "ben",
+            "predicate": "uymam",
+            "object": "kurallara",
+            "arguments": [],
+            "concept": "kural",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "tatil",
+            "scope": "tatil",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "kurallara_uy",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Proposition",
+                  "atom": "kurallara_uy"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "¬kurallara_uy",
+              "explanationTr": "\"kurallara_uy\" ifadesinin geçerli OLMADIĞI belirtilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-HRN-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Eğer belge imzalı ise geçerlidir.",
+            "statement": "Eğer belge imzalı ise geçerlidir.",
+            "subject": "belge",
+            "predicate": "gecerlidir",
+            "object": "",
+            "concept": "gecerlilik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "rule",
+            "atom": "gecerli",
+            "negated": false,
+            "conditions": [
+              "belge_imzali"
+            ],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Eğer belge imzalı ise geçerlidir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 33
+            },
+            "statement": "Eğer belge imzalı ise geçerlidir.",
+            "subject": "belge",
+            "predicate": "gecerlidir",
+            "object": "",
+            "arguments": [],
+            "concept": "gecerlilik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "rule",
+            "atom": "gecerli",
+            "negated": false,
+            "conditions": [
+              "belge_imzali"
+            ],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Implication",
+                "antecedent": {
+                  "type": "Proposition",
+                  "atom": "belge_imzali"
+                },
+                "consequent": {
+                  "type": "Proposition",
+                  "atom": "gecerli"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "(belge_imzali → gecerli)",
+              "explanationTr": "Eğer \"belge_imzali\" geçerliyse, \"gecerli\" sonucuna ulaşılır.",
+              "strategy": "propositional_rule",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Belge imzalıdır.",
+            "statement": "Belge imzalıdır.",
+            "subject": "Belge",
+            "predicate": "imzalıdır",
+            "object": "",
+            "concept": "belge",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "belge_imzali",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Belge imzalıdır.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 16
+            },
+            "statement": "Belge imzalıdır.",
+            "subject": "belge",
+            "predicate": "imzalıdır",
+            "object": "",
+            "arguments": [],
+            "concept": "belge",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "belge_imzali",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "belge_imzali"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "belge_imzali",
+              "explanationTr": "\"belge_imzali\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-HRN-02": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Eğer deney tekrarlanabilir ise güvenilirdir.",
+            "statement": "Eğer deney tekrarlanabilir ise o güvenilirdir.",
+            "subject": "deney",
+            "predicate": "güvenilirdir",
+            "object": "",
+            "concept": "güvenilirlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "rule",
+            "atom": "guvenilir",
+            "negated": false,
+            "conditions": [
+              "deney_tekrarlanabilir"
+            ],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Eğer deney tekrarlanabilir ise güvenilirdir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 44
+            },
+            "statement": "Eğer deney tekrarlanabilir ise o güvenilirdir.",
+            "subject": "deney",
+            "predicate": "güvenilirdir",
+            "object": "",
+            "arguments": [],
+            "concept": "güvenilirlik",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "rule",
+            "atom": "guvenilir",
+            "negated": false,
+            "conditions": [
+              "deney_tekrarlanabilir"
+            ],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Implication",
+                "antecedent": {
+                  "type": "Proposition",
+                  "atom": "deney_tekrarlanabilir"
+                },
+                "consequent": {
+                  "type": "Proposition",
+                  "atom": "guvenilir"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "(deney_tekrarlanabilir → guvenilir)",
+              "explanationTr": "Eğer \"deney_tekrarlanabilir\" geçerliyse, \"guvenilir\" sonucuna ulaşılır.",
+              "strategy": "propositional_rule",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Deney tekrarlanabilirdir.",
+            "statement": "Deneyin tekrarlanabilir olduğu belirtilmektedir.",
+            "subject": "Deney",
+            "predicate": "tekrarlanabilirdir",
+            "object": "",
+            "concept": "bilimsel yöntem",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "deney_tekrarlanabilir",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Deney tekrarlanabilirdir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 25
+            },
+            "statement": "Deneyin tekrarlanabilir olduğu belirtilmektedir.",
+            "subject": "deney",
+            "predicate": "tekrarlanabilirdir",
+            "object": "",
+            "arguments": [],
+            "concept": "bilimsel yöntem",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "deney_tekrarlanabilir",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "deney_tekrarlanabilir"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "deney_tekrarlanabilir",
+              "explanationTr": "\"deney_tekrarlanabilir\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-SUBJ-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Deniz erken uyandı.",
+            "statement": "Deniz erken uyandı.",
+            "subject": "Deniz",
+            "predicate": "uyandı",
+            "object": "",
+            "concept": "uyanma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "geçmiş",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "deniz_erken_uyandi",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Deniz erken uyandı.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 19
+            },
+            "statement": "Deniz erken uyandı.",
+            "subject": "deniz",
+            "predicate": "uyandı",
+            "object": "",
+            "arguments": [],
+            "concept": "uyanma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "geçmiş",
+            "situationalContext": "genel",
+            "scope": "geçmiş",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "deniz_erken_uyan",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Proposition",
+                "atom": "deniz_erken_uyan"
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "deniz_erken_uyan",
+              "explanationTr": "\"deniz_erken_uyan\" ifadesinin doğru olduğu kabul edilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      },
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Mert erken uyanmadı.",
+            "statement": "Mert erken uyanmadı.",
+            "subject": "Mert",
+            "predicate": "uyanmadı",
+            "object": "",
+            "concept": "uyanma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "no_quantifier",
+            "temporalContext": "geçmiş",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "mert_erken_uyan",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Mert erken uyanmadı.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 20
+            },
+            "statement": "Mert erken uyanmadı.",
+            "subject": "mert",
+            "predicate": "uyanmadı",
+            "object": "",
+            "arguments": [],
+            "concept": "uyanma",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "unspecified",
+            "temporalContext": "geçmiş",
+            "situationalContext": "genel",
+            "scope": "geçmiş",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "literal",
+            "atom": "mert_erken_uyan",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "formalized",
+            "formalizationReason": "",
+            "relationCandidates": [],
+            "triggeredGuards": [],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Proposition",
+                  "atom": "mert_erken_uyan"
+                }
+              },
+              "module": "propositional",
+              "logicType": "propositional",
+              "formula": "¬mert_erken_uyan",
+              "explanationTr": "\"mert_erken_uyan\" ifadesinin geçerli OLMADIĞI belirtilir.",
+              "strategy": "propositional_literal",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-QNT-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Hiçbir kurum hatasız değildir.",
+            "statement": "Hiçbir kurum hatasız değildir.",
+            "subject": "kurum",
+            "predicate": "hatasız değil",
+            "object": "",
+            "concept": "kurum hatası",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "negative_universal",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Hiçbir kurum hatasız değildir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 30
+            },
+            "statement": "Hiçbir kurum hatasız değildir.",
+            "subject": "kurum",
+            "predicate": "hatasız değil",
+            "object": "",
+            "arguments": [],
+            "concept": "kurum hatası",
+            "modality": "descriptive",
+            "semanticCategory": "descriptive_assertion",
+            "polarity": "negative",
+            "negationScope": "predicate",
+            "quantifier": "negative_universal",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "unformalized_unsupported",
+            "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+            "relationCandidates": [],
+            "triggeredGuards": [
+              "unsupported_quantifier_guard:negative_universal"
+            ],
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-QNT-02": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Her yasa adil değildir.",
+            "statement": "Her yasa adil değildir.",
+            "subject": "yasa",
+            "predicate": "adil olmak",
+            "object": "",
+            "concept": "adalet",
+            "modality": "evaluative",
+            "semanticCategory": "evaluative_judgment",
+            "polarity": "negative",
+            "negationScope": "ambiguous",
+            "quantifier": "ambiguous",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Her yasa adil değildir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 23
+            },
+            "statement": "Her yasa adil değildir.",
+            "subject": "yasa",
+            "predicate": "adil olmak",
+            "object": "",
+            "arguments": [],
+            "concept": "adalet",
+            "modality": "evaluative",
+            "semanticCategory": "evaluative_judgment",
+            "polarity": "negative",
+            "negationScope": "ambiguous",
+            "quantifier": "ambiguous",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "assertion",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "unformalized_unsupported",
+            "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+            "relationCandidates": [],
+            "triggeredGuards": [
+              "unsupported_quantifier_guard:ambiguous"
+            ],
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-DEO-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Katılımcı kamerayı açmak zorunda değil.",
+            "statement": "Katılımcının kamerayı açma zorunluluğu yoktur.",
+            "subject": "Katılımcı",
+            "predicate": "zorunda değil",
+            "object": "kamerayı açmak",
+            "concept": "kamera zorunluluğu",
+            "modality": "normative",
+            "semanticCategory": "normative_permission",
+            "polarity": "negative",
+            "negationScope": "obligation",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "norm",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": true,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Katılımcı kamerayı açmak zorunda değil.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 39
+            },
+            "statement": "Katılımcının kamerayı açma zorunluluğu yoktur.",
+            "subject": "katılımcı",
+            "predicate": "zorunda değil",
+            "object": "kamerayı açmak",
+            "arguments": [],
+            "concept": "kamera zorunluluğu",
+            "modality": "normative",
+            "semanticCategory": "normative_permission",
+            "polarity": "negative",
+            "negationScope": "obligation",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "certain",
+            "speechAct": "norm",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "unformalized_unsupported",
+            "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+            "relationCandidates": [],
+            "triggeredGuards": [
+              "unsupported_negation_or_category_guard:obligation/normative_permission"
+            ],
+            "formalAstCandidate": {
+              "version": 1,
+              "ast": {
+                "type": "Negation",
+                "operand": {
+                  "type": "Normative",
+                  "operator": "O",
+                  "operand": {
+                    "type": "Proposition",
+                    "atom": "zorunda_degil"
+                  }
+                }
+              },
+              "module": "deontic",
+              "logicType": "deontic",
+              "formula": "¬O(zorunda_degil)",
+              "explanationTr": "\"zorunda_degil\" eylemi için zorunluluk olmadığı (yapmama serbestisi) belirtilir.",
+              "strategy": "deontic_not_obligated",
+              "grounded": true,
+              "validated": true,
+              "requiresConfirmation": true
+            },
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-ATTR-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+            "statement": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+            "subject": "özgürlük",
+            "predicate": "zorunluluğun bilincidir",
+            "object": "zorunluluk",
+            "concept": "özgürlük",
+            "modality": "descriptive",
+            "semanticCategory": "attributed_belief",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "other",
+            "attribution": "Spinoza",
+            "epistemicStatus": "attributed",
+            "speechAct": "quotation",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 49
+            },
+            "statement": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+            "subject": "özgürlük",
+            "predicate": "zorunluluğun bilincidir",
+            "object": "zorunluluk",
+            "arguments": [],
+            "concept": "özgürlük",
+            "modality": "descriptive",
+            "semanticCategory": "attributed_belief",
+            "polarity": "affirmative",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "genel",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "other",
+            "attribution": "Spinoza",
+            "epistemicStatus": "attributed",
+            "speechAct": "quotation",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "unformalized_attributed",
+            "formalizationReason": "Başka bir kaynağa (Spinoza) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
+            "relationCandidates": [],
+            "triggeredGuards": [
+              "speaker_attribution_guard:other"
+            ],
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ],
+    "GEN-EPI-01": [
+      {
+        "ok": true,
+        "rawDrafts": [
+          {
+            "quote": "Belki bu karar gelecekte işe yarar.",
+            "statement": "Bu kararın gelecekte işe yaraması mümkündür.",
+            "subject": "bu karar",
+            "predicate": "işe yarar",
+            "object": "",
+            "concept": "gelecek kararı",
+            "modality": "descriptive",
+            "semanticCategory": "epistemic_uncertainty",
+            "polarity": "uncertain",
+            "negationScope": "none",
+            "quantifier": "no_quantifier",
+            "temporalContext": "gelecekte",
+            "situationalContext": "genel",
+            "scope": "genel",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "uncertain",
+            "speechAct": "hypothesis",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": []
+          }
+        ],
+        "validatedDrafts": [
+          {
+            "schemaVersion": 2,
+            "quote": "Belki bu karar gelecekte işe yarar.",
+            "sourceSpan": {
+              "start": 0,
+              "end": 35
+            },
+            "statement": "Bu kararın gelecekte işe yaraması mümkündür.",
+            "subject": "bu karar",
+            "predicate": "işe yarar",
+            "object": "",
+            "arguments": [],
+            "concept": "gelecek kararı",
+            "modality": "descriptive",
+            "semanticCategory": "epistemic_uncertainty",
+            "polarity": "uncertain",
+            "negationScope": "none",
+            "quantifier": "unspecified",
+            "temporalContext": "gelecekte",
+            "situationalContext": "genel",
+            "scope": "gelecekte",
+            "speaker": "user",
+            "attribution": "",
+            "epistemicStatus": "uncertain",
+            "speechAct": "hypothesis",
+            "kind": "unformalized",
+            "atom": "",
+            "negated": false,
+            "conditions": [],
+            "exceptions": [],
+            "reasons": [],
+            "values": [],
+            "formalizationStatus": "unformalized_non_assertive",
+            "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
+            "relationCandidates": [],
+            "triggeredGuards": [
+              "non_assertive_guard:hypothesis/epistemic_uncertainty"
+            ],
+            "origin": "gemini",
+            "status": "draft",
+            "draftIndex": 0
+          }
+        ],
+        "attempts": 1
+      }
+    ]
+  }
+}

@@ -30,7 +30,7 @@ export function evaluateEvidenceStates(records, allProofs = []) {
 
   for (const r of records) {
     if (!r || !r.ast || r.status === "retracted" || r.status === "defeated" || r.status === "defeasible") continue;
-    if (r.kind === "unformalized" || r.scope === "belirsiz") continue;
+    if ((r.kind === "unformalized" && r.formalAstConfirmed !== true) || r.scope === "belirsiz") continue;
     if (!["Proposition", "Predicate", "Negation"].includes(r.ast.type)) continue;
     // Skip negated normative operators (handled by Deontic module)
     if (r.ast.type === "Negation" && r.ast.operand?.type === "Normative") continue;

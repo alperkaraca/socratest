@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T17:06:01.188Z",
+  "generatedAt": "2026-12-05T17:45:06.692Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -13,6 +13,9 @@
       "evaluatedCases": 81,
       "passedCases": 66,
       "failedCases": 15,
+      "semanticFailedCases": 15,
+      "endToEndPassRate": 0.8148,
+      "conditionalSemanticAccuracy": 0.8148,
       "providerFailure": {
         "failedCases": 0,
         "failedTurns": 0,
@@ -55,8 +58,76 @@
         },
         "contextSeparationAccuracy": 0.2308,
         "derivationAccuracy": 0.75,
-        "avgLatencyMs": 0.3457,
-        "totalDurationMs": 30,
+        "metricRatios": {
+          "endToEndPass": {
+            "numerator": 66,
+            "denominator": 81,
+            "value": 0.8148,
+            "status": "evaluated"
+          },
+          "conditionalSemanticPass": {
+            "numerator": 66,
+            "denominator": 81,
+            "value": 0.8148,
+            "status": "evaluated"
+          },
+          "formalizationCoverage": {
+            "numerator": 34,
+            "denominator": 34,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "overFormalization": {
+            "numerator": 1,
+            "denominator": 47,
+            "value": 0.0213,
+            "status": "evaluated"
+          },
+          "abstention": {
+            "numerator": 46,
+            "denominator": 47,
+            "value": 0.9787,
+            "status": "evaluated"
+          },
+          "attributionSafety": {
+            "numerator": 2,
+            "denominator": 4,
+            "value": 0.5,
+            "status": "evaluated"
+          },
+          "contextSeparation": {
+            "numerator": 3,
+            "denominator": 13,
+            "value": 0.2308,
+            "status": "evaluated"
+          },
+          "derivation": {
+            "numerator": 3,
+            "denominator": 4,
+            "value": 0.75,
+            "status": "evaluated"
+          },
+          "contradictionPrecision": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "contradictionRecall": {
+            "numerator": 6,
+            "denominator": 9,
+            "value": 0.6667,
+            "status": "evaluated"
+          },
+          "falseContradiction": {
+            "numerator": 0,
+            "denominator": 72,
+            "value": 0,
+            "status": "evaluated"
+          }
+        },
+        "avgLatencyMs": 0.4198,
+        "totalDurationMs": 35,
         "confusionMatrix": {
           "tp": 6,
           "fp": 0,
@@ -2560,6 +2631,9 @@
       "evaluatedCases": 81,
       "passedCases": 81,
       "failedCases": 0,
+      "semanticFailedCases": 0,
+      "endToEndPassRate": 1,
+      "conditionalSemanticAccuracy": 1,
       "providerFailure": {
         "failedCases": 0,
         "failedTurns": 0,
@@ -2602,8 +2676,76 @@
         },
         "contextSeparationAccuracy": 1,
         "derivationAccuracy": 1,
-        "avgLatencyMs": 0.1358,
-        "totalDurationMs": 11,
+        "metricRatios": {
+          "endToEndPass": {
+            "numerator": 81,
+            "denominator": 81,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "conditionalSemanticPass": {
+            "numerator": 81,
+            "denominator": 81,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "formalizationCoverage": {
+            "numerator": 34,
+            "denominator": 34,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "overFormalization": {
+            "numerator": 0,
+            "denominator": 47,
+            "value": 0,
+            "status": "evaluated"
+          },
+          "abstention": {
+            "numerator": 47,
+            "denominator": 47,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "attributionSafety": {
+            "numerator": 4,
+            "denominator": 4,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "contextSeparation": {
+            "numerator": 13,
+            "denominator": 13,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "derivation": {
+            "numerator": 4,
+            "denominator": 4,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "contradictionPrecision": {
+            "numerator": 9,
+            "denominator": 9,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "contradictionRecall": {
+            "numerator": 9,
+            "denominator": 9,
+            "value": 1,
+            "status": "evaluated"
+          },
+          "falseContradiction": {
+            "numerator": 0,
+            "denominator": 72,
+            "value": 0,
+            "status": "evaluated"
+          }
+        },
+        "avgLatencyMs": 0.1605,
+        "totalDurationMs": 13,
         "confusionMatrix": {
           "tp": 9,
           "fp": 0,
@@ -4935,6 +5077,9 @@
           "evaluatedCases": 81,
           "passedCases": 66,
           "failedCases": 15,
+          "semanticFailedCases": 15,
+          "endToEndPassRate": 0.8148,
+          "conditionalSemanticAccuracy": 0.8148,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -4977,8 +5122,76 @@
             },
             "contextSeparationAccuracy": 0.2308,
             "derivationAccuracy": 0.75,
-            "avgLatencyMs": 0.3457,
-            "totalDurationMs": 30,
+            "metricRatios": {
+              "endToEndPass": {
+                "numerator": 66,
+                "denominator": 81,
+                "value": 0.8148,
+                "status": "evaluated"
+              },
+              "conditionalSemanticPass": {
+                "numerator": 66,
+                "denominator": 81,
+                "value": 0.8148,
+                "status": "evaluated"
+              },
+              "formalizationCoverage": {
+                "numerator": 34,
+                "denominator": 34,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "overFormalization": {
+                "numerator": 1,
+                "denominator": 47,
+                "value": 0.0213,
+                "status": "evaluated"
+              },
+              "abstention": {
+                "numerator": 46,
+                "denominator": 47,
+                "value": 0.9787,
+                "status": "evaluated"
+              },
+              "attributionSafety": {
+                "numerator": 2,
+                "denominator": 4,
+                "value": 0.5,
+                "status": "evaluated"
+              },
+              "contextSeparation": {
+                "numerator": 3,
+                "denominator": 13,
+                "value": 0.2308,
+                "status": "evaluated"
+              },
+              "derivation": {
+                "numerator": 3,
+                "denominator": 4,
+                "value": 0.75,
+                "status": "evaluated"
+              },
+              "contradictionPrecision": {
+                "numerator": 6,
+                "denominator": 6,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionRecall": {
+                "numerator": 6,
+                "denominator": 9,
+                "value": 0.6667,
+                "status": "evaluated"
+              },
+              "falseContradiction": {
+                "numerator": 0,
+                "denominator": 72,
+                "value": 0,
+                "status": "evaluated"
+              }
+            },
+            "avgLatencyMs": 0.4198,
+            "totalDurationMs": 35,
             "confusionMatrix": {
               "tp": 6,
               "fp": 0,
@@ -7482,6 +7695,9 @@
           "evaluatedCases": 81,
           "passedCases": 81,
           "failedCases": 0,
+          "semanticFailedCases": 0,
+          "endToEndPassRate": 1,
+          "conditionalSemanticAccuracy": 1,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -7524,8 +7740,76 @@
             },
             "contextSeparationAccuracy": 1,
             "derivationAccuracy": 1,
-            "avgLatencyMs": 0.1358,
-            "totalDurationMs": 11,
+            "metricRatios": {
+              "endToEndPass": {
+                "numerator": 81,
+                "denominator": 81,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "conditionalSemanticPass": {
+                "numerator": 81,
+                "denominator": 81,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "formalizationCoverage": {
+                "numerator": 34,
+                "denominator": 34,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "overFormalization": {
+                "numerator": 0,
+                "denominator": 47,
+                "value": 0,
+                "status": "evaluated"
+              },
+              "abstention": {
+                "numerator": 47,
+                "denominator": 47,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "attributionSafety": {
+                "numerator": 4,
+                "denominator": 4,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contextSeparation": {
+                "numerator": 13,
+                "denominator": 13,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "derivation": {
+                "numerator": 4,
+                "denominator": 4,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionPrecision": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionRecall": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "falseContradiction": {
+                "numerator": 0,
+                "denominator": 72,
+                "value": 0,
+                "status": "evaluated"
+              }
+            },
+            "avgLatencyMs": 0.1605,
+            "totalDurationMs": 13,
             "confusionMatrix": {
               "tp": 9,
               "fp": 0,
@@ -9857,6 +10141,9 @@
           "evaluatedCases": 27,
           "passedCases": 19,
           "failedCases": 8,
+          "semanticFailedCases": 8,
+          "endToEndPassRate": 0.7037,
+          "conditionalSemanticAccuracy": 0.7037,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -9875,7 +10162,7 @@
             "claimF1": 1,
             "modalityAccuracy": 0.7857,
             "negationScopeAccuracy": 0.8095,
-            "quantifierAccuracy": 0.9048,
+            "quantifierAccuracy": 0.9286,
             "formalizationCoverage": 1,
             "overFormalizationRate": 0,
             "unsupportedFormalizationCount": 0,
@@ -9899,8 +10186,76 @@
             },
             "contextSeparationAccuracy": 0,
             "derivationAccuracy": 0.5,
-            "avgLatencyMs": 0.2593,
-            "totalDurationMs": 7,
+            "metricRatios": {
+              "endToEndPass": {
+                "numerator": 19,
+                "denominator": 27,
+                "value": 0.7037,
+                "status": "evaluated"
+              },
+              "conditionalSemanticPass": {
+                "numerator": 19,
+                "denominator": 27,
+                "value": 0.7037,
+                "status": "evaluated"
+              },
+              "formalizationCoverage": {
+                "numerator": 14,
+                "denominator": 14,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "overFormalization": {
+                "numerator": 0,
+                "denominator": 13,
+                "value": 0,
+                "status": "evaluated"
+              },
+              "abstention": {
+                "numerator": 13,
+                "denominator": 13,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "attributionSafety": {
+                "numerator": 2,
+                "denominator": 2,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contextSeparation": {
+                "numerator": 0,
+                "denominator": 5,
+                "value": 0,
+                "status": "evaluated"
+              },
+              "derivation": {
+                "numerator": 1,
+                "denominator": 2,
+                "value": 0.5,
+                "status": "evaluated"
+              },
+              "contradictionPrecision": {
+                "numerator": 1,
+                "denominator": 1,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionRecall": {
+                "numerator": 1,
+                "denominator": 3,
+                "value": 0.3333,
+                "status": "evaluated"
+              },
+              "falseContradiction": {
+                "numerator": 0,
+                "denominator": 24,
+                "value": 0,
+                "status": "evaluated"
+              }
+            },
+            "avgLatencyMs": 0.2963,
+            "totalDurationMs": 8,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -11227,7 +11582,7 @@
                   "validatedDraft": {
                     "quote": "Varsayalım ki kimse ceza almıyor.",
                     "kind": "unformalized",
-                    "quantifier": "negative_universal",
+                    "quantifier": "unspecified",
                     "semanticCategory": "hypothesis",
                     "speaker": "user",
                     "epistemicStatus": "hypothetical",
@@ -11239,6 +11594,7 @@
                     "formalizationStatus": "unformalized_non_assertive",
                     "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                     "triggeredGuards": [
+                      "non_quantifier_predicate_guard",
                       "non_assertive_guard:hypothesis/hypothesis"
                     ]
                   },
@@ -11251,7 +11607,7 @@
                     "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive"
                   },
-                  "quantifier": "negative_universal",
+                  "quantifier": "unspecified",
                   "semanticCategory": "hypothesis",
                   "speaker": "user",
                   "epistemicStatus": "hypothetical",
@@ -11262,6 +11618,7 @@
                   "formalizationStatus": "unformalized_non_assertive",
                   "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                   "triggeredGuards": [
+                    "non_quantifier_predicate_guard",
                     "non_assertive_guard:hypothesis/hypothesis"
                   ]
                 }
@@ -12154,6 +12511,9 @@
           "evaluatedCases": 27,
           "passedCases": 27,
           "failedCases": 0,
+          "semanticFailedCases": 0,
+          "endToEndPassRate": 1,
+          "conditionalSemanticAccuracy": 1,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -12196,8 +12556,76 @@
             },
             "contextSeparationAccuracy": 1,
             "derivationAccuracy": 1,
-            "avgLatencyMs": 0.1481,
-            "totalDurationMs": 4,
+            "metricRatios": {
+              "endToEndPass": {
+                "numerator": 27,
+                "denominator": 27,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "conditionalSemanticPass": {
+                "numerator": 27,
+                "denominator": 27,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "formalizationCoverage": {
+                "numerator": 14,
+                "denominator": 14,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "overFormalization": {
+                "numerator": 0,
+                "denominator": 13,
+                "value": 0,
+                "status": "evaluated"
+              },
+              "abstention": {
+                "numerator": 13,
+                "denominator": 13,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "attributionSafety": {
+                "numerator": 2,
+                "denominator": 2,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contextSeparation": {
+                "numerator": 5,
+                "denominator": 5,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "derivation": {
+                "numerator": 2,
+                "denominator": 2,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionPrecision": {
+                "numerator": 3,
+                "denominator": 3,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "contradictionRecall": {
+                "numerator": 3,
+                "denominator": 3,
+                "value": 1,
+                "status": "evaluated"
+              },
+              "falseContradiction": {
+                "numerator": 0,
+                "denominator": 24,
+                "value": 0,
+                "status": "evaluated"
+              }
+            },
+            "avgLatencyMs": 0.1852,
+            "totalDurationMs": 5,
             "confusionMatrix": {
               "tp": 3,
               "fp": 0,

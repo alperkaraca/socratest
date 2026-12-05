@@ -2190,10 +2190,20 @@
       const analysis = sade.analyze();
       state.sadeGraph = analysis.graph;
       state.multiLogicReasoning = analysis.reasoning || null;
+      state.multiLogicHints = Array.isArray(analysis.multiLogicHints) ? analysis.multiLogicHints : [];
       state.confirmedPropositions = analysis.propositions;
       state.derivedInferences = analysis.derived;
-      state.formalFindings = analysis.hints;
-      state.lastFollowUpHint = analysis.hints.length ? analysis.hints[analysis.hints.length - 1] : null;
+      const mergedHints = [...(analysis.hints || [])];
+      const seenHintKeys = new Set(mergedHints.map(h => `${h.type || ""}::${h.text || h.question || ""}`));
+      for (const mh of state.multiLogicHints) {
+        const key = `${mh.type || ""}::${mh.text || mh.question || ""}`;
+        if (!seenHintKeys.has(key)) {
+          seenHintKeys.add(key);
+          mergedHints.push(mh);
+        }
+      }
+      state.formalFindings = mergedHints;
+      state.lastFollowUpHint = mergedHints.length ? mergedHints[mergedHints.length - 1] : null;
       return analysis;
     }
 
@@ -2469,8 +2479,14 @@
         const rawScope = normalizeTermTr((scopeEl && scopeEl.value) ? scopeEl.value : claim.scope).slice(0, 84) || "genel";
         const kind = claim.kind === "unformalized" ? "unformalized" : (claim.kind || "literal");
         const safeAtom = kind === "unformalized" ? "" : String(claim.atom || "").slice(0, 84);
+        const confirmAstEl = document.getElementById(`draftConfirmAstCheckbox_${idx}`);
+        const hasFormalAstCandidate = Boolean(claim.formalAstCandidate && claim.formalAstCandidate.ast);
+        const confirmFormalAst = hasFormalAstCandidate
+          ? (confirmAstEl && typeof confirmAstEl.checked === "boolean" ? confirmAstEl.checked : claim.confirmFormalAst !== false)
+          : false;
         const draftPayload = {
           ...claim,
+          confirmFormalAst,
           quote: String(claim.quote || rawSource).slice(0, 1180),
           statement: String(claim.statement || claim.quote || rawSource).slice(0, 1180),
           concept: String(claim.concept || "").slice(0, 84),
@@ -4250,11 +4266,23 @@
                         </div>
                       </div>
                       <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${escapeHtml(claim.quote)}”</p>
-                      ${claim.kind === "unformalized" && claim.formalizationReason ? `
+                      ${claim.formalAstCandidate && claim.formalAstCandidate.ast ? `
+                        <div class="p-2.5 rounded-xl border text-[11px] space-y-1.5" style="background: var(--bg); border-color: var(--olive);">
+                          <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="font-semibold" style="color: var(--olive);">Biçimsel Mantık Önizlemesi (${escapeHtml(claim.formalAstCandidate.logicType)})</span>
+                            <code class="text-[10px] px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${escapeHtml(claim.formalAstCandidate.formula)}</code>
+                          </div>
+                          <p class="leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(claim.formalAstCandidate.explanationTr || "")}</p>
+                          <label class="flex items-center gap-1.5 cursor-pointer font-medium" style="color: var(--ink);">
+                            <input id="draftConfirmAstCheckbox_${idx}" type="checkbox" ${claim.confirmFormalAst !== false ? "checked" : ""} />
+                            <span>Bu biçimsel mantık temsilini onaylıyorum (SADE çoklu-mantık çıkarımına katılsın)</span>
+                          </label>
+                        </div>
+                      ` : (claim.kind === "unformalized" && claim.formalizationReason ? `
                         <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
                           ${escapeHtml(claim.formalizationReason)}
                         </p>
-                      ` : ''}
+                      ` : '')}
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                         <div class="space-y-1">
                           <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
@@ -4897,6 +4925,16 @@
             return `
               <div class="pt-2 mt-2 border-t space-y-2" style="border-color: var(--border);">
                 ${(ml.derived || []).length ? `
+                  ${ml.status === "resource_limit" ? `
+                    <div class="px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
+                      Akıl yürütme bütçe/kaynak sınırına ulaştı (<code>resource_limit</code>); gösterilen sonuçlar kısmi olabilir.
+                    </div>
+                  ` : ""}
+                  ${!ml.allProofsVerified ? `
+                    <div class="px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--crimson-soft, var(--gold-soft)); border-color: var(--terracotta); color: var(--ink);">
+                      Kanıt tekrarından geçemeyen çıkarımlar kesin sonuç listesinden güvenli biçimde hariç tutuldu.
+                    </div>
+                  ` : ""}
                   <div class="space-y-1">
                     <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--olive);">Düşüncelerinden Türetilen Sonuçlar</div>
                     ${ml.derived.slice(0, 4).map(d => {

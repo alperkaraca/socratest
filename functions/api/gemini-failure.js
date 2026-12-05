@@ -132,11 +132,28 @@ function getRetryDelayMs(failure) {
  * Tek yeniden deneme bütçesiyle (varsayılan en fazla 2 deneme) Gemini görevini çalıştırır.
  * 429, 503, 504, zaman aşımı ve dil doğrulama tekrarı aynı tek bütçeyi paylaşır.
  */
+export function computeBackoffDelayMs(baseDelayMs, attempt, {
+  maxWaitMs = MAX_RETRY_WAIT_MS,
+  jitterRatio = 0,
+  randomFn = Math.random
+} = {}) {
+  const safeBase = Math.max(0, Number(baseDelayMs) || 0);
+  const expDelay = safeBase * Math.pow(2, Math.max(0, attempt - 1));
+  const bounded = Math.min(maxWaitMs, expDelay);
+  if (!jitterRatio || bounded <= 0) return Math.round(bounded);
+  const spread = bounded * Math.min(0.5, Math.max(0, jitterRatio));
+  const jittered = bounded + (randomFn() * 2 - 1) * spread;
+  return Math.max(0, Math.min(maxWaitMs, Math.round(jittered)));
+}
+
 export async function runGeminiWithBudget(task, {
   signal = null,
   wait = waitForRetry,
   maxAttempts = 2,
-  maxWaitMs = MAX_RETRY_WAIT_MS
+  maxWaitMs = MAX_RETRY_WAIT_MS,
+  backoffBaseMs = null,
+  jitterRatio = 0,
+  randomFn = Math.random
 } = {}) {
   let attempts = 0;
   let firstCode = null;
@@ -165,7 +182,16 @@ export async function runGeminiWithBudget(task, {
       }
 
       if (!firstCode) firstCode = failure.code;
-      const delay = getRetryDelayMs(failure);
+      let delay = getRetryDelayMs(failure);
+      if (delay !== null && delay > 0 && (backoffBaseMs !== null || jitterRatio > 0)) {
+        const expDelay = computeBackoffDelayMs(
+          backoffBaseMs !== null ? Math.max(backoffBaseMs, delay) : delay,
+          attempts,
+          { maxWaitMs, jitterRatio, randomFn }
+        );
+        // Never wait shorter than explicit Retry-After / Rpc RetryInfo header
+        delay = Math.min(maxWaitMs, Math.max(delay, expDelay));
+      }
       const canRetry = attempts < maxAttempts && delay !== null && delay >= 0 && delay <= maxWaitMs;
 
       if (!canRetry) {

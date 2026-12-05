@@ -29,6 +29,7 @@ import {
   normalizeQuantifier,
   validateDraft
 } from "../core/model.js";
+import { buildFormalAstCandidate } from "./semantic-to-ast.js";
 
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
@@ -146,6 +147,75 @@ export function hasTurkishAsciiCollisionRisk(turkishAtomA, turkishAtomB) {
   return foldTrAscii(a) === foldTrAscii(b);
 }
 
+// Genuine Turkish quantifier tokens (distinct from predicate adjectives like 'evrensel', 'mutlak', 'genel')
+const GENUINE_TR_QUANTIFIER_RE = /(?:^|[\s,.;:!?()'"“”‘’])(her|herkes\w*|tüm\w*|tum\w*|bütün\w*|butun\w*|heps\w*|daima|hep|hiçbir\w*|hicbir\w*|hiçkimse\w*|hickimse\w*|asla|bazı\w*|bazi\w*|kimi\w*|birçok|bircok|çoğu\w*|cogu\w*|genelde|genellikle|çoğunlukla|cogunlukla|nadiren|bazen|sıkça|sikca|en\s+az\s+bir|her\s+zaman|hiç\s+bir\w*|hic\s+bir\w*)(?=$|[\s,.;:!?()'"“”‘’])/i;
+const PREDICATE_NEGATION_MARKER_RE = /(?:^|[\s,.;:!?])(değil|değildir|degil|degildir|yok|yoktur)(?=$|[\s,.;:!?])|(?:mıyor|miyor|muyor|müyor|maz|mez|mam|mem|madım|medim|madı|medi)(?:[.!?]?)$/i;
+const TR_CASE_SUFFIXES = ["", "a", "e", "i", "u", "da", "de", "ta", "te", "dan", "den", "tan", "ten", "la", "le", "ya", "ye", "yi", "yu", "in", "un", "nin", "nun"];
+
+/**
+ * Quote-grounded Turkish morphological alignment for non-predicate atom tokens (Sprint 03.1).
+ * Restores literal plural/singular surface form present in the quote when an external LLM
+ * drops or adds Turkish plural (-lar/-ler) inconsistently (e.g., quote has "kurallara",
+ * LLM emitted "kurala" -> restores "kurallara"), while NEVER blindly merging genuinely
+ * different singular vs plural quotes and preserving ASCII collision guards.
+ */
+export function alignAtomTokensWithQuote(tokens, quote, foldAscii = false) {
+  if (!Array.isArray(tokens) || tokens.length < 2 || !quote) return tokens;
+  const rawQuoteWords = term(String(quote))
+    .replace(/[^a-zçğıöşü0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length >= 3);
+  if (!rawQuoteWords.length) return tokens;
+
+  const foldedQuoteMap = new Map();
+  for (const qw of rawQuoteWords) {
+    const fq = foldTrAscii(qw);
+    if (!foldedQuoteMap.has(fq)) foldedQuoteMap.set(fq, qw);
+  }
+
+  return tokens.map((tok, idx) => {
+    // Only align non-final argument/object/subject tokens; final predicate verb is handled by stemCanonicalPredicateAscii
+    if (idx === tokens.length - 1 || tok.length < 4) return tok;
+    const fTok = foldTrAscii(tok);
+    if (foldedQuoteMap.has(fTok)) return tok;
+
+    // 1. Check if LLM dropped plural -lar/-ler that literally exists in quote (e.g. kurala -> kurallara)
+    for (const suf of TR_CASE_SUFFIXES) {
+      if (suf && !fTok.endsWith(suf)) continue;
+      const stem = suf ? fTok.slice(0, -suf.length) : fTok;
+      if (stem.length < 3) continue;
+      for (const pl of ["lar", "ler"]) {
+        const pluralForm = `${stem}${pl}${suf}`;
+        if (foldedQuoteMap.has(pluralForm)) {
+          const origQuoteTok = foldedQuoteMap.get(pluralForm);
+          if (!hasTurkishAsciiCollisionRisk(tok, origQuoteTok)) {
+            return foldAscii ? pluralForm : origQuoteTok;
+          }
+        }
+      }
+    }
+
+    // 2. Check reverse: if LLM invented plural -lar/-ler while quote literally has the singular form
+    for (const suf of TR_CASE_SUFFIXES) {
+      if (suf && !fTok.endsWith(suf)) continue;
+      const withoutSuf = suf ? fTok.slice(0, -suf.length) : fTok;
+      for (const pl of ["lar", "ler"]) {
+        if (withoutSuf.endsWith(pl) && withoutSuf.length - pl.length >= 3) {
+          const singularForm = `${withoutSuf.slice(0, -pl.length)}${suf}`;
+          if (foldedQuoteMap.has(singularForm)) {
+            const origQuoteTok = foldedQuoteMap.get(singularForm);
+            if (!hasTurkishAsciiCollisionRisk(tok, origQuoteTok)) {
+              return foldAscii ? singularForm : origQuoteTok;
+            }
+          }
+        }
+      }
+    }
+
+    return tok;
+  });
+}
+
 const DEONTIC_MARKER_RE = /(malı|meli|zorunda|gerekir|gereklidir|gerekmez|şarttır|yasaktır|yasak|ödevdir|mecbur|izinli|haklı|ahlaken|etik olarak|olmalı|etmeli)(?=$|[\s.,!?;:])/i;
 const HABITUAL_DESCRIPTIVE_VERB_RE = /(arım|erim|ırım|irim|urum|ürüm|mam|mem|yorum|mıyorum|miyorum|müyorum|muyorum)(?:[.!?]?)$/i;
 
@@ -207,6 +277,11 @@ export function canonicalizeSemanticAtom(rawAtom, options = {}) {
   const ctxList = [options.scope, options.situationalContext, options.temporalContext].filter(Boolean);
   if (tokens.length > 1 && ctxList.length > 0 && tokenMatchesContext(foldTrAscii(tokens[0]), ctxList)) {
     tokens.shift();
+  }
+
+  // Align non-predicate noun/object tokens with literal surface morphology in quote (e.g. kurala -> kurallara)
+  if (options.quote && tokens.length > 1) {
+    tokens = alignAtomTokensWithQuote(tokens, options.quote, foldAscii);
   }
 
   // Normalize final predicate inflection for external providers so positive/negative and rule/fact align
@@ -305,10 +380,21 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
   const polarity = POLARITIES.includes(raw.polarity)
     ? raw.polarity
     : (isExternal ? "uncertain" : (raw.negated ? "negative" : "affirmative"));
-  const negationScope = NEGATION_SCOPES.includes(raw.negationScope)
+  let negationScope = NEGATION_SCOPES.includes(raw.negationScope)
     ? raw.negationScope
     : (isExternal ? "ambiguous" : (raw.negated ? "predicate" : "none"));
-  const quantifier = normalizeQuantifier(raw.quantifier, quote);
+  let quantifier = normalizeQuantifier(raw.quantifier, quote);
+  // General quantifier stability guard (Sprint 03.1):
+  // Predicate adjectives like 'evrensel', 'mutlak', 'genel' are NOT formal quantifiers.
+  // If no genuine Turkish quantifier token appears in the quote, clear false quantifier/ambiguity labels.
+  if (quantifier !== "no_quantifier" && quantifier !== "unspecified" && !GENUINE_TR_QUANTIFIER_RE.test(quote)) {
+    quantifier = "unspecified";
+    preGuards.push("non_quantifier_predicate_guard");
+    if (negationScope === "quantifier" || (negationScope === "ambiguous" && (raw.negated || polarity === "negative" || PREDICATE_NEGATION_MARKER_RE.test(quote)))) {
+      negationScope = "predicate";
+      preGuards.push("predicate_negation_scope_alignment");
+    }
+  }
   // Fail-safe security rule: missing/invalid speaker on external LLM output NEVER defaults to "user"
   const speaker = SPEAKERS.includes(raw.speaker)
     ? raw.speaker
@@ -420,6 +506,10 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
 
   try {
     const validated = validateDraft(candidate, source);
+    const formalAstCandidate = buildFormalAstCandidate(validated, source);
+    if (formalAstCandidate) {
+      validated.formalAstCandidate = formalAstCandidate;
+    }
     return { draft: validated };
   } catch (err) {
     return { error: err?.message || "Şema doğrulaması başarısız." };
