@@ -1886,6 +1886,9 @@
       turnstileEnabled: false,
       turnstileSiteKey: null,
       turnstileToken: "",
+      turnstileWidgetId: null,
+      _turnstileQueue: Promise.resolve(),
+      _turnstileWaiter: null,
       philosopherInsightCache: {},
       aiMatchedPhilosophers: null,
       isMatchingPhilosophers: false,
@@ -2269,12 +2272,29 @@
     function confirmOmegaDraftAndSubmit() {
       if (!state.pendingOmegaDraft || !Array.isArray(state.pendingOmegaDraft.claims)) return;
       const input = document.getElementById("customAnswerInput");
-      const liveText = input ? input.value.trim() : "";
-      if (liveText && liveText !== state.pendingOmegaDraft.rawText) {
+      const hasLiveInput = Boolean(input && (input.id === "customAnswerInput" || input.tagName === "TEXTAREA"));
+      const liveText = hasLiveInput ? String(input.value || "").trim() : "";
+
+      if (state.pendingOmegaDraft.cleared || (hasLiveInput && liveText.length === 0)) {
+        // User deleted all text after creating draft — never confirm old draft
+        state.pendingOmegaDraft.claims.forEach(c => sade.reject(c, "user_cleared_text"));
+        state.pendingOmegaDraft = null;
+        showToast("Metin silindiği için eski önerme taslağı iptal edildi.");
+        render();
+        return;
+      }
+      if (hasLiveInput && liveText.length < 4) {
+        state.pendingOmegaDraft = null;
+        showToast("Metin çok kısa; lütfen düşünceni en az birkaç kelimeyle yaz.");
+        render();
+        return;
+      }
+      if (hasLiveInput && liveText !== state.pendingOmegaDraft.rawText) {
         // Stale draft guard: text changed after draft generation — refresh instead of confirming outdated claims
         state.pendingOmegaDraft = {
           rawText: liveText,
           stale: false,
+          cleared: false,
           claims: buildOmegaClaimDrafts(liveText)
         };
         showToast("Metnin değiştiği için önerme taslağı güncellendi. Lütfen tekrar onayla.");
@@ -2338,8 +2358,15 @@
     }
 
 
-    function getTurnstileTokenPayload() {
-      return state.turnstileToken ? { turnstileToken: state.turnstileToken } : {};
+    function resolveTurnstileWaiter(token) {
+      if (state._turnstileWaiter) {
+        const w = state._turnstileWaiter;
+        state._turnstileWaiter = null;
+        clearTimeout(w.timer);
+        w.resolve(token || "");
+        return true;
+      }
+      return false;
     }
 
     function ensureTurnstileWidget() {
@@ -2352,15 +2379,27 @@
         document.body.appendChild(host);
       }
       const renderWidget = () => {
-        if (!window.turnstile || !host || host.dataset.rendered === "1") return;
-        host.dataset.rendered = "1";
-        window.turnstile.render(host, {
+        if (!window.turnstile || !host || state.turnstileWidgetId !== null) return;
+        const wid = window.turnstile.render(host, {
           sitekey: state.turnstileSiteKey,
+          execution: "execute",
           appearance: "interaction-only",
-          callback: (token) => { state.turnstileToken = String(token || ""); },
-          "expired-callback": () => { state.turnstileToken = ""; },
-          "error-callback": () => { state.turnstileToken = ""; }
+          callback: (token) => {
+            const clean = String(token || "").trim();
+            if (!resolveTurnstileWaiter(clean)) {
+              state.turnstileToken = clean;
+            }
+          },
+          "expired-callback": () => {
+            state.turnstileToken = "";
+            resolveTurnstileWaiter("");
+          },
+          "error-callback": () => {
+            state.turnstileToken = "";
+            resolveTurnstileWaiter("");
+          }
         });
+        state.turnstileWidgetId = wid !== undefined ? wid : "default";
       };
       if (window.turnstile) {
         renderWidget();
@@ -2373,6 +2412,63 @@
         sc.onload = renderWidget;
         document.head.appendChild(sc);
       }
+    }
+
+    /**
+     * Acquires a fresh single-use Turnstile token per protected API request.
+     * Serializes concurrent callers through state._turnstileQueue so two parallel
+     * requests NEVER reuse or collide on the same single-use token.
+     */
+    function acquireFreshTurnstileToken(timeoutMs = 7000) {
+      if (!state.turnstileEnabled) return Promise.resolve("");
+      const job = state._turnstileQueue.then(() => new Promise((resolve) => {
+        // Consume any unused pre-fetched token once, then reset widget for next caller
+        if (state.turnstileToken) {
+          const tok = state.turnstileToken;
+          state.turnstileToken = "";
+          if (window.turnstile && state.turnstileWidgetId !== null && typeof window.turnstile.reset === "function") {
+            try { window.turnstile.reset(state.turnstileWidgetId); } catch (e) {}
+          }
+          resolve(tok);
+          return;
+        }
+
+        ensureTurnstileWidget();
+        if (!window.turnstile || state.turnstileWidgetId === null) {
+          resolve("");
+          return;
+        }
+
+        const timer = setTimeout(() => {
+          if (state._turnstileWaiter && state._turnstileWaiter.resolve === resolve) {
+            state._turnstileWaiter = null;
+          }
+          resolve("");
+        }, timeoutMs);
+
+        state._turnstileWaiter = { resolve, timer };
+        try {
+          if (typeof window.turnstile.reset === "function") {
+            window.turnstile.reset(state.turnstileWidgetId);
+          }
+          if (typeof window.turnstile.execute === "function") {
+            window.turnstile.execute(state.turnstileWidgetId);
+          }
+        } catch (e) {
+          resolveTurnstileWaiter("");
+        }
+      }));
+      // Keep queue alive even if an individual attempt fails
+      state._turnstileQueue = job.catch(() => "");
+      return job;
+    }
+
+    async function getTurnstileTokenPayload() {
+      if (!state.turnstileEnabled) {
+        return state.turnstileToken ? { turnstileToken: state.turnstileToken } : {};
+      }
+      const token = await acquireFreshTurnstileToken();
+      return token ? { turnstileToken: token } : {};
     }
 
     async function probeBackendSecurityConfig() {
@@ -2424,7 +2520,7 @@
             formalFindings: state.formalFindings.slice(-3),
             transcript: state.transcript,
             seenThemes: state.seenThemes,
-            ...getTurnstileTokenPayload()
+            ...(await getTurnstileTokenPayload())
           })
         });
         clearTimeout(timeoutId);
@@ -2880,11 +2976,10 @@
         const sev = typeof t.severity === "number" ? t.severity : 0.7;
         if (t.taxonomy === "logical_contradiction") {
           axiomLogicalCount += 1;
-          // If SADE already detected a verified formal contradiction, avoid double-penalizing overlapping heuristic contradictions
+          // Zero double-penalty: when SADE already has verified formal contradictions,
+          // heuristic axiom contradictions carry 0 additional logical penalty.
           if (formalContradictionCount === 0) {
             legacyWeightedPenalty += Math.round(sev * 14);
-          } else {
-            legacyWeightedPenalty += Math.round(sev * 4);
           }
         } else {
           axiomNuanceCount += 1;
@@ -2921,15 +3016,32 @@
       const confidencePct = clamp(rawConf, 40, 94);
       const confidenceLabel = confidencePct >= 78 ? "Yüksek" : confidencePct >= 60 ? "Orta" : "Düşük";
 
+      const derivedCount = Array.isArray(state.derivedInferences) ? state.derivedInferences.length : 0;
       return {
         score,
         isHeuristic: true,
+        formalReport: {
+          isFormal: true,
+          verifiedContradictions: formalContradictionCount,
+          contextualNuances: contextualNuanceCount,
+          derivedInferences: derivedCount
+        },
+        heuristicReport: {
+          isHeuristic: true,
+          score,
+          axiomTensionCount: axiomLogicalCount + axiomNuanceCount,
+          axiomLogicalCount,
+          axiomNuanceCount,
+          fallacyCount: state.fallaciesDetected.length,
+          confidencePct,
+          confidenceLabel
+        },
         formalContradictionCount,
         contextualNuanceCount,
         axiomTensionCount: axiomLogicalCount + axiomNuanceCount,
         axiomLogicalCount,
         axiomNuanceCount,
-        logicalCount: formalContradictionCount + axiomLogicalCount,
+        logicalCount: formalContradictionCount > 0 ? formalContradictionCount : axiomLogicalCount,
         nuanceCount: axiomNuanceCount + contextualNuanceCount,
         fallacyCount: state.fallaciesDetected.length,
         confidencePct,
@@ -3433,7 +3545,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             mode: "match_philosophers",
-            ...getTurnstileTokenPayload(),
+            ...(await getTurnstileTokenPayload()),
             archetypeName: archetype.name,
             vectors: state.vectors,
             axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
@@ -3527,7 +3639,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             mode: "philosopher_arena",
-            ...getTurnstileTokenPayload(),
+            ...(await getTurnstileTokenPayload()),
             archetypeName: archetype.name,
             customTopic: state.customTopic || state.activeDomainLabel,
             axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
@@ -4911,8 +5023,18 @@
         if (customInput) {
           customInput.addEventListener("input", () => {
             if (charCount) charCount.textContent = `${customInput.value.length} / 280`;
-            if (state.pendingOmegaDraft && customInput.value.trim() !== state.pendingOmegaDraft.rawText) {
-              state.pendingOmegaDraft.stale = true;
+            if (state.pendingOmegaDraft) {
+              const trimmed = customInput.value.trim();
+              if (!trimmed) {
+                state.pendingOmegaDraft.cleared = true;
+                state.pendingOmegaDraft.stale = true;
+              } else if (trimmed !== state.pendingOmegaDraft.rawText) {
+                state.pendingOmegaDraft.cleared = false;
+                state.pendingOmegaDraft.stale = true;
+              } else {
+                state.pendingOmegaDraft.cleared = false;
+                state.pendingOmegaDraft.stale = false;
+              }
             }
           });
           customInput.addEventListener("keydown", (e) => {
@@ -5149,7 +5271,7 @@
             signal: controller.signal,
             body: JSON.stringify({
               mode: "philosopher_insight",
-              ...getTurnstileTokenPayload(),
+              ...(await getTurnstileTokenPayload()),
               philosopher: `${philosopher.name} (${philosopher.era})`,
               archetypeName: archetype.name,
               axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),

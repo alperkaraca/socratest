@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -86,11 +87,16 @@ test("H01-1 & 2. SADE çelişkileri computeConsistencyReport'a yansır, iki kez 
   assert.equal(afterFormal.logicalCount, 1);
   assert.ok(afterFormal.score < baseline.score, "Doğrulanmış SADE çelişkisi rapora yansımalı");
 
-  // Duplicate fromSade entry in tensionsDetected must NOT penalize twice
+  // Both fromSade and overlapping legacy logical_contradiction must NOT double-penalize when SADE already has a verified formal contradiction
   eng.state.tensionsDetected.push({ id: "dup_sade", fromSade: true, taxonomy: "logical_contradiction", severity: 0.9 });
+  eng.state.tensionsDetected.push({ id: "legacy_overlap", taxonomy: "logical_contradiction", severity: 0.9 });
   const afterDup = eng.computeConsistencyReport();
-  assert.equal(afterDup.score, afterFormal.score, "Aynı SADE çelişkisi iki kez cezalandırılmamalı");
+  assert.equal(afterDup.score, afterFormal.score, "Aynı çelişki SADE + legacy üzerinden iki kez cezalandırılmamalı");
   assert.equal(afterDup.logicalCount, 1);
+  assert.equal(afterDup.formalReport.isFormal, true);
+  assert.equal(afterDup.formalReport.verifiedContradictions, 1);
+  assert.equal(afterDup.heuristicReport.isHeuristic, true);
+  assert.equal(afterDup.heuristicReport.axiomLogicalCount, 1);
 });
 
 test("H01-3 & 4. Gerçek serbest yanıt akışı otomatik taslak açar, onaysız önerme çıkarıma girmez ve metin değişimi eski taslağı korur", async () => {
@@ -105,7 +111,7 @@ test("H01-3 & 4. Gerçek serbest yanıt akışı otomatik taslak açar, onaysız
   assert.equal(eng.state.confirmedPropositions.length, 0, "Onay öncesi SADE'ye önerme eklenmemeli");
 
   // Simulate user editing text after draft opened -> stale draft guard must refresh instead of confirming stale draft
-  const fakeInput = { value: "Ali toplantıda konuştu.", focus() {}, addEventListener() {} };
+  const fakeInput = { id: "customAnswerInput", tagName: "TEXTAREA", value: "Ali toplantıda konuştu.", focus() {}, addEventListener() {} };
   const origGetById = document.getElementById;
   document.getElementById = (id) => (id === "customAnswerInput" ? fakeInput : origGetById.call(document, id));
   try {
@@ -114,6 +120,15 @@ test("H01-3 & 4. Gerçek serbest yanıt akışı otomatik taslak açar, onaysız
     assert.equal(eng.state.pendingOmegaDraft.rawText, "Ali toplantıda konuştu.");
     assert.equal(eng.state.confirmedPropositions.length, 0);
 
+    // User completely clears the textarea after draft creation -> confirming MUST cancel old draft, never accept it
+    fakeInput.value = "   ";
+    eng.confirmOmegaDraftAndSubmit();
+    assert.equal(eng.state.pendingOmegaDraft, null, "Metin tamamen silindiğinde eski taslak iptal edilmeli");
+    assert.equal(eng.state.confirmedPropositions.length, 0, "Silinen metnin eski taslağı onaylanmamalı");
+
+    // Re-open draft for valid text and choose 'Biçimsel Analiz Olmadan Gönder'
+    fakeInput.value = "Ali toplantıda konuştu.";
+    eng.openOmegaDraftPreview("Ali toplantıda konuştu.");
     // User chooses 'Biçimsel Analiz Olmadan Gönder' -> submits without adding unconfirmed proposition to SADE
     eng.submitCustomWithoutFormal();
     assert.equal(eng.state.pendingOmegaDraft, null);
@@ -253,10 +268,39 @@ test("H01-9. Turnstile doğrulama akışı (GET siteKey, fail-closed, geçerli t
   });
   assert.equal(validTok.status, 200);
 
-  // Frontend attaches turnstileToken when set
-  const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
-  eng.state.turnstileToken = "cf-token-xyz";
-  assert.equal(eng.getTurnstileTokenPayload().turnstileToken, "cf-token-xyz");
+  // Frontend single-use Turnstile token renewal & concurrency serialization (no token reuse across parallel requests)
+  const { exports: eng, window: win } = loadSocratestBrowserEngine(repoRoot);
+  eng.state.turnstileEnabled = true;
+  eng.state.turnstileSiteKey = "0x4AAAAAAA_public_key";
+  let issued = 0;
+  let resetCalls = 0;
+  let storedCallback = null;
+  win.turnstile = {
+    render(_host, opts) {
+      storedCallback = opts.callback;
+      return "wid_1";
+    },
+    reset(wid) {
+      assert.equal(wid, "wid_1");
+      resetCalls += 1;
+    },
+    execute(wid) {
+      assert.equal(wid, "wid_1");
+      const nextTok = `single-use-token-${++issued}`;
+      setTimeout(() => storedCallback && storedCallback(nextTok), 5);
+    }
+  };
+
+  // Fire two concurrent token requests -> must serialize and receive two distinct single-use tokens
+  const [p1, p2] = await Promise.all([
+    eng.getTurnstileTokenPayload(),
+    eng.getTurnstileTokenPayload()
+  ]);
+  assert.equal(p1.turnstileToken, "single-use-token-1");
+  assert.equal(p2.turnstileToken, "single-use-token-2");
+  assert.notEqual(p1.turnstileToken, p2.turnstileToken, "Eşzamanlı istekler aynı Turnstile tokenını paylaşmamalı");
+  assert.equal(eng.state.turnstileWidgetId, "wid_1");
+  assert.ok(resetCalls >= 2, "Her yeni istek öncesi widget reset edilmeli");
 });
 
 test("H01-10. Final aşamasında eksik seçenek sayısı (4 yerine 2 veya 3) sunucu tarafında reddedilir", async () => {
@@ -296,4 +340,25 @@ test("H01-10. Final aşamasında eksik seçenek sayısı (4 yerine 2 veya 3) sun
     assert.equal(okBody.ok, true);
     assert.equal(okBody.node.options.length, 4);
   }
+});
+
+test("H01-11. .assetsignore hassas dosyaları, testleri ve veri setlerini engellerken src/ ES modüllerini korur", () => {
+  const raw = fs.readFileSync(path.join(repoRoot, ".assetsignore"), "utf8");
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  const mustExclude = [
+    "tests/",
+    "datasets/",
+    "evaluation/",
+    "learning/",
+    ".github/",
+    "package.json",
+    "package-lock.json",
+    ".dev.vars",
+    ".env",
+    "functions/"
+  ];
+  for (const item of mustExclude) {
+    assert.ok(lines.includes(item), `.assetsignore içinde zorunlu dışlama eksik: ${item}`);
+  }
+  assert.equal(lines.includes("src/"), false, "src/ dizini tarayıcı ES Modules sunumu için dışlanmamalı");
 });
