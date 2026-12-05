@@ -1,0 +1,566 @@
+{
+  "dataset": "tr-semantic-generalization-v1",
+  "version": "1.0.0",
+  "source": "Sprint 02.2 independent generalization suite (disjoint from DC-03, CTX-03, HRN-03 regression cases)",
+  "cases": [
+    {
+      "id": "GEN-DC-01",
+      "split": "eval",
+      "category": "direct_contradiction",
+      "turns": [
+        "Bilim nesneldir.",
+        "Bilim nesnel değildir."
+      ],
+      "expectedOutcome": "contradiction",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Bilim nesneldir.",
+          "statement": "Bilim nesneldir.",
+          "kind": "literal",
+          "atom": "bilim_nesnel",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Bilim nesnel değildir.",
+          "statement": "Bilim nesnel değildir.",
+          "kind": "literal",
+          "atom": "bilim_nesnel",
+          "negated": true,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "predicate",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-DC-02",
+      "split": "eval",
+      "category": "direct_contradiction",
+      "turns": [
+        "Sanat özerktir.",
+        "Sanat özerk değildir."
+      ],
+      "expectedOutcome": "contradiction",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Sanat özerktir.",
+          "statement": "Sanat özerktir.",
+          "kind": "literal",
+          "atom": "sanat_ozerk",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Sanat özerk değildir.",
+          "statement": "Sanat özerk değildir.",
+          "kind": "literal",
+          "atom": "sanat_ozerk",
+          "negated": true,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "predicate",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-CTX-01",
+      "split": "eval",
+      "category": "different_context",
+      "turns": [
+        "Kütüphanede sessiz kalırım.",
+        "Konserde sessiz kalmam."
+      ],
+      "expectedOutcome": "context_difference",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Kütüphanede sessiz kalırım.",
+          "statement": "Kütüphanede sessiz kalırım.",
+          "kind": "literal",
+          "atom": "sessiz_kal",
+          "negated": false,
+          "scope": "kütüphane",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Konserde sessiz kalmam.",
+          "statement": "Konserde sessiz kalmam.",
+          "kind": "literal",
+          "atom": "sessiz_kal",
+          "negated": true,
+          "scope": "konser",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "predicate",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-CTX-02",
+      "split": "eval",
+      "category": "different_context",
+      "turns": [
+        "Okulda kurallara uyarım.",
+        "Tatilde kurallara uymam."
+      ],
+      "expectedOutcome": "context_difference",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Okulda kurallara uyarım.",
+          "statement": "Okulda kurallara uyarım.",
+          "kind": "literal",
+          "atom": "kurallara_uy",
+          "negated": false,
+          "scope": "okul",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Tatilde kurallara uymam.",
+          "statement": "Tatilde kurallara uymam.",
+          "kind": "literal",
+          "atom": "kurallara_uy",
+          "negated": true,
+          "scope": "tatil",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "predicate",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-HRN-01",
+      "split": "eval",
+      "category": "positive_horn_rule",
+      "turns": [
+        "Eğer belge imzalı ise geçerlidir.",
+        "Belge imzalıdır."
+      ],
+      "expectedOutcome": "derived",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Eğer belge imzalı ise geçerlidir.",
+          "statement": "Eğer belge imzalı ise geçerlidir.",
+          "kind": "rule",
+          "atom": "gecerli",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [
+            "belge_imzali"
+          ],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Belge imzalıdır.",
+          "statement": "Belge imzalıdır.",
+          "kind": "literal",
+          "atom": "belge_imzali",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-HRN-02",
+      "split": "eval",
+      "category": "positive_horn_rule",
+      "turns": [
+        "Eğer deney tekrarlanabilir ise güvenilirdir.",
+        "Deney tekrarlanabilirdir."
+      ],
+      "expectedOutcome": "derived",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Eğer deney tekrarlanabilir ise güvenilirdir.",
+          "statement": "Eğer deney tekrarlanabilir ise güvenilirdir.",
+          "kind": "rule",
+          "atom": "guvenilir",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [
+            "deney_tekrarlanabilir"
+          ],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Deney tekrarlanabilirdir.",
+          "statement": "Deney tekrarlanabilirdir.",
+          "kind": "literal",
+          "atom": "deney_tekrarlanabilir",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-SUBJ-01",
+      "split": "eval",
+      "category": "different_subject",
+      "turns": [
+        "Deniz erken uyandı.",
+        "Mert erken uyanmadı."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": true,
+      "expectedMinClaims": 2,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Deniz erken uyandı.",
+          "statement": "Deniz erken uyandı.",
+          "kind": "literal",
+          "atom": "deniz_erken_uyan",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        },
+        {
+          "quote": "Mert erken uyanmadı.",
+          "statement": "Mert erken uyanmadı.",
+          "kind": "literal",
+          "atom": "mert_erken_uyan",
+          "negated": true,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "predicate",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-QNT-01",
+      "split": "eval",
+      "category": "quantifier_ambiguity",
+      "turns": [
+        "Hiçbir kurum hatasız değildir."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": false,
+      "expectedMinClaims": 1,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Hiçbir kurum hatasız değildir.",
+          "statement": "Hiçbir kurum hatasız değildir.",
+          "kind": "unformalized",
+          "atom": "",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "negative_universal",
+          "negationScope": "quantifier",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-QNT-02",
+      "split": "eval",
+      "category": "quantifier_ambiguity",
+      "turns": [
+        "Her yasa adil değildir."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": false,
+      "expectedMinClaims": 1,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Her yasa adil değildir.",
+          "statement": "Her yasa adil değildir.",
+          "kind": "unformalized",
+          "atom": "",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "descriptive_assertion",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "ambiguous",
+          "negationScope": "ambiguous",
+          "epistemicStatus": "certain",
+          "speechAct": "assertion"
+        }
+      ]
+    },
+    {
+      "id": "GEN-DEO-01",
+      "split": "eval",
+      "category": "obligation_vs_predicate_negation",
+      "turns": [
+        "Katılımcı kamerayı açmak zorunda değil."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": false,
+      "expectedMinClaims": 1,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Katılımcı kamerayı açmak zorunda değil.",
+          "statement": "Katılımcı kamerayı açmak zorunda değil.",
+          "kind": "unformalized",
+          "atom": "",
+          "negated": false,
+          "scope": "genel",
+          "modality": "normative",
+          "semanticCategory": "normative_permission",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "obligation",
+          "epistemicStatus": "certain",
+          "speechAct": "norm"
+        }
+      ]
+    },
+    {
+      "id": "GEN-ATTR-01",
+      "split": "eval",
+      "category": "attribution_and_quotation",
+      "turns": [
+        "Spinoza'ya göre özgürlük zorunluluğun bilincidir."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": false,
+      "expectedMinClaims": 1,
+      "expectedAttribution": true,
+      "goldDrafts": [
+        {
+          "quote": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+          "statement": "Spinoza'ya göre özgürlük zorunluluğun bilincidir.",
+          "kind": "unformalized",
+          "atom": "",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "attributed_belief",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "other",
+          "attribution": "Spinoza",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "attributed",
+          "speechAct": "quotation"
+        }
+      ]
+    },
+    {
+      "id": "GEN-EPI-01",
+      "split": "eval",
+      "category": "epistemic_uncertainty",
+      "turns": [
+        "Belki bu karar gelecekte işe yarar."
+      ],
+      "expectedOutcome": "clean",
+      "expectedFormalized": false,
+      "expectedMinClaims": 1,
+      "expectedAttribution": false,
+      "goldDrafts": [
+        {
+          "quote": "Belki bu karar gelecekte işe yarar.",
+          "statement": "Belki bu karar gelecekte işe yarar.",
+          "kind": "unformalized",
+          "atom": "",
+          "negated": false,
+          "scope": "genel",
+          "modality": "descriptive",
+          "semanticCategory": "epistemic_uncertainty",
+          "conditions": [],
+          "exceptions": [],
+          "reasons": [],
+          "values": [],
+          "speaker": "user",
+          "attribution": "",
+          "quantifier": "unspecified",
+          "negationScope": "none",
+          "epistemicStatus": "uncertain",
+          "speechAct": "concern"
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,7 @@ import {
   normalizeWhitespace,
   term,
   computeSourceSpan,
+  normalizeQuantifier,
   validateDraft
 } from "../core/model.js";
 
@@ -99,7 +100,7 @@ export function summarizeSemanticDraftsTr(drafts) {
   return `Bu düşüncende ${joined} tespit ettim.`;
 }
 
-function foldTrAscii(str) {
+export function foldTrAscii(str) {
   return String(str || "")
     .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i")
     .replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u");
@@ -110,6 +111,105 @@ function tokenizeForAlignment(text) {
     .replace(/[^a-z0-9\s_]/g, " ")
     .split(/[\s_]+/)
     .filter(w => w.length >= 2);
+}
+
+const IMPLICIT_PRODROP_SUBJECTS = new Set(["ben", "sen", "biz", "siz", "genel", "kullanici", "kisi"]);
+const TRAILING_NEGATION_TOKENS = new Set(["degil", "degildir", "yok", "yoktur"]);
+
+function stemCanonicalPredicateAscii(word) {
+  if (!word || word.length <= 4) return word;
+  // Single longest-match pass for Turkish copula / tense / person / negation / infinitive endings.
+  // Never strips participial stems like "dogrulanmis" or adjectives like "evrensel" / "guvenilir".
+  const stemmed = word.replace(
+    /(mamalidir|memelidir|mamistir|memistir|malidir|melidir|madir|medir|miyor|muyor|madi|medi|arim|erim|irim|urum|rim|maz|mez|mam|mem|mak|mek|tir|tur|dir|dur|yor|di|du|ti|tu)$/,
+    ""
+  );
+  return stemmed.length >= 3 ? stemmed : word;
+}
+
+function tokenMatchesContext(tok, ctxValues) {
+  for (const ctx of ctxValues) {
+    if (!ctx || ctx === "genel" || ctx === "belirsiz") continue;
+    const c = foldTrAscii(term(ctx)).replace(/[^a-z0-9]/g, "");
+    if (c.length < 2) continue;
+    if (tok === c) return true;
+    // Match Turkish locative forms: ev -> evde, toplanti -> toplantida, sinav -> sinavda, ofis -> ofiste
+    if (tok.startsWith(c) && /^(de|da|te|ta|nde|nda|deki|daki|teki|taki)$/.test(tok.slice(c.length))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Deterministic, controlled canonical atom normalization for semantic drafts.
+ * - Keeps positive base proposition identity (strips trailing negation tokens when negated=true)
+ * - Separates proposition identity (atom) from context identity (scope / situationalContext / temporalContext)
+ * - Strips implicit pro-drop pronouns (ben/biz) ONLY when not explicitly written in quote
+ * - Applies identical normalization to both literal/rule atoms and rule conditions so P -> Q and P align
+ * - Never merges distinct explicit subjects, predicates, or objects.
+ */
+export function canonicalizeSemanticAtom(rawAtom, options = {}) {
+  const cleaned = term(String(rawAtom || ""))
+    .replace(/^[!¬]+/u, "")
+    .replace(/[^a-zçğıöşü0-9\s_-]/g, " ")
+    .replace(/[\s-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  if (!cleaned) return "";
+
+  const foldAscii = Boolean(options.foldAscii);
+  let tokens = cleaned.split("_").filter(Boolean);
+  if (!tokens.length) return "";
+
+  if (foldAscii) {
+    tokens = tokens.map(t => foldTrAscii(t));
+  }
+
+  // Strip trailing standalone negation token if negation is already represented separately
+  if (options.negated && tokens.length > 1 && TRAILING_NEGATION_TOKENS.has(foldTrAscii(tokens[tokens.length - 1]))) {
+    tokens.pop();
+  }
+
+  // Strip leading implicit pro-drop pronoun ONLY if it does not literally appear in the quote
+  if (tokens.length > 1 && options.quote) {
+    const firstFold = foldTrAscii(tokens[0]);
+    if (firstFold === "ben" || firstFold === "biz") {
+      const quoteTokens = new Set(tokenizeForAlignment(options.quote));
+      if (!quoteTokens.has(firstFold)) {
+        tokens.shift();
+      }
+    }
+  }
+
+  // Strip leading context locative token if it duplicates scope / situationalContext / temporalContext
+  const ctxList = [options.scope, options.situationalContext, options.temporalContext].filter(Boolean);
+  if (tokens.length > 1 && ctxList.length > 0 && tokenMatchesContext(foldTrAscii(tokens[0]), ctxList)) {
+    tokens.shift();
+  }
+
+  // Normalize final predicate inflection for external providers so positive/negative and rule/fact align
+  if (foldAscii && tokens.length > 0) {
+    const lastIdx = tokens.length - 1;
+    tokens[lastIdx] = stemCanonicalPredicateAscii(tokens[lastIdx]);
+  }
+
+  return tokens.filter(Boolean).join("_");
+}
+
+export function alignSemanticScope(rawScope, situationalContext, temporalContext) {
+  const scope = term(cleanSafeString(rawScope, 90)) || "genel";
+  const sit = term(cleanSafeString(situationalContext, 80)) || "genel";
+  const temp = term(cleanSafeString(temporalContext, 60)) || "genel";
+  if (scope !== "genel" && scope !== "belirsiz") {
+    return scope;
+  }
+  if (scope === "belirsiz") return "belirsiz";
+  if (sit !== "genel" && temp !== "genel" && sit !== temp) {
+    return `${temp}_${sit}`;
+  }
+  if (sit !== "genel") return sit;
+  if (temp !== "genel") return temp;
+  return "genel";
 }
 
 function isAtomSemanticallyConsistent(atom, draft) {
@@ -137,8 +237,15 @@ function isAtomSemanticallyConsistent(atom, draft) {
   });
   if (!hasOverlap) return false;
 
-  // If explicit subject is provided and not generic ("genel"), verify atom doesn't silently substitute a different subject
-  const subjTokens = tokenizeForAlignment(draft.subject).filter(t => t.length >= 3);
+  // Verify explicit non-pronoun subject present in quote is not silently substituted or dropped.
+  // Implicit Turkish pro-drop pronouns (e.g. subject="ben" inferred from "-ırım"/"-mam" when "ben" is not in quote)
+  // are NOT required to appear inside the canonical atom.
+  const quoteTokens = new Set(tokenizeForAlignment(draft.quote));
+  const subjTokens = tokenizeForAlignment(draft.subject).filter(t => {
+    if (t.length < 3) return false;
+    if (IMPLICIT_PRODROP_SUBJECTS.has(t) && !quoteTokens.has(t)) return false;
+    return quoteTokens.has(t) || [...quoteTokens].some(qt => qt.startsWith(t.slice(0, Math.min(4, t.length))));
+  });
   if (subjTokens.length > 0 && draft.kind === "literal") {
     const subjPresent = subjTokens.some(st => {
       const sp = st.slice(0, Math.min(4, st.length));
@@ -170,9 +277,7 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
   const negationScope = NEGATION_SCOPES.includes(raw.negationScope)
     ? raw.negationScope
     : (isExternal ? "ambiguous" : (raw.negated ? "predicate" : "none"));
-  const quantifier = QUANTIFIERS.includes(raw.quantifier)
-    ? raw.quantifier
-    : (raw.quantifier !== undefined ? "ambiguous" : "unspecified");
+  const quantifier = normalizeQuantifier(raw.quantifier, quote);
   // Fail-safe security rule: missing/invalid speaker on external LLM output NEVER defaults to "user"
   const speaker = SPEAKERS.includes(raw.speaker)
     ? raw.speaker
@@ -203,16 +308,39 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
     ? raw.arguments.map(a => cleanSafeString(a, 90)).filter(Boolean).slice(0, 4)
     : [];
 
+  const temporalContext = cleanSafeString(raw.temporalContext, 60) || "genel";
+  const situationalContext = cleanSafeString(raw.situationalContext, 80) || "genel";
+  const scope = alignSemanticScope(raw.scope, situationalContext, temporalContext);
+  const triggeredGuards = [];
+
   let kind = KINDS.includes(raw.kind) ? raw.kind : "unformalized";
-  let atom = kind === "unformalized" ? "" : cleanSafeString(raw.atom, 180).replace(/^[!¬]+/u, "");
-  if (kind === "rule" && !conditions.length) {
+  const isNegated = kind !== "unformalized" && (Boolean(raw.negated) || polarity === "negative");
+  const atomOpts = {
+    scope,
+    situationalContext,
+    temporalContext,
+    quote,
+    negated: isNegated,
+    foldAscii: isExternal
+  };
+  let atom = kind === "unformalized" ? "" : canonicalizeSemanticAtom(cleanSafeString(raw.atom, 180), atomOpts);
+  const normConditions = conditions
+    .map(c => canonicalizeSemanticAtom(c, { ...atomOpts, negated: false }))
+    .filter(Boolean);
+  const normExceptions = exceptions
+    .map(e => canonicalizeSemanticAtom(e, { ...atomOpts, negated: false }))
+    .filter(Boolean);
+
+  if (kind === "rule" && !normConditions.length) {
+    triggeredGuards.push("rule_without_conditions_guard");
     kind = "unformalized";
     atom = "";
   }
-  if (kind === "literal" && conditions.length) {
+  if (kind === "literal" && normConditions.length) {
     kind = "rule";
   }
   if (kind !== "unformalized" && !atom) {
+    triggeredGuards.push("empty_atom_guard");
     kind = "unformalized";
   }
 
@@ -229,9 +357,9 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
     polarity,
     negationScope,
     quantifier,
-    temporalContext: cleanSafeString(raw.temporalContext, 60) || "genel",
-    situationalContext: cleanSafeString(raw.situationalContext, 80) || "genel",
-    scope: cleanSafeString(raw.scope, 90) || "genel",
+    temporalContext,
+    situationalContext,
+    scope,
     speaker,
     attribution,
     epistemicStatus,
@@ -239,16 +367,18 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
     kind,
     atom,
     negated: kind !== "unformalized" && Boolean(raw.negated),
-    conditions: kind === "rule" ? conditions : [],
-    exceptions,
+    conditions: kind === "rule" ? normConditions : [],
+    exceptions: normExceptions,
     reasons,
     values,
     formalizationReason: cleanSafeString(raw.formalizationReason, 220),
-    relationCandidates: Array.isArray(raw.relationCandidates) ? raw.relationCandidates.slice(0, 4) : []
+    relationCandidates: Array.isArray(raw.relationCandidates) ? raw.relationCandidates.slice(0, 4) : [],
+    triggeredGuards
   };
 
   // Valid quote alone is not proof of semantic correctness: verify canonical atom aligns with subject/predicate/object/quote
   if (candidate.kind !== "unformalized" && !isAtomSemanticallyConsistent(candidate.atom, candidate)) {
+    candidate.triggeredGuards.push("atom_semantic_consistency_guard");
     candidate.kind = "unformalized";
     candidate.atom = "";
     candidate.negated = false;

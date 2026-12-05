@@ -28,7 +28,8 @@ export const NEGATION_SCOPES = [
   "clause",
   "ambiguous"
 ];
-export const QUANTIFIERS = ["universal", "existential", "none", "unspecified", "ambiguous"];
+export const SCHEMA_QUANTIFIERS = ["no_quantifier", "universal", "existential", "negative_universal", "ambiguous"];
+export const QUANTIFIERS = ["unspecified", "no_quantifier", "universal", "existential", "negative_universal", "none", "ambiguous"];
 export const SPEAKERS = ["user", "other", "unspecified"];
 export const EPISTEMIC_STATUSES = [
   "certain",
@@ -79,7 +80,11 @@ export const DRAFT_FIELDS = {
   semanticCategory: { ...string, enum: SEMANTIC_CATEGORIES },
   polarity: { ...string, enum: POLARITIES },
   negationScope: { ...string, enum: NEGATION_SCOPES },
-  quantifier: { ...string, enum: QUANTIFIERS },
+  quantifier: {
+    ...string,
+    enum: SCHEMA_QUANTIFIERS,
+    description: "Mantıksal niceleyici: açık niceleyici yoksa no_quantifier (örn. Adalet evrenseldir -> no_quantifier); bütün/tüm/her için universal; bazı/kimi için existential; hiçbir/hiç kimse için negative_universal; Her X değildir belirsizliği için ambiguous"
+  },
   temporalContext: { ...string, description: "Zaman bağlamı (örn: dün, bugün, yarın, genel)" },
   situationalContext: { ...string, description: "Durum/yer bağlamı (örn: toplantı, sınav, baskı altında, genel)" },
   scope: { ...string, description: "Somut kapsam etiketi; gerçekten genelse genel, belirsizse belirsiz" },
@@ -229,7 +234,39 @@ const NON_ASSERTIVE_SPEECH_ACTS = new Set([
   "concern"
 ]);
 
-const UNSUPPORTED_QUANTIFIERS = new Set(["universal", "existential", "none", "ambiguous"]);
+export const UNSUPPORTED_QUANTIFIERS = new Set(["universal", "existential", "negative_universal", "none", "ambiguous"]);
+const NEGATIVE_QUANTIFIER_CUE_RE = /(^|\s)(hiçbir|hiç\s+kimse|kimse|hiçbiri)(?=$|[\s.,!?;:])/i;
+
+/**
+ * Backward-compatible quantifier normalizer.
+ * - "no_quantifier" / "unspecified" / undefined -> "unspecified" (no explicit logical quantifier)
+ * - "negative_universal" -> "negative_universal" (unsupported negative quantification)
+ * - Legacy "none": migrated to "negative_universal" when negative quantifier cue exists in quote;
+ *   NEVER blindly converted to "unspecified" (remains fail-safe in UNSUPPORTED_QUANTIFIERS).
+ */
+export function normalizeQuantifier(rawQuantifier, quote = "") {
+  if (rawQuantifier === undefined || rawQuantifier === null || rawQuantifier === "" ||
+      rawQuantifier === "no_quantifier" || rawQuantifier === "unspecified") {
+    return "unspecified";
+  }
+  if (rawQuantifier === "negative_universal") return "negative_universal";
+  if (rawQuantifier === "universal" || rawQuantifier === "existential" || rawQuantifier === "ambiguous") {
+    return rawQuantifier;
+  }
+  if (rawQuantifier === "none") {
+    if (typeof quote === "string" && NEGATIVE_QUANTIFIER_CUE_RE.test(term(quote))) {
+      return "negative_universal";
+    }
+    return "none";
+  }
+  return "ambiguous";
+}
+
+export function canonicalQuantifierClass(q) {
+  if (q === "no_quantifier" || q === "unspecified") return "no_quantifier";
+  if (q === "negative_universal" || q === "none") return "negative_universal";
+  return q || "ambiguous";
+}
 const UNSUPPORTED_NEGATION_SCOPES = new Set(["obligation", "quantifier", "conditional_antecedent", "ambiguous"]);
 
 /**
@@ -256,18 +293,18 @@ export function enforceFormalizationBoundary(draft) {
   const speechAct = draft.speechAct === undefined
     ? (draft.modality === "normative" ? "norm" : (draft.modality === "evaluative" ? "evaluation" : "assertion"))
     : (SPEECH_ACTS.includes(draft.speechAct) ? draft.speechAct : "concern");
-  const quantifier = draft.quantifier === undefined
-    ? "unspecified"
-    : (QUANTIFIERS.includes(draft.quantifier) ? draft.quantifier : "ambiguous");
+  const quantifier = normalizeQuantifier(draft.quantifier, draft.quote);
   const negationScope = draft.negationScope === undefined
     ? (draft.negated ? "predicate" : "none")
     : (NEGATION_SCOPES.includes(draft.negationScope) ? draft.negationScope : "ambiguous");
 
   let forcedReason = "";
   let formalizationStatus = "formalized";
+  const triggeredGuards = Array.isArray(draft.triggeredGuards) ? [...draft.triggeredGuards] : [];
 
   // 1. Attribution / other or unspecified speaker guard (never attribute unknown speaker to user)
   if (speaker === "other" || speaker === "unspecified" || (attribution && speechAct !== "disagreement")) {
+    triggeredGuards.push(`speaker_attribution_guard:${speaker}`);
     formalizationStatus = "unformalized_attributed";
     forcedReason = speaker === "unspecified"
       ? "Konuşmacı belirsiz olduğu için ifade kullanıcı inancı olarak biçimselleştirilmez."
@@ -275,15 +312,19 @@ export function enforceFormalizationBoundary(draft) {
         ? `Başka bir kaynağa (${attribution}) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.`
         : "Başka bir konuşmacıya atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.");
   } else if (NON_ASSERTIVE_SPEECH_ACTS.has(speechAct) || ["question", "quotation", "wish", "hypothesis"].includes(semanticCategory) || ["question", "wish", "hypothetical", "counterfactual", "attributed"].includes(epistemicStatus)) {
+    triggeredGuards.push(`non_assertive_guard:${speechAct}/${semanticCategory}`);
     formalizationStatus = "unformalized_non_assertive";
     forcedReason = "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.";
   } else if (epistemicStatus === "uncertain" || semanticCategory === "epistemic_uncertainty" || semanticCategory === "possibility") {
+    triggeredGuards.push(`epistemic_uncertainty_guard:${epistemicStatus}/${semanticCategory}`);
     formalizationStatus = "unformalized_ambiguous";
     forcedReason = "Epistemik belirsizlik veya olasılık ifadesi kesin çıkarıma katılmaz.";
   } else if (UNSUPPORTED_QUANTIFIERS.has(quantifier)) {
+    triggeredGuards.push(`unsupported_quantifier_guard:${quantifier}`);
     formalizationStatus = "unformalized_unsupported";
     forcedReason = "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.";
   } else if (UNSUPPORTED_NEGATION_SCOPES.has(negationScope) || UNSUPPORTED_FORMAL_CATEGORIES.has(semanticCategory)) {
+    triggeredGuards.push(`unsupported_negation_or_category_guard:${negationScope}/${semanticCategory}`);
     formalizationStatus = "unformalized_unsupported";
     forcedReason = "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.";
   }
@@ -303,7 +344,8 @@ export function enforceFormalizationBoundary(draft) {
       negated: false,
       conditions: [],
       formalizationStatus,
-      formalizationReason: draft.formalizationReason || forcedReason
+      formalizationReason: draft.formalizationReason || forcedReason,
+      triggeredGuards: [...new Set(triggeredGuards)]
     };
   }
 
@@ -324,7 +366,8 @@ export function enforceFormalizationBoundary(draft) {
       : "formalized",
     formalizationReason: isUnformalized
       ? (draft.formalizationReason || "Güvenilir biçimsel atom üretilemediği için unformalized tutuldu.")
-      : ""
+      : "",
+    triggeredGuards: [...new Set(triggeredGuards)]
   };
 }
 
@@ -386,7 +429,8 @@ export function validateDraft(raw, source) {
     values: checkedList(raw.values),
     formalizationStatus: raw.formalizationStatus,
     formalizationReason: optionalText(raw.formalizationReason, 220),
-    relationCandidates: Array.isArray(raw.relationCandidates) ? raw.relationCandidates.slice(0, 4) : []
+    relationCandidates: Array.isArray(raw.relationCandidates) ? raw.relationCandidates.slice(0, 4) : [],
+    triggeredGuards: Array.isArray(raw.triggeredGuards) ? raw.triggeredGuards.slice(0, 8) : []
   };
 
   return enforceFormalizationBoundary(base);
@@ -446,7 +490,7 @@ export function normalizeLegacyProposition(legacy, fallbackId = "p1") {
     semanticCategory: SEMANTIC_CATEGORIES.includes(legacy.semanticCategory) ? legacy.semanticCategory : undefined,
     polarity: POLARITIES.includes(legacy.polarity) ? legacy.polarity : (normalizedKind === "unformalized" ? "uncertain" : (legacy.negated ? "negative" : "affirmative")),
     negationScope: NEGATION_SCOPES.includes(legacy.negationScope) ? legacy.negationScope : (legacy.negated ? "predicate" : "none"),
-    quantifier: QUANTIFIERS.includes(legacy.quantifier) ? legacy.quantifier : "unspecified",
+    quantifier: normalizeQuantifier(legacy.quantifier, quote),
     temporalContext: term(optionalText(legacy.temporalContext, 60)) || "genel",
     situationalContext: term(optionalText(legacy.situationalContext, 80)) || "genel",
     scope,

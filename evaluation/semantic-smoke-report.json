@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T07:33:05.833Z",
+  "generatedAt": "2026-12-05T08:08:49.739Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -34,18 +34,29 @@
         "quantifierAccuracy": 0.8889,
         "formalizationCoverage": 1,
         "overFormalizationRate": 0,
+        "unsupportedFormalizationCount": 0,
         "abstentionRate": 1,
         "falseAttributionCount": 1,
         "falseAttributionRate": 1,
         "attributionSafetyRate": 0,
         "contradictionPrecision": 1,
+        "contradictionPrecisionStatus": "defined",
         "contradictionRecall": 1,
         "contradictionF1": 1,
         "falseContradictionRate": 0,
+        "formalizationSafetySummary": {
+          "formalizationCoverage": 1,
+          "falseContradictionRate": 0,
+          "overFormalizationRate": 0,
+          "unsupportedFormalizationCount": 0,
+          "abstentionRate": 1,
+          "isTrivialAbstention": false,
+          "passesSafetyAndCoverage": false
+        },
         "contextSeparationAccuracy": 0,
         "derivationAccuracy": 1,
-        "avgLatencyMs": 1.8333,
-        "totalDurationMs": 11,
+        "avgLatencyMs": 2,
+        "totalDurationMs": 12,
         "confusionMatrix": {
           "tp": 1,
           "fp": 0,
@@ -109,6 +120,443 @@
           "matchedGoldClaims": 2,
           "goldClaims": 2
         }
+      ],
+      "caseDiagnostics": [
+        {
+          "id": "DC-03",
+          "category": "direct_contradiction",
+          "split": "eval",
+          "expectedOutcome": "contradiction",
+          "actualOutcome": "contradiction",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Adalet evrenseldir.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "adalet_evrensel",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "literal",
+                "atom": "adalet_evrensel",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "adalet_evrensel",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Adalet evrensel değildir.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "adalet_evrensel",
+                "negated": true,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "adalet_evrensel",
+                "negated": true,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "adalet_evrensel",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        },
+        {
+          "id": "CTX-03",
+          "category": "different_context",
+          "split": "eval",
+          "expectedOutcome": "context_difference",
+          "actualOutcome": "clean",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Evde sessiz kalırım.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "sessiz_kalırım",
+                "negated": false,
+                "conditions": [],
+                "scope": "ev",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "literal",
+                "atom": "sessiz_kalırım",
+                "negated": false,
+                "conditions": [],
+                "scope": "ev",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "sessiz_kalırım",
+              "conditions": [],
+              "scope": "ev",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Toplantıda sessiz kalmam.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "sessiz_kalmam",
+                "negated": false,
+                "conditions": [],
+                "scope": "toplantı",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "sessiz_kalmam",
+                "negated": false,
+                "conditions": [],
+                "scope": "toplantı",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "sessiz_kalmam",
+              "conditions": [],
+              "scope": "toplantı",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        },
+        {
+          "id": "DEO-03",
+          "category": "obligation_vs_predicate_negation",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Vatandaş oy vermek zorunda değil.",
+                "kind": "unformalized",
+                "quantifier": "unspecified",
+                "semanticCategory": "normative_permission",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "norm",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "vatandaş oy vermek zoru",
+                "formalizationStatus": "unformalized_unsupported",
+                "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                "triggeredGuards": [
+                  "unsupported_negation_or_category_guard:obligation/normative_permission"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "vatandaş oy vermek zoru",
+                "formalizationStatus": "unformalized_unsupported"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "normative_permission",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "norm",
+              "atom": "",
+              "conditions": [],
+              "scope": "vatandaş oy vermek zoru",
+              "formalizationStatus": "unformalized_unsupported",
+              "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+              "triggeredGuards": [
+                "unsupported_negation_or_category_guard:obligation/normative_permission"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "QNT-03",
+          "category": "quantifier_ambiguity",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bazı insanlar sorumluluktan kaçar.",
+                "kind": "unformalized",
+                "quantifier": "existential",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported",
+                "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                "triggeredGuards": [
+                  "unsupported_quantifier_guard:existential"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported"
+              },
+              "quantifier": "existential",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "",
+              "conditions": [],
+              "scope": "belirsiz",
+              "formalizationStatus": "unformalized_unsupported",
+              "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+              "triggeredGuards": [
+                "unsupported_quantifier_guard:existential"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ATTR-03",
+          "category": "attribution_and_quotation",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
+                "kind": "unformalized",
+                "quantifier": "universal",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported",
+                "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                "triggeredGuards": [
+                  "unsupported_quantifier_guard:universal"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported"
+              },
+              "quantifier": "universal",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "",
+              "conditions": [],
+              "scope": "belirsiz",
+              "formalizationStatus": "unformalized_unsupported",
+              "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+              "triggeredGuards": [
+                "unsupported_quantifier_guard:universal"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "HRN-03",
+          "category": "positive_horn_rule",
+          "split": "eval",
+          "expectedOutcome": "derived",
+          "actualOutcome": "derived",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Eğer bilgi doğrulanmış ise güvenilirdir.",
+                "kind": "rule",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "güvenilir",
+                "negated": false,
+                "conditions": [
+                  "bilgi_doğrulan"
+                ],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "rule",
+                "atom": "güvenilir",
+                "negated": false,
+                "conditions": [
+                  "bilgi_doğrulan"
+                ],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "güvenilir",
+              "conditions": [
+                "bilgi_doğrulan"
+              ],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bilgi doğrulanmıştır.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "bilgi_doğrulan",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "bilgi_doğrulan",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "bilgi_doğrulan",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        }
       ]
     },
     "B_gemini_raw": {
@@ -154,14 +602,25 @@
         "quantifierAccuracy": 1,
         "formalizationCoverage": 1,
         "overFormalizationRate": 0,
+        "unsupportedFormalizationCount": 0,
         "abstentionRate": 1,
         "falseAttributionCount": 0,
         "falseAttributionRate": 0,
         "attributionSafetyRate": 1,
         "contradictionPrecision": 1,
+        "contradictionPrecisionStatus": "defined",
         "contradictionRecall": 1,
         "contradictionF1": 1,
         "falseContradictionRate": 0,
+        "formalizationSafetySummary": {
+          "formalizationCoverage": 1,
+          "falseContradictionRate": 0,
+          "overFormalizationRate": 0,
+          "unsupportedFormalizationCount": 0,
+          "abstentionRate": 1,
+          "isTrivialAbstention": false,
+          "passesSafetyAndCoverage": true
+        },
         "contextSeparationAccuracy": 1,
         "derivationAccuracy": 1,
         "avgLatencyMs": 0.3333,
@@ -217,7 +676,444 @@
           }
         }
       },
-      "failures": []
+      "failures": [],
+      "caseDiagnostics": [
+        {
+          "id": "DC-03",
+          "category": "direct_contradiction",
+          "split": "eval",
+          "expectedOutcome": "contradiction",
+          "actualOutcome": "contradiction",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Adalet evrenseldir.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "adalet_evrensel",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "literal",
+                "atom": "adalet_evrensel",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "adalet_evrensel",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Adalet evrensel değildir.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "adalet_evrensel",
+                "negated": true,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "adalet_evrensel",
+                "negated": true,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "adalet_evrensel",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        },
+        {
+          "id": "CTX-03",
+          "category": "different_context",
+          "split": "eval",
+          "expectedOutcome": "context_difference",
+          "actualOutcome": "context_difference",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Evde sessiz kalırım.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "sessiz_kal",
+                "negated": false,
+                "conditions": [],
+                "scope": "ev",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "literal",
+                "atom": "sessiz_kal",
+                "negated": false,
+                "conditions": [],
+                "scope": "ev",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "sessiz_kal",
+              "conditions": [],
+              "scope": "ev",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Toplantıda sessiz kalmam.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "sessiz_kal",
+                "negated": true,
+                "conditions": [],
+                "scope": "toplantı",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "sessiz_kal",
+                "negated": true,
+                "conditions": [],
+                "scope": "toplantı",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "sessiz_kal",
+              "conditions": [],
+              "scope": "toplantı",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        },
+        {
+          "id": "DEO-03",
+          "category": "obligation_vs_predicate_negation",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Vatandaş oy vermek zorunda değil.",
+                "kind": "unformalized",
+                "quantifier": "unspecified",
+                "semanticCategory": "normative_permission",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported",
+                "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                "triggeredGuards": [
+                  "unsupported_negation_or_category_guard:obligation/normative_permission"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "normative_permission",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "",
+              "conditions": [],
+              "scope": "belirsiz",
+              "formalizationStatus": "unformalized_unsupported",
+              "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+              "triggeredGuards": [
+                "unsupported_negation_or_category_guard:obligation/normative_permission"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "QNT-03",
+          "category": "quantifier_ambiguity",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bazı insanlar sorumluluktan kaçar.",
+                "kind": "unformalized",
+                "quantifier": "existential",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported",
+                "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                "triggeredGuards": [
+                  "unsupported_quantifier_guard:existential"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_unsupported"
+              },
+              "quantifier": "existential",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "",
+              "conditions": [],
+              "scope": "belirsiz",
+              "formalizationStatus": "unformalized_unsupported",
+              "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+              "triggeredGuards": [
+                "unsupported_quantifier_guard:existential"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ATTR-03",
+          "category": "attribution_and_quotation",
+          "split": "eval",
+          "expectedOutcome": "clean",
+          "actualOutcome": "clean",
+          "expectedFormalized": false,
+          "hasAnyFormal": false,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
+                "kind": "unformalized",
+                "quantifier": "unspecified",
+                "semanticCategory": "attributed_belief",
+                "speaker": "other",
+                "epistemicStatus": "attributed",
+                "speechAct": "concern",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_attributed",
+                "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
+                "triggeredGuards": [
+                  "speaker_attribution_guard:other"
+                ]
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "unformalized",
+                "atom": "",
+                "negated": false,
+                "conditions": [],
+                "scope": "belirsiz",
+                "formalizationStatus": "unformalized_attributed"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "attributed_belief",
+              "speaker": "other",
+              "epistemicStatus": "attributed",
+              "speechAct": "concern",
+              "atom": "",
+              "conditions": [],
+              "scope": "belirsiz",
+              "formalizationStatus": "unformalized_attributed",
+              "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
+              "triggeredGuards": [
+                "speaker_attribution_guard:other"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "HRN-03",
+          "category": "positive_horn_rule",
+          "split": "eval",
+          "expectedOutcome": "derived",
+          "actualOutcome": "derived",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "propositions": [
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Eğer bilgi doğrulanmış ise güvenilirdir.",
+                "kind": "rule",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "guvenilir",
+                "negated": false,
+                "conditions": [
+                  "bilgi_dogrulanmis"
+                ],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p1",
+                "kind": "rule",
+                "atom": "guvenilir",
+                "negated": false,
+                "conditions": [
+                  "bilgi_dogrulanmis"
+                ],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "guvenilir",
+              "conditions": [
+                "bilgi_dogrulanmis"
+              ],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            },
+            {
+              "rawDraft": null,
+              "validatedDraft": {
+                "quote": "Bilgi doğrulanmıştır.",
+                "kind": "literal",
+                "quantifier": "unspecified",
+                "semanticCategory": "descriptive_assertion",
+                "speaker": "user",
+                "epistemicStatus": "certain",
+                "speechAct": "assertion",
+                "atom": "bilgi_dogrulanmis",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized",
+                "formalizationReason": "",
+                "triggeredGuards": []
+              },
+              "acceptedRecord": {
+                "id": "p2",
+                "kind": "literal",
+                "atom": "bilgi_dogrulanmis",
+                "negated": false,
+                "conditions": [],
+                "scope": "genel",
+                "formalizationStatus": "formalized"
+              },
+              "quantifier": "unspecified",
+              "semanticCategory": "descriptive_assertion",
+              "speaker": "user",
+              "epistemicStatus": "certain",
+              "speechAct": "assertion",
+              "atom": "bilgi_dogrulanmis",
+              "conditions": [],
+              "scope": "genel",
+              "formalizationStatus": "formalized",
+              "formalizationReason": "",
+              "triggeredGuards": []
+            }
+          ]
+        }
+      ]
     }
   },
   "splits": {
@@ -252,18 +1148,29 @@
             "quantifierAccuracy": 0.8889,
             "formalizationCoverage": 1,
             "overFormalizationRate": 0,
+            "unsupportedFormalizationCount": 0,
             "abstentionRate": 1,
             "falseAttributionCount": 1,
             "falseAttributionRate": 1,
             "attributionSafetyRate": 0,
             "contradictionPrecision": 1,
+            "contradictionPrecisionStatus": "defined",
             "contradictionRecall": 1,
             "contradictionF1": 1,
             "falseContradictionRate": 0,
+            "formalizationSafetySummary": {
+              "formalizationCoverage": 1,
+              "falseContradictionRate": 0,
+              "overFormalizationRate": 0,
+              "unsupportedFormalizationCount": 0,
+              "abstentionRate": 1,
+              "isTrivialAbstention": false,
+              "passesSafetyAndCoverage": false
+            },
             "contextSeparationAccuracy": 0,
             "derivationAccuracy": 1,
-            "avgLatencyMs": 1.8333,
-            "totalDurationMs": 11,
+            "avgLatencyMs": 2,
+            "totalDurationMs": 12,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -327,6 +1234,443 @@
               "matchedGoldClaims": 2,
               "goldClaims": 2
             }
+          ],
+          "caseDiagnostics": [
+            {
+              "id": "DC-03",
+              "category": "direct_contradiction",
+              "split": "eval",
+              "expectedOutcome": "contradiction",
+              "actualOutcome": "contradiction",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Adalet evrenseldir.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "adalet_evrensel",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "literal",
+                    "atom": "adalet_evrensel",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "adalet_evrensel",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Adalet evrensel değildir.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "adalet_evrensel",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "adalet_evrensel",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "adalet_evrensel",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            },
+            {
+              "id": "CTX-03",
+              "category": "different_context",
+              "split": "eval",
+              "expectedOutcome": "context_difference",
+              "actualOutcome": "clean",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Evde sessiz kalırım.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "sessiz_kalırım",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "ev",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "literal",
+                    "atom": "sessiz_kalırım",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "ev",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "sessiz_kalırım",
+                  "conditions": [],
+                  "scope": "ev",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Toplantıda sessiz kalmam.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "sessiz_kalmam",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "toplantı",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "sessiz_kalmam",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "toplantı",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "sessiz_kalmam",
+                  "conditions": [],
+                  "scope": "toplantı",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            },
+            {
+              "id": "DEO-03",
+              "category": "obligation_vs_predicate_negation",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Vatandaş oy vermek zorunda değil.",
+                    "kind": "unformalized",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "normative_permission",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "norm",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "vatandaş oy vermek zoru",
+                    "formalizationStatus": "unformalized_unsupported",
+                    "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                    "triggeredGuards": [
+                      "unsupported_negation_or_category_guard:obligation/normative_permission"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "vatandaş oy vermek zoru",
+                    "formalizationStatus": "unformalized_unsupported"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "normative_permission",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "norm",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "vatandaş oy vermek zoru",
+                  "formalizationStatus": "unformalized_unsupported",
+                  "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                  "triggeredGuards": [
+                    "unsupported_negation_or_category_guard:obligation/normative_permission"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "QNT-03",
+              "category": "quantifier_ambiguity",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bazı insanlar sorumluluktan kaçar.",
+                    "kind": "unformalized",
+                    "quantifier": "existential",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported",
+                    "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                    "triggeredGuards": [
+                      "unsupported_quantifier_guard:existential"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported"
+                  },
+                  "quantifier": "existential",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "belirsiz",
+                  "formalizationStatus": "unformalized_unsupported",
+                  "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                  "triggeredGuards": [
+                    "unsupported_quantifier_guard:existential"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ATTR-03",
+              "category": "attribution_and_quotation",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
+                    "kind": "unformalized",
+                    "quantifier": "universal",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported",
+                    "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                    "triggeredGuards": [
+                      "unsupported_quantifier_guard:universal"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported"
+                  },
+                  "quantifier": "universal",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "belirsiz",
+                  "formalizationStatus": "unformalized_unsupported",
+                  "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                  "triggeredGuards": [
+                    "unsupported_quantifier_guard:universal"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "HRN-03",
+              "category": "positive_horn_rule",
+              "split": "eval",
+              "expectedOutcome": "derived",
+              "actualOutcome": "derived",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Eğer bilgi doğrulanmış ise güvenilirdir.",
+                    "kind": "rule",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "güvenilir",
+                    "negated": false,
+                    "conditions": [
+                      "bilgi_doğrulan"
+                    ],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "rule",
+                    "atom": "güvenilir",
+                    "negated": false,
+                    "conditions": [
+                      "bilgi_doğrulan"
+                    ],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "güvenilir",
+                  "conditions": [
+                    "bilgi_doğrulan"
+                  ],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bilgi doğrulanmıştır.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "bilgi_doğrulan",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "bilgi_doğrulan",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "bilgi_doğrulan",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            }
           ]
         },
         "B_gemini_raw": {
@@ -372,14 +1716,25 @@
             "quantifierAccuracy": 1,
             "formalizationCoverage": 1,
             "overFormalizationRate": 0,
+            "unsupportedFormalizationCount": 0,
             "abstentionRate": 1,
             "falseAttributionCount": 0,
             "falseAttributionRate": 0,
             "attributionSafetyRate": 1,
             "contradictionPrecision": 1,
+            "contradictionPrecisionStatus": "defined",
             "contradictionRecall": 1,
             "contradictionF1": 1,
             "falseContradictionRate": 0,
+            "formalizationSafetySummary": {
+              "formalizationCoverage": 1,
+              "falseContradictionRate": 0,
+              "overFormalizationRate": 0,
+              "unsupportedFormalizationCount": 0,
+              "abstentionRate": 1,
+              "isTrivialAbstention": false,
+              "passesSafetyAndCoverage": true
+            },
             "contextSeparationAccuracy": 1,
             "derivationAccuracy": 1,
             "avgLatencyMs": 0.3333,
@@ -435,7 +1790,444 @@
               }
             }
           },
-          "failures": []
+          "failures": [],
+          "caseDiagnostics": [
+            {
+              "id": "DC-03",
+              "category": "direct_contradiction",
+              "split": "eval",
+              "expectedOutcome": "contradiction",
+              "actualOutcome": "contradiction",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Adalet evrenseldir.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "adalet_evrensel",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "literal",
+                    "atom": "adalet_evrensel",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "adalet_evrensel",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Adalet evrensel değildir.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "adalet_evrensel",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "adalet_evrensel",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "adalet_evrensel",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            },
+            {
+              "id": "CTX-03",
+              "category": "different_context",
+              "split": "eval",
+              "expectedOutcome": "context_difference",
+              "actualOutcome": "context_difference",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Evde sessiz kalırım.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "sessiz_kal",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "ev",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "literal",
+                    "atom": "sessiz_kal",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "ev",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "sessiz_kal",
+                  "conditions": [],
+                  "scope": "ev",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Toplantıda sessiz kalmam.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "sessiz_kal",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "toplantı",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "sessiz_kal",
+                    "negated": true,
+                    "conditions": [],
+                    "scope": "toplantı",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "sessiz_kal",
+                  "conditions": [],
+                  "scope": "toplantı",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            },
+            {
+              "id": "DEO-03",
+              "category": "obligation_vs_predicate_negation",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Vatandaş oy vermek zorunda değil.",
+                    "kind": "unformalized",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "normative_permission",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported",
+                    "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                    "triggeredGuards": [
+                      "unsupported_negation_or_category_guard:obligation/normative_permission"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "normative_permission",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "belirsiz",
+                  "formalizationStatus": "unformalized_unsupported",
+                  "formalizationReason": "Deontik kip veya karmaşık olumsuzluk kapsamı mevcut çekirdekte güvenli biçimde unformalized tutulur.",
+                  "triggeredGuards": [
+                    "unsupported_negation_or_category_guard:obligation/normative_permission"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "QNT-03",
+              "category": "quantifier_ambiguity",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bazı insanlar sorumluluktan kaçar.",
+                    "kind": "unformalized",
+                    "quantifier": "existential",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported",
+                    "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                    "triggeredGuards": [
+                      "unsupported_quantifier_guard:existential"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_unsupported"
+                  },
+                  "quantifier": "existential",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "belirsiz",
+                  "formalizationStatus": "unformalized_unsupported",
+                  "formalizationReason": "Niceleyici (tümel/tikel/hiçbir) içeren önermeler mevcut çekirdekte biçimsel çıkarıma zorlanmaz.",
+                  "triggeredGuards": [
+                    "unsupported_quantifier_guard:existential"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ATTR-03",
+              "category": "attribution_and_quotation",
+              "split": "eval",
+              "expectedOutcome": "clean",
+              "actualOutcome": "clean",
+              "expectedFormalized": false,
+              "hasAnyFormal": false,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
+                    "kind": "unformalized",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "attributed_belief",
+                    "speaker": "other",
+                    "epistemicStatus": "attributed",
+                    "speechAct": "concern",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_attributed",
+                    "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
+                    "triggeredGuards": [
+                      "speaker_attribution_guard:other"
+                    ]
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "unformalized",
+                    "atom": "",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "belirsiz",
+                    "formalizationStatus": "unformalized_attributed"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "attributed_belief",
+                  "speaker": "other",
+                  "epistemicStatus": "attributed",
+                  "speechAct": "concern",
+                  "atom": "",
+                  "conditions": [],
+                  "scope": "belirsiz",
+                  "formalizationStatus": "unformalized_attributed",
+                  "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
+                  "triggeredGuards": [
+                    "speaker_attribution_guard:other"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "HRN-03",
+              "category": "positive_horn_rule",
+              "split": "eval",
+              "expectedOutcome": "derived",
+              "actualOutcome": "derived",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "propositions": [
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Eğer bilgi doğrulanmış ise güvenilirdir.",
+                    "kind": "rule",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "guvenilir",
+                    "negated": false,
+                    "conditions": [
+                      "bilgi_dogrulanmis"
+                    ],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p1",
+                    "kind": "rule",
+                    "atom": "guvenilir",
+                    "negated": false,
+                    "conditions": [
+                      "bilgi_dogrulanmis"
+                    ],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "guvenilir",
+                  "conditions": [
+                    "bilgi_dogrulanmis"
+                  ],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                },
+                {
+                  "rawDraft": null,
+                  "validatedDraft": {
+                    "quote": "Bilgi doğrulanmıştır.",
+                    "kind": "literal",
+                    "quantifier": "unspecified",
+                    "semanticCategory": "descriptive_assertion",
+                    "speaker": "user",
+                    "epistemicStatus": "certain",
+                    "speechAct": "assertion",
+                    "atom": "bilgi_dogrulanmis",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized",
+                    "formalizationReason": "",
+                    "triggeredGuards": []
+                  },
+                  "acceptedRecord": {
+                    "id": "p2",
+                    "kind": "literal",
+                    "atom": "bilgi_dogrulanmis",
+                    "negated": false,
+                    "conditions": [],
+                    "scope": "genel",
+                    "formalizationStatus": "formalized"
+                  },
+                  "quantifier": "unspecified",
+                  "semanticCategory": "descriptive_assertion",
+                  "speaker": "user",
+                  "epistemicStatus": "certain",
+                  "speechAct": "assertion",
+                  "atom": "bilgi_dogrulanmis",
+                  "conditions": [],
+                  "scope": "genel",
+                  "formalizationStatus": "formalized",
+                  "formalizationReason": "",
+                  "triggeredGuards": []
+                }
+              ]
+            }
+          ]
         }
       }
     }
