@@ -63,7 +63,7 @@ test("S03.1-01. Semantic-to-AST Bridge end-to-end: 'Bütün insanlar ölümlüd�
 
   assert.equal(resConfirmed.status, "complete");
   assert.equal(resConfirmed.allProofsVerified, true);
-  const mortalSocrates = AST.pred("olumlu", [AST.constant("socrates")]);
+  const mortalSocrates = AST.pred("ölümlü", [AST.constant("socrates")]);
   const qRes = evaluateQuery(resConfirmed, mortalSocrates, { scope: "genel", modality: "descriptive" });
   assert.equal(qRes.status, "entailed");
   assert.ok(resConfirmed.derived.some(d => astKey(d.ast) === astKey(mortalSocrates)));
@@ -237,17 +237,17 @@ test("S03.1-06. AST Revision Integrity & Snapshot/Restore: preserves AST on meta
   assert.equal(r2Scoped.formalAstConfirmed, true);
   assert.equal(formatAst(r2Scoped.ast), "insan(socrates)");
   // Different scope -> no cross-context derivation of olumlu(socrates)
-  assert.equal(session.reason().derived.some(d => formatAst(d.ast) === "olumlu(socrates)"), false);
+  assert.equal(session.reason().derived.some(d => formatAst(d.ast) === "ölümlü(socrates)"), false);
 
   // Restore scope back to genel -> derivation returns
   session.revise(r2.id, { scope: "genel" });
-  assert.ok(session.reason().derived.some(d => formatAst(d.ast) === "olumlu(socrates)"));
+  assert.ok(session.reason().derived.some(d => formatAst(d.ast) === "ölümlü(socrates)"));
 
   // 2. Negation flip on ground predicate cleanly negates AST
   const r2Neg = session.revise(r2.id, { negated: true });
   assert.equal(r2Neg.ast.type, "Negation");
   assert.equal(formatAst(r2Neg.ast), "¬insan(socrates)");
-  assert.equal(session.reason().derived.some(d => formatAst(d.ast) === "olumlu(socrates)"), false);
+  assert.equal(session.reason().derived.some(d => formatAst(d.ast) === "ölümlü(socrates)"), false);
 
   // 3. Snapshot & restore preserves AST and formalAstConfirmed
   const snap = session.snapshot();

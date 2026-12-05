@@ -27,9 +27,11 @@ import {
   term,
   computeSourceSpan,
   normalizeQuantifier,
-  validateDraft
+  validateDraft,
+  TURKISH_ASCII_AMBIGUITY_PAIRS
 } from "../core/model.js";
 import { buildFormalAstCandidate } from "./semantic-to-ast.js";
+import { analyzeTurkishGradedExpression } from "../reasoning/fuzzy/linguistic-terms.js";
 
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
@@ -254,7 +256,21 @@ export function canonicalizeSemanticAtom(rawAtom, options = {}) {
   if (!tokens.length) return "";
 
   if (foldAscii) {
-    tokens = tokens.map(t => foldTrAscii(t));
+    // Sprint 03.5 Pre-flight 3.1: NEVER fold tokens that have Turkish Unicode minimal-pair collision risk
+    const quoteWords = options.quote
+      ? term(String(options.quote)).replace(/[^a-zçğıöşü0-9\s]/gu, " ").split(/\s+/).filter(Boolean)
+      : [];
+    tokens = tokens.map(t => {
+      const folded = foldTrAscii(t);
+      if (TURKISH_ASCII_AMBIGUITY_PAIRS[folded]) {
+        if (/[çğıöşü]/.test(t)) return t;
+        const pair = TURKISH_ASCII_AMBIGUITY_PAIRS[folded];
+        const quoteHit = pair.filter(cand => quoteWords.some(qw => qw === cand || qw.startsWith(cand)));
+        if (quoteHit.length === 1) return quoteHit[0];
+        return t;
+      }
+      return folded;
+    });
   }
 
   // Strip trailing standalone negation token if negation is already represented separately
@@ -509,6 +525,13 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
     const formalAstCandidate = buildFormalAstCandidate(validated, source);
     if (formalAstCandidate) {
       validated.formalAstCandidate = formalAstCandidate;
+    }
+    const fuzzyCandidate = analyzeTurkishGradedExpression(validated.quote, {
+      context: validated.situationalContext || "genel",
+      scope: validated.scope || "genel"
+    });
+    if (fuzzyCandidate && fuzzyCandidate.isFuzzyCandidate) {
+      validated.fuzzyCandidate = fuzzyCandidate;
     }
     return { draft: validated };
   } catch (err) {

@@ -48,7 +48,14 @@ export const MULTI_LOGIC_RELATIONS = Object.freeze([
   "normative_conflict",
   "context_difference",
   "depends_on",
-  "underdetermined"
+  "underdetermined",
+  "has_dimension",
+  "evaluated_by",
+  "membership_of",
+  "activates_rule",
+  "graded_support",
+  "graded_tension",
+  "definition_mismatch"
 ]);
 
 export function buildMultiLogicGraph(records, relations = [], options = {}) {
@@ -81,7 +88,9 @@ export function buildMultiLogicGraph(records, relations = [], options = {}) {
   }
   for (const ret of reasoning.retracted) addNode({ ...ret, nodeCategory: "retracted_conclusion", status: "retracted" });
 
+  const activeIds = new Set([...reasoning.confirmedRecords.map(r => r.id), ...reasoning.derived.map(d => d.id)]);
   for (const pr of reasoning.proofs) {
+    if (pr.status === "invalid" || !activeIds.has(pr.conclusionId)) continue;
     for (const pid of pr.premiseIds || []) {
       addEdge(pid, pr.conclusionId, pr.ruleType === "defeasible" ? "derives" : "entails", "derived", pr.ruleName);
       addEdge(pr.conclusionId, pid, "depends_on", "derived", pr.proofId);
@@ -95,6 +104,59 @@ export function buildMultiLogicGraph(records, relations = [], options = {}) {
   for (const e of base.edges) {
     if (["supports", "qualifies", "exception_to", "context_difference", "contradicts"].includes(e.relation)) {
       addEdge(e.source, e.target, e.relation, e.status, e.detail || "");
+    }
+  }
+
+  // Sprint 03.5 Argument Graph Integration: visually & semantically distinct fuzzy nodes & edges
+  const fState = options.fuzzyState;
+  const fRes = reasoning.fuzzy;
+  if (fState && fRes) {
+    for (const c of fState.concepts || []) {
+      addNode({ id: `fc:${c.conceptId}`, label: c.label, nodeCategory: "fuzzy_concept", logicLayer: "fuzzy", status: c.userConfirmed ? "user_confirmed" : "draft", data: c });
+      for (const dim of c.dimensions || []) {
+        const dimNodeId = `fdim:${c.conceptId}:${dim.dimensionId}`;
+        addNode({ id: dimNodeId, label: dim.label, nodeCategory: "user_defined_criterion", logicLayer: "fuzzy", status: c.userConfirmed ? "user_confirmed" : "draft" });
+        addEdge(`fc:${c.conceptId}`, dimNodeId, "has_dimension", "fuzzy", dim.label);
+      }
+    }
+    for (const s of fState.sets || []) {
+      addNode({ id: `fmf:${s.setId}`, label: `${s.label} (${s.membershipFunctionType})`, nodeCategory: "membership_function", logicLayer: "fuzzy", status: s.userConfirmed ? "user_confirmed" : "draft", data: s });
+      addEdge(`fc:${s.conceptId}`, `fmf:${s.setId}`, "evaluated_by", "fuzzy", s.membershipFunctionType);
+    }
+    for (const obs of fState.observations || []) {
+      addNode({ id: `fobs:${obs.observationId}`, label: `${obs.conceptId}: ${obs.observationValue ?? obs.membershipDegree?.value ?? "bilinmiyor"}`, nodeCategory: "fuzzy_observation", logicLayer: "fuzzy", status: obs.userConfirmed ? "user_confirmed" : "draft", data: obs });
+      addEdge(`fobs:${obs.observationId}`, `fc:${obs.conceptId}`, "membership_of", "fuzzy", obs.context?.contextId || "genel");
+    }
+    for (const r of fState.rules || []) {
+      addNode({ id: `frule:${r.ruleId}`, label: r.label || r.ruleId, nodeCategory: "fuzzy_rule", logicLayer: "fuzzy", status: r.userConfirmed ? "user_confirmed" : "draft", data: r });
+      for (const ant of r.antecedents || []) {
+        addEdge(`fmf:${ant.setId}`, `frule:${r.ruleId}`, "activates_rule", "fuzzy", r.connector);
+      }
+    }
+    for (const ev of fRes.evaluations || []) {
+      if (ev.status === "complete" && ev.trace) {
+        const concId = `fconc:${ev.trace.inferenceId}`;
+        addNode({
+          id: concId,
+          label: `${ev.conceptId} çıktısı: ${ev.outputValue !== null ? ev.outputValue : "üyelik profili"}`,
+          nodeCategory: "fuzzy_conclusion",
+          logicLayer: "fuzzy",
+          status: "fuzzy_inferred", // NEVER marked user_confirmed!
+          isUserStatedBelief: false,
+          outputValue: ev.outputValue,
+          traceId: ev.trace.inferenceId
+        });
+        for (const act of ev.activatedRules || []) {
+          addEdge(`frule:${act.ruleId}`, concId, "graded_support", "fuzzy_inferred", `α=${act.activationDegree}`);
+        }
+      }
+    }
+    for (const conf of fRes.conflicts || []) {
+      if (conf.conflictType === "graded_tension" && conf.observationIds?.length === 2) {
+        addEdge(`fobs:${conf.observationIds[0]}`, `fobs:${conf.observationIds[1]}`, "graded_tension", "fuzzy", `Δ=${conf.difference}`);
+      } else if (conf.conflictType === "definition_mismatch" && conf.setIds?.length === 2) {
+        addEdge(`fmf:${conf.setIds[0]}`, `fmf:${conf.setIds[1]}`, "definition_mismatch", "fuzzy", conf.conceptId);
+      }
     }
   }
 

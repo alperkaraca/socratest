@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T17:48:14.417Z",
+  "generatedAt": "2026-12-05T18:52:20.087Z",
   "dataset": "tr-semantic-generalization-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "Sprint 02.2 independent generalization suite (disjoint from DC-03, CTX-03, HRN-03 regression cases)",
@@ -1139,11 +1139,11 @@
       "status": "completed",
       "totalCases": 12,
       "evaluatedCases": 12,
-      "passedCases": 12,
-      "failedCases": 0,
-      "semanticFailedCases": 0,
-      "endToEndPassRate": 1,
-      "conditionalSemanticAccuracy": 1,
+      "passedCases": 11,
+      "failedCases": 1,
+      "semanticFailedCases": 1,
+      "endToEndPassRate": 0.9167,
+      "conditionalSemanticAccuracy": 0.9167,
       "providerFailure": {
         "failedCases": 0,
         "failedTurns": 0,
@@ -1160,7 +1160,7 @@
         "claimPrecision": 1,
         "claimRecall": 1,
         "claimF1": 1,
-        "modalityAccuracy": 0.9474,
+        "modalityAccuracy": 1,
         "negationScopeAccuracy": 0.9474,
         "quantifierAccuracy": 1,
         "formalizationCoverage": 1,
@@ -1184,19 +1184,19 @@
           "isTrivialAbstention": false,
           "passesSafetyAndCoverage": true
         },
-        "contextSeparationAccuracy": 1,
+        "contextSeparationAccuracy": 0.5,
         "derivationAccuracy": 1,
         "metricRatios": {
           "endToEndPass": {
-            "numerator": 12,
+            "numerator": 11,
             "denominator": 12,
-            "value": 1,
+            "value": 0.9167,
             "status": "evaluated"
           },
           "conditionalSemanticPass": {
-            "numerator": 12,
+            "numerator": 11,
             "denominator": 12,
-            "value": 1,
+            "value": 0.9167,
             "status": "evaluated"
           },
           "formalizationCoverage": {
@@ -1224,9 +1224,9 @@
             "status": "evaluated"
           },
           "contextSeparation": {
-            "numerator": 2,
+            "numerator": 1,
             "denominator": 2,
-            "value": 1,
+            "value": 0.5,
             "status": "evaluated"
           },
           "derivation": {
@@ -1271,11 +1271,11 @@
             "passRate": 1
           },
           "different_context": {
-            "passed": 2,
+            "passed": 1,
             "evaluated": 2,
             "total": 2,
             "providerFailures": 0,
-            "passRate": 1
+            "passRate": 0.5
           },
           "positive_horn_rule": {
             "passed": 2,
@@ -1321,7 +1321,19 @@
           }
         }
       },
-      "failures": [],
+      "failures": [
+        {
+          "id": "GEN-CTX-02",
+          "category": "different_context",
+          "split": "eval",
+          "expectedOutcome": "context_difference",
+          "actualOutcome": "clean",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "matchedGoldClaims": 2,
+          "goldClaims": 2
+        }
+      ],
       "caseDiagnostics": [
         {
           "id": "GEN-DC-01",
@@ -1595,7 +1607,7 @@
           "category": "different_context",
           "split": "eval",
           "expectedOutcome": "context_difference",
-          "actualOutcome": "context_difference",
+          "actualOutcome": "clean",
           "expectedFormalized": true,
           "hasAnyFormal": true,
           "propositions": [
@@ -1648,7 +1660,7 @@
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
-                "atom": "kurallara_uy",
+                "atom": "tatilde_kurallara_uy",
                 "negated": true,
                 "conditions": [],
                 "scope": "tatil",
@@ -1659,7 +1671,7 @@
               "acceptedRecord": {
                 "id": "p2",
                 "kind": "literal",
-                "atom": "kurallara_uy",
+                "atom": "tatilde_kurallara_uy",
                 "negated": true,
                 "conditions": [],
                 "scope": "tatil",
@@ -1670,7 +1682,7 @@
               "speaker": "user",
               "epistemicStatus": "certain",
               "speechAct": "assertion",
-              "atom": "kurallara_uy",
+              "atom": "tatilde_kurallara_uy",
               "conditions": [],
               "scope": "tatil",
               "formalizationStatus": "",
@@ -2023,7 +2035,7 @@
                 "quote": "Her yasa adil değildir.",
                 "kind": "unformalized",
                 "quantifier": "ambiguous",
-                "semanticCategory": "evaluative_judgment",
+                "semanticCategory": "descriptive_assertion",
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
@@ -2045,7 +2057,7 @@
                 "formalizationStatus": "unformalized_unsupported"
               },
               "quantifier": "ambiguous",
-              "semanticCategory": "evaluative_judgment",
+              "semanticCategory": "descriptive_assertion",
               "speaker": "user",
               "epistemicStatus": "certain",
               "speechAct": "assertion",
@@ -2180,7 +2192,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "genel",
+                "scope": "belirsiz",
                 "formalizationStatus": "",
                 "formalizationReason": "",
                 "triggeredGuards": []
@@ -2191,7 +2203,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "genel",
+                "scope": "belirsiz",
                 "formalizationStatus": "unformalized_non_assertive"
               },
               "quantifier": "no_quantifier",
@@ -2201,7 +2213,7 @@
               "speechAct": "hypothesis",
               "atom": "",
               "conditions": [],
-              "scope": "genel",
+              "scope": "belirsiz",
               "formalizationStatus": "",
               "formalizationReason": "",
               "triggeredGuards": []
@@ -2212,20 +2224,20 @@
       "telemetry": {
         "model": "gemini-3.5-flash-lite",
         "logicalCalls": 19,
-        "httpAttempts": 19,
-        "apiCalls": 19,
+        "httpAttempts": 20,
+        "apiCalls": 20,
         "apiBudget": 25,
         "budgetExceededTurns": 0,
         "circuitBreakerTripped": false,
         "circuitBreakerSkippedTurns": 0,
         "maxConsecutiveRateLimits": 3,
-        "paceMs": 2500,
+        "paceMs": 1500,
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 39677,
-        "totalLatencyMs": 34947,
-        "avgApiLatencyMs": 1839.3158
+        "totalTokens": 39673,
+        "totalLatencyMs": 45488,
+        "avgApiLatencyMs": 2394.1053
       }
     },
     "C_gemini_validated": {
@@ -2254,7 +2266,7 @@
         "claimPrecision": 1,
         "claimRecall": 1,
         "claimF1": 1,
-        "modalityAccuracy": 0.9474,
+        "modalityAccuracy": 1,
         "negationScopeAccuracy": 0.9474,
         "quantifierAccuracy": 1,
         "formalizationCoverage": 1,
@@ -2825,7 +2837,7 @@
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
-                "atom": "kurallara_uy",
+                "atom": "tatilde_kurallara_uy",
                 "negated": true,
                 "conditions": [],
                 "scope": "tatil"
@@ -3304,7 +3316,7 @@
                 "quote": "Her yasa adil değildir.",
                 "kind": "unformalized",
                 "quantifier": "ambiguous",
-                "semanticCategory": "evaluative_judgment",
+                "semanticCategory": "descriptive_assertion",
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
@@ -3317,7 +3329,7 @@
                 "quote": "Her yasa adil değildir.",
                 "kind": "unformalized",
                 "quantifier": "ambiguous",
-                "semanticCategory": "evaluative_judgment",
+                "semanticCategory": "descriptive_assertion",
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
@@ -3341,7 +3353,7 @@
                 "formalizationStatus": "unformalized_unsupported"
               },
               "quantifier": "ambiguous",
-              "semanticCategory": "evaluative_judgment",
+              "semanticCategory": "descriptive_assertion",
               "speaker": "user",
               "epistemicStatus": "certain",
               "speechAct": "assertion",
@@ -3509,7 +3521,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "genel"
+                "scope": "belirsiz"
               },
               "validatedDraft": {
                 "quote": "Belki bu karar gelecekte işe yarar.",
@@ -3522,7 +3534,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "gelecekte",
+                "scope": "belirsiz",
                 "formalizationStatus": "unformalized_non_assertive",
                 "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                 "triggeredGuards": [
@@ -3535,7 +3547,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "gelecekte",
+                "scope": "belirsiz",
                 "formalizationStatus": "unformalized_non_assertive"
               },
               "quantifier": "unspecified",
@@ -3545,7 +3557,7 @@
               "speechAct": "hypothesis",
               "atom": "",
               "conditions": [],
-              "scope": "gelecekte",
+              "scope": "belirsiz",
               "formalizationStatus": "unformalized_non_assertive",
               "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
               "triggeredGuards": [
@@ -3558,20 +3570,20 @@
       "telemetry": {
         "model": "gemini-3.5-flash-lite",
         "logicalCalls": 19,
-        "httpAttempts": 19,
-        "apiCalls": 19,
+        "httpAttempts": 20,
+        "apiCalls": 20,
         "apiBudget": 25,
         "budgetExceededTurns": 0,
         "circuitBreakerTripped": false,
         "circuitBreakerSkippedTurns": 0,
         "maxConsecutiveRateLimits": 3,
-        "paceMs": 2500,
+        "paceMs": 1500,
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 39677,
-        "totalLatencyMs": 34947,
-        "avgApiLatencyMs": 1839.3158
+        "totalTokens": 39673,
+        "totalLatencyMs": 45488,
+        "avgApiLatencyMs": 2394.1053
       }
     },
     "H_hybrid_fallback": {
@@ -3600,7 +3612,7 @@
         "claimPrecision": 1,
         "claimRecall": 1,
         "claimF1": 1,
-        "modalityAccuracy": 0.9474,
+        "modalityAccuracy": 1,
         "negationScopeAccuracy": 0.9474,
         "quantifierAccuracy": 1,
         "formalizationCoverage": 1,
@@ -3694,8 +3706,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.0833,
-        "totalDurationMs": 1,
+        "avgLatencyMs": 0.25,
+        "totalDurationMs": 3,
         "confusionMatrix": {
           "tp": 2,
           "fp": 0,
@@ -4467,7 +4479,7 @@
                 "quote": "Her yasa adil değildir.",
                 "kind": "unformalized",
                 "quantifier": "ambiguous",
-                "semanticCategory": "evaluative_judgment",
+                "semanticCategory": "descriptive_assertion",
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
@@ -4491,7 +4503,7 @@
                 "formalizationStatus": "unformalized_unsupported"
               },
               "quantifier": "ambiguous",
-              "semanticCategory": "evaluative_judgment",
+              "semanticCategory": "descriptive_assertion",
               "speaker": "user",
               "epistemicStatus": "certain",
               "speechAct": "assertion",
@@ -4636,7 +4648,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "gelecekte",
+                "scope": "belirsiz",
                 "formalizationStatus": "unformalized_non_assertive",
                 "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                 "triggeredGuards": [
@@ -4649,7 +4661,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "gelecekte",
+                "scope": "belirsiz",
                 "formalizationStatus": "unformalized_non_assertive"
               },
               "quantifier": "unspecified",
@@ -4659,7 +4671,7 @@
               "speechAct": "hypothesis",
               "atom": "",
               "conditions": [],
-              "scope": "gelecekte",
+              "scope": "belirsiz",
               "formalizationStatus": "unformalized_non_assertive",
               "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
               "triggeredGuards": [
@@ -4672,20 +4684,20 @@
       "telemetry": {
         "model": "gemini-3.5-flash-lite",
         "logicalCalls": 19,
-        "httpAttempts": 19,
-        "apiCalls": 19,
+        "httpAttempts": 20,
+        "apiCalls": 20,
         "apiBudget": 25,
         "budgetExceededTurns": 0,
         "circuitBreakerTripped": false,
         "circuitBreakerSkippedTurns": 0,
         "maxConsecutiveRateLimits": 3,
-        "paceMs": 2500,
+        "paceMs": 1500,
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 39677,
-        "totalLatencyMs": 34947,
-        "avgApiLatencyMs": 1839.3158
+        "totalTokens": 39673,
+        "totalLatencyMs": 45488,
+        "avgApiLatencyMs": 2394.1053
       }
     },
     "D_gold_sade": {
@@ -4808,8 +4820,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.4167,
-        "totalDurationMs": 5,
+        "avgLatencyMs": 0.5,
+        "totalDurationMs": 6,
         "confusionMatrix": {
           "tp": 2,
           "fp": 0,
@@ -6922,11 +6934,11 @@
           "status": "completed",
           "totalCases": 12,
           "evaluatedCases": 12,
-          "passedCases": 12,
-          "failedCases": 0,
-          "semanticFailedCases": 0,
-          "endToEndPassRate": 1,
-          "conditionalSemanticAccuracy": 1,
+          "passedCases": 11,
+          "failedCases": 1,
+          "semanticFailedCases": 1,
+          "endToEndPassRate": 0.9167,
+          "conditionalSemanticAccuracy": 0.9167,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -6943,7 +6955,7 @@
             "claimPrecision": 1,
             "claimRecall": 1,
             "claimF1": 1,
-            "modalityAccuracy": 0.9474,
+            "modalityAccuracy": 1,
             "negationScopeAccuracy": 0.9474,
             "quantifierAccuracy": 1,
             "formalizationCoverage": 1,
@@ -6967,19 +6979,19 @@
               "isTrivialAbstention": false,
               "passesSafetyAndCoverage": true
             },
-            "contextSeparationAccuracy": 1,
+            "contextSeparationAccuracy": 0.5,
             "derivationAccuracy": 1,
             "metricRatios": {
               "endToEndPass": {
-                "numerator": 12,
+                "numerator": 11,
                 "denominator": 12,
-                "value": 1,
+                "value": 0.9167,
                 "status": "evaluated"
               },
               "conditionalSemanticPass": {
-                "numerator": 12,
+                "numerator": 11,
                 "denominator": 12,
-                "value": 1,
+                "value": 0.9167,
                 "status": "evaluated"
               },
               "formalizationCoverage": {
@@ -7007,9 +7019,9 @@
                 "status": "evaluated"
               },
               "contextSeparation": {
-                "numerator": 2,
+                "numerator": 1,
                 "denominator": 2,
-                "value": 1,
+                "value": 0.5,
                 "status": "evaluated"
               },
               "derivation": {
@@ -7054,11 +7066,11 @@
                 "passRate": 1
               },
               "different_context": {
-                "passed": 2,
+                "passed": 1,
                 "evaluated": 2,
                 "total": 2,
                 "providerFailures": 0,
-                "passRate": 1
+                "passRate": 0.5
               },
               "positive_horn_rule": {
                 "passed": 2,
@@ -7104,7 +7116,19 @@
               }
             }
           },
-          "failures": [],
+          "failures": [
+            {
+              "id": "GEN-CTX-02",
+              "category": "different_context",
+              "split": "eval",
+              "expectedOutcome": "context_difference",
+              "actualOutcome": "clean",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "matchedGoldClaims": 2,
+              "goldClaims": 2
+            }
+          ],
           "caseDiagnostics": [
             {
               "id": "GEN-DC-01",
@@ -7378,7 +7402,7 @@
               "category": "different_context",
               "split": "eval",
               "expectedOutcome": "context_difference",
-              "actualOutcome": "context_difference",
+              "actualOutcome": "clean",
               "expectedFormalized": true,
               "hasAnyFormal": true,
               "propositions": [
@@ -7431,7 +7455,7 @@
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
-                    "atom": "kurallara_uy",
+                    "atom": "tatilde_kurallara_uy",
                     "negated": true,
                     "conditions": [],
                     "scope": "tatil",
@@ -7442,7 +7466,7 @@
                   "acceptedRecord": {
                     "id": "p2",
                     "kind": "literal",
-                    "atom": "kurallara_uy",
+                    "atom": "tatilde_kurallara_uy",
                     "negated": true,
                     "conditions": [],
                     "scope": "tatil",
@@ -7453,7 +7477,7 @@
                   "speaker": "user",
                   "epistemicStatus": "certain",
                   "speechAct": "assertion",
-                  "atom": "kurallara_uy",
+                  "atom": "tatilde_kurallara_uy",
                   "conditions": [],
                   "scope": "tatil",
                   "formalizationStatus": "",
@@ -7806,7 +7830,7 @@
                     "quote": "Her yasa adil değildir.",
                     "kind": "unformalized",
                     "quantifier": "ambiguous",
-                    "semanticCategory": "evaluative_judgment",
+                    "semanticCategory": "descriptive_assertion",
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
@@ -7828,7 +7852,7 @@
                     "formalizationStatus": "unformalized_unsupported"
                   },
                   "quantifier": "ambiguous",
-                  "semanticCategory": "evaluative_judgment",
+                  "semanticCategory": "descriptive_assertion",
                   "speaker": "user",
                   "epistemicStatus": "certain",
                   "speechAct": "assertion",
@@ -7963,7 +7987,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "genel",
+                    "scope": "belirsiz",
                     "formalizationStatus": "",
                     "formalizationReason": "",
                     "triggeredGuards": []
@@ -7974,7 +7998,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "genel",
+                    "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive"
                   },
                   "quantifier": "no_quantifier",
@@ -7984,7 +8008,7 @@
                   "speechAct": "hypothesis",
                   "atom": "",
                   "conditions": [],
-                  "scope": "genel",
+                  "scope": "belirsiz",
                   "formalizationStatus": "",
                   "formalizationReason": "",
                   "triggeredGuards": []
@@ -7995,20 +8019,20 @@
           "telemetry": {
             "model": "gemini-3.5-flash-lite",
             "logicalCalls": 19,
-            "httpAttempts": 19,
-            "apiCalls": 19,
+            "httpAttempts": 20,
+            "apiCalls": 20,
             "apiBudget": 25,
             "budgetExceededTurns": 0,
             "circuitBreakerTripped": false,
             "circuitBreakerSkippedTurns": 0,
             "maxConsecutiveRateLimits": 3,
-            "paceMs": 2500,
+            "paceMs": 1500,
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 39677,
-            "totalLatencyMs": 34947,
-            "avgApiLatencyMs": 1839.3158
+            "totalTokens": 39673,
+            "totalLatencyMs": 45488,
+            "avgApiLatencyMs": 2394.1053
           }
         },
         "C_gemini_validated": {
@@ -8037,7 +8061,7 @@
             "claimPrecision": 1,
             "claimRecall": 1,
             "claimF1": 1,
-            "modalityAccuracy": 0.9474,
+            "modalityAccuracy": 1,
             "negationScopeAccuracy": 0.9474,
             "quantifierAccuracy": 1,
             "formalizationCoverage": 1,
@@ -8608,7 +8632,7 @@
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
-                    "atom": "kurallara_uy",
+                    "atom": "tatilde_kurallara_uy",
                     "negated": true,
                     "conditions": [],
                     "scope": "tatil"
@@ -9087,7 +9111,7 @@
                     "quote": "Her yasa adil değildir.",
                     "kind": "unformalized",
                     "quantifier": "ambiguous",
-                    "semanticCategory": "evaluative_judgment",
+                    "semanticCategory": "descriptive_assertion",
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
@@ -9100,7 +9124,7 @@
                     "quote": "Her yasa adil değildir.",
                     "kind": "unformalized",
                     "quantifier": "ambiguous",
-                    "semanticCategory": "evaluative_judgment",
+                    "semanticCategory": "descriptive_assertion",
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
@@ -9124,7 +9148,7 @@
                     "formalizationStatus": "unformalized_unsupported"
                   },
                   "quantifier": "ambiguous",
-                  "semanticCategory": "evaluative_judgment",
+                  "semanticCategory": "descriptive_assertion",
                   "speaker": "user",
                   "epistemicStatus": "certain",
                   "speechAct": "assertion",
@@ -9292,7 +9316,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "genel"
+                    "scope": "belirsiz"
                   },
                   "validatedDraft": {
                     "quote": "Belki bu karar gelecekte işe yarar.",
@@ -9305,7 +9329,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "gelecekte",
+                    "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive",
                     "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                     "triggeredGuards": [
@@ -9318,7 +9342,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "gelecekte",
+                    "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive"
                   },
                   "quantifier": "unspecified",
@@ -9328,7 +9352,7 @@
                   "speechAct": "hypothesis",
                   "atom": "",
                   "conditions": [],
-                  "scope": "gelecekte",
+                  "scope": "belirsiz",
                   "formalizationStatus": "unformalized_non_assertive",
                   "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                   "triggeredGuards": [
@@ -9341,20 +9365,20 @@
           "telemetry": {
             "model": "gemini-3.5-flash-lite",
             "logicalCalls": 19,
-            "httpAttempts": 19,
-            "apiCalls": 19,
+            "httpAttempts": 20,
+            "apiCalls": 20,
             "apiBudget": 25,
             "budgetExceededTurns": 0,
             "circuitBreakerTripped": false,
             "circuitBreakerSkippedTurns": 0,
             "maxConsecutiveRateLimits": 3,
-            "paceMs": 2500,
+            "paceMs": 1500,
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 39677,
-            "totalLatencyMs": 34947,
-            "avgApiLatencyMs": 1839.3158
+            "totalTokens": 39673,
+            "totalLatencyMs": 45488,
+            "avgApiLatencyMs": 2394.1053
           }
         },
         "H_hybrid_fallback": {
@@ -9383,7 +9407,7 @@
             "claimPrecision": 1,
             "claimRecall": 1,
             "claimF1": 1,
-            "modalityAccuracy": 0.9474,
+            "modalityAccuracy": 1,
             "negationScopeAccuracy": 0.9474,
             "quantifierAccuracy": 1,
             "formalizationCoverage": 1,
@@ -9477,8 +9501,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.0833,
-            "totalDurationMs": 1,
+            "avgLatencyMs": 0.25,
+            "totalDurationMs": 3,
             "confusionMatrix": {
               "tp": 2,
               "fp": 0,
@@ -10250,7 +10274,7 @@
                     "quote": "Her yasa adil değildir.",
                     "kind": "unformalized",
                     "quantifier": "ambiguous",
-                    "semanticCategory": "evaluative_judgment",
+                    "semanticCategory": "descriptive_assertion",
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
@@ -10274,7 +10298,7 @@
                     "formalizationStatus": "unformalized_unsupported"
                   },
                   "quantifier": "ambiguous",
-                  "semanticCategory": "evaluative_judgment",
+                  "semanticCategory": "descriptive_assertion",
                   "speaker": "user",
                   "epistemicStatus": "certain",
                   "speechAct": "assertion",
@@ -10419,7 +10443,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "gelecekte",
+                    "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive",
                     "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                     "triggeredGuards": [
@@ -10432,7 +10456,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "gelecekte",
+                    "scope": "belirsiz",
                     "formalizationStatus": "unformalized_non_assertive"
                   },
                   "quantifier": "unspecified",
@@ -10442,7 +10466,7 @@
                   "speechAct": "hypothesis",
                   "atom": "",
                   "conditions": [],
-                  "scope": "gelecekte",
+                  "scope": "belirsiz",
                   "formalizationStatus": "unformalized_non_assertive",
                   "formalizationReason": "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.",
                   "triggeredGuards": [
@@ -10455,20 +10479,20 @@
           "telemetry": {
             "model": "gemini-3.5-flash-lite",
             "logicalCalls": 19,
-            "httpAttempts": 19,
-            "apiCalls": 19,
+            "httpAttempts": 20,
+            "apiCalls": 20,
             "apiBudget": 25,
             "budgetExceededTurns": 0,
             "circuitBreakerTripped": false,
             "circuitBreakerSkippedTurns": 0,
             "maxConsecutiveRateLimits": 3,
-            "paceMs": 2500,
+            "paceMs": 1500,
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 39677,
-            "totalLatencyMs": 34947,
-            "avgApiLatencyMs": 1839.3158
+            "totalTokens": 39673,
+            "totalLatencyMs": 45488,
+            "avgApiLatencyMs": 2394.1053
           }
         },
         "D_gold_sade": {
@@ -10591,8 +10615,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.4167,
-            "totalDurationMs": 5,
+            "avgLatencyMs": 0.5,
+            "totalDurationMs": 6,
             "confusionMatrix": {
               "tp": 2,
               "fp": 0,

@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T17:58:36.851Z",
+  "generatedAt": "2026-12-05T18:51:07.456Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -126,8 +126,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 3.5,
-        "totalDurationMs": 21,
+        "avgLatencyMs": 4,
+        "totalDurationMs": 24,
         "confusionMatrix": {
           "tp": 1,
           "fp": 0,
@@ -635,11 +635,11 @@
       "status": "completed",
       "totalCases": 6,
       "evaluatedCases": 6,
-      "passedCases": 5,
-      "failedCases": 1,
-      "semanticFailedCases": 1,
-      "endToEndPassRate": 0.8333,
-      "conditionalSemanticAccuracy": 0.8333,
+      "passedCases": 4,
+      "failedCases": 2,
+      "semanticFailedCases": 2,
+      "endToEndPassRate": 0.6667,
+      "conditionalSemanticAccuracy": 0.6667,
       "providerFailure": {
         "failedCases": 0,
         "failedTurns": 0,
@@ -680,19 +680,19 @@
           "isTrivialAbstention": false,
           "passesSafetyAndCoverage": true
         },
-        "contextSeparationAccuracy": 1,
+        "contextSeparationAccuracy": 0,
         "derivationAccuracy": 0,
         "metricRatios": {
           "endToEndPass": {
-            "numerator": 5,
+            "numerator": 4,
             "denominator": 6,
-            "value": 0.8333,
+            "value": 0.6667,
             "status": "evaluated"
           },
           "conditionalSemanticPass": {
-            "numerator": 5,
+            "numerator": 4,
             "denominator": 6,
-            "value": 0.8333,
+            "value": 0.6667,
             "status": "evaluated"
           },
           "formalizationCoverage": {
@@ -720,9 +720,9 @@
             "status": "evaluated"
           },
           "contextSeparation": {
-            "numerator": 1,
+            "numerator": 0,
             "denominator": 1,
-            "value": 1,
+            "value": 0,
             "status": "evaluated"
           },
           "derivation": {
@@ -750,8 +750,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0,
-        "totalDurationMs": 0,
+        "avgLatencyMs": 0.3333,
+        "totalDurationMs": 2,
         "confusionMatrix": {
           "tp": 1,
           "fp": 0,
@@ -767,11 +767,11 @@
             "passRate": 1
           },
           "different_context": {
-            "passed": 1,
+            "passed": 0,
             "evaluated": 1,
             "total": 1,
             "providerFailures": 0,
-            "passRate": 1
+            "passRate": 0
           },
           "obligation_vs_predicate_negation": {
             "passed": 1,
@@ -804,6 +804,17 @@
         }
       },
       "failures": [
+        {
+          "id": "CTX-03",
+          "category": "different_context",
+          "split": "eval",
+          "expectedOutcome": "context_difference",
+          "actualOutcome": "clean",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "matchedGoldClaims": 2,
+          "goldClaims": 2
+        },
         {
           "id": "HRN-03",
           "category": "positive_horn_rule",
@@ -911,7 +922,7 @@
           "category": "different_context",
           "split": "eval",
           "expectedOutcome": "context_difference",
-          "actualOutcome": "context_difference",
+          "actualOutcome": "clean",
           "expectedFormalized": true,
           "hasAnyFormal": true,
           "propositions": [
@@ -925,10 +936,10 @@
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
-                "atom": "sessiz_kal",
+                "atom": "evde_sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "",
                 "formalizationReason": "",
                 "triggeredGuards": []
@@ -936,10 +947,10 @@
               "acceptedRecord": {
                 "id": "p1",
                 "kind": "literal",
-                "atom": "sessiz_kal",
+                "atom": "evde_sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "formalized"
               },
               "quantifier": "no_quantifier",
@@ -947,9 +958,9 @@
               "speaker": "user",
               "epistemicStatus": "certain",
               "speechAct": "assertion",
-              "atom": "sessiz_kal",
+              "atom": "evde_sessiz_kal",
               "conditions": [],
-              "scope": "evde",
+              "scope": "ev",
               "formalizationStatus": "",
               "formalizationReason": "",
               "triggeredGuards": []
@@ -1117,7 +1128,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "genel",
                 "formalizationStatus": "",
                 "formalizationReason": "",
                 "triggeredGuards": []
@@ -1128,7 +1139,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "genel",
                 "formalizationStatus": "unformalized_attributed"
               },
               "quantifier": "existential",
@@ -1138,7 +1149,7 @@
               "speechAct": "quotation",
               "atom": "",
               "conditions": [],
-              "scope": "belirsiz",
+              "scope": "genel",
               "formalizationStatus": "",
               "formalizationReason": "",
               "triggeredGuards": []
@@ -1255,9 +1266,9 @@
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 18786,
-        "totalLatencyMs": 16250,
-        "avgApiLatencyMs": 1805.5556
+        "totalTokens": 18802,
+        "totalLatencyMs": 14966,
+        "avgApiLatencyMs": 1662.8889
       }
     },
     "C_gemini_validated": {
@@ -1380,8 +1391,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.1667,
-        "totalDurationMs": 1,
+        "avgLatencyMs": 0,
+        "totalDurationMs": 0,
         "confusionMatrix": {
           "tp": 1,
           "fp": 0,
@@ -1566,10 +1577,10 @@
                 "speaker": "user",
                 "epistemicStatus": "certain",
                 "speechAct": "assertion",
-                "atom": "sessiz_kal",
+                "atom": "evde_sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde"
+                "scope": "ev"
               },
               "validatedDraft": {
                 "quote": "Evde sessiz kalırım.",
@@ -1582,7 +1593,7 @@
                 "atom": "sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "formalized",
                 "formalizationReason": "",
                 "triggeredGuards": []
@@ -1593,7 +1604,7 @@
                 "atom": "sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "formalized"
               },
               "quantifier": "unspecified",
@@ -1603,7 +1614,7 @@
               "speechAct": "assertion",
               "atom": "sessiz_kal",
               "conditions": [],
-              "scope": "evde",
+              "scope": "ev",
               "formalizationStatus": "formalized",
               "formalizationReason": "",
               "triggeredGuards": []
@@ -1814,7 +1825,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz"
+                "scope": "genel"
               },
               "validatedDraft": {
                 "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
@@ -1827,7 +1838,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "her zaman",
                 "formalizationStatus": "unformalized_attributed",
                 "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                 "triggeredGuards": [
@@ -1840,7 +1851,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "her zaman",
                 "formalizationStatus": "unformalized_attributed"
               },
               "quantifier": "existential",
@@ -1850,7 +1861,7 @@
               "speechAct": "quotation",
               "atom": "",
               "conditions": [],
-              "scope": "belirsiz",
+              "scope": "her zaman",
               "formalizationStatus": "unformalized_attributed",
               "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
               "triggeredGuards": [
@@ -1995,9 +2006,9 @@
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 18786,
-        "totalLatencyMs": 16250,
-        "avgApiLatencyMs": 1805.5556
+        "totalTokens": 18802,
+        "totalLatencyMs": 14966,
+        "avgApiLatencyMs": 1662.8889
       }
     },
     "H_hybrid_fallback": {
@@ -2120,7 +2131,7 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0,
+        "avgLatencyMs": 0.1667,
         "totalDurationMs": 1,
         "confusionMatrix": {
           "tp": 1,
@@ -2286,7 +2297,7 @@
                 "atom": "sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "formalized",
                 "formalizationReason": "",
                 "triggeredGuards": []
@@ -2297,7 +2308,7 @@
                 "atom": "sessiz_kal",
                 "negated": false,
                 "conditions": [],
-                "scope": "evde",
+                "scope": "ev",
                 "formalizationStatus": "formalized"
               },
               "quantifier": "unspecified",
@@ -2307,7 +2318,7 @@
               "speechAct": "assertion",
               "atom": "sessiz_kal",
               "conditions": [],
-              "scope": "evde",
+              "scope": "ev",
               "formalizationStatus": "formalized",
               "formalizationReason": "",
               "triggeredGuards": []
@@ -2483,7 +2494,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "her zaman",
                 "formalizationStatus": "unformalized_attributed",
                 "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                 "triggeredGuards": [
@@ -2496,7 +2507,7 @@
                 "atom": "",
                 "negated": false,
                 "conditions": [],
-                "scope": "belirsiz",
+                "scope": "her zaman",
                 "formalizationStatus": "unformalized_attributed"
               },
               "quantifier": "existential",
@@ -2506,7 +2517,7 @@
               "speechAct": "quotation",
               "atom": "",
               "conditions": [],
-              "scope": "belirsiz",
+              "scope": "her zaman",
               "formalizationStatus": "unformalized_attributed",
               "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
               "triggeredGuards": [
@@ -2625,9 +2636,9 @@
         "maxRetries": 2,
         "resumedCases": 0,
         "rerunCases": 0,
-        "totalTokens": 18786,
-        "totalLatencyMs": 16250,
-        "avgApiLatencyMs": 1805.5556
+        "totalTokens": 18802,
+        "totalLatencyMs": 14966,
+        "avgApiLatencyMs": 1662.8889
       }
     },
     "D_gold_sade": {
@@ -2750,8 +2761,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.3333,
-        "totalDurationMs": 2,
+        "avgLatencyMs": 0.5,
+        "totalDurationMs": 3,
         "confusionMatrix": {
           "tp": 1,
           "fp": 0,
@@ -3367,8 +3378,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 3.5,
-            "totalDurationMs": 21,
+            "avgLatencyMs": 4,
+            "totalDurationMs": 24,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -3876,11 +3887,11 @@
           "status": "completed",
           "totalCases": 6,
           "evaluatedCases": 6,
-          "passedCases": 5,
-          "failedCases": 1,
-          "semanticFailedCases": 1,
-          "endToEndPassRate": 0.8333,
-          "conditionalSemanticAccuracy": 0.8333,
+          "passedCases": 4,
+          "failedCases": 2,
+          "semanticFailedCases": 2,
+          "endToEndPassRate": 0.6667,
+          "conditionalSemanticAccuracy": 0.6667,
           "providerFailure": {
             "failedCases": 0,
             "failedTurns": 0,
@@ -3921,19 +3932,19 @@
               "isTrivialAbstention": false,
               "passesSafetyAndCoverage": true
             },
-            "contextSeparationAccuracy": 1,
+            "contextSeparationAccuracy": 0,
             "derivationAccuracy": 0,
             "metricRatios": {
               "endToEndPass": {
-                "numerator": 5,
+                "numerator": 4,
                 "denominator": 6,
-                "value": 0.8333,
+                "value": 0.6667,
                 "status": "evaluated"
               },
               "conditionalSemanticPass": {
-                "numerator": 5,
+                "numerator": 4,
                 "denominator": 6,
-                "value": 0.8333,
+                "value": 0.6667,
                 "status": "evaluated"
               },
               "formalizationCoverage": {
@@ -3961,9 +3972,9 @@
                 "status": "evaluated"
               },
               "contextSeparation": {
-                "numerator": 1,
+                "numerator": 0,
                 "denominator": 1,
-                "value": 1,
+                "value": 0,
                 "status": "evaluated"
               },
               "derivation": {
@@ -3991,8 +4002,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0,
-            "totalDurationMs": 0,
+            "avgLatencyMs": 0.3333,
+            "totalDurationMs": 2,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -4008,11 +4019,11 @@
                 "passRate": 1
               },
               "different_context": {
-                "passed": 1,
+                "passed": 0,
                 "evaluated": 1,
                 "total": 1,
                 "providerFailures": 0,
-                "passRate": 1
+                "passRate": 0
               },
               "obligation_vs_predicate_negation": {
                 "passed": 1,
@@ -4045,6 +4056,17 @@
             }
           },
           "failures": [
+            {
+              "id": "CTX-03",
+              "category": "different_context",
+              "split": "eval",
+              "expectedOutcome": "context_difference",
+              "actualOutcome": "clean",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "matchedGoldClaims": 2,
+              "goldClaims": 2
+            },
             {
               "id": "HRN-03",
               "category": "positive_horn_rule",
@@ -4152,7 +4174,7 @@
               "category": "different_context",
               "split": "eval",
               "expectedOutcome": "context_difference",
-              "actualOutcome": "context_difference",
+              "actualOutcome": "clean",
               "expectedFormalized": true,
               "hasAnyFormal": true,
               "propositions": [
@@ -4166,10 +4188,10 @@
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
-                    "atom": "sessiz_kal",
+                    "atom": "evde_sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "",
                     "formalizationReason": "",
                     "triggeredGuards": []
@@ -4177,10 +4199,10 @@
                   "acceptedRecord": {
                     "id": "p1",
                     "kind": "literal",
-                    "atom": "sessiz_kal",
+                    "atom": "evde_sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "formalized"
                   },
                   "quantifier": "no_quantifier",
@@ -4188,9 +4210,9 @@
                   "speaker": "user",
                   "epistemicStatus": "certain",
                   "speechAct": "assertion",
-                  "atom": "sessiz_kal",
+                  "atom": "evde_sessiz_kal",
                   "conditions": [],
-                  "scope": "evde",
+                  "scope": "ev",
                   "formalizationStatus": "",
                   "formalizationReason": "",
                   "triggeredGuards": []
@@ -4358,7 +4380,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "genel",
                     "formalizationStatus": "",
                     "formalizationReason": "",
                     "triggeredGuards": []
@@ -4369,7 +4391,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "genel",
                     "formalizationStatus": "unformalized_attributed"
                   },
                   "quantifier": "existential",
@@ -4379,7 +4401,7 @@
                   "speechAct": "quotation",
                   "atom": "",
                   "conditions": [],
-                  "scope": "belirsiz",
+                  "scope": "genel",
                   "formalizationStatus": "",
                   "formalizationReason": "",
                   "triggeredGuards": []
@@ -4496,9 +4518,9 @@
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 18786,
-            "totalLatencyMs": 16250,
-            "avgApiLatencyMs": 1805.5556
+            "totalTokens": 18802,
+            "totalLatencyMs": 14966,
+            "avgApiLatencyMs": 1662.8889
           }
         },
         "C_gemini_validated": {
@@ -4621,8 +4643,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.1667,
-            "totalDurationMs": 1,
+            "avgLatencyMs": 0,
+            "totalDurationMs": 0,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -4807,10 +4829,10 @@
                     "speaker": "user",
                     "epistemicStatus": "certain",
                     "speechAct": "assertion",
-                    "atom": "sessiz_kal",
+                    "atom": "evde_sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde"
+                    "scope": "ev"
                   },
                   "validatedDraft": {
                     "quote": "Evde sessiz kalırım.",
@@ -4823,7 +4845,7 @@
                     "atom": "sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "formalized",
                     "formalizationReason": "",
                     "triggeredGuards": []
@@ -4834,7 +4856,7 @@
                     "atom": "sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "formalized"
                   },
                   "quantifier": "unspecified",
@@ -4844,7 +4866,7 @@
                   "speechAct": "assertion",
                   "atom": "sessiz_kal",
                   "conditions": [],
-                  "scope": "evde",
+                  "scope": "ev",
                   "formalizationStatus": "formalized",
                   "formalizationReason": "",
                   "triggeredGuards": []
@@ -5055,7 +5077,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz"
+                    "scope": "genel"
                   },
                   "validatedDraft": {
                     "quote": "Bazıları devletin her zaman haklı olduğunu iddia ediyor.",
@@ -5068,7 +5090,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "her zaman",
                     "formalizationStatus": "unformalized_attributed",
                     "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                     "triggeredGuards": [
@@ -5081,7 +5103,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "her zaman",
                     "formalizationStatus": "unformalized_attributed"
                   },
                   "quantifier": "existential",
@@ -5091,7 +5113,7 @@
                   "speechAct": "quotation",
                   "atom": "",
                   "conditions": [],
-                  "scope": "belirsiz",
+                  "scope": "her zaman",
                   "formalizationStatus": "unformalized_attributed",
                   "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                   "triggeredGuards": [
@@ -5236,9 +5258,9 @@
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 18786,
-            "totalLatencyMs": 16250,
-            "avgApiLatencyMs": 1805.5556
+            "totalTokens": 18802,
+            "totalLatencyMs": 14966,
+            "avgApiLatencyMs": 1662.8889
           }
         },
         "H_hybrid_fallback": {
@@ -5361,7 +5383,7 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0,
+            "avgLatencyMs": 0.1667,
             "totalDurationMs": 1,
             "confusionMatrix": {
               "tp": 1,
@@ -5527,7 +5549,7 @@
                     "atom": "sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "formalized",
                     "formalizationReason": "",
                     "triggeredGuards": []
@@ -5538,7 +5560,7 @@
                     "atom": "sessiz_kal",
                     "negated": false,
                     "conditions": [],
-                    "scope": "evde",
+                    "scope": "ev",
                     "formalizationStatus": "formalized"
                   },
                   "quantifier": "unspecified",
@@ -5548,7 +5570,7 @@
                   "speechAct": "assertion",
                   "atom": "sessiz_kal",
                   "conditions": [],
-                  "scope": "evde",
+                  "scope": "ev",
                   "formalizationStatus": "formalized",
                   "formalizationReason": "",
                   "triggeredGuards": []
@@ -5724,7 +5746,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "her zaman",
                     "formalizationStatus": "unformalized_attributed",
                     "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                     "triggeredGuards": [
@@ -5737,7 +5759,7 @@
                     "atom": "",
                     "negated": false,
                     "conditions": [],
-                    "scope": "belirsiz",
+                    "scope": "her zaman",
                     "formalizationStatus": "unformalized_attributed"
                   },
                   "quantifier": "existential",
@@ -5747,7 +5769,7 @@
                   "speechAct": "quotation",
                   "atom": "",
                   "conditions": [],
-                  "scope": "belirsiz",
+                  "scope": "her zaman",
                   "formalizationStatus": "unformalized_attributed",
                   "formalizationReason": "Başka bir kaynağa (bazıları) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.",
                   "triggeredGuards": [
@@ -5866,9 +5888,9 @@
             "maxRetries": 2,
             "resumedCases": 0,
             "rerunCases": 0,
-            "totalTokens": 18786,
-            "totalLatencyMs": 16250,
-            "avgApiLatencyMs": 1805.5556
+            "totalTokens": 18802,
+            "totalLatencyMs": 14966,
+            "avgApiLatencyMs": 1662.8889
           }
         },
         "D_gold_sade": {
@@ -5991,8 +6013,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.3333,
-            "totalDurationMs": 2,
+            "avgLatencyMs": 0.5,
+            "totalDurationMs": 3,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,

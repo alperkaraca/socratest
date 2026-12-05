@@ -4,6 +4,42 @@ import { buildGraph, buildMultiLogicGraph } from "./graph.js";
 import { runReasoningRouter } from "../reasoning/router.js";
 import { AST, validateAst } from "../reasoning/ast.js";
 import { buildFormalAstCandidate } from "../semantic/semantic-to-ast.js";
+import { createFuzzyWorkspace } from "../reasoning/fuzzy/router-adapter.js";
+
+/**
+ * Sprint 03.5 Pre-flight 3.3 — All semantic fields whose modification alters logical meaning
+ * and MUST invalidate prior formal AST confirmation unless explicitly re-confirmed by the user.
+ */
+export const AST_AFFECTING_SEMANTIC_FIELDS = Object.freeze([
+  "subject",
+  "predicate",
+  "object",
+  "arguments",
+  "quantifier",
+  "polarity",
+  "negationScope",
+  "modality",
+  "semanticCategory",
+  "conditions",
+  "exceptions",
+  "temporalContext",
+  "situationalContext",
+  "attribution",
+  "speaker",
+  "epistemicStatus",
+  "atom",
+  "kind"
+]);
+
+function semanticFieldChanged(prevVal, nextVal) {
+  if (Array.isArray(prevVal) || Array.isArray(nextVal)) {
+    const a = Array.isArray(prevVal) ? prevVal : [];
+    const b = Array.isArray(nextVal) ? nextVal : [];
+    if (a.length !== b.length) return true;
+    return a.some((v, i) => v !== b[i]);
+  }
+  return prevVal !== nextVal;
+}
 
 // Session implementation of the boundary a future D1 repository can load/save.
 export function createSession() {
@@ -11,6 +47,7 @@ export function createSession() {
   const records = new Map();
   let relations = [];
   let rejected = [];
+  const fuzzyWorkspace = createFuzzyWorkspace();
 
   return {
     accept(draft, source, origin, replaceId) {
@@ -42,6 +79,16 @@ export function createSession() {
       }
       if (draft && draft.formalAstCandidate && typeof draft.formalAstCandidate === "object") {
         record.formalAstCandidate = structuredClone(draft.formalAstCandidate);
+      }
+      if (draft && draft.astReconfirmationRequired === true && !candidateAst) {
+        record.ast = null;
+        record.astReconfirmationRequired = true;
+        record.formalAstConfirmed = false;
+        if (Array.isArray(draft.astInvalidatedFields)) {
+          record.astInvalidatedFields = [...draft.astInvalidatedFields];
+        }
+      } else if (candidateAst) {
+        record.astReconfirmationRequired = false;
       }
       if (draft && (draft.defeasible || (draft.confirmFormalAst && draft.formalAstCandidate?.logicType === "defeasible"))) {
         record.defeasible = true;
@@ -146,37 +193,51 @@ export function createSession() {
         defeasible: patch.defeasible !== undefined ? Boolean(patch.defeasible) : Boolean(previous.defeasible)
       };
 
-      // Sprint 03.1 AST Revision Integrity: preserve, update, or rebuild AST cleanly across revisions
+      // Sprint 03.5 Pre-flight 3.3 — Full AST Revision Integrity across all 16 semantic fields
+      const explicitSemanticChanges = AST_AFFECTING_SEMANTIC_FIELDS.filter(
+        field => patch[field] !== undefined && semanticFieldChanged(previous[field], merged[field])
+      );
+
       if (patch.ast === null) {
         merged.ast = null;
         merged.formalAstConfirmed = false;
+        merged.astReconfirmationRequired = false;
       } else if (patch.ast && typeof patch.ast === "object") {
         merged.ast = patch.ast;
+        merged.confirmFormalAst = true;
       } else if (previous.ast && typeof previous.ast === "object") {
-        const structuralChange =
-          (patch.atom !== undefined && patch.atom !== previous.atom) ||
-          (patch.conditions !== undefined) ||
-          (patch.kind !== undefined && patch.kind !== previous.kind) ||
-          (patch.modality !== undefined && patch.modality !== previous.modality) ||
-          (patch.quantifier !== undefined && patch.quantifier !== previous.quantifier);
-        const onlyNegationFlip = !structuralChange &&
+        const onlyDirectNegationFlip =
+          explicitSemanticChanges.length === 0 &&
           patch.negated !== undefined &&
           Boolean(patch.negated) !== Boolean(previous.negated) &&
           ["Proposition", "Predicate", "Negation"].includes(previous.ast.type);
 
-        if (!structuralChange && !onlyNegationFlip) {
+        if (explicitSemanticChanges.length === 0 && !onlyDirectNegationFlip) {
           merged.ast = structuredClone(previous.ast);
-        } else if (onlyNegationFlip) {
+        } else if (onlyDirectNegationFlip) {
           merged.ast = previous.ast.type === "Negation"
             ? structuredClone(previous.ast.operand)
             : AST.not(structuredClone(previous.ast));
         } else {
           const rebuilt = buildFormalAstCandidate(merged, merged.sourceText);
-          if (rebuilt && rebuilt.ast) {
+          merged.formalAstCandidate = rebuilt || null;
+          if (patch.confirmFormalAst === true && rebuilt && rebuilt.ast) {
             merged.ast = rebuilt.ast;
-            merged.formalAstCandidate = rebuilt;
+            merged.confirmFormalAst = true;
             if (rebuilt.logicType === "defeasible") merged.defeasible = true;
+          } else {
+            merged.ast = null;
+            merged.formalAstConfirmed = false;
+            merged.astReconfirmationRequired = true;
+            merged.astInvalidatedFields = explicitSemanticChanges;
           }
+        }
+      } else if (explicitSemanticChanges.length > 0) {
+        const rebuilt = buildFormalAstCandidate(merged, merged.sourceText);
+        if (rebuilt) merged.formalAstCandidate = rebuilt;
+        if (patch.confirmFormalAst === true && rebuilt && rebuilt.ast) {
+          merged.ast = rebuilt.ast;
+          merged.confirmFormalAst = true;
         }
       }
 
@@ -222,7 +283,8 @@ export function createSession() {
         sequence,
         propositions: [...records.values()],
         relations,
-        rejected
+        rejected,
+        fuzzyState: fuzzyWorkspace.snapshot()
       });
     },
     restore(snap) {
@@ -250,10 +312,18 @@ export function createSession() {
       if (Array.isArray(snap.rejected)) {
         rejected = structuredClone(snap.rejected.slice(-48));
       }
+      fuzzyWorkspace.restore(snap.fuzzyState || null);
     },
     graph() { return buildGraph([...records.values()], relations); },
-    reason(options = {}) { return runReasoningRouter([...records.values()], options); },
-    multiLogicGraph(options = {}) { return buildMultiLogicGraph([...records.values()], relations, options); },
-    clear() { sequence = 0; records.clear(); relations = []; rejected = []; }
+    fuzzy: fuzzyWorkspace,
+    reason(options = {}) {
+      const fState = options.fuzzyState || fuzzyWorkspace.getState();
+      return runReasoningRouter([...records.values()], { ...options, fuzzyState: fState });
+    },
+    multiLogicGraph(options = {}) {
+      const fState = options.fuzzyState || fuzzyWorkspace.getState();
+      return buildMultiLogicGraph([...records.values()], relations, { ...options, fuzzyState: fState });
+    },
+    clear() { sequence = 0; records.clear(); relations = []; rejected = []; fuzzyWorkspace.clear(); }
   };
 }

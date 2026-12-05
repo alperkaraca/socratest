@@ -306,6 +306,11 @@
       </button>
 
       <nav class="flex items-center gap-1.5 sm:gap-2">
+        <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Kavram Laboratuvarı (Bulanık Mantık ve Kavram Sınırları)">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color: var(--olive);"></i>
+          <span class="hidden sm:inline">Kavram Lab</span>
+        </button>
+
         <button id="openReasoningBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele">
           <i data-lucide="brain-circuit" class="w-4 h-4" style="color: var(--terracotta);"></i>
           <span class="hidden sm:inline">Akıl Günlüğü</span>
@@ -422,6 +427,36 @@
     </div>
   </div>
 
+  <!-- Concept Laboratory Modal (Kavram Laboratuvarı — Sprint 03.5) -->
+  <div id="conceptLabModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="conceptLabTitle">
+    <div id="conceptLabBackdrop" class="absolute inset-0 bg-black/50 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl border shadow-2xl p-5 sm:p-6" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest font-semibold" style="color: var(--olive);">SADE · Bulanık Akıl Yürütme (Yerel &amp; Deterministik)</span>
+          <h2 id="conceptLabTitle" class="font-serif-display text-xl sm:text-2xl font-bold mt-0.5">Kavram Laboratuvarı</h2>
+          <p class="text-xs mt-1 opacity-80">Felsefi kavramların dereceli ve bağlamsal sınırlarını kendi ölçütlerinizle inceleyin. Sistem ahlaki puanlama yapmaz; sayısal derecelendirme isteğe bağlıdır.</p>
+        </div>
+        <button id="closeConceptLabBtn" type="button" class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center" aria-label="Kavram Laboratuvarını kapat">&times;</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div id="conceptLabScenarioTabs" class="flex flex-wrap gap-1.5"></div>
+        <label class="flex items-center gap-1.5 text-xs cursor-pointer select-none">
+          <input id="conceptLabAdvancedToggle" type="checkbox" class="rounded" />
+          <span>Gelişmiş Bulanık Mantık Görünümü</span>
+        </label>
+      </div>
+
+      <div id="conceptLabBody" class="mt-4 space-y-4"></div>
+
+      <div class="mt-5 pt-3 border-t flex items-center justify-between gap-2 text-xs opacity-80" style="border-color: var(--border);">
+        <span>Üyelik derecesi olasılık veya klasik mantıksal doğruluk değildir. Tüm hesaplamalar tarayıcınızda yerel çalışır.</span>
+        <button id="conceptLabCloseFooterBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium">Diyaloğa Dön</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import {
       createBrowserSadeAdapter,
@@ -437,7 +472,18 @@
       isFinalStage as coreIsFinalStage,
       MAX_ACCEPTED,
       explainProofTr,
-      formatAst
+      formatAst,
+      getConceptLabTemplates,
+      compareSoritesModels,
+      sampleMembershipCurve,
+      OPERATOR_FAMILIES,
+      MEMBERSHIP_FUNCTION_DOCS,
+      createFuzzyObservation,
+      createFuzzySet,
+      createFuzzyRule,
+      runFuzzyInference,
+      generateFuzzyFollowups,
+      analyzeTurkishGradedExpression
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -5652,6 +5698,269 @@
       document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
       document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
       document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
+      // --- Concept Laboratory (Kavram Laboratuvarı — Sprint 03.5) ---
+      const conceptLabState = {
+        activeScenario: "özgürlük",
+        advancedView: false,
+        operatorFamily: "min_max",
+        defuzzificationMethod: "centroid",
+        soritesGrains: 30,
+        autonomyVal: 8,
+        coercionVal: 2,
+        dimensionRatings: {
+          "düşünsel_özgürlük": 0.85,
+          "ekonomik_özgürlük": 0.30,
+          "siyasi_özgürlük": 0.55,
+          "toplumsal_özgürlük": 0.60,
+          "korku_düzeyi": 0.70,
+          "doğru_eylem_kararlılığı": 0.80,
+          "eşitlik": 0.85,
+          "ihtiyaç_karşılama": 0.35,
+          "açıklık": 0.65,
+          "zarar_önleme_bağlamı": 0.80
+        }
+      };
+
+      function buildMembershipSvg(samples, markerX = null, domainMin = 0, domainMax = 10) {
+        if (!Array.isArray(samples) || samples.length < 2) return "";
+        const w = 320, h = 92, pad = 12;
+        const pts = samples.map(s => {
+          const px = pad + ((s.x - domainMin) / Math.max(1e-9, domainMax - domainMin)) * (w - 2 * pad);
+          const py = h - pad - s.mu * (h - 2 * pad);
+          return `${px.toFixed(1)},${py.toFixed(1)}`;
+        }).join(" ");
+        let markerSvg = "";
+        if (typeof markerX === "number" && Number.isFinite(markerX)) {
+          const mx = pad + Math.max(0, Math.min(1, (markerX - domainMin) / Math.max(1e-9, domainMax - domainMin))) * (w - 2 * pad);
+          markerSvg = `<line x1="${mx.toFixed(1)}" y1="${pad}" x2="${mx.toFixed(1)}" y2="${h - pad}" stroke="var(--terracotta)" stroke-width="1.5" stroke-dasharray="3 2" />`;
+        }
+        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-24 rounded-lg border" style="border-color: var(--border); background: color-mix(in srgb, var(--surface) 88%, var(--gold-soft));">
+          <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)" stroke-width="1"/>
+          <polyline fill="none" stroke="var(--olive)" stroke-width="2.2" points="${pts}" />
+          ${markerSvg}
+        </svg>`;
+      }
+
+      function renderConceptLab() {
+        const templates = getConceptLabTemplates();
+        const tabsEl = document.getElementById("conceptLabScenarioTabs");
+        const bodyEl = document.getElementById("conceptLabBody");
+        if (!tabsEl || !bodyEl) return;
+
+        const scenarios = Object.keys(templates);
+        tabsEl.innerHTML = scenarios.map(key => {
+          const t = templates[key];
+          const active = conceptLabState.activeScenario === key;
+          return `<button type="button" data-lab-scenario="${escapeHtml(key)}" class="px-3 py-1 rounded-full text-xs font-medium border transition ${active ? "font-semibold" : "opacity-75"}" style="border-color: ${active ? "var(--olive)" : "var(--border)"}; background: ${active ? "var(--gold-soft)" : "transparent"};">${escapeHtml(t.concept.label)}</button>`;
+        }).join("");
+        tabsEl.querySelectorAll("button[data-lab-scenario]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            conceptLabState.activeScenario = btn.dataset.labScenario;
+            renderConceptLab();
+          });
+        });
+
+        const tpl = templates[conceptLabState.activeScenario] || templates["özgürlük"];
+        let mainHtml = `<div class="p-3.5 rounded-xl border" style="border-color: var(--border);">
+          <div class="text-sm font-semibold">${escapeHtml(tpl.titleTr)}</div>
+          <p class="text-xs opacity-80 mt-1">${escapeHtml(tpl.descriptionTr)}</p>
+          <p class="text-[11px] mt-1.5 italic opacity-75">Örnek ifade: "${escapeHtml(tpl.promptExampleTr)}"</p>
+        </div>`;
+
+        if (conceptLabState.activeScenario === "sorites") {
+          const cmp = compareSoritesModels(conceptLabState.soritesGrains);
+          const curve = sampleMembershipCurve(tpl.exampleSets[0], 40);
+          mainHtml += `<div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
+            <div class="flex items-center justify-between text-xs">
+              <label for="soritesRange" class="font-medium">Kum tanesi sayısı: <strong>${conceptLabState.soritesGrains}</strong></label>
+              <span class="opacity-70">0 – 250 aralığı</span>
+            </div>
+            <input id="soritesRange" type="range" min="0" max="250" step="1" value="${conceptLabState.soritesGrains}" class="w-full" />
+            <div class="grid sm:grid-cols-3 gap-2 text-xs">
+              ${cmp.comparisons.map(c => `<div class="p-2.5 rounded-lg border" style="border-color: var(--border);">
+                <div class="font-medium">${escapeHtml(c.label)}</div>
+                <div class="text-base font-bold mt-1" style="color: var(--olive);">μ = ${c.membershipDegree !== null ? c.membershipDegree : "—"}</div>
+                <div class="text-[11px] opacity-70">${escapeHtml(c.mfType)}</div>
+              </div>`).join("")}
+            </div>
+            ${buildMembershipSvg(curve.samples, conceptLabState.soritesGrains, 0, 1000)}
+            <p class="text-[11px] opacity-80">${escapeHtml(cmp.epistemicNoteTr)}</p>
+          </div>`;
+        } else {
+          // Multi-dimensional user-defined criteria sliders + optional Mamdani inference for freedom
+          const dims = tpl.concept.dimensions || [];
+          const obsList = dims.map(d => {
+            const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
+            return createFuzzyObservation({
+              observationId: `lab_obs_${d.dimensionId}`,
+              conceptId: tpl.concept.conceptId,
+              subject: d.label,
+              membershipDegree: v,
+              userConfirmed: true,
+              context: { contextId: "genel", label: "Genel" }
+            });
+          });
+
+          let inferenceHtml = "";
+          let activeInference = null;
+          if (conceptLabState.activeScenario === "özgürlük") {
+            const confirmedSets = tpl.exampleSets.map(s => createFuzzySet({ ...s, userConfirmed: true }));
+            const confirmedRules = tpl.exampleRules.map(r => createFuzzyRule({ ...r, operatorFamily: conceptLabState.operatorFamily, userConfirmed: true }));
+            const infObs = [
+              createFuzzyObservation({ observationId: "lab_auto", conceptId: "özerklik", observationValue: conceptLabState.autonomyVal, userConfirmed: true }),
+              createFuzzyObservation({ observationId: "lab_coerc", conceptId: "baskı", observationValue: conceptLabState.coercionVal, userConfirmed: true })
+            ];
+            activeInference = runFuzzyInference({
+              concepts: [tpl.concept],
+              sets: confirmedSets,
+              rules: confirmedRules,
+              observations: infObs,
+              operatorFamily: conceptLabState.operatorFamily,
+              defuzzificationMethod: conceptLabState.defuzzificationMethod,
+              requireUserConfirmation: true
+            });
+            inferenceHtml = `<div class="p-3.5 rounded-xl border space-y-2.5" style="border-color: var(--border);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold">Örnek Mamdani Kuralı: Özerklik YÜKSEK VE Baskı DÜŞÜK ⇒ Özgürlük YÜKSEK</span>
+                <select id="labOpFamilySelect" class="text-xs px-2 py-1 rounded border" style="background: var(--surface); border-color: var(--border);">
+                  <option value="min_max" ${conceptLabState.operatorFamily === "min_max" ? "selected" : ""}>Min-Max (Zadeh)</option>
+                  <option value="product" ${conceptLabState.operatorFamily === "product" ? "selected" : ""}>Product</option>
+                  <option value="lukasiewicz" ${conceptLabState.operatorFamily === "lukasiewicz" ? "selected" : ""}>Łukasiewicz</option>
+                </select>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label>Özerklik (0–10): <strong>${conceptLabState.autonomyVal}</strong></label>
+                  <input id="labAutonomyRange" type="range" min="0" max="10" step="0.5" value="${conceptLabState.autonomyVal}" class="w-full" />
+                </div>
+                <div>
+                  <label>Baskı (0–10): <strong>${conceptLabState.coercionVal}</strong></label>
+                  <input id="labCoercionRange" type="range" min="0" max="10" step="0.5" value="${conceptLabState.coercionVal}" class="w-full" />
+                </div>
+              </div>
+              <div class="text-xs flex flex-wrap gap-3">
+                <span>Kural aktivasyonu (α): <strong>${activeInference.ruleActivationDegrees?.fr_ozgurluk_ornek_1 ?? "—"}</strong></span>
+                <span>Durulaştırılmış çıktı (Centroid): <strong>${activeInference.outputValue !== null ? activeInference.outputValue : "Etkin kural yok"}</strong></span>
+                <span>İz doğrulama: <strong>${activeInference.traceVerified ? "Doğrulandı" : "Bekliyor"}</strong></span>
+              </div>
+            </div>`;
+          }
+
+          const followups = generateFuzzyFollowups({
+            observations: obsList,
+            conflicts: [],
+            status: activeInference?.status || "complete",
+            conceptId: tpl.concept.conceptId
+          });
+
+          mainHtml += `<div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
+            <div class="text-xs font-semibold">Kavram Boyutları (Kendi Değerlendirmeniz — İsteğe Bağlı)</div>
+            <div class="space-y-2.5">
+              ${dims.map(d => {
+                const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
+                return `<div class="text-xs">
+                  <div class="flex justify-between">
+                    <span><strong>${escapeHtml(d.label)}</strong> — ${escapeHtml(d.description)}</span>
+                    <span class="font-mono">μ = ${Number(v).toFixed(2)}</span>
+                  </div>
+                  <input type="range" data-lab-dim="${escapeHtml(d.dimensionId)}" min="0" max="1" step="0.05" value="${v}" class="w-full" />
+                </div>`;
+              }).join("")}
+            </div>
+          </div>${inferenceHtml}`;
+
+          if (followups.length > 0) {
+            mainHtml += `<div class="p-3.5 rounded-xl border space-y-1.5" style="border-color: var(--gold); background: var(--gold-soft);">
+              <div class="text-xs font-semibold">Sokratik Kavram Sorusu</div>
+              <p class="text-xs">${escapeHtml(followups[0].promptTr)}</p>
+            </div>`;
+          }
+
+          if (conceptLabState.advancedView) {
+            const fam = OPERATOR_FAMILIES[conceptLabState.operatorFamily];
+            mainHtml += `<div class="p-3.5 rounded-xl border space-y-2 text-xs font-mono" style="border-color: var(--border);">
+              <div class="font-sans font-semibold text-xs">Gelişmiş Bulanık Mantık Görünümü</div>
+              <div>Operatör Ailesi: ${escapeHtml(fam.nameTr)} | AND: ${escapeHtml(fam.andFormula)} | OR: ${escapeHtml(fam.orFormula)} | NOT: ${escapeHtml(fam.notFormula)}</div>
+              <div>Üyelik Fonksiyonu: ${escapeHtml(MEMBERSHIP_FUNCTION_DOCS.trapezoidal.formula)}</div>
+              ${activeInference?.trace ? `<pre class="text-[11px] overflow-x-auto max-h-40 p-2 rounded border" style="border-color: var(--border);">${escapeHtml(JSON.stringify({
+                inferenceId: activeInference.trace.inferenceId,
+                operatorFamily: activeInference.trace.operatorFamily,
+                membershipDegrees: activeInference.trace.membershipDegrees,
+                ruleActivationDegrees: activeInference.trace.ruleActivationDegrees,
+                outputValue: activeInference.trace.outputValue,
+                status: activeInference.trace.status
+              }, null, 2))}</pre>` : ""}
+            </div>`;
+          }
+        }
+
+        bodyEl.innerHTML = mainHtml;
+
+        const soritesRange = document.getElementById("soritesRange");
+        if (soritesRange) {
+          soritesRange.addEventListener("input", (e) => {
+            conceptLabState.soritesGrains = Number(e.target.value);
+            renderConceptLab();
+          });
+        }
+        const opSelect = document.getElementById("labOpFamilySelect");
+        if (opSelect) {
+          opSelect.addEventListener("change", (e) => {
+            conceptLabState.operatorFamily = e.target.value;
+            renderConceptLab();
+          });
+        }
+        const autoRange = document.getElementById("labAutonomyRange");
+        if (autoRange) {
+          autoRange.addEventListener("input", (e) => {
+            conceptLabState.autonomyVal = Number(e.target.value);
+            renderConceptLab();
+          });
+        }
+        const coercRange = document.getElementById("labCoercionRange");
+        if (coercRange) {
+          coercRange.addEventListener("input", (e) => {
+            conceptLabState.coercionVal = Number(e.target.value);
+            renderConceptLab();
+          });
+        }
+        bodyEl.querySelectorAll("input[data-lab-dim]").forEach(inp => {
+          inp.addEventListener("input", (e) => {
+            conceptLabState.dimensionRatings[e.target.dataset.labDim] = Number(e.target.value);
+            renderConceptLab();
+          });
+        });
+      }
+
+      function openConceptLab() {
+        const modal = document.getElementById("conceptLabModal");
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        renderConceptLab();
+      }
+      function closeConceptLab() {
+        const modal = document.getElementById("conceptLabModal");
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+      const openLabBtn = document.getElementById("openConceptLabBtn");
+      if (openLabBtn) openLabBtn.addEventListener("click", openConceptLab);
+      const closeLabBtn = document.getElementById("closeConceptLabBtn");
+      if (closeLabBtn) closeLabBtn.addEventListener("click", closeConceptLab);
+      const closeLabFooterBtn = document.getElementById("conceptLabCloseFooterBtn");
+      if (closeLabFooterBtn) closeLabFooterBtn.addEventListener("click", closeConceptLab);
+      const labBackdrop = document.getElementById("conceptLabBackdrop");
+      if (labBackdrop) labBackdrop.addEventListener("click", closeConceptLab);
+      const labAdvToggle = document.getElementById("conceptLabAdvancedToggle");
+      if (labAdvToggle) {
+        labAdvToggle.addEventListener("change", (e) => {
+          conceptLabState.advancedView = Boolean(e.target.checked);
+          renderConceptLab();
+        });
+      }
+
       document.getElementById("closePhilosopherBtn").addEventListener("click", closePhilosopherModal);
       document.getElementById("philosopherBackdrop").addEventListener("click", closePhilosopherModal);
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
@@ -5670,6 +5979,7 @@
           closeReasoningDrawer();
           closeHistoryModal();
           closePhilosopherModal();
+          closeConceptLab();
           return;
         }
         const activeTag = document.activeElement ? document.activeElement.tagName : "";

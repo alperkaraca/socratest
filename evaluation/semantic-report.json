@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T17:45:06.692Z",
+  "generatedAt": "2026-12-05T18:50:17.565Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -126,8 +126,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.4198,
-        "totalDurationMs": 35,
+        "avgLatencyMs": 0.4815,
+        "totalDurationMs": 39,
         "confusionMatrix": {
           "tp": 6,
           "fp": 0,
@@ -2744,8 +2744,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.1605,
-        "totalDurationMs": 13,
+        "avgLatencyMs": 0.1852,
+        "totalDurationMs": 15,
         "confusionMatrix": {
           "tp": 9,
           "fp": 0,
@@ -5190,8 +5190,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.4198,
-            "totalDurationMs": 35,
+            "avgLatencyMs": 0.4815,
+            "totalDurationMs": 39,
             "confusionMatrix": {
               "tp": 6,
               "fp": 0,
@@ -7808,8 +7808,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.1605,
-            "totalDurationMs": 13,
+            "avgLatencyMs": 0.1852,
+            "totalDurationMs": 15,
             "confusionMatrix": {
               "tp": 9,
               "fp": 0,
@@ -12624,8 +12624,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.1852,
-            "totalDurationMs": 5,
+            "avgLatencyMs": 0.2222,
+            "totalDurationMs": 6,
             "confusionMatrix": {
               "tp": 3,
               "fp": 0,
