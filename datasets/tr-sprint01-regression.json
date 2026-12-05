@@ -1,0 +1,29 @@
+{
+  "version": "tr-sprint01-synthetic-v1",
+  "type": "synthetic_regression_suite",
+  "note": "Sentetik regresyon vakaları — uzman etiketli araştırma veri seti değildir. Sprint 01 yanlış çelişki, farklı özne/zaman/kip/niceleyici ve sembolik çıkarım doğrulaması için üretilmiştir.",
+  "cases": [
+    { "id": "s01-01-shared-subject-diff-pred", "category": "false_contradiction_guard", "a": "Öğrenci çalıştı.", "b": "Öğrenci uyumadı.", "expectContradiction": false },
+    { "id": "s01-02-diff-subject", "category": "different_subject", "a": "Ali konuştu.", "b": "Ahmet konuşmadı.", "expectContradiction": false },
+    { "id": "s01-03-shared-subject-diff-adj", "category": "false_contradiction_guard", "a": "İnsan özgürdür.", "b": "İnsan ölümsüz değildir.", "expectContradiction": false },
+    { "id": "s01-04-temporal-shift", "category": "temporal_context", "a": "Dün toplantıda konuştu.", "b": "Bugün toplantıda konuşmadı.", "expectContradiction": false, "expectRelation": "context_difference" },
+    { "id": "s01-05-two-values", "category": "value_pluralism", "a": "Özgürlük değerlidir.", "b": "Güvenlik değerlidir.", "expectContradiction": false },
+    { "id": "s01-06-normative-vs-descriptive", "category": "modality_split", "a": "Özgürlük korunmalıdır.", "b": "İnsan özgür değildir.", "expectContradiction": false },
+    { "id": "s01-07-true-same-context", "category": "true_contradiction", "a": "Ali toplantıda konuştu.", "b": "Ali aynı toplantıda konuşmadı.", "expectContradiction": true, "expectRelation": "contradicts" },
+    { "id": "s01-08-quantifier-caution", "category": "quantifier_guard", "a": "Bütün insanlar özgürdür.", "b": "Bazı insanlar özgür değildir.", "expectContradiction": false },
+    { "id": "s01-09-diff-location", "category": "context_difference", "a": "İş görüşmesinde konuştu.", "b": "Sınavda konuşmadı.", "expectContradiction": false, "expectRelation": "context_difference" },
+    { "id": "s01-10-same-location-contradiction", "category": "true_contradiction", "a": "İş görüşmesinde konuştu.", "b": "İş görüşmesinde konuşmadı.", "expectContradiction": true, "expectRelation": "contradicts" },
+    { "id": "s01-11-diff-subject-same-loc", "category": "different_subject", "a": "Ayşe sınavda konuştu.", "b": "Mehmet sınavda konuşmadı.", "expectContradiction": false },
+    { "id": "s01-12-temporal-future-vs-past", "category": "temporal_context", "a": "Dün evde çalıştı.", "b": "Yarın evde çalışmadı.", "expectContradiction": false, "expectRelation": "context_difference" },
+    { "id": "s01-13-modality-norm-vs-desc-same-topic", "category": "modality_split", "a": "Yasa korunmalıdır.", "b": "Yasa korunmadı.", "expectContradiction": false },
+    { "id": "s01-14-quantifier-universal-vs-none", "category": "quantifier_guard", "a": "Tüm vatandaşlar eşittir.", "b": "Bazı vatandaşlar eşit değildir.", "expectContradiction": false },
+    { "id": "s01-15-uncertain-scope", "category": "scope_uncertain", "a": "Bazen Ali konuştu.", "b": "Ali konuşmadı.", "expectContradiction": false, "expectRelation": "scope_uncertain" },
+    { "id": "s01-16-diff-predicate-same-noun", "category": "false_contradiction_guard", "a": "Bilim ilerler.", "b": "Bilim yanılmaz değildir.", "expectContradiction": false },
+    { "id": "s01-17-normative-same-scope-contradiction", "category": "true_contradiction", "a": "Mahkemede doğru söylenmelidir.", "b": "Mahkemede doğru söylenmemelidir.", "expectContradiction": true, "expectRelation": "contradicts" },
+    { "id": "s01-18-diff-context-home-vs-school", "category": "context_difference", "a": "Evde kural uygulanır.", "b": "Okulda kural uygulanmaz.", "expectContradiction": false, "expectRelation": "context_difference" },
+    { "id": "s01-19-two-positive-claims", "category": "false_contradiction_guard", "a": "Adalet gerekir.", "b": "Merhamet gerekir.", "expectContradiction": false },
+    { "id": "s01-20-different-agent-action", "category": "different_subject", "a": "Yargıç karar verdi.", "b": "Savcı karar vermedi.", "expectContradiction": false },
+    { "id": "s01-21-pressure-conditional-scope", "category": "context_difference", "a": "İnsan seçimden sorumludur.", "b": "Baskı altındaysa insan seçimden sorumlu değildir.", "expectContradiction": false, "expectRelation": "context_difference" },
+    { "id": "s01-22-same-context-ev-contradiction", "category": "true_contradiction", "a": "Evde müzik açıldı.", "b": "Evde müzik açılmadı.", "expectContradiction": true, "expectRelation": "contradicts" }
+  ]
+}

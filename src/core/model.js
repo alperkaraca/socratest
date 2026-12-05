@@ -30,7 +30,7 @@ export const SEMANTIC_SCHEMA = {
 };
 
 export function term(text) {
-  return text.normalize("NFC").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
+  return String(text || "").normalize("NFC").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
 }
 
 function checkedText(value, max, required = true) {
@@ -61,11 +61,18 @@ export function validateDraft(raw, source) {
     throw new TypeError("Olumsuzluğu ayrı alanda işaretle. Koşul ve istisnalar olumlu etiket olmalıdır.");
   }
   return {
-    quote, statement: checkedText(raw.statement, MAX_SOURCE), concept: term(checkedText(raw.concept, 90, false)),
-    modality: raw.modality, scope: term(checkedText(raw.scope, 90)), kind: raw.kind,
+    quote,
+    statement: checkedText(raw.statement, MAX_SOURCE),
+    concept: term(checkedText(raw.concept, 90, false)),
+    modality: raw.modality,
+    scope: term(checkedText(raw.scope, 90)),
+    kind: raw.kind,
     atom,
     negated: raw.kind !== "unformalized" && raw.negated,
-    conditions, exceptions, reasons: checkedList(raw.reasons), values: checkedList(raw.values)
+    conditions,
+    exceptions,
+    reasons: checkedList(raw.reasons),
+    values: checkedList(raw.values)
   };
 }
 
@@ -74,6 +81,55 @@ export function readDrafts(raw, source) {
   return raw.drafts.map(item => validateDraft(item, source));
 }
 
-export function acceptDraft(raw, source, id, origin) {
-  return { ...validateDraft(raw, source), id, origin, status: "user_confirmed", version: SCHEMA_VERSION };
+export function acceptDraft(raw, source, id, origin, revision = 1) {
+  return {
+    ...validateDraft(raw, source),
+    id,
+    origin: origin || "local",
+    status: "user_confirmed",
+    revision,
+    version: SCHEMA_VERSION
+  };
+}
+
+/**
+ * Backward-compatible migration helper for legacy frontend proposition objects.
+ * Never fabricates missing semantics: if atom/kind cannot be reliably determined,
+ * marks the proposition as `unformalized` so it cannot drive false contradictions.
+ */
+export function normalizeLegacyProposition(legacy, fallbackId = "p1") {
+  if (!legacy || typeof legacy !== "object") return null;
+  const quote = typeof legacy.quote === "string" && legacy.quote.trim() ? legacy.quote.trim() : "";
+  if (!quote) return null;
+  const statement = typeof legacy.statement === "string" && legacy.statement.trim() ? legacy.statement.trim() : quote;
+  const modality = MODALITIES.includes(legacy.modality) ? legacy.modality : "descriptive";
+  const scope = typeof legacy.scope === "string" && legacy.scope.trim() ? term(legacy.scope) : "belirsiz";
+  const conditions = Array.isArray(legacy.conditions) ? legacy.conditions.slice(0, 4).map(c => term(c)).filter(Boolean) : [];
+  const exceptions = Array.isArray(legacy.exceptions) ? legacy.exceptions.slice(0, 4).map(c => term(c)).filter(Boolean) : [];
+  const reasons = Array.isArray(legacy.reasons) ? legacy.reasons.slice(0, 4).map(c => term(c)).filter(Boolean) : [];
+  const values = Array.isArray(legacy.values) ? legacy.values.slice(0, 4).map(c => term(c)).filter(Boolean) : [];
+  const rawAtom = typeof legacy.atom === "string" ? term(legacy.atom).replace(/^[!¬]+/u, "") : "";
+  const kind = KINDS.includes(legacy.kind)
+    ? legacy.kind
+    : (!rawAtom ? "unformalized" : (conditions.length ? "rule" : "literal"));
+
+  return {
+    id: typeof legacy.id === "string" && legacy.id.trim() ? legacy.id.trim() : fallbackId,
+    quote,
+    statement,
+    concept: typeof legacy.concept === "string" ? term(legacy.concept) : "",
+    modality,
+    scope,
+    kind: kind === "rule" && !conditions.length ? "unformalized" : kind,
+    atom: kind === "unformalized" ? "" : rawAtom,
+    negated: kind !== "unformalized" && Boolean(legacy.negated),
+    conditions: kind === "rule" ? conditions : [],
+    exceptions,
+    reasons,
+    values,
+    status: legacy.status === "user_confirmed" ? "user_confirmed" : "draft",
+    origin: typeof legacy.origin === "string" && legacy.origin.trim() ? legacy.origin.trim() : "legacy_migration",
+    revision: Number.isInteger(legacy.revision) && legacy.revision >= 1 ? legacy.revision : 1,
+    version: SCHEMA_VERSION
+  };
 }

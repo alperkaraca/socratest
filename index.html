@@ -422,11 +422,24 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import {
+      createBrowserSadeAdapter,
+      escapeHtml,
+      safeUrl,
+      splitIntoClaims,
+      getRelationLabelTr,
+      DIALOGUE_MODES as CORE_DIALOGUE_MODES,
+      getMaxStages as coreGetMaxStages,
+      getStageMeta as coreGetStageMeta,
+      isFinalStage as coreIsFinalStage
+    } from "./src/adapters/browser-engine.js";
+
     /* =========================================================================
-       SOCRATEST — HİBRİT AKILCI SOKRATİK DİYALEKTİK MOTORU
-       Cloudflare Pages Function (/api/socratest) + Yerleşik Yedek Motor
+       SOCRATEST — SADE CORE ENTEGRASYONLU HİBRİT SOKRATİK DİYALEKTİK MOTORU
+       Single Source of Truth: src/core/* + /api/socratest
        ========================================================================= */
+    const sade = createBrowserSadeAdapter();
 
     const SOCRATEST_IMG = "assets/socratest-bust.jpg";
     const API_ENDPOINT = "/api/socratest";
@@ -471,27 +484,18 @@
       }
     };
 
-    const DIALOGUE_MODES = [
-      { id: "quick", label: "Hızlı Sorgu", sub: "3 Aşama", icon: "zap", stages: [
-        { roman: "I", name: "Tez" },
-        { roman: "II", name: "Deney" },
-        { roman: "III", name: "Sentez" }
-      ]},
-      { id: "classic", label: "Klasik Sokratik", sub: "5 Aşama", icon: "columns-3", stages: [
-        { roman: "I", name: "Tez" },
-        { roman: "II", name: "Sorgu" },
-        { roman: "III", name: "Deney" },
-        { roman: "IV", name: "Elenchus" },
-        { roman: "V", name: "Sentez" }
-      ]},
-      { id: "devils_advocate", label: "Devil's Advocate", sub: "Karşıt Tez", icon: "flame", stages: [
-        { roman: "I", name: "Tez" },
-        { roman: "II", name: "İtiraz" },
-        { roman: "III", name: "Deney" },
-        { roman: "IV", name: "Elenchus" },
-        { roman: "V", name: "Derinleş" }
-      ]}
-    ];
+    const MODE_ICONS = { quick: "zap", classic: "columns-3", devils_advocate: "flame" };
+    const DIALOGUE_MODES = CORE_DIALOGUE_MODES.map(m => ({
+      id: m.id,
+      label: m.label,
+      sub: m.badge,
+      icon: MODE_ICONS[m.id] || "columns-3",
+      stageCount: m.stages,
+      stages: Array.from({ length: m.stages }, (_, idx) => {
+        const meta = coreGetStageMeta(m.id, idx + 1);
+        return { roman: meta.roman, name: meta.name };
+      })
+    }));
 
     const PHILOSOPHICAL_CORPUS = [
       { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge", "skeptical_humility"], axis: "epistemology", dir: 1, note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi.", url: "https://classics.mit.edu/Plato/apology.html", sourceLabel: "MIT Classics (Tam Metin)" },
@@ -1867,6 +1871,8 @@
       lastFallacyNote: null,
       pendingOmegaDraft: null,
       confirmedPropositions: [],
+      derivedInferences: [],
+      sadeGraph: { version: 1, nodes: [], edges: [], truncated: false },
       formalFindings: [],
       lastFollowUpHint: null,
       elenchusTriggered: null,
@@ -2040,16 +2046,12 @@
     }
 
     function getMaxStages() {
-      if (state.dialogueMode === "quick") return 3;
-      if (state.dialogueMode === "devils_advocate") return 7;
-      return 5;
+      return coreGetMaxStages(state.dialogueMode);
     }
 
     function getStageMeta(stageNum) {
-      const cfg = getActiveModeConfig();
-      if (stageNum <= cfg.stages.length) return cfg.stages[stageNum - 1];
-      const romans = ["I", "II", "III", "IV", "V", "VI", "VII"];
-      return { roman: romans[stageNum - 1] || String(stageNum), name: "Derinleş" };
+      const meta = coreGetStageMeta(state.dialogueMode, stageNum);
+      return { roman: meta.roman, name: meta.name };
     }
 
     function getAxisProfile(ax) {
@@ -2118,166 +2120,66 @@
       evaluative: "Değer yargısı"
     };
 
-    function splitIntoClaims(rawText) {
-      const cleaned = String(rawText || "").trim().replace(/\s+/g, " ");
-      if (!cleaned) return [];
-      const sentences = cleaned
-        .split(/(?<=[.!?;])\s+/)
-        .map(s => s.trim())
-        .filter(s => s.length >= 4);
-      const result = [];
-      sentences.forEach(s => {
-        const pivotParts = s
-          .split(/\s*,\s*(?=(?:ancak|ama|fakat|öte yandan|buna karşın|lakin)\b)/i)
-          .map(x => x.trim())
-          .filter(Boolean);
-        if (pivotParts.length > 1 && pivotParts.every(x => x.length >= 8)) {
-          pivotParts.forEach(part => result.push(part));
-        } else {
-          result.push(s);
-        }
-      });
-      return result.length ? result.slice(0, 4) : [cleaned];
-    }
+    const RULE_LABELS_TR = {
+      modus_ponens: "Modus Ponens (Öncülden Zorunlu Çıkarım)",
+      hypothetical_syllogism: "Hipotetik Kıyas (Zincirleme Koşul)"
+    };
 
-    function stemTurkishToken(word) {
-      let w = normalizeTermTr(word).replace(/[^a-zçğıöşü]/g, "");
-      if (w.length <= 4) return w;
-      w = w.replace(/(mamıştır|memiştir|mamış|memiş|madır|medir|madı|medi|maz|mez|mıyor|miyor|muyor|müyor|mıştır|miştir|muştur|müştür|mış|miş|muş|müş|tır|tir|tur|tür|dır|dir|dur|dür|dı|di|du|dü|tı|ti|tu|tü|yor|ecek|acak)$/, "");
-      return w.length >= 3 ? w : normalizeTermTr(word).replace(/[^a-zçğıöşü]/g, "");
+    function syncSadeState() {
+      const analysis = sade.analyze();
+      state.sadeGraph = analysis.graph;
+      state.confirmedPropositions = analysis.propositions;
+      state.derivedInferences = analysis.derived;
+      state.formalFindings = analysis.hints;
+      state.lastFollowUpHint = analysis.hints.length ? analysis.hints[analysis.hints.length - 1] : null;
+      return analysis;
     }
 
     function buildOmegaPropositionDraft(rawText) {
-      const quote = String(rawText || "").trim();
-      const lower = normalizeTermTr(quote);
-      const modality = /(meli|malı|gerekir|zorunlu|olmalıdır|yasak|haklı)/.test(lower)
-        ? "normative"
-        : /(değerli|iyi|kötü|güzel|çirkin|üstün|anlamlı|azalır|artar)/.test(lower)
-          ? "evaluative"
-          : "descriptive";
-      const negated = /(değil|yoktur|olmaz|etmez|yapmaz|verilmez|yasaktır|redded|[a-zçğıöşü]+(?:mamış|memiş|madı|medi|mıyor|miyor|muyor|müyor|maz|mez)(?:tır|tir|tur|tür)?(?=$|[\s.,!?;:]))/.test(lower);
-      let scope = "genel";
-      let predicateSource = lower;
-      if (/(bazen|bazı durum|kimi zaman|koşula göre|duruma göre)/.test(lower)) {
-        scope = "belirsiz";
-      } else {
-        const condMatch = lower.match(/^([a-zçğıöşü\s]{3,32}?)(?:ndaysa|ndeyse|taysa|teyse|daysa|deyse|ysa|yse)(?=$|[\s.,!?;:])/);
-        const locMatch = quote.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{2,32}?)(?:nde|nda|te|ta|de|da)(?=$|[\s.,!?;:])/);
-        if (condMatch) {
-          scope = /baskı altı/.test(condMatch[0]) ? "baskı altında" : normalizeTermTr(condMatch[1]);
-          predicateSource = lower.slice(condMatch[0].length).trim() || lower;
-        } else if (locMatch) {
-          scope = normalizeTermTr(locMatch[1]);
-          predicateSource = lower.slice(locMatch[0].length).trim() || lower;
-        }
-      }
-      const stopWords = new Set(["için", "ama", "fakat", "ancak", "çünkü", "değil", "olarak", "bazen", "bazı", "herkes", "insan", "aday", "kişi", "biri", "daha", "kadar", "göre"]);
-      const tokens = predicateSource
-        .replace(/[^a-zçğıöşü\s]/g, " ")
-        .split(/\s+/)
-        .map(stemTurkishToken)
-        .filter(w => w.length >= 3 && !stopWords.has(w));
-      const atom = tokens.slice(0, 2).join("_") || "temel_yargı";
-      return {
-        quote,
-        statement: quote,
-        modality,
-        scope,
-        negated,
-        atom
-      };
+      return sade.draftSingle(rawText);
     }
 
     function buildOmegaClaimDrafts(rawText) {
-      return splitIntoClaims(rawText).map((claimText, idx) => ({
-        ...buildOmegaPropositionDraft(claimText),
-        draftIndex: idx
-      }));
+      return sade.draftClaims(rawText);
     }
 
     function evaluateConfirmedPropositions(list) {
-      const findings = [];
-      for (let i = 0; i < list.length; i++) {
-        for (let j = i + 1; j < list.length; j++) {
-          const a = list[i];
-          const b = list[j];
-          const sameAtom = Boolean(
-            a.atom && b.atom &&
-            (a.atom === b.atom || a.atom.split("_").some(t => t.length >= 4 && b.atom.split("_").includes(t)))
-          );
-          if (sameAtom && a.negated !== b.negated) {
-            const scopeA = normalizeTermTr(a.scope || "genel");
-            const scopeB = normalizeTermTr(b.scope || "genel");
-            const propA = {
-              id: a.id || `p${i + 1}`,
-              quote: a.quote,
-              scope: scopeA,
-              modality: a.modality,
-              negated: a.negated,
-              stageLabel: a.stageLabel || "Serbest Yanıt"
-            };
-            const propB = {
-              id: b.id || `p${j + 1}`,
-              quote: b.quote,
-              scope: scopeB,
-              modality: b.modality,
-              negated: b.negated,
-              stageLabel: b.stageLabel || "Serbest Yanıt"
-            };
-            const findingId = `formal_${propA.id}_${propB.id}`;
-            if (scopeA === scopeB && a.modality === b.modality && scopeA !== "belirsiz") {
-              findings.push({
-                id: findingId,
-                type: "contradicts",
-                typeLabel: "Doğrudan Çelişki",
-                propA,
-                propB,
-                focus: `${a.quote} ↔ ${b.quote}`,
-                rationale: `Her iki ifade de aynı bağlamda (“${scopeA}”) ve aynı kipte (${MODALITY_LABELS_TR[a.modality] || a.modality}) karşıt yönlü yargı bildiriyor.`,
-                prompt: `Aynı kapsamda (“${scopeA}”) birbirini dışlayan iki yargıyı onayladın. Hangisini temel ilken olarak koruyorsun, yoksa aralarına bir koşul mu eklemek istersin?`
-              });
-            } else if ((scopeA === "belirsiz" || scopeB === "belirsiz") && a.modality === b.modality) {
-              findings.push({
-                id: findingId,
-                type: "scope_uncertain",
-                typeLabel: "Kapsam Belirsizliği",
-                propA,
-                propB,
-                focus: `${a.quote} ↔ ${b.quote}`,
-                rationale: `İki ifade karşıt yönlü ancak en az birinin geçerlilik alanı “belirsiz” bırakılmış; kapsam daraltılırsa çelişki ortadan kalkabilir.`,
-                prompt: "Onayladığın iki ifadenin kapsamı belirsiz görünüyor; bunları her durum için mi yoksa yalnızca belirli bir bağlam için mi savunuyorsun?"
-              });
-            } else {
-              findings.push({
-                id: findingId,
-                type: "context_difference",
-                typeLabel: "Bağlam Farkı",
-                propA,
-                propB,
-                focus: `${scopeA} / ${scopeB}`,
-                rationale: `İlk ifade “${scopeA}”, ikinci ifade ise “${scopeB}” bağlamı için onaylandı. Farklı koşullara işaret ettikleri için mantıksal çelişki sayılmazlar.`,
-                prompt: `Bir yargın “${scopeA}”, diğeri “${scopeB}” bağlamında geçerli görünüyor. Bu iki alan arasındaki sınırı hangi ilkeyle çiziyorsun?`
-              });
-            }
-          }
-        }
-      }
-      return findings;
+      return sade.evaluateBatch(list).hints;
     }
 
     function updateConfirmedPropositionScope(propId, newScope) {
-      const target = state.confirmedPropositions.find(p => p.id === propId);
-      if (!target) return;
-      target.scope = normalizeTermTr(newScope) || "genel";
+      try {
+        sade.revise(propId, { scope: newScope || "genel" });
+      } catch (err) {
+        showToast(err.message || "Önerme güncellenemedi.");
+        return;
+      }
+      const analysis = syncSadeState();
+      const updated = analysis.propositions.find(p => p.id === propId);
+      if (updated) {
+        state.transcript.forEach(item => {
+          if (Array.isArray(item.confirmedPropositions)) {
+            item.confirmedPropositions.forEach(cp => {
+              if (cp.id === propId) {
+                cp.scope = updated.scope;
+                cp.revision = updated.revision;
+              }
+            });
+          }
+        });
+      }
+      render();
+      renderReasoningDrawer();
+    }
+
+    function removeConfirmedProposition(propId) {
+      sade.remove(propId);
       state.transcript.forEach(item => {
         if (Array.isArray(item.confirmedPropositions)) {
-          item.confirmedPropositions.forEach(cp => {
-            if (cp.id === propId) cp.scope = target.scope;
-          });
+          item.confirmedPropositions = item.confirmedPropositions.filter(cp => cp.id !== propId);
         }
       });
-      state.formalFindings = evaluateConfirmedPropositions(state.confirmedPropositions);
-      state.lastFollowUpHint = state.formalFindings.length ? state.formalFindings[state.formalFindings.length - 1] : null;
+      syncSadeState();
       render();
       renderReasoningDrawer();
     }
@@ -2299,6 +2201,9 @@
     }
 
     function cancelOmegaDraft() {
+      if (state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims)) {
+        state.pendingOmegaDraft.claims.forEach(c => sade.reject(c, "user_cancelled"));
+      }
       state.pendingOmegaDraft = null;
       render();
     }
@@ -2307,29 +2212,40 @@
       if (!state.pendingOmegaDraft || !Array.isArray(state.pendingOmegaDraft.claims)) return;
       const currentStageInfo = getStageMeta(state.stage);
       const stageLabel = `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`;
+      const rawSource = state.pendingOmegaDraft.rawText;
       const newlyConfirmed = [];
       state.pendingOmegaDraft.claims.forEach((claim, idx) => {
         const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
         const modEl = document.getElementById(`draftModalitySelect_${idx}`);
         const polEl = document.getElementById(`draftPolaritySelect_${idx}`);
-        const confirmed = {
+        const draftPayload = {
           ...claim,
           scope: normalizeTermTr(scopeEl ? scopeEl.value : claim.scope) || "genel",
           modality: modEl ? modEl.value : claim.modality,
           negated: polEl ? polEl.value === "negated" : claim.negated,
-          id: `p${state.confirmedPropositions.length + 1}`,
           stage: state.stage,
-          stageLabel,
-          status: "user_confirmed"
+          stageLabel
         };
-        state.confirmedPropositions.push(confirmed);
-        newlyConfirmed.push(confirmed);
+        try {
+          const { record } = sade.accept(draftPayload, rawSource, "local");
+          newlyConfirmed.push(record);
+        } catch (err) {
+          // Unformalizable edge case fallback: preserve as unformalized user-confirmed record
+          const safeDraft = {
+            ...draftPayload,
+            kind: "unformalized",
+            atom: "",
+            negated: false,
+            conditions: [],
+            exceptions: []
+          };
+          const { record } = sade.accept(safeDraft, rawSource, "local");
+          newlyConfirmed.push(record);
+        }
       });
-      state.formalFindings = evaluateConfirmedPropositions(state.confirmedPropositions);
-      state.lastFollowUpHint = state.formalFindings.length ? state.formalFindings[state.formalFindings.length - 1] : null;
-      const textToSend = state.pendingOmegaDraft.rawText;
+      syncSadeState();
       state.pendingOmegaDraft = null;
-      handleSubmitCustomAnswer(textToSend, newlyConfirmed);
+      handleSubmitCustomAnswer(rawSource, newlyConfirmed);
     }
 
     function pickRandomDilemma(excludeId) {
@@ -2441,6 +2357,8 @@
         tensionsDetected: [...state.tensionsDetected],
         fallaciesDetected: [...state.fallaciesDetected],
         lastFallacyNote: state.lastFallacyNote,
+        sadeSnapshot: sade.snapshot(),
+        axiomSources: { ...state.axiomSources },
         confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
         formalFindings: state.formalFindings.map(f => ({ ...f })),
         lastFollowUpHint: state.lastFollowUpHint,
@@ -2681,8 +2599,8 @@
       state.fallaciesDetected = [];
       state.lastFallacyNote = null;
       state.pendingOmegaDraft = null;
-      state.confirmedPropositions = [];
-      state.formalFindings = [];
+      sade.clear();
+      syncSadeState();
       state.lastFollowUpHint = null;
       state.elenchusTriggered = null;
       state.transcript = [];
@@ -3033,6 +2951,8 @@
         tensionsDetected: [...state.tensionsDetected],
         fallaciesDetected: [...state.fallaciesDetected],
         lastFallacyNote: state.lastFallacyNote,
+        sadeSnapshot: sade.snapshot(),
+        axiomSources: { ...state.axiomSources },
         confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
         formalFindings: state.formalFindings.map(f => ({ ...f })),
         lastFollowUpHint: state.lastFollowUpHint,
@@ -3129,9 +3049,14 @@
       state.fallaciesDetected = prev.fallaciesDetected || [];
       state.lastFallacyNote = prev.lastFallacyNote || null;
       state.pendingOmegaDraft = null;
-      state.confirmedPropositions = prev.confirmedPropositions || [];
-      state.formalFindings = prev.formalFindings || [];
-      state.lastFollowUpHint = prev.lastFollowUpHint || null;
+      state.axiomSources = prev.axiomSources ? { ...prev.axiomSources } : {};
+      if (prev.sadeSnapshot) {
+        sade.restore(prev.sadeSnapshot);
+        syncSadeState();
+      } else {
+        sade.clear();
+        syncSadeState();
+      }
       state.elenchusTriggered = prev.elenchusTriggered;
       state.transcript = prev.transcript;
       updateAxiomBadge();
@@ -3705,7 +3630,7 @@
               <span class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Socrates'in Çıkarımı</span>
               ${node.elenchusBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">ÇELİŞKİ TESPİTİ</span>` : ''}
             </div>
-            <p class="text-sm leading-relaxed" style="color: var(--ink);">${node.reflection}</p>
+            <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(node.reflection)}</p>
             ${node.elenchusBadge ? `
               <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
@@ -3746,8 +3671,8 @@
             ${GREEK_LETTERS[idx] || (idx + 1)}
           </span>
           <div class="flex-1 min-w-0">
-            <div class="font-medium text-sm sm:text-[15px] leading-snug mb-1" style="color: var(--ink);">${opt.label}</div>
-            ${opt.sub ? `<div class="text-xs sm:text-[13px] leading-relaxed" style="color: var(--ink-muted);">${opt.sub}</div>` : ''}
+            <div class="font-medium text-sm sm:text-[15px] leading-snug mb-1" style="color: var(--ink);">${escapeHtml(opt.label)}</div>
+            ${opt.sub ? `<div class="text-xs sm:text-[13px] leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(opt.sub)}</div>` : ''}
           </div>
           <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 mt-1.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" style="color: var(--terracotta);"></i>
         </button>
@@ -3801,10 +3726,10 @@
             </div>
 
             <h2 class="font-serif-display text-2xl sm:text-[32px] font-semibold leading-[1.24] tracking-tight mb-3" style="color: var(--ink);">
-              ${node.question}
+              ${escapeHtml(node.question)}
             </h2>
 
-            ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${node.context}</p>` : ''}
+            ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(node.context)}</p>` : ''}
           </div>
 
           <div class="space-y-3 mb-5">
@@ -3821,7 +3746,7 @@
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? state.pendingOmegaDraft.rawText : ''}</textarea>
+              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
                 <button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
@@ -3852,11 +3777,11 @@
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] uppercase tracking-[0.14em] font-bold" style="color: var(--terracotta);">İddia ${idx + 1}</span>
                       </div>
-                      <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${claim.quote}”</p>
+                      <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${escapeHtml(claim.quote)}”</p>
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                         <div class="space-y-1">
                           <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
-                          <input id="draftScopeInput_${idx}" type="text" maxlength="50" value="${claim.scope}" placeholder="Örn: genel, baskı altında, iş..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                          <input id="draftScopeInput_${idx}" type="text" maxlength="50" value="${escapeHtml(claim.scope)}" placeholder="Örn: genel, baskı altında, iş..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
                           <div class="flex flex-wrap gap-1">
                             <button type="button" data-claim-idx="${idx}" data-scope-preset="genel" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Her zaman</button>
                             <button type="button" data-claim-idx="${idx}" data-scope-preset="belirsiz" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Duruma göre</button>
@@ -4050,34 +3975,34 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
                         <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 1 · ${rel.sourceA.stageLabel}</div>
-                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${rel.sourceA.quote}”</p>
+                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${escapeHtml(rel.sourceA.quote)}”</p>
                         <div class="flex flex-wrap gap-1.5 text-[10px]">
-                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${rel.sourceA.scope}</span>
+                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(rel.sourceA.scope)}</span>
                           ${rel.sourceA.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceA.axiomLabel}</span>` : ''}
                         </div>
                         ${rel.editable ? `
                           <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
-                            <input type="text" data-edit-prop-id="${rel.sourceA.id}" value="${rel.sourceA.scope}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            <input type="text" data-edit-prop-id="${rel.sourceA.id}" value="${escapeHtml(rel.sourceA.scope)}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
                             <button type="button" data-save-prop-id="${rel.sourceA.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
                           </div>
                         ` : ''}
                       </div>
                       <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
                         <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 2 · ${rel.sourceB.stageLabel}</div>
-                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${rel.sourceB.quote}”</p>
+                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${escapeHtml(rel.sourceB.quote)}”</p>
                         <div class="flex flex-wrap gap-1.5 text-[10px]">
-                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${rel.sourceB.scope}</span>
+                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(rel.sourceB.scope)}</span>
                           ${rel.sourceB.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceB.axiomLabel}</span>` : ''}
                         </div>
                         ${rel.editable ? `
                           <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
-                            <input type="text" data-edit-prop-id="${rel.sourceB.id}" value="${rel.sourceB.scope}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            <input type="text" data-edit-prop-id="${rel.sourceB.id}" value="${escapeHtml(rel.sourceB.scope)}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
                             <button type="button" data-save-prop-id="${rel.sourceB.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
                           </div>
                         ` : ''}
                       </div>
                     </div>
-                    <p class="leading-relaxed" style="color: var(--ink-secondary);"><strong>Gerekçe:</strong> ${rel.rationale}</p>
+                    <p class="leading-relaxed" style="color: var(--ink-secondary);"><strong>Gerekçe:</strong> ${escapeHtml(rel.rationale)}</p>
                   </div>
                 ` : ''}
               </div>
@@ -4118,7 +4043,7 @@
                         ${!propBadge ? (item.inferredAxioms || []).slice(0, 1).map(ax => `<span class="px-2 py-0.5 rounded-full text-[10px]" style="background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);">${ax.length > 38 ? ax.slice(0, 35) + '...' : ax}</span>`).join("") : ''}
                       </div>
                     </div>
-                    <div class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--ink);">${item.chosenLabel}</div>
+                    <div class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--ink);">${escapeHtml(item.chosenLabel)}</div>
                   </button>
                   ${idx < state.transcript.length - 1 ? `<div class="h-3 w-px mx-auto" style="background: var(--gold);"></div>` : ''}
                 </div>
@@ -4129,14 +4054,14 @@
           ${selectedStep ? `
             <div class="mt-4 p-3.5 rounded-2xl border text-xs" style="background: var(--bg); border-color: var(--border);">
               <div class="font-semibold uppercase tracking-wider text-[10px] mb-1.5" style="color: var(--gold);">Seçili Düğüm Analizi · ${selectedStep.stageLabel}</div>
-              <p class="mb-2" style="color: var(--ink-secondary);"><strong>Soru:</strong> ${selectedStep.question}</p>
+              <p class="mb-2" style="color: var(--ink-secondary);"><strong>Soru:</strong> ${escapeHtml(selectedStep.question)}</p>
               ${Array.isArray(selectedStep.confirmedPropositions) && selectedStep.confirmedPropositions.length ? `
                 <div class="mb-2.5 space-y-1.5">
                   <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--olive);">Onayladığın Önermeler</div>
                   ${selectedStep.confirmedPropositions.map(cp => `
                     <div class="px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background: var(--surface); border-color: var(--border);">
-                      <span class="italic" style="color: var(--ink);">“${cp.quote}”</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${cp.scope} · ${MODALITY_LABELS_TR[cp.modality] || cp.modality}</span>
+                      <span class="italic" style="color: var(--ink);">“${escapeHtml(cp.quote)}”</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(cp.scope)} · ${MODALITY_LABELS_TR[cp.modality] || cp.modality}</span>
                     </div>
                   `).join("")}
                 </div>
@@ -4147,6 +4072,32 @@
             </div>
           ` : ''}
 
+          ${state.derivedInferences.length ? `
+            <div class="mt-4 pt-4 border-t space-y-2" style="border-color: var(--border);">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] uppercase tracking-[0.14em] font-bold" style="color: var(--olive);">SADE Sembolik Çıkarımları ve Öncül İzleri</span>
+                <span class="text-[10px]" style="color: var(--ink-muted);">Yalnızca onaylı önermelerden deterministik çıkarım</span>
+              </div>
+              ${state.derivedInferences.map(inf => {
+                const byId = new Map((state.sadeGraph.nodes || []).map(n => [n.id, n]));
+                const premiseLabels = (inf.proof || []).map(pid => {
+                  const pn = byId.get(pid);
+                  return pn ? `${pid}: “${escapeHtml(pn.quote || pn.statement)}”` : escapeHtml(pid);
+                });
+                return `
+                  <div class="p-3 rounded-2xl border text-xs space-y-1.5" style="background: color-mix(in srgb, var(--olive-soft) 50%, var(--surface)); border-color: color-mix(in srgb, var(--olive) 35%, var(--border));">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="font-semibold" style="color: var(--olive);">Türetilen (${escapeHtml(inf.id)}): ${escapeHtml(inf.statement)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--surface); color: var(--olive); border: 1px solid var(--border);">${escapeHtml(RULE_LABELS_TR[inf.ruleId] || inf.ruleId)}</span>
+                    </div>
+                    <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Öncül İzi:</strong> ${premiseLabels.join(" + ")}</div>
+                    <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${escapeHtml(inf.scope)} · Kip: ${escapeHtml(MODALITY_LABELS_TR[inf.modality] || inf.modality)} · Statü: Türetilmiş (derived)</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : ''}
+
           ${relationsInspectorHTML}
         </div>
       ` : "";
@@ -4154,8 +4105,8 @@
       const transcriptHTML = state.transcript.map(item => `
         <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
           <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1" style="color: var(--gold);">${item.stageLabel}</div>
-          <div class="font-serif-display text-lg font-semibold leading-snug mb-2" style="color: var(--ink);">${item.question}</div>
-          <div class="text-xs sm:text-sm font-medium mb-1" style="color: var(--terracotta);">→ ${item.chosenLabel}</div>
+          <div class="font-serif-display text-lg font-semibold leading-snug mb-2" style="color: var(--ink);">${escapeHtml(item.question)}</div>
+          <div class="text-xs sm:text-sm font-medium mb-1" style="color: var(--terracotta);">→ ${escapeHtml(item.chosenLabel)}</div>
           ${item.inferredAxioms.length ? `<div class="text-[11px]" style="color: var(--ink-muted);">Çıkarım: ${item.inferredAxioms.join(" · ")}</div>` : ''}
         </div>
       `).join("");
@@ -4317,7 +4268,7 @@
                       <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${c.stance}</span>
                     </div>
                     <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${c.tradition}</div>
-                    <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${c.response}</p>
+                    <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(c.response)}</p>
                   </div>
                 `).join("")}
               </div>
@@ -4348,7 +4299,7 @@
                     <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
                   </div>
                   ${w.url ? `
-                    <a href="${w.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);">
+                    <a href="${safeUrl(w.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);">
                       <span>${w.sourceLabel || 'Kaynağı Oku'}</span>
                       <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
                     </a>
@@ -4401,6 +4352,32 @@
         ? state.axioms.map(a => `<li class="px-3 py-2 rounded-xl border text-xs" style="background: var(--bg); border-color: var(--border);">${AXIOM_LABELS[a] || a}</li>`).join("")
         : `<li class="text-xs italic" style="color: var(--ink-muted);">Henüz bir aksiyom çıkarılmadı. Bir diyalog başlattığında motor seçimlerini burada çözümleyecek.</li>`;
 
+      const sadeGraphSummaryHTML = (state.confirmedPropositions.length || state.derivedInferences.length) ? `
+        <div class="p-3.5 rounded-2xl border space-y-2 text-xs" style="background: var(--bg); border-color: var(--border);">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--olive);">SADE Biçimsel Grafı</span>
+            <span class="text-[10px]" style="color: var(--ink-muted);">${state.confirmedPropositions.length} onaylı · ${state.derivedInferences.length} çıkarım · ${(state.sadeGraph.edges || []).length} kenar</span>
+          </div>
+          ${state.confirmedPropositions.map(cp => `
+            <div class="px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--surface); border-color: var(--border);">
+              <div class="font-medium" style="color: var(--ink);">“${escapeHtml(cp.quote)}”</div>
+              <div class="text-[10px] mt-0.5" style="color: var(--ink-muted);">${escapeHtml(cp.id)} · rev.${cp.revision || 1} · kapsam: ${escapeHtml(cp.scope)} · ${escapeHtml(cp.kind)}</div>
+            </div>
+          `).join("")}
+          ${state.derivedInferences.map(inf => `
+            <div class="px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--olive-soft); border-color: var(--olive);">
+              <div class="font-semibold" style="color: var(--olive);">↳ ${escapeHtml(inf.statement)} (${escapeHtml(inf.ruleId)})</div>
+              <div class="text-[10px]" style="color: var(--ink-secondary);">Öncüller: ${escapeHtml((inf.proof || []).join(", "))}</div>
+            </div>
+          `).join("")}
+          ${(state.sadeGraph.edges || []).length ? `
+            <div class="flex flex-wrap gap-1 pt-1">
+              ${(state.sadeGraph.edges || []).map(e => `<span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--surface); border-color: var(--border); color: var(--ink-secondary);">${escapeHtml(e.source)} —${escapeHtml(getRelationLabelTr(e.relation))}→ ${escapeHtml(e.target)}</span>`).join("")}
+            </div>
+          ` : ''}
+        </div>
+      ` : "";
+
       const tensionsList = state.tensionsDetected.length
         ? state.tensionsDetected.map(t => {
             const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
@@ -4452,6 +4429,7 @@
 
       container.innerHTML = `
         ${devPanelHTML}
+        ${sadeGraphSummaryHTML}
 
         <div class="p-3.5 rounded-2xl border flex items-center justify-between" style="background: var(--bg); border-color: var(--border);">
           <div>
@@ -4939,7 +4917,7 @@
       body.innerHTML = `
         <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
           <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1.5" style="color: var(--gold);">Kimdir?</div>
-          <p class="text-sm leading-relaxed" style="color: var(--ink);">${insight.bio}</p>
+          <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(insight.bio)}</p>
         </div>
 
         <div class="p-4 rounded-2xl border" style="background: color-mix(in srgb, var(--terracotta-soft) 55%, var(--surface)); border-color: var(--border);">
@@ -4947,7 +4925,7 @@
             <span class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color: var(--terracotta);">Fikirsel Kesişim Noktanız</span>
             ${badge}
           </div>
-          <p class="text-sm leading-relaxed" style="color: var(--ink);">${insight.connection}</p>
+          <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(insight.connection)}</p>
         </div>
       `;
     }

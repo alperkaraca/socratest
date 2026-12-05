@@ -19,6 +19,12 @@ import {
   rejectedGeminiResponse,
   runGeminiWithBudget
 } from "./gemini-failure.js";
+import {
+  normalizeDialogueMode,
+  getMaxStages,
+  isFinalStage,
+  getOptionCount
+} from "../../src/core/dialogue-config.js";
 
 const ALLOWED_AXIOMS = [
   "universal_moral_law",
@@ -130,12 +136,16 @@ async function verifyTurnstileIfConfigured(request, env, payload) {
     if (ip) form.set("remoteip", ip);
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
-      body: form
+      body: form,
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
     });
+    if (!res.ok) {
+      return { ok: false, error: "Turnstile doğrulama servisi geçerli yanıt vermedi." };
+    }
     const data = await res.json();
     return data && data.success ? { ok: true } : { ok: false, error: "Turnstile doğrulaması başarısız." };
   } catch (e) {
-    return { ok: true };
+    return { ok: false, error: "Bot doğrulama servisine ulaşılamadı; korunan işlem reddedildi." };
   }
 }
 
@@ -177,10 +187,8 @@ function buildSystemInstruction() {
 }
 
 function buildUserPrompt(payload) {
-  const dialogueMode = ["quick", "classic", "devils_advocate"].includes(payload.dialogueMode)
-    ? payload.dialogueMode
-    : "classic";
-  const maxStage = dialogueMode === "quick" ? 3 : (dialogueMode === "devils_advocate" ? 7 : 5);
+  const dialogueMode = normalizeDialogueMode(payload.dialogueMode);
+  const maxStage = getMaxStages(dialogueMode);
   const stage = clamp(payload.stage || 1, 1, maxStage);
   const domain = typeof payload.domain === "string" && payload.domain.trim() ? payload.domain.trim().slice(0, 60) : "rastgele";
   const vectors = payload.vectors && typeof payload.vectors === "object" ? payload.vectors : {};
@@ -192,7 +200,7 @@ function buildUserPrompt(payload) {
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
   const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 280) : "";
 
-  const isFinalStage = (dialogueMode === "quick" && stage === 3) || (dialogueMode === "classic" && stage === 5);
+  const finalStage = isFinalStage(dialogueMode, stage);
   const stageGuides = {
     1: customTopic
       ? `AŞAMA 1 (MANUEL KONU / KULLANICI SORUSU): Kullanıcı kendi konusunu/sorusunu verdi: "${customTopic}". Socrates olarak reflection alanında bu konunun/sorunun kalbindeki felsefi meseleye 1-2 cümlelik akılcı bir açılış yap; ardından doğrudan bu konu/soru üzerinden kullanıcıyı kendi varsayımını ortaya koymaya yönelten keskin bir ilk soru ve 3 farklı felsefi pozisyonu temsil eden şık üret.`
@@ -212,14 +220,16 @@ function buildUserPrompt(payload) {
       : "AŞAMA 4 (ELENCHUS — KARŞIT TEZ SINAVI): Kullanıcının yanıtları şimdiye dek tutarlı ilerledi. Socrates olarak karşıt cepheden en keskin akılcı itirazı yönelt. reflection alanında tutarlılığını takdir edip bu itirazı tanıt, ardından 3 şık üret.",
     5: dialogueMode === "devils_advocate"
       ? "AŞAMA 5 (ŞEYTANIN AVUKATI — DERİN ÇAPRAZ SORGU): Kullanıcının savunduğu ilkenin uzun vadeli toplumsal veya varoluşsal sonucunu sorgulayan keskin bir çapraz soru ve 3 şık üret."
-      : "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun."
+      : "AŞAMA 5 (MAİOTİK SENTEZ): Diyaloğu taçlandıracak final sorusunu sor. Kullanıcının bu diyalogdaki yolculuğuna göre kendi düşünce pusulasına kazıyabileceği 4 farklı özlü felsefi ilke (şık) sun.",
+    6: "AŞAMA 6 (ŞEYTANIN AVUKATI — KARŞIT TEZ SINAMASI): Kullanıcının savunduğu konumu en güçlü karşıt örnekle yeniden sına ve 3 tutarlı felsefi şık üret.",
+    7: "AŞAMA 7 (SON MAİOTİK SENTEZ): Devil's Advocate diyaloğunu taçlandıracak final sorusunu sor. Kullanıcının tüm karşıt tez sınavlarından geçerek ulaştığı konuma göre 4 farklı özlü felsefi ilke (şık) sun."
   };
   const activeGuide = stageGuides[stage] || "AŞAMA " + stage + " (DERİN AÇIK DİYALOG): Kullanıcının son yanıtındaki en kritik varsayımı seç, güçlü bir karşıt örnek veya düşünce deneyiyle derinleştir ve 3 savunulabilir felsefi şık üret.";
 
   return JSON.stringify({
     gorev: activeGuide,
     diyalogModu: dialogueMode,
-    finalAsamaMi: isFinalStage,
+    finalAsamaMi: finalStage,
     asama: stage,
     kullaniciKonusuVeyaSorusu: customTopic || null,
     serbestYanit: customAnswer || null,
@@ -237,8 +247,7 @@ function buildUserPrompt(payload) {
 }
 
 function getResponseSchema(stage, dialogueMode = "classic") {
-  const isFinal = (dialogueMode === "quick" && stage === 3) || (dialogueMode === "classic" && stage === 5);
-  const optionCount = isFinal ? 4 : 3;
+  const optionCount = getOptionCount(dialogueMode, stage);
   return {
     type: "OBJECT",
     properties: {
@@ -448,6 +457,11 @@ export async function onRequestPost(context) {
     }, 503, rlHeaders);
   }
 
+  const declaredLength = Number(context.request.headers.get("Content-Length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return jsonResponse({ ok: false, fallback: true, error: "İstek boyutu sınırı aşıldı." }, 413, rlHeaders);
+  }
+
   let rawBody;
   try {
     rawBody = await context.request.text();
@@ -455,7 +469,8 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, fallback: true, error: "İstek gövdesi okunamadı." }, 400, rlHeaders);
   }
 
-  if (rawBody.length > MAX_BODY_BYTES) {
+  const bodyBytes = new TextEncoder().encode(rawBody).byteLength;
+  if (bodyBytes > MAX_BODY_BYTES) {
     return jsonResponse({ ok: false, fallback: true, error: "İstek boyutu sınırı aşıldı." }, 413, rlHeaders);
   }
 
@@ -464,6 +479,9 @@ export async function onRequestPost(context) {
     payload = JSON.parse(rawBody);
   } catch (err) {
     return jsonResponse({ ok: false, fallback: true, error: "Geçersiz JSON isteği." }, 400, rlHeaders);
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return jsonResponse({ ok: false, fallback: true, error: "İstek gövdesi geçerli bir JSON nesnesi olmalıdır." }, 400, rlHeaders);
   }
 
   const tsCheck = await verifyTurnstileIfConfigured(context.request, context.env, payload);

@@ -1,18 +1,36 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import * as browserAdapter from "../src/adapters/browser-engine.js";
 
 /**
  * Loads the real browser-side Socratest engine from index.html in an isolated
- * Node vm context (no DOM mutation required) so tests and evaluation run directly
- * against the actual production script without duplicating logic.
+ * Node vm context wired to the REAL src/adapters/browser-engine.js (and src/core/*)
+ * so tests and evaluation execute the exact production module graph.
  */
 export function loadSocratestBrowserEngine(repoRoot) {
   const htmlPath = path.join(repoRoot, "index.html");
   const html = fs.readFileSync(htmlPath, "utf8");
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const scripts = [...html.matchAll(/<script(?:\s+type="module")?>([\s\S]*?)<\/script>/g)];
   if (!scripts.length) throw new Error("index.html içinde ana <script> bloğu bulunamadı.");
-  const mainScript = scripts[scripts.length - 1][1];
+  let mainScript = scripts[scripts.length - 1][1];
+
+  // Replace static ES import of ./src/adapters/browser-engine.js with destructuring from the real imported module
+  mainScript = mainScript.replace(
+    /import\s*\{([\s\S]*?)\}\s*from\s*["']\.\/src\/adapters\/browser-engine\.js["'];/,
+    (_, specifiers) => {
+      const bindings = specifiers
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => {
+          const m = s.match(/^(\w+)\s+as\s+(\w+)$/);
+          return m ? `${m[1]}: ${m[2]}` : s;
+        })
+        .join(", ");
+      return `const { ${bindings} } = __browserAdapter;`;
+    }
+  );
 
   const storage = new Map();
   const sessStorage = new Map();
@@ -29,11 +47,14 @@ export function loadSocratestBrowserEngine(repoRoot) {
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     addEventListener() {},
     querySelectorAll: () => [],
+    querySelector: () => null,
+    getAttribute: () => null,
     setAttribute() {},
     focus() {}
   });
 
   const sandbox = {
+    __browserAdapter: browserAdapter,
     console,
     Math,
     Date,
@@ -45,11 +66,13 @@ export function loadSocratestBrowserEngine(repoRoot) {
     Boolean,
     RegExp,
     Error,
+    TypeError,
     Set,
     Map,
     URL,
     URLSearchParams,
     AbortController,
+    structuredClone,
     setTimeout,
     clearTimeout,
     localStorage: makeStore(storage),
@@ -76,13 +99,17 @@ export function loadSocratestBrowserEngine(repoRoot) {
   vm.runInContext(
     `${mainScript}
     globalThis.__socratestExports = {
+      sade, syncSadeState, escapeHtml, safeUrl,
       AXES, AXIOM_LABELS, CONTRADICTION_RULES, TAXONOMY_META, DIALOGUE_MODES,
-      OPENING_DILEMMAS, PHILOSOPHERS_POOL, PHILOSOPHICAL_CORPUS, state,
+      OPENING_DILEMMAS, PHILOSOPHERS_POOL, PHILOSOPHICAL_CORPUS, ARCHETYPES, state,
       createEmptyPoleWeights, getAxisProfile, detectLocalFallacy, analyzeLocalCustomAnswer,
       applyChoiceEffects, detectTensions, computeConsistencyReport, computeConsistencyScore,
       computeArchetype, getRelevantCorpusWorks, buildLocalArenaCritiques,
-      buildOmegaPropositionDraft, splitIntoClaims, buildOmegaClaimDrafts, updateConfirmedPropositionScope, PHILOSOPHICAL_CORPUS, ARCHETYPES, evaluateConfirmedPropositions, startDialogueFlow, handleSelectOption, handleStepBack, finishDialogue,
-      saveArchiveToStorage, loadStorage, renderWelcome, renderDialogue, renderResult, renderHistoryModal
+      buildOmegaPropositionDraft, splitIntoClaims, buildOmegaClaimDrafts,
+      updateConfirmedPropositionScope, removeConfirmedProposition, evaluateConfirmedPropositions,
+      getMaxStages, getStageMeta, startDialogueFlow, handleSelectOption, handleSubmitCustomAnswer,
+      handleStepBack, finishDialogue, saveArchiveToStorage, loadStorage,
+      renderWelcome, renderDialogue, renderResult, renderReasoningDrawer, renderHistoryModal
     };`,
     sandbox
   );
