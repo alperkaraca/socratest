@@ -124,8 +124,8 @@ function detectAttribution(quote, lower) {
 }
 
 function detectQuantifier(lower) {
-  if (/(^|\s)(hiçbir|hiç kimse|kimse)(?=$|[\s.,!?;:])/.test(lower)) {
-    return "none";
+  if (/(^|\s)(hiçbir|hiç kimse|kimse|hiçbiri)(?=$|[\s.,!?;:])/.test(lower)) {
+    return "negative_universal";
   }
   const hasUniversal = /(^|\s)(bütün|tüm|hepsi|herkes|her\s+[a-zçğıöşü]+)(?=$|[\s.,!?;:])/.test(lower);
   const hasNeg = /(değil|değildir|yoktur|olmaz|[a-zçğıöşü]+(?:maz|mez|madı|medi)(?=$|[\s.,!?;:]))/.test(lower);

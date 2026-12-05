@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,9 @@
     "eval:live": "node evaluation/run-socratest-eval.mjs --live --out evaluation/live-report.json",
     "eval:semantic": "node evaluation/run-semantic-eval.mjs --out evaluation/semantic-report.json",
     "eval:semantic:smoke": "node evaluation/run-semantic-eval.mjs --live --smoke --budget 12 --out evaluation/semantic-smoke-report.json",
-    "eval:semantic:live": "node evaluation/run-semantic-eval.mjs --live --budget 130 --out evaluation/semantic-live-report.json"
+    "eval:semantic:live": "node evaluation/run-semantic-eval.mjs --live --budget 130 --out evaluation/semantic-live-report.json",
+    "eval:semantic:gen": "node evaluation/run-semantic-eval.mjs --generalization --out evaluation/semantic-generalization-report.json",
+    "eval:semantic:gen:live": "node evaluation/run-semantic-eval.mjs --generalization --live --budget 25 --out evaluation/semantic-generalization-live-report.json"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

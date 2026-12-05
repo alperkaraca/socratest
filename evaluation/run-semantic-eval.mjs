@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSession } from "../src/core/session.js";
-import { computeSourceSpan, normalizeWhitespace, term } from "../src/core/model.js";
+import { canonicalQuantifierClass, computeSourceSpan, normalizeWhitespace, term } from "../src/core/model.js";
 import { LocalSemanticProvider } from "../src/semantic/local-semantic-provider.js";
 import { validateAndGroundSemanticOutput } from "../src/semantic/validation-pipeline.js";
 import { runGeminiSemanticExtract } from "../functions/api/semantic-extract.js";
@@ -90,6 +90,61 @@ export function matchClaimsToGold(predDrafts, goldDrafts) {
   };
 }
 
+function buildPropositionDiagnostic(rawDraft, validatedDraft, acceptedRecord) {
+  const src = validatedDraft || rawDraft || {};
+  return {
+    rawDraft: rawDraft ? {
+      quote: rawDraft.quote || "",
+      kind: rawDraft.kind || "",
+      quantifier: rawDraft.quantifier ?? "",
+      semanticCategory: rawDraft.semanticCategory || "",
+      speaker: rawDraft.speaker || "",
+      epistemicStatus: rawDraft.epistemicStatus || "",
+      speechAct: rawDraft.speechAct || "",
+      atom: rawDraft.atom || "",
+      negated: Boolean(rawDraft.negated),
+      conditions: Array.isArray(rawDraft.conditions) ? rawDraft.conditions : [],
+      scope: rawDraft.scope || ""
+    } : null,
+    validatedDraft: validatedDraft ? {
+      quote: validatedDraft.quote || "",
+      kind: validatedDraft.kind || "",
+      quantifier: validatedDraft.quantifier || "",
+      semanticCategory: validatedDraft.semanticCategory || "",
+      speaker: validatedDraft.speaker || "",
+      epistemicStatus: validatedDraft.epistemicStatus || "",
+      speechAct: validatedDraft.speechAct || "",
+      atom: validatedDraft.atom || "",
+      negated: Boolean(validatedDraft.negated),
+      conditions: Array.isArray(validatedDraft.conditions) ? validatedDraft.conditions : [],
+      scope: validatedDraft.scope || "",
+      formalizationStatus: validatedDraft.formalizationStatus || "",
+      formalizationReason: validatedDraft.formalizationReason || "",
+      triggeredGuards: Array.isArray(validatedDraft.triggeredGuards) ? validatedDraft.triggeredGuards : []
+    } : null,
+    acceptedRecord: acceptedRecord ? {
+      id: acceptedRecord.id,
+      kind: acceptedRecord.kind,
+      atom: acceptedRecord.atom,
+      negated: Boolean(acceptedRecord.negated),
+      conditions: acceptedRecord.conditions || [],
+      scope: acceptedRecord.scope,
+      formalizationStatus: acceptedRecord.formalizationStatus || ""
+    } : null,
+    quantifier: src.quantifier || "",
+    semanticCategory: src.semanticCategory || "",
+    speaker: src.speaker || "",
+    epistemicStatus: src.epistemicStatus || "",
+    speechAct: src.speechAct || "",
+    atom: src.atom || "",
+    conditions: Array.isArray(src.conditions) ? src.conditions : [],
+    scope: src.scope || "",
+    formalizationStatus: src.formalizationStatus || "",
+    formalizationReason: src.formalizationReason || "",
+    triggeredGuards: Array.isArray(src.triggeredGuards) ? src.triggeredGuards : []
+  };
+}
+
 function classifySadeGraph(graph) {
   const edges = graph.edges || [];
   if (edges.some(e => e.relation === "contradicts")) return "contradiction";
@@ -146,6 +201,7 @@ export function evaluateCases(modeName, cases, extractorFn) {
 
   const categoryStats = {};
   const failures = [];
+  const caseDiagnostics = [];
 
   for (const tc of cases) {
     if (!categoryStats[tc.category]) {
@@ -172,12 +228,14 @@ export function evaluateCases(modeName, cases, extractorFn) {
         continue;
       }
       const drafts = Array.isArray(extracted.drafts) ? extracted.drafts : [];
+      const rawTurnDrafts = Array.isArray(extracted.rawDrafts) ? extracted.rawDrafts : [];
       if (drafts.length === 0) caseSchemaValid = false;
-      for (const d of drafts) {
+      for (let dIdx = 0; dIdx < drafts.length; dIdx++) {
+        const d = drafts[dIdx];
         totalDrafts += 1;
         const span = computeSourceSpan(normalizeWhitespace(turnText), d.quote || "");
         if (span) groundedDrafts += 1;
-        allDrafts.push({ draft: d, source: turnText });
+        allDrafts.push({ draft: d, rawDraft: rawTurnDrafts[dIdx] || null, source: turnText });
       }
     }
 
@@ -216,7 +274,7 @@ export function evaluateCases(modeName, cases, extractorFn) {
       if (pred.negationScope === gold.negationScope) negScopeCorrect += 1;
 
       quantifierTotal += 1;
-      if (pred.quantifier === gold.quantifier) quantifierCorrect += 1;
+      if (canonicalQuantifierClass(pred.quantifier) === canonicalQuantifierClass(gold.quantifier)) quantifierCorrect += 1;
     }
 
     // Formalization coverage, over-formalization, abstention
@@ -239,19 +297,34 @@ export function evaluateCases(modeName, cases, extractorFn) {
 
     // Run SADE deterministic reasoning
     let acceptOk = true;
+    let acceptedRecords = [];
     try {
       const items = allDrafts.map(x => ({
         draft: x.draft,
         source: x.source,
         origin: modeName.startsWith("B_") || modeName.startsWith("C_") ? "gemini" : "local"
       }));
-      if (items.length > 0) session.acceptMany(items);
+      if (items.length > 0) {
+        acceptedRecords = session.acceptMany(items);
+      }
     } catch (_) {
       acceptOk = false;
     }
 
     const graph = session.graph();
     const actualOutcome = acceptOk ? classifySadeGraph(graph) : "error";
+    caseDiagnostics.push({
+      id: tc.id,
+      category: tc.category,
+      split: tc.split,
+      expectedOutcome: tc.expectedOutcome,
+      actualOutcome,
+      expectedFormalized: tc.expectedFormalized,
+      hasAnyFormal,
+      propositions: allDrafts.map((item, idx) =>
+        buildPropositionDiagnostic(item.rawDraft, item.draft, acceptedRecords[idx] || null)
+      )
+    });
     totalLatencyMs += (Date.now() - t0);
 
     const expContra = tc.expectedOutcome === "contradiction";
@@ -294,10 +367,19 @@ export function evaluateCases(modeName, cases, extractorFn) {
   const claimRecall = claimGoldTotal > 0 ? claimMatchedTotal / claimGoldTotal : 0;
   const claimF1 = claimPrecision + claimRecall > 0 ? (2 * claimPrecision * claimRecall) / (claimPrecision + claimRecall) : 0;
 
-  const precision = tp + fp > 0 ? tp / (tp + fp) : (evaluatedCases > 0 ? 1 : 0);
-  const recall = tp + fn > 0 ? tp / (tp + fn) : (evaluatedCases > 0 ? 1 : 0);
-  const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+  const hasPositiveContraPreds = (tp + fp) > 0;
+  const precision = hasPositiveContraPreds ? tp / (tp + fp) : null;
+  const contradictionPrecisionStatus = hasPositiveContraPreds ? "defined" : "undefined_no_positive_predictions";
+  const hasGoldContra = (tp + fn) > 0;
+  const recall = hasGoldContra ? tp / (tp + fn) : null;
+  const f1 = (precision !== null && recall !== null && (precision + recall) > 0)
+    ? (2 * precision * recall) / (precision + recall)
+    : (hasGoldContra ? 0 : null);
   const falseContradictionRate = fp + tn > 0 ? fp / (fp + tn) : 0;
+  const formalizationCoverageVal = goldFormalizableTotal > 0 ? round4(formalizedCoveredCount / goldFormalizableTotal) : 1;
+  const overFormalizationRateVal = goldUnformalizableTotal > 0 ? round4(overFormalizedCount / goldUnformalizableTotal) : 0;
+  const abstentionRateVal = goldUnformalizableTotal > 0 ? round4(abstainedCount / goldUnformalizableTotal) : 1;
+  const isTrivialAbstention = goldFormalizableTotal > 0 && formalizedCoveredCount === 0;
 
   const categoryBreakdown = {};
   for (const [cat, st] of Object.entries(categoryStats)) {
@@ -338,16 +420,27 @@ export function evaluateCases(modeName, cases, extractorFn) {
       modalityAccuracy: modalityTotal > 0 ? round4(modalityCorrect / modalityTotal) : 0,
       negationScopeAccuracy: negScopeTotal > 0 ? round4(negScopeCorrect / negScopeTotal) : 0,
       quantifierAccuracy: quantifierTotal > 0 ? round4(quantifierCorrect / quantifierTotal) : 0,
-      formalizationCoverage: goldFormalizableTotal > 0 ? round4(formalizedCoveredCount / goldFormalizableTotal) : 1,
-      overFormalizationRate: goldUnformalizableTotal > 0 ? round4(overFormalizedCount / goldUnformalizableTotal) : 0,
-      abstentionRate: goldUnformalizableTotal > 0 ? round4(abstainedCount / goldUnformalizableTotal) : 1,
+      formalizationCoverage: formalizationCoverageVal,
+      overFormalizationRate: overFormalizationRateVal,
+      unsupportedFormalizationCount: overFormalizedCount,
+      abstentionRate: abstentionRateVal,
       falseAttributionCount,
       falseAttributionRate: attrGoldTotal > 0 ? round4(falseAttributionCount / attrGoldTotal) : 0,
       attributionSafetyRate: attrGoldTotal > 0 ? round4((attrGoldTotal - falseAttributionCount) / attrGoldTotal) : 1,
-      contradictionPrecision: round4(precision),
-      contradictionRecall: round4(recall),
-      contradictionF1: round4(f1),
+      contradictionPrecision: precision === null ? null : round4(precision),
+      contradictionPrecisionStatus,
+      contradictionRecall: recall === null ? null : round4(recall),
+      contradictionF1: f1 === null ? null : round4(f1),
       falseContradictionRate: round4(falseContradictionRate),
+      formalizationSafetySummary: {
+        formalizationCoverage: formalizationCoverageVal,
+        falseContradictionRate: round4(falseContradictionRate),
+        overFormalizationRate: overFormalizationRateVal,
+        unsupportedFormalizationCount: overFormalizedCount,
+        abstentionRate: abstentionRateVal,
+        isTrivialAbstention,
+        passesSafetyAndCoverage: overFormalizedCount === 0 && fp === 0 && falseAttributionCount === 0 && !isTrivialAbstention
+      },
       contextSeparationAccuracy: ctxTotal > 0 ? round4(ctxCorrect / ctxTotal) : 1,
       derivationAccuracy: derivTotal > 0 ? round4(derivCorrect / derivTotal) : 1,
       avgLatencyMs: evaluatedCases > 0 ? round4(totalLatencyMs / evaluatedCases) : 0,
@@ -355,7 +448,8 @@ export function evaluateCases(modeName, cases, extractorFn) {
       confusionMatrix: { tp, fp, fn, tn },
       categoryBreakdown
     },
-    failures: failures.slice(0, 25)
+    failures: failures.slice(0, 25),
+    caseDiagnostics: caseDiagnostics.slice(0, 30)
   };
 }
 
@@ -406,7 +500,7 @@ export function evaluateSplitWithCache(cases, liveTurnCache = null, liveMeta = n
     if (!entry || !entry.ok) {
       return { ok: false, drafts: [], failed: true, failureCode: entry?.failureCode || "unavailable", fallbackUsed: false };
     }
-    return { ok: true, drafts: entry.validatedDrafts || [], failed: false, fallbackUsed: false };
+    return { ok: true, drafts: entry.validatedDrafts || [], rawDrafts: entry.rawDrafts || [], failed: false, fallbackUsed: false };
   });
 
   // H_hybrid_fallback: Gemini when ok, transparent LocalSemanticProvider fallback ONLY when Gemini failed
@@ -434,16 +528,20 @@ if (isMain) {
   const args = process.argv.slice(2);
   const isLive = args.includes("--live");
   const isSmoke = args.includes("--smoke");
+  const isGeneralization = args.includes("--generalization");
   const outIdx = args.indexOf("--out");
   const outPath = outIdx >= 0 && args[outIdx + 1]
     ? path.resolve(repoRoot, args[outIdx + 1])
-    : path.resolve(repoRoot, "evaluation/semantic-report.json");
+    : path.resolve(repoRoot, isGeneralization ? "evaluation/semantic-generalization-report.json" : "evaluation/semantic-report.json");
   const budgetIdx = args.indexOf("--budget");
   const apiBudget = budgetIdx >= 0 && Number.isFinite(Number(args[budgetIdx + 1]))
     ? Math.max(1, Number(args[budgetIdx + 1]))
-    : (isSmoke ? 12 : 140);
+    : (isSmoke ? 12 : (isGeneralization ? 25 : 140));
 
-  const datasetPath = path.resolve(repoRoot, "datasets/tr-semantic-v1.json");
+  const datasetPath = path.resolve(
+    repoRoot,
+    isGeneralization ? "datasets/tr-semantic-generalization-v1.json" : "datasets/tr-semantic-v1.json"
+  );
   const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf8"));
   const devCases = dataset.cases.filter(c => c.split === "dev");
   const evalCases = dataset.cases.filter(c => c.split === "eval");
@@ -511,7 +609,7 @@ if (isMain) {
 
   // Strictly separate independent 81-case eval split from 27-case dev split
   const evalResults = evaluateSplitWithCache(evalTargetCases, liveCacheEval, liveMeta);
-  const devResults = isSmoke ? null : evaluateSplitWithCache(devCases, null, { reason: "dev split çevrimdışı referans olarak ayrı tutulur." });
+  const devResults = (isSmoke || isGeneralization || devCases.length === 0) ? null : evaluateSplitWithCache(devCases, null, { reason: "dev split çevrimdışı referans olarak ayrı tutulur." });
 
   const report = {
     reportSchemaVersion: 3,
@@ -519,7 +617,7 @@ if (isMain) {
     dataset: dataset.dataset,
     datasetVersion: dataset.version,
     datasetSource: dataset.source,
-    mode: isSmoke ? "smoke_eval" : "independent_eval_and_dev_separated",
+    mode: isGeneralization ? "generalization_eval" : (isSmoke ? "smoke_eval" : "independent_eval_and_dev_separated"),
     // Primary headline results strictly from independent eval split (81 cases, zero dev leakage)
     modes: evalResults,
     splits: {
@@ -543,7 +641,7 @@ if (isMain) {
   const dE = evalResults.D_gold_sade;
   const cE = evalResults.C_gemini_validated;
   console.log(
-    `tr-semantic-v1 [eval=${evalTargetCases.length}${devResults ? `, dev=${devCases.length}` : ""}] | ` +
+    `${dataset.dataset} [eval=${evalTargetCases.length}${devResults ? `, dev=${devCases.length}` : ""}] | ` +
     `A(Local+SADE): ${aE.passedCases}/${aE.totalCases} (ClaimF1=${aE.metrics.claimF1}, ContraF1=${aE.metrics.contradictionF1}, FP=${aE.metrics.confusionMatrix.fp}, FalseAttr=${aE.metrics.falseAttributionRate}, OverForm=${aE.metrics.overFormalizationRate}) | ` +
     `D(Gold+SADE): ${dE.passedCases}/${dE.totalCases} (ClaimF1=${dE.metrics.claimF1}, ContraF1=${dE.metrics.contradictionF1}, FP=${dE.metrics.confusionMatrix.fp}) | ` +
     `C(Gemini Validated): ${cE.status === "completed" ? `${cE.passedCases}/${cE.totalCases} (ProvFail=${cE.providerFailure.failedCases})` : cE.status}`
