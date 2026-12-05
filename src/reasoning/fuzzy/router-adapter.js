@@ -115,13 +115,27 @@ export function runFuzzyRouterAdapter(fuzzyState = null, options = {}) {
   }
 
   const conflicts = detectFuzzyConflicts(observations, sets, evaluations);
-  const followups = generateFuzzyFollowups({
-    conflicts,
-    observations,
-    status: evaluations[0]?.status || "idle",
-    conceptId: evaluations[0]?.conceptId || "",
-    trace: evaluations[0]?.trace || null
-  });
+  const candidates = Array.isArray(fuzzyState.candidates) ? fuzzyState.candidates : [];
+  const pendingCandidates = candidates.filter(c => c.status === "pending_confirmation");
+  const candidateFollowups = pendingCandidates.map(c => ({
+    type: "fuzzy_candidate_confirmation",
+    candidateId: c.candidateId,
+    conceptId: c.conceptId,
+    isClassicalContradiction: false,
+    promptTr: c.confirmationPromptTr || `"${c.conceptLabel || c.conceptId}" kavramının farklı dereceleri olduğunu mu düşünüyorsun?`,
+    naturalLanguageOptions: ["Büyük ölçüde", "Kısmen", "Çok az", "Hiç", "Henüz emin değilim", "Kendi cevabımı vermek istiyorum"],
+    requiresNumericModel: false
+  }));
+  const followups = [
+    ...candidateFollowups,
+    ...generateFuzzyFollowups({
+      conflicts,
+      observations,
+      status: evaluations[0]?.status || "idle",
+      conceptId: evaluations[0]?.conceptId || "",
+      trace: evaluations[0]?.trace || null
+    })
+  ];
 
   const anyResourceLimit = evaluations.some(e => e.status === "resource_limit");
   const anyInvalid = evaluations.some(e => e.status === "invalid");
@@ -133,6 +147,8 @@ export function runFuzzyRouterAdapter(fuzzyState = null, options = {}) {
     operatorFamily,
     evaluations,
     conflicts,
+    candidates,
+    pendingCandidates,
     followups,
     // Strict crisp-fuzzy firewall: fuzzy membership NEVER auto-derives crisp classical propositions
     crispBridgeDerivatives: [],
@@ -152,6 +168,8 @@ export function createFuzzyWorkspace() {
   const sets = new Map();
   const observations = new Map();
   const rules = new Map();
+  const candidates = new Map();
+  let candidateSeq = 0;
   let lastEvaluation = null;
   let lastEvaluatedRevision = -1;
 
@@ -162,6 +180,109 @@ export function createFuzzyWorkspace() {
   }
 
   return {
+
+    registerNaturalLanguageFuzzyCandidate(candidate, meta = {}) {
+      if (!candidate || typeof candidate !== "object") return null;
+      const conceptId = canonicalUnicodeIdentity(candidate.conceptId || candidate.conceptLabel || meta.conceptId || "");
+      if (!conceptId) return null;
+      candidateSeq += 1;
+      const candidateId = meta.candidateId || `fc_${candidateSeq}`;
+      const conceptLabel = candidate.conceptLabel || conceptId;
+      const record = {
+        candidateId,
+        conceptId,
+        conceptLabel,
+        sourcePropositionId: meta.propositionId || null,
+        sourceText: meta.sourceText || candidate.sourceText || "",
+        matchedModifiers: Array.isArray(candidate.matchedModifiers) ? [...candidate.matchedModifiers] : [],
+        contextId: canonicalUnicodeIdentity(candidate.contextHint || meta.contextId || "genel"),
+        classification: candidate.classification || "graded_vagueness",
+        assignedNumericValue: null, // NEVER auto-assigned from natural language
+        status: "pending_confirmation",
+        provenance: "system_suggestion",
+        userConfirmed: false,
+        confirmationPromptTr: `"${conceptLabel}" kavramının farklı dereceleri olduğunu mu düşünüyorsun?`,
+        revision: 1
+      };
+      candidates.set(candidateId, record);
+      bumpRevision();
+      return structuredClone(record);
+    },
+    confirmFuzzyCandidate(candidateId, confirmation = {}) {
+      const prev = candidates.get(candidateId);
+      if (!prev) throw new Error(`Bulanık aday bulunamadı: ${candidateId}`);
+      const next = {
+        ...prev,
+        status: "confirmed",
+        provenance: "user_confirmed",
+        userConfirmed: true,
+        qualitativeDegree: confirmation.qualitativeDegree || null,
+        contextId: confirmation.contextId ? canonicalUnicodeIdentity(confirmation.contextId) : prev.contextId,
+        revision: prev.revision + 1
+      };
+      candidates.set(candidateId, next);
+      if (!concepts.has(next.conceptId)) {
+        concepts.set(next.conceptId, createFuzzyConcept({
+          conceptId: next.conceptId,
+          label: next.conceptLabel,
+          context: { label: next.contextId },
+          userConfirmed: true,
+          provenance: "user_confirmed"
+        }));
+      }
+      if (typeof confirmation.membershipDegree === "number" || typeof confirmation.observationValue === "number") {
+        const obs = createFuzzyObservation({
+          observationId: `obs_${next.candidateId}`,
+          conceptId: next.conceptId,
+          observationValue: typeof confirmation.observationValue === "number" ? confirmation.observationValue : null,
+          membershipDegree: typeof confirmation.membershipDegree === "number" ? confirmation.membershipDegree : null,
+          context: { label: next.contextId },
+          userConfirmed: true,
+          provenance: "user_confirmed"
+        });
+        observations.set(obs.observationId, obs);
+      }
+      bumpRevision();
+      return structuredClone(next);
+    },
+    declineFuzzyCandidate(candidateId, reason = "user_declined_numeric_model") {
+      const prev = candidates.get(candidateId);
+      if (!prev) return false;
+      candidates.set(candidateId, {
+        ...prev,
+        status: "declined",
+        declineReason: reason,
+        userConfirmed: false,
+        revision: prev.revision + 1
+      });
+      bumpRevision();
+      return true;
+    },
+    listCandidates() {
+      return structuredClone([...candidates.values()]);
+    },
+    importModelFromLab(labExport, options = {}) {
+      if (!options || options.explicitUserConfirmation !== true) {
+        return { imported: false, reason: "explicit_user_confirmation_required" };
+      }
+      if (!labExport || typeof labExport !== "object") {
+        return { imported: false, reason: "invalid_lab_export" };
+      }
+      if (labExport.operatorFamily) this.setOperatorFamily(labExport.operatorFamily);
+      if (labExport.concept) {
+        this.addConcept({ ...labExport.concept, userConfirmed: true, provenance: "user_confirmed" });
+      }
+      for (const s of Array.isArray(labExport.sets) ? labExport.sets : []) {
+        this.addSet({ ...s, userConfirmed: true, provenance: "user_confirmed" });
+      }
+      for (const r of Array.isArray(labExport.rules) ? labExport.rules : []) {
+        this.addRule({ ...r, userConfirmed: true, provenance: "user_confirmed" });
+      }
+      for (const o of Array.isArray(labExport.observations) ? labExport.observations : []) {
+        this.addObservation({ ...o, userConfirmed: true, provenance: "user_confirmed" });
+      }
+      return { imported: true, workspaceRevision: revisionCounter, provenance: "user_confirmed" };
+    },
     addConcept(input) {
       if (concepts.size >= FUZZY_LIMITS.MAX_CONCEPTS && !concepts.has(input.conceptId)) {
         throw new RangeError(`En fazla ${FUZZY_LIMITS.MAX_CONCEPTS} bulanık kavram eklenebilir.`);
@@ -272,7 +393,8 @@ export function createFuzzyWorkspace() {
         concepts: [...concepts.values()],
         sets: [...sets.values()],
         observations: [...observations.values()],
-        rules: [...rules.values()]
+        rules: [...rules.values()],
+        candidates: [...candidates.values()]
       });
     },
     snapshot() {
@@ -283,6 +405,8 @@ export function createFuzzyWorkspace() {
       sets.clear();
       observations.clear();
       rules.clear();
+      candidates.clear();
+      candidateSeq = 0;
       lastEvaluation = null;
       lastEvaluatedRevision = -1;
       if (!snap || typeof snap !== "object") {
@@ -306,6 +430,10 @@ export function createFuzzyWorkspace() {
       for (const r of Array.isArray(snap.rules) ? snap.rules : []) {
         if (r && r.ruleId) rules.set(r.ruleId, structuredClone(r));
       }
+      for (const c of Array.isArray(snap.candidates) ? snap.candidates : []) {
+        if (c && c.candidateId) candidates.set(c.candidateId, structuredClone(c));
+      }
+      candidateSeq = candidates.size;
     },
     clear() {
       this.restore(null);

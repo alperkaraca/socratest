@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,9 @@
     "eval:semantic:gen": "node evaluation/run-semantic-eval.mjs --generalization --out evaluation/semantic-generalization-report.json",
     "eval:semantic:gen:live": "node evaluation/run-semantic-eval.mjs --generalization --live --budget 25 --out evaluation/semantic-generalization-live-report.json",
     "eval:formal": "node evaluation/run-formal-eval.mjs --out evaluation/formal-report.json",
-    "eval:fuzzy": "node evaluation/run-fuzzy-eval.mjs --out evaluation/fuzzy-report.json"
+    "eval:fuzzy": "node evaluation/run-fuzzy-eval.mjs --out evaluation/fuzzy-report.json",
+    "eval:argumentation": "node evaluation/run-argumentation-eval.mjs --out evaluation/argumentation-report.json",
+    "eval:strategy": "node evaluation/run-argumentation-eval.mjs --strategy-only --out evaluation/strategy-report.json"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

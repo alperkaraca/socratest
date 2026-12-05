@@ -1,0 +1,274 @@
+{
+  "benchmark": "tr-argumentation-v1",
+  "version": "1.0.0",
+  "mode": "full_argumentation_and_strategy",
+  "syntheticDisclaimer": "Bu veri seti kontrollü sentetik Türkçe argümantasyon ve Sokratik strateji test vakalarından oluşur; gerçek dünya serbest diyalog performansı olarak yorumlanmamalıdır.",
+  "timestamp": "2026-12-05T20:27:09.563Z",
+  "eval": {
+    "passed": 142,
+    "total": 160,
+    "overallAccuracy": {
+      "numerator": 142,
+      "denominator": 160,
+      "rate": 0.8875,
+      "status": "evaluated"
+    },
+    "metrics": {
+      "argumentMiningAccuracy": {
+        "numerator": 18,
+        "denominator": 25,
+        "rate": 0.72,
+        "status": "evaluated"
+      },
+      "toulminStructureAccuracy": {
+        "numerator": 18,
+        "denominator": 20,
+        "rate": 0.9,
+        "status": "evaluated"
+      },
+      "relationClassificationAccuracy": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "groundedSemanticsAccuracy": {
+        "numerator": 8,
+        "denominator": 8,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "schemeRecognitionAccuracy": {
+        "numerator": 15,
+        "denominator": 15,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "fallacyAnalysisAccuracy": {
+        "numerator": 20,
+        "denominator": 25,
+        "rate": 0.8,
+        "status": "evaluated"
+      },
+      "fallacyFalsePositiveRate": {
+        "numerator": 0,
+        "denominator": 9,
+        "rate": 0,
+        "status": "evaluated"
+      },
+      "counterexampleAccuracy": {
+        "numerator": 13,
+        "denominator": 15,
+        "rate": 0.8667,
+        "status": "evaluated"
+      },
+      "strategySelectionAccuracy": {
+        "numerator": 18,
+        "denominator": 20,
+        "rate": 0.9,
+        "status": "evaluated"
+      },
+      "dialogueQualityAccuracy": {
+        "numerator": 20,
+        "denominator": 20,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "strategyTraceReplayRate": {
+        "numerator": 40,
+        "denominator": 40,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "accusatoryQuestionViolations": 0,
+      "unconfirmedImplicitAdoptedCount": 0
+    },
+    "latency": {
+      "avgMs": 0.1746,
+      "maxMs": 6.8322
+    },
+    "failures": [
+      {
+        "id": "AM-11",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[attributed_belief] implicitOk=true extOk=false"
+      },
+      {
+        "id": "AM-14",
+        "category": "argument_mining",
+        "detail": "types=[attributed_belief] expected=[evidence] implicitOk=true extOk=true"
+      },
+      {
+        "id": "AM-15",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[value_statement] implicitOk=true extOk=true"
+      },
+      {
+        "id": "AM-18",
+        "category": "argument_mining",
+        "detail": "types=[value_statement] expected=[claim] implicitOk=true extOk=true"
+      },
+      {
+        "id": "AM-21",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[attributed_belief] implicitOk=true extOk=false"
+      },
+      {
+        "id": "AM-22",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[value_statement] implicitOk=true extOk=true"
+      },
+      {
+        "id": "AM-24",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[evidence] implicitOk=true extOk=true"
+      },
+      {
+        "id": "TM-05",
+        "category": "toulmin_structure",
+        "detail": "toulmin={\"argumentId\":\"arg_1\",\"claim\":{\"componentId\":\"ac_1\",\"text\":\"Çoğunlukla bilimsel modeller gerçeğe yaklaşır\"},\"grounds\":[{\"componentId\":\"ac_2\",\"text\":\"deneyle sınanırlar.\"}],\"warrant\":{\"text\":\"\\\"deneyle sınanırlar.\\\" gerekçesi, \\\"Çoğunlukla bilimsel modeller gerçeğe yaklaşır\\\" sonucunu desteklemek için yeterli bir köprü kurar.\",\"confirmationStatus\":\"unconfirmed_assumption_candidate\",\"verificationQuestionTr\":\"\\\"deneyle sınanırlar.\\\" durumunun doğrudan \\\"Çoğunlukla bilimsel modeller gerçeğe yaklaşır\\\" sonucunu gerektirdiğini mi düşünüyorsun?\"},\"warrantCandidates\":[{\"text\":\"\\\"deneyle sınanırlar.\\\" gerekçesi, \\\"Çoğunlukla bilimsel modeller gerçeğe yaklaşır\\\" sonucunu desteklemek için yeterli bir köprü kurar.\",\"confirmationStatus\":\"unconfirmed_assumption_candidate\",\"verificationQuestionTr\":\"\\\"deneyle sınanırlar.\\\" durumunun doğrudan \\\"Çoğunlukla bilimsel modeller gerçeğe yaklaşır\\\" sonucunu gerektirdiğini mi düşünüyorsun?\"}],\"backing\":[{\"componentId\":\"ac_2\",\"text\":\"deneyle sınanırlar.\"}],\"qualifier\":null,\"rebuttal\":[],\"isFormalProofValidity\":false,\"isClassicalContradiction\":false,\"inquiryTargets\":[{\"target\":\"warrant\",\"reasonTr\":\"Gerekçe ile iddia arasındaki köprü (warrant) henüz açıkça onaylanmadı.\"}],\"summaryTr\":\"İddia: Çoğunlukla bilimsel modeller gerçeğe yaklaşır | Gerekçe: deneyle sınanırlar.\"}"
+      },
+      {
+        "id": "TM-20",
+        "category": "toulmin_structure",
+        "detail": "toulmin={\"argumentId\":\"arg_1\",\"claim\":{\"componentId\":\"ac_1\",\"text\":\"Çoğu durumda açık iletişim çatışmayı çözer\"},\"grounds\":[{\"componentId\":\"ac_2\",\"text\":\"yanlış anlamaları azaltır.\"}],\"warrant\":{\"text\":\"\\\"yanlış anlamaları azaltır.\\\" gerekçesi, \\\"Çoğu durumda açık iletişim çatışmayı çözer\\\" sonucunu desteklemek için yeterli bir köprü kurar.\",\"confirmationStatus\":\"unconfirmed_assumption_candidate\",\"verificationQuestionTr\":\"\\\"yanlış anlamaları azaltır.\\\" durumunun doğrudan \\\"Çoğu durumda açık iletişim çatışmayı çözer\\\" sonucunu gerektirdiğini mi düşünüyorsun?\"},\"warrantCandidates\":[{\"text\":\"\\\"yanlış anlamaları azaltır.\\\" gerekçesi, \\\"Çoğu durumda açık iletişim çatışmayı çözer\\\" sonucunu desteklemek için yeterli bir köprü kurar.\",\"confirmationStatus\":\"unconfirmed_assumption_candidate\",\"verificationQuestionTr\":\"\\\"yanlış anlamaları azaltır.\\\" durumunun doğrudan \\\"Çoğu durumda açık iletişim çatışmayı çözer\\\" sonucunu gerektirdiğini mi düşünüyorsun?\"}],\"backing\":[],\"qualifier\":null,\"rebuttal\":[],\"isFormalProofValidity\":false,\"isClassicalContradiction\":false,\"inquiryTargets\":[{\"target\":\"warrant\",\"reasonTr\":\"Gerekçe ile iddia arasındaki köprü (warrant) henüz açıkça onaylanmadı.\"},{\"target\":\"backing\",\"reasonTr\":\"Bağlantıyı destekleyen ek dayanak veya örnek henüz belirtilmedi.\"}],\"summaryTr\":\"İddia: Çoğu durumda açık iletişim çatışmayı çözer | Gerekçe: yanlış anlamaları azaltır.\"}"
+      },
+      {
+        "id": "FL-12",
+        "category": "fallacy_risk_analysis",
+        "detail": "findings=[]"
+      },
+      {
+        "id": "FL-13",
+        "category": "fallacy_risk_analysis",
+        "detail": "findings=[]"
+      },
+      {
+        "id": "FL-14",
+        "category": "fallacy_risk_analysis",
+        "detail": "findings=[]"
+      },
+      {
+        "id": "FL-15",
+        "category": "fallacy_risk_analysis",
+        "detail": "findings=[]"
+      },
+      {
+        "id": "FL-16",
+        "category": "fallacy_risk_analysis",
+        "detail": "findings=[]"
+      },
+      {
+        "id": "CE-14",
+        "category": "counterexamples",
+        "detail": "hypCount=0"
+      },
+      {
+        "id": "CE-15",
+        "category": "counterexamples",
+        "detail": "hypCount=0"
+      },
+      {
+        "id": "ST-14",
+        "category": "strategy_selection",
+        "detail": "selected=premise_clarification acceptable=[definition_refinement,concept_clarification,counterexample_exploration] replay=true acc=false"
+      },
+      {
+        "id": "ST-16",
+        "category": "strategy_selection",
+        "detail": "selected=premise_clarification acceptable=[value_conflict_exploration,perspective_comparison,concept_clarification] replay=true acc=false"
+      }
+    ]
+  },
+  "dev": {
+    "passed": 23,
+    "total": 24,
+    "overallAccuracy": {
+      "numerator": 23,
+      "denominator": 24,
+      "rate": 0.9583,
+      "status": "evaluated"
+    },
+    "metrics": {
+      "argumentMiningAccuracy": {
+        "numerator": 2,
+        "denominator": 3,
+        "rate": 0.6667,
+        "status": "evaluated"
+      },
+      "toulminStructureAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "relationClassificationAccuracy": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "groundedSemanticsAccuracy": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "schemeRecognitionAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "fallacyAnalysisAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "fallacyFalsePositiveRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0,
+        "status": "evaluated"
+      },
+      "counterexampleAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "strategySelectionAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "dialogueQualityAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "strategyTraceReplayRate": {
+        "numerator": 6,
+        "denominator": 6,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "accusatoryQuestionViolations": 0,
+      "unconfirmedImplicitAdoptedCount": 0
+    },
+    "latency": {
+      "avgMs": 0.0623,
+      "maxMs": 0.2421
+    },
+    "failures": [
+      {
+        "id": "DEV-AM-03",
+        "category": "argument_mining",
+        "detail": "types=[claim] expected=[value_statement] implicitOk=true extOk=true"
+      }
+    ]
+  }
+}

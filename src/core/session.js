@@ -5,6 +5,8 @@ import { runReasoningRouter } from "../reasoning/router.js";
 import { AST, validateAst } from "../reasoning/ast.js";
 import { buildFormalAstCandidate } from "../semantic/semantic-to-ast.js";
 import { createFuzzyWorkspace } from "../reasoning/fuzzy/router-adapter.js";
+import { analyzeArgumentation } from "../argumentation/index.js";
+import { createDialogueStrategyState, selectSocraticStrategy } from "../strategy/index.js";
 
 /**
  * Sprint 03.5 Pre-flight 3.3 — All semantic fields whose modification alters logical meaning
@@ -48,6 +50,7 @@ export function createSession() {
   let relations = [];
   let rejected = [];
   const fuzzyWorkspace = createFuzzyWorkspace();
+  const strategyState = createDialogueStrategyState();
 
   return {
     accept(draft, source, origin, replaceId) {
@@ -92,6 +95,16 @@ export function createSession() {
       }
       if (draft && (draft.defeasible || (draft.confirmFormalAst && draft.formalAstCandidate?.logicType === "defeasible"))) {
         record.defeasible = true;
+      }
+      if (draft && draft.fuzzyCandidate && typeof draft.fuzzyCandidate === "object") {
+        record.fuzzyCandidate = structuredClone(draft.fuzzyCandidate);
+        if (draft.fuzzyCandidate.isFuzzyCandidate && !previous) {
+          fuzzyWorkspace.registerNaturalLanguageFuzzyCandidate(draft.fuzzyCandidate, {
+            propositionId: id,
+            sourceText: record.quote || draft.quote || "",
+            contextId: record.situationalContext || record.scope || "genel"
+          });
+        }
       }
       if (!previous) sequence++;
       records.set(id, record);
@@ -284,7 +297,8 @@ export function createSession() {
         propositions: [...records.values()],
         relations,
         rejected,
-        fuzzyState: fuzzyWorkspace.snapshot()
+        fuzzyState: fuzzyWorkspace.snapshot(),
+        strategyState: strategyState.snapshot()
       });
     },
     restore(snap) {
@@ -313,9 +327,31 @@ export function createSession() {
         rejected = structuredClone(snap.rejected.slice(-48));
       }
       fuzzyWorkspace.restore(snap.fuzzyState || null);
+      strategyState.restore(snap.strategyState || null);
     },
     graph() { return buildGraph([...records.values()], relations); },
     fuzzy: fuzzyWorkspace,
+    strategyState,
+    analyzeArguments(rawText = "") {
+      const combined = rawText || [...records.values()].map(r => r.quote || r.statement).filter(Boolean).join(" ");
+      return analyzeArgumentation({ text: combined, userConfirmed: !rawText });
+    },
+    selectStrategy(options = {}) {
+      const reasoning = this.reason();
+      const props = this.list();
+      const argumentation = options.argumentation || this.analyzeArguments(options.rawText || "");
+      return selectSocraticStrategy({
+        argumentation,
+        reasoning,
+        fuzzy: reasoning.fuzzy,
+        propositions: props,
+        dialogueState: strategyState.getState(),
+        activeTopic: options.activeTopic || strategyState.getState().activeTopic,
+        dialogueTurnId: options.dialogueTurnId || `turn_${props.length}`,
+        reasoningSnapshotRevision: fuzzyWorkspace.getState().revision + strategyState.getRevision(),
+        includeSynthesisCandidate: Boolean(options.includeSynthesisCandidate)
+      });
+    },
     reason(options = {}) {
       const fState = options.fuzzyState || fuzzyWorkspace.getState();
       return runReasoningRouter([...records.values()], { ...options, fuzzyState: fState });
