@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T08:08:11.147Z",
+  "generatedAt": "2026-12-05T17:06:01.355Z",
   "dataset": "tr-semantic-generalization-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "Sprint 02.2 independent generalization suite (disjoint from DC-03, CTX-03, HRN-03 regression cases)",
@@ -1127,8 +1127,8 @@
         },
         "contextSeparationAccuracy": 1,
         "derivationAccuracy": 1,
-        "avgLatencyMs": 0.1667,
-        "totalDurationMs": 2,
+        "avgLatencyMs": 0.25,
+        "totalDurationMs": 3,
         "confusionMatrix": {
           "tp": 2,
           "fp": 0,
@@ -3229,8 +3229,8 @@
             },
             "contextSeparationAccuracy": 1,
             "derivationAccuracy": 1,
-            "avgLatencyMs": 0.1667,
-            "totalDurationMs": 2,
+            "avgLatencyMs": 0.25,
+            "totalDurationMs": 3,
             "confusionMatrix": {
               "tp": 2,
               "fp": 0,

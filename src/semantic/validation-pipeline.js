@@ -116,16 +116,38 @@ function tokenizeForAlignment(text) {
 const IMPLICIT_PRODROP_SUBJECTS = new Set(["ben", "sen", "biz", "siz", "genel", "kullanici", "kisi"]);
 const TRAILING_NEGATION_TOKENS = new Set(["degil", "degildir", "yok", "yoktur"]);
 
+const SHORT_VERB_ENDINGS_RE = /(arim|erim|irim|urum|mam|mem|mak|mek|maz|mez|ar|er)$/;
+const GENERAL_PREDICATE_ENDINGS_RE = /(mamalidir|memelidir|mamistir|memistir|malidir|melidir|madir|medir|miyor|muyor|madi|medi|arim|erim|irim|urum|rim|maz|mez|mam|mem|mak|mek|tir|tur|dir|dur|yor|di|du|ti|tu)$/;
+
 function stemCanonicalPredicateAscii(word) {
-  if (!word || word.length <= 4) return word;
+  if (!word || word.length <= 3) return word;
+  // Handle short 2-char Turkish verb stems (e.g. uyar/uyarim/uymam/uymak -> uy)
+  if (word.length <= 6 && SHORT_VERB_ENDINGS_RE.test(word)) {
+    const shortStem = word.replace(SHORT_VERB_ENDINGS_RE, "");
+    if (shortStem.length >= 2 && /^(uy|ol|et|al|at|ac|ak|de|ye|kal|gel|git|ver|gor|bil|yap|bak|tut|dur|sor|sev|bul|sec|yaz|oku|konus)$/.test(shortStem)) {
+      return shortStem;
+    }
+  }
+  if (word.length <= 4) return word;
   // Single longest-match pass for Turkish copula / tense / person / negation / infinitive endings.
   // Never strips participial stems like "dogrulanmis" or adjectives like "evrensel" / "guvenilir".
-  const stemmed = word.replace(
-    /(mamalidir|memelidir|mamistir|memistir|malidir|melidir|madir|medir|miyor|muyor|madi|medi|arim|erim|irim|urum|rim|maz|mez|mam|mem|mak|mek|tir|tur|dir|dur|yor|di|du|ti|tu)$/,
-    ""
-  );
+  const stemmed = word.replace(GENERAL_PREDICATE_ENDINGS_RE, "");
   return stemmed.length >= 3 ? stemmed : word;
 }
+
+/**
+ * Detects whether two distinct Turkish surface atoms would falsely collide under ASCII folding
+ * (e.g. "olur" vs "ölür", "kus" vs "kuş", "yas" vs "yaş").
+ */
+export function hasTurkishAsciiCollisionRisk(turkishAtomA, turkishAtomB) {
+  const a = term(String(turkishAtomA || ""));
+  const b = term(String(turkishAtomB || ""));
+  if (!a || !b || a === b) return false;
+  return foldTrAscii(a) === foldTrAscii(b);
+}
+
+const DEONTIC_MARKER_RE = /(malı|meli|zorunda|gerekir|gereklidir|gerekmez|şarttır|yasaktır|yasak|ödevdir|mecbur|izinli|haklı|ahlaken|etik olarak|olmalı|etmeli)(?=$|[\s.,!?;:])/i;
+const HABITUAL_DESCRIPTIVE_VERB_RE = /(arım|erim|ırım|irim|urum|ürüm|mam|mem|yorum|mıyorum|miyorum|müyorum|muyorum)(?:[.!?]?)$/i;
 
 function tokenMatchesContext(tok, ctxValues) {
   for (const ctx of ctxValues) {
@@ -266,10 +288,19 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
     return { error: `Alıntı kaynak metinde birebir bulunamadı: "${quote.slice(0, 60)}"` };
   }
 
-  const modality = MODALITIES.includes(raw.modality) ? raw.modality : "descriptive";
-  const semanticCategory = SEMANTIC_CATEGORIES.includes(raw.semanticCategory)
+  let modality = MODALITIES.includes(raw.modality) ? raw.modality : "descriptive";
+  let semanticCategory = SEMANTIC_CATEGORIES.includes(raw.semanticCategory)
     ? raw.semanticCategory
     : (modality === "normative" ? "normative_obligation" : (modality === "evaluative" ? "evaluative_judgment" : "descriptive_assertion"));
+  const preGuards = [];
+  // General modality consistency rule: 1st-person habitual behavioral statements without any deontic marker
+  // (e.g., "Okulda kurallara uyarım.") describe speaker behavior rather than normative obligation.
+  if (modality === "normative" && semanticCategory === "normative_obligation" &&
+      !DEONTIC_MARKER_RE.test(quote) && HABITUAL_DESCRIPTIVE_VERB_RE.test(term(quote))) {
+    modality = "descriptive";
+    semanticCategory = "descriptive_assertion";
+    preGuards.push("behavioral_descriptive_modality_alignment");
+  }
   const isExternal = providerName !== "local";
   const polarity = POLARITIES.includes(raw.polarity)
     ? raw.polarity
@@ -311,7 +342,7 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
   const temporalContext = cleanSafeString(raw.temporalContext, 60) || "genel";
   const situationalContext = cleanSafeString(raw.situationalContext, 80) || "genel";
   const scope = alignSemanticScope(raw.scope, situationalContext, temporalContext);
-  const triggeredGuards = [];
+  const triggeredGuards = [...preGuards];
 
   let kind = KINDS.includes(raw.kind) ? raw.kind : "unformalized";
   const isNegated = kind !== "unformalized" && (Boolean(raw.negated) || polarity === "negative");

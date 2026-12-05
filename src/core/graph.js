@@ -1,3 +1,5 @@
+import { runReasoningRouter } from "../reasoning/router.js";
+import { COMPUTATIONAL_LIMITS } from "../reasoning/limits.js";
 import { infer } from "./logic.js";
 import { detectTensions } from "./tension.js";
 import { RELATIONS, SCHEMA_VERSION } from "./model.js";
@@ -33,4 +35,76 @@ export function buildGraph(records, relations = []) {
     }
   }
   return { version: SCHEMA_VERSION, nodes, edges, truncated };
+}
+
+export const MULTI_LOGIC_RELATIONS = Object.freeze([
+  "entails",
+  "contradicts",
+  "supports",
+  "qualifies",
+  "exception_to",
+  "defeats",
+  "derives",
+  "normative_conflict",
+  "context_difference",
+  "depends_on",
+  "underdetermined"
+]);
+
+export function buildMultiLogicGraph(records, relations = [], options = {}) {
+  const base = buildGraph(records, relations);
+  const reasoning = runReasoningRouter(records, options);
+  const maxNodes = options.limits?.MAX_GRAPH_SIZE || COMPUTATIONAL_LIMITS.MAX_GRAPH_SIZE;
+
+  const nodes = [];
+  const nodeIds = new Set();
+  const edges = [];
+  const edgeKeys = new Set();
+
+  function addNode(n) {
+    if (!n || !n.id || nodeIds.has(n.id) || nodes.length >= maxNodes) return;
+    nodeIds.add(n.id);
+    nodes.push(n);
+  }
+  function addEdge(source, target, relation, status, detail = "") {
+    if (!source || !target) return;
+    const k = `${source}->${target}:${relation}:${detail}`;
+    if (edgeKeys.has(k)) return;
+    edgeKeys.add(k);
+    edges.push({ source, target, relation, status, detail });
+  }
+
+  for (const r of reasoning.confirmedRecords) addNode({ ...r, nodeCategory: "user_confirmed" });
+  for (const u of reasoning.unsupported) addNode({ ...u, nodeCategory: "unsupported_expression", status: "unsupported" });
+  for (const d of reasoning.derived) {
+    addNode({ ...d, nodeCategory: d.status === "defeasible" ? "defeasible_conclusion" : "derived_conclusion" });
+  }
+  for (const ret of reasoning.retracted) addNode({ ...ret, nodeCategory: "retracted_conclusion", status: "retracted" });
+
+  for (const pr of reasoning.proofs) {
+    for (const pid of pr.premiseIds || []) {
+      addEdge(pid, pr.conclusionId, pr.ruleType === "defeasible" ? "derives" : "entails", "derived", pr.ruleName);
+      addEdge(pr.conclusionId, pid, "depends_on", "derived", pr.proofId);
+    }
+  }
+  for (const def of reasoning.defeated) addEdge(def.defeatedBy, def.ruleId, "defeats", "derived", def.defeatReason);
+  for (const c of reasoning.contradictions) addEdge(c.source, c.target, "contradicts", "derived", c.scope);
+  for (const df of reasoning.deonticFindings) addEdge(df.source, df.target, df.relation, "derived", df.subtype || "");
+  for (const cd of reasoning.conflictingDefaults) addEdge(cd.ruleA, cd.ruleB, "underdetermined", "unresolved_conflict", "conflicting_defaults");
+
+  for (const e of base.edges) {
+    if (["supports", "qualifies", "exception_to", "context_difference", "contradicts"].includes(e.relation)) {
+      addEdge(e.source, e.target, e.relation, e.status, e.detail || "");
+    }
+  }
+
+  return {
+    version: SCHEMA_VERSION,
+    nodes,
+    edges,
+    truncated: base.truncated || reasoning.status === "resource_limit" || nodes.length >= maxNodes,
+    reasoningStatus: reasoning.status,
+    allProofsVerified: reasoning.allProofsVerified,
+    reasoning
+  };
 }

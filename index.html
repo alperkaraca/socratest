@@ -435,7 +435,9 @@
       getMaxStages as coreGetMaxStages,
       getStageMeta as coreGetStageMeta,
       isFinalStage as coreIsFinalStage,
-      MAX_ACCEPTED
+      MAX_ACCEPTED,
+      explainProofTr,
+      formatAst
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -1890,6 +1892,7 @@
       confirmedPropositions: [],
       derivedInferences: [],
       sadeGraph: { version: 1, nodes: [], edges: [], truncated: false },
+      multiLogicReasoning: null,
       formalFindings: [],
       lastFollowUpHint: null,
       elenchusTriggered: null,
@@ -2186,6 +2189,7 @@
     function syncSadeState() {
       const analysis = sade.analyze();
       state.sadeGraph = analysis.graph;
+      state.multiLogicReasoning = analysis.reasoning || null;
       state.confirmedPropositions = analysis.propositions;
       state.derivedInferences = analysis.derived;
       state.formalFindings = analysis.hints;
@@ -4884,6 +4888,44 @@
               ${(state.sadeGraph.edges || []).map(e => `<span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--surface); border-color: var(--border); color: var(--ink-secondary);">${escapeHtml(e.source)} —${escapeHtml(getRelationLabelTr(e.relation))}→ ${escapeHtml(e.target)}</span>`).join("")}
             </div>
           ` : ''}
+          ${(() => {
+            const ml = state.multiLogicReasoning;
+            if (!ml) return "";
+            const hasFindings = (ml.derived && ml.derived.length) || (ml.defeated && ml.defeated.length) ||
+              (ml.deonticFindings && ml.deonticFindings.length) || (ml.conflictingDefaults && ml.conflictingDefaults.length);
+            if (!hasFindings) return "";
+            return `
+              <div class="pt-2 mt-2 border-t space-y-2" style="border-color: var(--border);">
+                ${(ml.derived || []).length ? `
+                  <div class="space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--olive);">Düşüncelerinden Türetilen Sonuçlar</div>
+                    ${ml.derived.slice(0, 4).map(d => {
+                      const pr = (ml.proofs || []).find(p => p.conclusionId === d.id);
+                      return `<div class="px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--surface); border-color: var(--border);">
+                        <div class="font-medium" style="color: var(--ink);">${escapeHtml(d.statement)}</div>
+                        ${pr ? `<div class="text-[10px] mt-0.5" style="color: var(--ink-secondary);">Bu sonuca nasıl ulaştık? ${escapeHtml(explainProofTr(pr))}</div>` : ""}
+                      </div>`;
+                    }).join("")}
+                  </div>
+                ` : ""}
+                ${((ml.defeated || []).length || (ml.deonticFindings || []).length || (ml.conflictingDefaults || []).length) ? `
+                  <div class="space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Olası İstisnalar ve Çatışan İlkeler</div>
+                    ${(ml.defeated || []).map(def => `<div class="text-[10px]" style="color: var(--ink-secondary);">• İstisna nedeniyle geri çekildi: ${escapeHtml(def.conclusionFormula)}</div>`).join("")}
+                    ${(ml.deonticFindings || []).map(df => `<div class="text-[10px]" style="color: var(--ink-secondary);">• ${escapeHtml(df.explanationTr || df.relation)}</div>`).join("")}
+                    ${(ml.conflictingDefaults || []).map(cd => `<div class="text-[10px]" style="color: var(--ink-secondary);">• ${escapeHtml(cd.explanationTr)}</div>`).join("")}
+                  </div>
+                ` : ""}
+                <details class="pt-1">
+                  <summary class="cursor-pointer text-[10px] font-medium select-none" style="color: var(--ink-muted);">Gelişmiş Mantık Görünümü (AST ve Kanıt Doğrulama)</summary>
+                  <div class="mt-1.5 p-2 rounded-xl border font-mono text-[10px] space-y-1" style="background: var(--surface); border-color: var(--border); color: var(--ink-secondary);">
+                    <div>Durum: ${escapeHtml(ml.status)} · Kanıt Tekrarı: ${ml.allProofsVerified ? "Doğrulandı" : "Eksik"} · Modüller: ${escapeHtml((ml.modulesUsed || []).join(", "))}</div>
+                    ${(ml.confirmedRecords || []).slice(0, 6).map(r => `<div>${escapeHtml(r.id)}: ${escapeHtml(formatAst(r.ast))} [${escapeHtml(r.scope)}]</div>`).join("")}
+                  </div>
+                </details>
+              </div>
+            `;
+          })()}
         </div>
       ` : "";
 

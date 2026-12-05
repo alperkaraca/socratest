@@ -30,7 +30,12 @@ import {
   makeSafeCanonicalAtom
 } from "../core/model.js";
 import { createSession } from "../core/session.js";
-import { buildSocraticFollowUpHints, getRelationLabelTr } from "../core/followups.js";
+import { buildSocraticFollowUpHints, buildMultiLogicFollowUpHints, getRelationLabelTr } from "../core/followups.js";
+import { buildMultiLogicGraph } from "../core/graph.js";
+import { AST, formatAst, validateAst, OPERATOR_SUPPORT_MATRIX } from "../reasoning/ast.js";
+import { COMPUTATIONAL_LIMITS } from "../reasoning/limits.js";
+import { runReasoningRouter, evaluateQuery, listReasoningModules } from "../reasoning/router.js";
+import { verifyProofTrace, explainProofTr } from "../reasoning/proof.js";
 import {
   DIALOGUE_MODES,
   STAGES_META,
@@ -84,7 +89,19 @@ export {
   GeminiSemanticProvider,
   validateAndGroundSemanticOutput,
   summarizeSemanticDraftsTr,
-  SEMANTIC_CATEGORY_LABELS_TR
+  SEMANTIC_CATEGORY_LABELS_TR,
+  buildMultiLogicFollowUpHints,
+  buildMultiLogicGraph,
+  AST,
+  formatAst,
+  validateAst,
+  OPERATOR_SUPPORT_MATRIX,
+  COMPUTATIONAL_LIMITS,
+  runReasoningRouter,
+  evaluateQuery,
+  listReasoningModules,
+  verifyProofTrace,
+  explainProofTr
 };
 
 export function escapeHtml(value) {
@@ -148,7 +165,9 @@ export function createBrowserSadeAdapter(options = {}) {
     const hints = buildSocraticFollowUpHints(graph);
     const propositions = session.list();
     const derived = graph.nodes.filter(n => n.status === "derived");
-    return { graph, hints, propositions, derived };
+    const reasoning = session.reason();
+    const multiLogicHints = buildMultiLogicFollowUpHints(reasoning);
+    return { graph, hints, propositions, derived, reasoning, multiLogicHints };
   }
 
   return {

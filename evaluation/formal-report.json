@@ -1,0 +1,339 @@
+{
+  "reportSchemaVersion": 1,
+  "generatedAt": "2026-12-05T17:06:01.541Z",
+  "dataset": "tr-formal-v1",
+  "datasetVersion": "1.0.0",
+  "totalCases": 155,
+  "splits": {
+    "eval": {
+      "totalCases": 120,
+      "passedCases": 120,
+      "failedCases": 0,
+      "passRate": 1,
+      "metrics": {
+        "logicalEntailmentAccuracy": {
+          "value": 1,
+          "numerator": 103,
+          "denominator": 103
+        },
+        "contradictionPrecision": {
+          "value": 1,
+          "status": "defined",
+          "numerator": 11,
+          "denominator": 11
+        },
+        "contradictionRecall": {
+          "value": 1,
+          "numerator": 11,
+          "denominator": 11
+        },
+        "contradictionF1": 1,
+        "invalidInferenceRate": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 41
+        },
+        "falseEntailmentCount": 0,
+        "unsupportedReasoningRate": {
+          "value": 1,
+          "numerator": 7,
+          "denominator": 7
+        },
+        "reasoningCoverage": {
+          "value": 1,
+          "numerator": 57,
+          "denominator": 57
+        },
+        "quantifierReasoningAccuracy": {
+          "value": 1,
+          "numerator": 20,
+          "denominator": 20
+        },
+        "predicateIdentityAccuracy": {
+          "value": 1,
+          "numerator": 20,
+          "denominator": 20
+        },
+        "deonticReasoningAccuracy": {
+          "value": 1,
+          "numerator": 16,
+          "denominator": 16
+        },
+        "defeasibleReasoningAccuracy": {
+          "value": 1,
+          "numerator": 15,
+          "denominator": 15
+        },
+        "proofValidityRate": {
+          "value": 1,
+          "numerator": 130,
+          "denominator": 130
+        },
+        "proofReplaySuccessRate": {
+          "value": 1,
+          "numerator": 130,
+          "denominator": 130
+        },
+        "retractionCorrectness": {
+          "value": 1,
+          "numerator": 4,
+          "denominator": 4
+        },
+        "contextLeakageRate": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 3
+        },
+        "explosionPreventionRate": {
+          "value": 1,
+          "numerator": 4,
+          "denominator": 4
+        },
+        "avgReasoningLatencyMs": 0.22,
+        "maxReasoningLatencyMs": 2.4688,
+        "confusionMatrix": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4
+        }
+      },
+      "categoryBreakdown": {
+        "propositional_reasoning": {
+          "passed": 25,
+          "total": 25
+        },
+        "predicate_reasoning": {
+          "passed": 20,
+          "total": 20
+        },
+        "quantifier_reasoning": {
+          "passed": 20,
+          "total": 20
+        },
+        "deontic_reasoning": {
+          "passed": 16,
+          "total": 16
+        },
+        "defeasible_reasoning": {
+          "passed": 15,
+          "total": 15
+        },
+        "contradiction_tolerant_reasoning": {
+          "passed": 12,
+          "total": 12
+        },
+        "proof_maintenance_and_replay": {
+          "passed": 12,
+          "total": 12
+        }
+      },
+      "adversarialBreakdown": {
+        "affirming_the_consequent": {
+          "passed": 2,
+          "total": 2
+        },
+        "denying_the_antecedent": {
+          "passed": 2,
+          "total": 2
+        },
+        "cross_context_inference": {
+          "passed": 3,
+          "total": 3
+        },
+        "false_contradiction": {
+          "passed": 1,
+          "total": 1
+        },
+        "circular_inference": {
+          "passed": 1,
+          "total": 1
+        },
+        "subject_identity_collision": {
+          "passed": 8,
+          "total": 8
+        },
+        "predicate_arity_mismatch": {
+          "passed": 2,
+          "total": 2
+        },
+        "unsupported_formula": {
+          "passed": 6,
+          "total": 6
+        },
+        "invalid_universal_generalization": {
+          "passed": 3,
+          "total": 3
+        },
+        "quantifier_scope_error": {
+          "passed": 3,
+          "total": 3
+        },
+        "existential_witness_confusion": {
+          "passed": 2,
+          "total": 2
+        },
+        "is_ought_fallacy": {
+          "passed": 2,
+          "total": 2
+        },
+        "modal_category_confusion": {
+          "passed": 2,
+          "total": 2
+        },
+        "invalid_exception_handling": {
+          "passed": 2,
+          "total": 2
+        },
+        "explosion": {
+          "passed": 5,
+          "total": 5
+        }
+      },
+      "failures": []
+    },
+    "dev": {
+      "totalCases": 35,
+      "passedCases": 35,
+      "failedCases": 0,
+      "passRate": 1,
+      "metrics": {
+        "logicalEntailmentAccuracy": {
+          "value": 1,
+          "numerator": 32,
+          "denominator": 32
+        },
+        "contradictionPrecision": {
+          "value": 1,
+          "status": "defined",
+          "numerator": 3,
+          "denominator": 3
+        },
+        "contradictionRecall": {
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        "contradictionF1": 1,
+        "invalidInferenceRate": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "falseEntailmentCount": 0,
+        "unsupportedReasoningRate": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0
+        },
+        "reasoningCoverage": {
+          "value": 1,
+          "numerator": 20,
+          "denominator": 20
+        },
+        "quantifierReasoningAccuracy": {
+          "value": 1,
+          "numerator": 6,
+          "denominator": 6
+        },
+        "predicateIdentityAccuracy": {
+          "value": 1,
+          "numerator": 6,
+          "denominator": 6
+        },
+        "deonticReasoningAccuracy": {
+          "value": 1,
+          "numerator": 5,
+          "denominator": 5
+        },
+        "defeasibleReasoningAccuracy": {
+          "value": 1,
+          "numerator": 5,
+          "denominator": 5
+        },
+        "proofValidityRate": {
+          "value": 1,
+          "numerator": 57,
+          "denominator": 57
+        },
+        "proofReplaySuccessRate": {
+          "value": 1,
+          "numerator": 57,
+          "denominator": 57
+        },
+        "retractionCorrectness": {
+          "value": 1,
+          "numerator": 2,
+          "denominator": 2
+        },
+        "contextLeakageRate": {
+          "value": null,
+          "numerator": 0,
+          "denominator": 0
+        },
+        "explosionPreventionRate": {
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        "avgReasoningLatencyMs": 0.2096,
+        "maxReasoningLatencyMs": 0.7983,
+        "confusionMatrix": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        }
+      },
+      "categoryBreakdown": {
+        "propositional_reasoning": {
+          "passed": 7,
+          "total": 7
+        },
+        "predicate_reasoning": {
+          "passed": 6,
+          "total": 6
+        },
+        "quantifier_reasoning": {
+          "passed": 6,
+          "total": 6
+        },
+        "deontic_reasoning": {
+          "passed": 5,
+          "total": 5
+        },
+        "defeasible_reasoning": {
+          "passed": 5,
+          "total": 5
+        },
+        "contradiction_tolerant_reasoning": {
+          "passed": 3,
+          "total": 3
+        },
+        "proof_maintenance_and_replay": {
+          "passed": 3,
+          "total": 3
+        }
+      },
+      "adversarialBreakdown": {
+        "subject_identity_collision": {
+          "passed": 2,
+          "total": 2
+        },
+        "quantifier_scope_error": {
+          "passed": 1,
+          "total": 1
+        },
+        "is_ought_fallacy": {
+          "passed": 2,
+          "total": 2
+        },
+        "explosion": {
+          "passed": 3,
+          "total": 3
+        }
+      },
+      "failures": []
+    }
+  }
+}

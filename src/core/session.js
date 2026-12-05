@@ -1,6 +1,7 @@
 import { acceptDraft, MAX_ACCEPTED, RELATIONS, SCHEMA_VERSION, normalizeWhitespace } from "./model.js";
 export { MAX_ACCEPTED };
-import { buildGraph } from "./graph.js";
+import { buildGraph, buildMultiLogicGraph } from "./graph.js";
+import { runReasoningRouter } from "../reasoning/router.js";
 
 // Session implementation of the boundary a future D1 repository can load/save.
 export function createSession() {
@@ -20,6 +21,8 @@ export function createSession() {
       record.sourceText = normalizeWhitespace(source || draft?.sourceText || record.quote);
       if (draft && typeof draft.stage === "number") record.stage = draft.stage;
       if (draft && typeof draft.stageLabel === "string") record.stageLabel = draft.stageLabel;
+      if (draft && draft.ast && typeof draft.ast === "object") record.ast = draft.ast;
+      if (draft && draft.defeasible) record.defeasible = true;
       if (!previous) sequence++;
       records.set(id, record);
       return record;
@@ -190,6 +193,8 @@ export function createSession() {
       }
     },
     graph() { return buildGraph([...records.values()], relations); },
+    reason(options = {}) { return runReasoningRouter([...records.values()], options); },
+    multiLogicGraph(options = {}) { return buildMultiLogicGraph([...records.values()], relations, options); },
     clear() { sequence = 0; records.clear(); relations = []; rejected = []; }
   };
 }
