@@ -96,7 +96,7 @@ export function runReasoningRouter(records = [], options = {}) {
 
   for (const rec of boundedInput) {
     const ast = astFromPropositionRecord(rec);
-    if (!ast || rec.kind === "unformalized") {
+    if (!ast || (rec.kind === "unformalized" && rec.formalAstConfirmed !== true)) {
       unsupportedRecords.push({
         id: rec.id,
         statement: rec.statement || rec.quote || "",
@@ -135,9 +135,12 @@ export function runReasoningRouter(records = [], options = {}) {
   // 1. Pre-pass Contradiction-Tolerant Evidence States (to gate Modus Tollens & Disjunctive Syllogism)
   const preEvidence = evaluateEvidenceStates(normalizedRecords, []);
 
-  // 2. Propositional Reasoner (extended rules, explosion-safe)
+  const policy = options.policy === "classical" ? "classical" : "contradiction_tolerant";
+
+  // 2. Propositional Reasoner (extended rules, dynamically explosion-safe under contradiction_tolerant policy)
   const propRes = runPropositionalReasoner(normalizedRecords, {
     budget,
+    policy,
     contradictedKeys: preEvidence.contradictedKeys,
     targetDisjunctions: options.targetDisjunctions || []
   });
@@ -186,10 +189,7 @@ export function runReasoningRouter(records = [], options = {}) {
   ];
   const evidence = evaluateEvidenceStates(strictNodes, allProofs);
 
-  // 8. Truth Maintenance System (multi-proof support, cycle detection, retraction)
-  const tms = buildTmsState(normalizedRecords, allDerived, allProofs);
-
-  // 9. Deterministic Proof Replay verification over every generated proof
+  // 8. Deterministic Proof Replay verification over every generated proof (BEFORE TMS gating)
   const recordMap = new Map();
   for (const r of normalizedRecords) recordMap.set(r.id, r);
   for (const d of allDerived) recordMap.set(d.id, d);
@@ -201,11 +201,26 @@ export function runReasoningRouter(records = [], options = {}) {
     ...verifyProofTrace(pr, recordMap)
   }));
 
+  // Gate unverified proofs: any proof failing deterministic Proof Replay is marked invalid
+  // so TMS never promotes an unverified conclusion (or its dependents) into active derived truths.
+  const gatedProofs = allProofs.map((pr, idx) =>
+    proofVerifications[idx].verified
+      ? pr
+      : { ...pr, status: "invalid", invalidReason: (proofVerifications[idx].errors || []).join(",") }
+  );
+
+  // 9. Truth Maintenance System (multi-proof support, cycle detection, retraction, proof-replay gating)
+  const tms = buildTmsState(normalizedRecords, allDerived, gatedProofs);
+  const unverifiedDerived = tms.retractedDerived.filter(d =>
+    proofVerifications.some(v => v.conclusionId === d.id && !v.verified)
+  );
+
   const budgetSnap = budget.snapshot();
   const status = truncatedInput || budgetSnap.exceeded ? "resource_limit" : "complete";
 
   return {
     status,
+    policy,
     budget: {
       ...budgetSnap,
       truncatedInput
@@ -225,6 +240,7 @@ export function runReasoningRouter(records = [], options = {}) {
     evidenceTable: evidence.evidenceTable,
     proofs: allProofs,
     proofVerifications,
+    unverifiedDerived,
     allProofsVerified: proofVerifications.every(v => v.verified),
     gatedSkips: propRes.gatedSkips,
     arityConflicts: predRes.arityConflicts,

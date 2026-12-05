@@ -56,6 +56,10 @@ import {
   summarizeSemanticDraftsTr,
   SEMANTIC_CATEGORY_LABELS_TR
 } from "../semantic/validation-pipeline.js";
+import {
+  buildFormalAstCandidate,
+  explainAstTr
+} from "../semantic/semantic-to-ast.js";
 
 export {
   MODALITIES,
@@ -101,7 +105,9 @@ export {
   evaluateQuery,
   listReasoningModules,
   verifyProofTrace,
-  explainProofTr
+  explainProofTr,
+  buildFormalAstCandidate,
+  explainAstTr
 };
 
 export function escapeHtml(value) {

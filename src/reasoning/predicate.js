@@ -122,7 +122,7 @@ export function runPredicateReasoner(records, options = {}) {
 
   const active = records.filter(r =>
     r && r.ast && r.status !== "retracted" && r.status !== "defeated" &&
-    r.scope !== "belirsiz" && r.kind !== "unformalized"
+    r.scope !== "belirsiz" && (r.kind !== "unformalized" || r.formalAstConfirmed === true)
   );
 
   // 1. Check predicate arity consistency across all active records

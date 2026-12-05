@@ -35,7 +35,7 @@ export function runDefeasibleReasoner(records, options = {}) {
   const budget = options.budget;
   const active = records.filter(r =>
     r && r.ast && r.status !== "retracted" &&
-    r.scope !== "belirsiz" && r.kind !== "unformalized"
+    r.scope !== "belirsiz" && (r.kind !== "unformalized" || r.formalAstConfirmed === true)
   );
 
   // Collect strict facts (user_confirmed or strict derived literals)

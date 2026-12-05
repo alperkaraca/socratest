@@ -46,12 +46,13 @@ function makeDerivedId(prefix, n) {
  */
 export function runPropositionalReasoner(records, options = {}) {
   const budget = options.budget;
-  const contradictedKeys = options.contradictedKeys instanceof Set ? options.contradictedKeys : new Set();
+  const policy = options.policy === "classical" ? "classical" : "contradiction_tolerant";
+  const dynamicContradictedKeys = new Set(options.contradictedKeys instanceof Set ? options.contradictedKeys : []);
   const targetDisjunctions = Array.isArray(options.targetDisjunctions) ? options.targetDisjunctions : [];
 
   const active = records.filter(r =>
     r && r.ast && r.status !== "retracted" && r.status !== "defeated" &&
-    r.scope !== "belirsiz" && r.kind !== "unformalized" &&
+    r.scope !== "belirsiz" && (r.kind !== "unformalized" || r.formalAstConfirmed === true) &&
     !["Universal", "Existential", "Normative", "DefeasibleRule", "Exception"].includes(r.ast.type)
   );
 
@@ -62,11 +63,22 @@ export function runPropositionalReasoner(records, options = {}) {
   const proofs = [];
   const gatedSkips = [];
 
+  function updateDynamicContradiction(ck, ast) {
+    const base = ast.type === "Negation" ? ast.operand : ast;
+    const posKey = `${ck}::${astKey(base)}`;
+    const negKey = `${ck}::${astKey(AST.not(base))}`;
+    if (known.has(posKey) && known.has(negKey)) {
+      dynamicContradictedKeys.add(posKey);
+    }
+  }
+
   for (const r of active) {
-    const k = `${ctxKey(r)}::${astKey(r.ast)}`;
+    const ck = ctxKey(r);
+    const k = `${ck}::${astKey(r.ast)}`;
     if (!known.has(k)) {
       known.set(k, r);
       allNodes.push(r);
+      updateDynamicContradiction(ck, r.ast);
     }
   }
 
@@ -152,98 +164,124 @@ export function runPropositionalReasoner(records, options = {}) {
     allNodes.push(rec);
     derived.push(rec);
     proofs.push(proof);
+    updateDynamicContradiction(ctxKey(template), ast);
     return true;
   }
 
-  let changed = true;
-  while (changed) {
-    if (budget && !budget.tickIteration()) break;
-    changed = false;
-    const snapshot = [...allNodes];
+  // Two-phase fixpoint loop (Sprint 03.1 Reasoning Integrity):
+  // Phase A runs explosion-safe rules (¬¬-elim, ∧-elim/intro, ∨-intro, MP, HS) to fixpoint first
+  // so dynamically derived contradictions (e.g., P, A, A → ¬P) are detected BEFORE Disjunctive
+  // Syllogism or Modus Tollens can fire and cause indirect Principle of Explosion.
+  let outerChanged = true;
+  while (outerChanged) {
+    outerChanged = false;
 
-    for (const a of snapshot) {
+    let safeChanged = true;
+    while (safeChanged) {
+      if (budget && !budget.tickIteration()) {
+        safeChanged = false;
+        outerChanged = false;
+        break;
+      }
+      safeChanged = false;
+      const snapshot = [...allNodes];
+
+      for (const a of snapshot) {
+        const ck = ctxKey(a);
+
+        // 1. Double Negation Elimination: ¬¬P ∴ P
+        if (a.ast.type === "Negation" && a.ast.operand.type === "Negation") {
+          if (addDerived(a.ast.operand.operand, a, [a], "double_negation")) safeChanged = true;
+        }
+
+        // 2. Conjunction Elimination: P ∧ Q ∴ P, Q
+        if (a.ast.type === "Conjunction") {
+          if (addDerived(a.ast.operands[0], a, [a], "conjunction_elim")) safeChanged = true;
+          if (addDerived(a.ast.operands[1], a, [a], "conjunction_elim")) safeChanged = true;
+        }
+
+        // 3. Demand-driven Conjunction Introduction for rule antecedents: P, Q ∴ P ∧ Q
+        const needed = neededConjunctions.get(ck) || [];
+        for (const req of needed) {
+          const leftRec = known.get(`${ck}::${req.leftKey}`);
+          const rightRec = known.get(`${ck}::${req.rightKey}`);
+          if (leftRec && rightRec) {
+            if (addDerived(req.ast, leftRec, [leftRec, rightRec], "conjunction_intro")) safeChanged = true;
+          }
+        }
+
+        // 4. Demand-driven Disjunction Introduction (only for explicit target disjunctions)
+        for (const targetDisj of targetDisjunctions) {
+          if (targetDisj.type === "Disjunction" &&
+              (astKey(targetDisj.operands[0]) === astKey(a.ast) || astKey(targetDisj.operands[1]) === astKey(a.ast))) {
+            if (addDerived(targetDisj, a, [a], "disjunction_intro")) safeChanged = true;
+          }
+        }
+
+        // 5. Explosion-safe Implication rules: Modus Ponens & Hypothetical Syllogism
+        if (a.ast.type === "Implication") {
+          const antKey = `${ck}::${astKey(a.ast.antecedent)}`;
+          const antRec = known.get(antKey);
+          if (antRec && sameCtx(a, antRec)) {
+            if (addDerived(a.ast.consequent, a, [a, antRec], "modus_ponens")) safeChanged = true;
+          }
+
+          for (const b of snapshot) {
+            if (b.id !== a.id && b.ast.type === "Implication" && sameCtx(a, b)) {
+              if (astKey(a.ast.consequent) === astKey(b.ast.antecedent) &&
+                  astKey(a.ast.antecedent) !== astKey(b.ast.consequent)) {
+                const chained = AST.implies(a.ast.antecedent, b.ast.consequent);
+                if (addDerived(chained, a, [a, b], "hypothetical_syllogism")) safeChanged = true;
+              }
+            }
+          }
+        }
+      }
+      if (safeChanged) outerChanged = true;
+    }
+
+    if (budget && budget.exceeded) break;
+
+    // Phase B: Policy-gated Modus Tollens & Disjunctive Syllogism (checked against live dynamicContradictedKeys)
+    const gatedSnapshot = [...allNodes];
+    for (const a of gatedSnapshot) {
       const ck = ctxKey(a);
 
-      // 1. Double Negation Elimination: ¬¬P ∴ P
-      if (a.ast.type === "Negation" && a.ast.operand.type === "Negation") {
-        if (addDerived(a.ast.operand.operand, a, [a], "double_negation")) changed = true;
-      }
-
-      // 2. Conjunction Elimination: P ∧ Q ∴ P, Q
-      if (a.ast.type === "Conjunction") {
-        if (addDerived(a.ast.operands[0], a, [a], "conjunction_elim")) changed = true;
-        if (addDerived(a.ast.operands[1], a, [a], "conjunction_elim")) changed = true;
-      }
-
-      // 3. Demand-driven Conjunction Introduction for rule antecedents: P, Q ∴ P ∧ Q
-      const needed = neededConjunctions.get(ck) || [];
-      for (const req of needed) {
-        const leftRec = known.get(`${ck}::${req.leftKey}`);
-        const rightRec = known.get(`${ck}::${req.rightKey}`);
-        if (leftRec && rightRec) {
-          if (addDerived(req.ast, leftRec, [leftRec, rightRec], "conjunction_intro")) changed = true;
-        }
-      }
-
-      // 4. Demand-driven Disjunction Introduction (only for explicit target disjunctions)
-      for (const targetDisj of targetDisjunctions) {
-        if (targetDisj.type === "Disjunction" &&
-            (astKey(targetDisj.operands[0]) === astKey(a.ast) || astKey(targetDisj.operands[1]) === astKey(a.ast))) {
-          if (addDerived(targetDisj, a, [a], "disjunction_intro")) changed = true;
-        }
-      }
-
-      // 5. Implication rules: Modus Ponens, Gated Modus Tollens, Hypothetical Syllogism
+      // Gated Modus Tollens: P → Q, ¬Q ∴ ¬P
       if (a.ast.type === "Implication") {
-        const antKey = `${ck}::${astKey(a.ast.antecedent)}`;
-        const antRec = known.get(antKey);
-        if (antRec && sameCtx(a, antRec)) {
-          if (addDerived(a.ast.consequent, a, [a, antRec], "modus_ponens")) changed = true;
-        }
-
-        // Gated Modus Tollens: P → Q, ¬Q ∴ ¬P (ONLY if Q is NOT contradicted / defeasible)
         const negConsequentAst = AST.not(a.ast.consequent);
         const negConsRec = known.get(`${ck}::${astKey(negConsequentAst)}`);
         if (negConsRec && sameCtx(a, negConsRec)) {
-          const qStateKey = `${ck}::${astKey(a.ast.consequent)}`;
-          if (contradictedKeys.has(qStateKey) || a.defeasible) {
+          const baseCons = a.ast.consequent.type === "Negation" ? a.ast.consequent.operand : a.ast.consequent;
+          const qStateKey = `${ck}::${astKey(baseCons)}`;
+          const blockedByContradiction = policy !== "classical" && dynamicContradictedKeys.has(qStateKey);
+          if (blockedByContradiction || a.defeasible) {
             gatedSkips.push({ rule: "modus_tollens", reason: "contradicted_or_defeasible_context", premises: [a.id, negConsRec.id] });
           } else {
             const negAnt = a.ast.antecedent.type === "Negation" ? a.ast.antecedent.operand : AST.not(a.ast.antecedent);
-            if (addDerived(negAnt, a, [a, negConsRec], "modus_tollens")) changed = true;
-          }
-        }
-
-        // Hypothetical Syllogism: P → Q, Q → R ∴ P → R
-        for (const b of snapshot) {
-          if (b.id !== a.id && b.ast.type === "Implication" && sameCtx(a, b)) {
-            if (astKey(a.ast.consequent) === astKey(b.ast.antecedent) &&
-                astKey(a.ast.antecedent) !== astKey(b.ast.consequent)) {
-              const chained = AST.implies(a.ast.antecedent, b.ast.consequent);
-              if (addDerived(chained, a, [a, b], "hypothetical_syllogism")) changed = true;
-            }
+            if (addDerived(negAnt, a, [a, negConsRec], "modus_tollens")) outerChanged = true;
           }
         }
       }
 
-      // 6. Gated Disjunctive Syllogism: P ∨ Q, ¬P ∴ Q (DISABLED if P is contradicted to prevent Principle of Explosion!)
+      // Gated Disjunctive Syllogism: P ∨ Q, ¬P ∴ Q (BLOCKED in contradiction_tolerant policy when P is statically OR dynamically contradicted)
       if (a.ast.type === "Disjunction") {
         const [left, right] = a.ast.operands;
-        for (const b of snapshot) {
+        for (const b of gatedSnapshot) {
           if (b.id === a.id || !sameCtx(a, b)) continue;
           if (isNegationOf(left, b.ast)) {
             const leftStateKey = `${ck}::${astKey(left.type === "Negation" ? left.operand : left)}`;
-            if (contradictedKeys.has(leftStateKey)) {
+            if (policy !== "classical" && dynamicContradictedKeys.has(leftStateKey)) {
               gatedSkips.push({ rule: "disjunctive_syllogism", reason: "explosion_guard_contradicted_disjunct", premises: [a.id, b.id] });
             } else {
-              if (addDerived(right, a, [a, b], "disjunctive_syllogism")) changed = true;
+              if (addDerived(right, a, [a, b], "disjunctive_syllogism")) outerChanged = true;
             }
           } else if (isNegationOf(right, b.ast)) {
             const rightStateKey = `${ck}::${astKey(right.type === "Negation" ? right.operand : right)}`;
-            if (contradictedKeys.has(rightStateKey)) {
+            if (policy !== "classical" && dynamicContradictedKeys.has(rightStateKey)) {
               gatedSkips.push({ rule: "disjunctive_syllogism", reason: "explosion_guard_contradicted_disjunct", premises: [a.id, b.id] });
             } else {
-              if (addDerived(left, a, [a, b], "disjunctive_syllogism")) changed = true;
+              if (addDerived(left, a, [a, b], "disjunctive_syllogism")) outerChanged = true;
             }
           }
         }
@@ -251,5 +289,5 @@ export function runPropositionalReasoner(records, options = {}) {
     }
   }
 
-  return { derived, proofs, gatedSkips };
+  return { derived, proofs, gatedSkips, policy, dynamicContradictedKeys };
 }
