@@ -1,0 +1,1569 @@
+{
+  "datasetId": "tr-fuzzy-v1",
+  "schemaVersion": 1,
+  "description": "Independent synthetic Turkish fuzzy reasoning & philosophical vagueness benchmark (Sprint 03.5)",
+  "numericalTolerance": 0.000001,
+  "centroidTolerance": 0.001,
+  "roundingDecimals": 6,
+  "counts": {
+    "eval": 120,
+    "dev": 24,
+    "total": 144
+  },
+  "eval": [
+    {
+      "category": "membership",
+      "id": "FMF-01",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-02",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 2.5,
+      "expectedStatus": "defined",
+      "expectedValue": 0.5
+    },
+    {
+      "category": "membership",
+      "id": "FMF-03",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 7.5,
+      "expectedStatus": "defined",
+      "expectedValue": 0.5
+    },
+    {
+      "category": "membership",
+      "id": "FMF-04",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 0,
+      "expectedStatus": "defined",
+      "expectedValue": 0
+    },
+    {
+      "category": "membership",
+      "id": "FMF-05",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 0,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 0,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-06",
+      "mfType": "triangular",
+      "params": {
+        "a": 10,
+        "b": 5,
+        "c": 0
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-07",
+      "mfType": "trapezoidal",
+      "params": {
+        "a": 0,
+        "b": 2,
+        "c": 8,
+        "d": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-08",
+      "mfType": "trapezoidal",
+      "params": {
+        "a": 0,
+        "b": 2,
+        "c": 8,
+        "d": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 1,
+      "expectedStatus": "defined",
+      "expectedValue": 0.5
+    },
+    {
+      "category": "membership",
+      "id": "FMF-09",
+      "mfType": "trapezoidal",
+      "params": {
+        "a": 0,
+        "b": 2,
+        "c": 8,
+        "d": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 9,
+      "expectedStatus": "defined",
+      "expectedValue": 0.5
+    },
+    {
+      "category": "membership",
+      "id": "FMF-10",
+      "mfType": "trapezoidal",
+      "params": {
+        "a": 5,
+        "b": 8,
+        "c": 10,
+        "d": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 10,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-11",
+      "mfType": "trapezoidal",
+      "params": {
+        "a": 0,
+        "b": 6,
+        "c": 4,
+        "d": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-12",
+      "mfType": "gaussian",
+      "params": {
+        "mean": 5,
+        "sigma": 2
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-13",
+      "mfType": "gaussian",
+      "params": {
+        "mean": 5,
+        "sigma": 2
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 7,
+      "expectedStatus": "defined",
+      "expectedValue": 0.606531
+    },
+    {
+      "category": "membership",
+      "id": "FMF-14",
+      "mfType": "gaussian",
+      "params": {
+        "mean": 5,
+        "sigma": 2
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 1,
+      "expectedStatus": "defined",
+      "expectedValue": 0.135335
+    },
+    {
+      "category": "membership",
+      "id": "FMF-15",
+      "mfType": "gaussian",
+      "params": {
+        "mean": 5,
+        "sigma": 0
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-16",
+      "mfType": "gaussian",
+      "params": {
+        "mean": 5,
+        "sigma": -1
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-17",
+      "mfType": "singleton",
+      "params": {
+        "c": 5
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-18",
+      "mfType": "singleton",
+      "params": {
+        "c": 5
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5.1,
+      "expectedStatus": "defined",
+      "expectedValue": 0
+    },
+    {
+      "category": "membership",
+      "id": "FMF-19",
+      "mfType": "singleton",
+      "params": {
+        "c": 5,
+        "tolerance": 0.2
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 5.15,
+      "expectedStatus": "defined",
+      "expectedValue": 1
+    },
+    {
+      "category": "membership",
+      "id": "FMF-20",
+      "mfType": "piecewise_linear",
+      "params": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0.8
+          },
+          {
+            "x": 10,
+            "y": 1
+          }
+        ]
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 2,
+      "expectedStatus": "defined",
+      "expectedValue": 0.4
+    },
+    {
+      "category": "membership",
+      "id": "FMF-21",
+      "mfType": "piecewise_linear",
+      "params": {
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0.8
+          },
+          {
+            "x": 10,
+            "y": 1
+          }
+        ]
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 7,
+      "expectedStatus": "defined",
+      "expectedValue": 0.9
+    },
+    {
+      "category": "membership",
+      "id": "FMF-22",
+      "mfType": "piecewise_linear",
+      "params": {
+        "points": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 3,
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-23",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": null,
+      "expectedStatus": "unknown",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-24",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 12,
+      "expectedStatus": "out_of_domain",
+      "expectedValue": null
+    },
+    {
+      "category": "membership",
+      "id": "FMF-25",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": "NaN",
+      "expectedStatus": "invalid",
+      "expectedValue": null
+    },
+    {
+      "category": "operators",
+      "id": "FOP-01",
+      "family": "min_max",
+      "op": "AND",
+      "args": [
+        0.3,
+        0.7
+      ],
+      "expected": 0.3
+    },
+    {
+      "category": "operators",
+      "id": "FOP-02",
+      "family": "min_max",
+      "op": "OR",
+      "args": [
+        0.3,
+        0.7
+      ],
+      "expected": 0.7
+    },
+    {
+      "category": "operators",
+      "id": "FOP-03",
+      "family": "min_max",
+      "op": "NOT",
+      "args": [
+        0.3
+      ],
+      "expected": 0.7
+    },
+    {
+      "category": "operators",
+      "id": "FOP-04",
+      "family": "min_max",
+      "op": "AND",
+      "args": [
+        0.6,
+        0.6
+      ],
+      "expected": 0.6
+    },
+    {
+      "category": "operators",
+      "id": "FOP-05",
+      "family": "min_max",
+      "op": "AND",
+      "args": [
+        0.4,
+        1
+      ],
+      "expected": 0.4
+    },
+    {
+      "category": "operators",
+      "id": "FOP-06",
+      "family": "min_max",
+      "op": "OR",
+      "args": [
+        0.4,
+        0
+      ],
+      "expected": 0.4
+    },
+    {
+      "category": "operators",
+      "id": "FOP-07",
+      "family": "product",
+      "op": "AND",
+      "args": [
+        0.5,
+        0.4
+      ],
+      "expected": 0.2
+    },
+    {
+      "category": "operators",
+      "id": "FOP-08",
+      "family": "product",
+      "op": "OR",
+      "args": [
+        0.5,
+        0.4
+      ],
+      "expected": 0.7
+    },
+    {
+      "category": "operators",
+      "id": "FOP-09",
+      "family": "product",
+      "op": "NOT",
+      "args": [
+        0.25
+      ],
+      "expected": 0.75
+    },
+    {
+      "category": "operators",
+      "id": "FOP-10",
+      "family": "product",
+      "op": "AND",
+      "args": [
+        0.5,
+        0.5
+      ],
+      "expected": 0.25
+    },
+    {
+      "category": "operators",
+      "id": "FOP-11",
+      "family": "product",
+      "op": "OR",
+      "args": [
+        0.5,
+        0.5
+      ],
+      "expected": 0.75
+    },
+    {
+      "category": "operators",
+      "id": "FOP-12",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.6,
+        0.7
+      ],
+      "expected": 0.3
+    },
+    {
+      "category": "operators",
+      "id": "FOP-13",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.4,
+        0.5
+      ],
+      "expected": 0
+    },
+    {
+      "category": "operators",
+      "id": "FOP-14",
+      "family": "lukasiewicz",
+      "op": "OR",
+      "args": [
+        0.6,
+        0.7
+      ],
+      "expected": 1
+    },
+    {
+      "category": "operators",
+      "id": "FOP-15",
+      "family": "lukasiewicz",
+      "op": "OR",
+      "args": [
+        0.3,
+        0.4
+      ],
+      "expected": 0.7
+    },
+    {
+      "category": "operators",
+      "id": "FOP-16",
+      "family": "lukasiewicz",
+      "op": "NOT",
+      "args": [
+        0.8
+      ],
+      "expected": 0.2
+    },
+    {
+      "category": "operators",
+      "id": "FOP-17",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.5,
+        0.5
+      ],
+      "expected": 0
+    },
+    {
+      "category": "operators",
+      "id": "FOP-18",
+      "family": "min_max",
+      "op": "DE_MORGAN_AND",
+      "args": [
+        0.35,
+        0.8
+      ],
+      "expected": true
+    },
+    {
+      "category": "operators",
+      "id": "FOP-19",
+      "family": "product",
+      "op": "DE_MORGAN_AND",
+      "args": [
+        0.35,
+        0.8
+      ],
+      "expected": true
+    },
+    {
+      "category": "operators",
+      "id": "FOP-20",
+      "family": "lukasiewicz",
+      "op": "DE_MORGAN_AND",
+      "args": [
+        0.35,
+        0.8
+      ],
+      "expected": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-01",
+      "text": "Oldukça özgürüm.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "oldukça",
+      "expectedConcept": "özgürlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-02",
+      "text": "Biraz cesurum.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "biraz",
+      "expectedConcept": "cesaret",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-03",
+      "text": "Belki cesurum.",
+      "expectedClass": "epistemic_uncertainty",
+      "expectedModifier": null,
+      "expectedConcept": "cesaret",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-04",
+      "text": "Genellikle doğru söylerim.",
+      "expectedClass": "behavioral_frequency",
+      "expectedModifier": null,
+      "expectedConcept": "",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-05",
+      "text": "Bu davranış %70 ihtimalle cesurdur.",
+      "expectedClass": "probability_expression",
+      "expectedModifier": null,
+      "expectedConcept": "cesaret",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-06",
+      "text": "Dürüstlüğe çok önem veriyorum.",
+      "expectedClass": "value_importance",
+      "expectedModifier": null,
+      "expectedConcept": "dürüstlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-07",
+      "text": "İnsan her zaman dürüst olmalıdır.",
+      "expectedClass": "normative_obligation",
+      "expectedModifier": null,
+      "expectedConcept": "dürüstlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-08",
+      "text": "Ekonomik koşulları bakımından yeterince özgür değildir.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "yeterince",
+      "expectedConcept": "özgürlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-09",
+      "text": "Bu karar kısmen adildir.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "kısmen",
+      "expectedConcept": "adalet",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-10",
+      "text": "Büyük ölçüde mutluyum.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "büyük ölçüde",
+      "expectedConcept": "mutluluk",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-11",
+      "text": "Son derece sorumluyum.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "son derece",
+      "expectedConcept": "sorumluluk",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-12",
+      "text": "Bir dereceye kadar özerkim.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "bir dereceye kadar",
+      "expectedConcept": "özerklik",
+      "expectNoAutoNum": true
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-13",
+      "hedge": "very",
+      "mu": 0.8,
+      "expectedValue": 0.64
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-14",
+      "hedge": "somewhat",
+      "mu": 0.64,
+      "expectedValue": 0.8
+    },
+    {
+      "category": "linguistic",
+      "id": "FLG-15",
+      "hedge": "extremely",
+      "mu": 0.5,
+      "expectedValue": 0.125
+    },
+    {
+      "category": "inference",
+      "id": "FIN-01",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "expectedAlpha": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-02",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 2,
+      "expectedAlpha": 0.5,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-03",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 3.75,
+      "expectedAlpha": 0.5,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-04",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 3.75,
+      "expectedAlpha": 0.5,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-05",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 4,
+      "bVal": 1,
+      "expectedAlpha": 0,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-06",
+      "family": "min_max",
+      "connector": "OR",
+      "aVal": 4,
+      "bVal": 1,
+      "expectedAlpha": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-07",
+      "family": "min_max",
+      "connector": "OR",
+      "aVal": 6.25,
+      "bVal": 6,
+      "expectedAlpha": 0.5,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-08",
+      "family": "product",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 3.75,
+      "expectedAlpha": 0.25,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-09",
+      "family": "product",
+      "connector": "OR",
+      "aVal": 6.25,
+      "bVal": 3.75,
+      "expectedAlpha": 0.75,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-10",
+      "family": "lukasiewicz",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 3.75,
+      "expectedAlpha": 0,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-11",
+      "family": "lukasiewicz",
+      "connector": "AND",
+      "aVal": 7,
+      "bVal": 3.5,
+      "expectedAlpha": 0.4,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-12",
+      "family": "lukasiewicz",
+      "connector": "OR",
+      "aVal": 6.25,
+      "bVal": 3.75,
+      "expectedAlpha": 1,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-13",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": null,
+      "expectedAlpha": null,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-14",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "unconfirmedRule": true,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-15",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "unconfirmedObs": true,
+      "expectedAlpha": null,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-16",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "contextMismatch": true,
+      "expectedAlpha": null,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-17",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "mixedFamily": true,
+      "expectedStatus": "invalid"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-18",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 8,
+      "bVal": 2,
+      "defuzzMethod": "none",
+      "expectedAlpha": 1,
+      "expectedStatus": "complete",
+      "expectedOutputNull": true
+    },
+    {
+      "category": "inference",
+      "id": "FIN-19",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 2,
+      "hedgeA": "very",
+      "expectedAlpha": 0.25,
+      "expectedStatus": "complete"
+    },
+    {
+      "category": "inference",
+      "id": "FIN-20",
+      "family": "min_max",
+      "connector": "AND",
+      "aVal": 6.25,
+      "bVal": 2,
+      "negatedB": true,
+      "expectedAlpha": 0,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-01",
+      "kind": "sym_tri",
+      "a": 0,
+      "b": 5,
+      "c": 10,
+      "expectedCentroid": 5,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-02",
+      "kind": "sym_tri",
+      "a": 2,
+      "b": 6,
+      "c": 10,
+      "expectedCentroid": 6,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-03",
+      "kind": "sym_trap",
+      "a": 0,
+      "b": 3,
+      "c": 7,
+      "d": 10,
+      "expectedCentroid": 5,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-04",
+      "kind": "sym_trap",
+      "a": 1,
+      "b": 2,
+      "c": 6,
+      "d": 7,
+      "expectedCentroid": 4,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-05",
+      "kind": "clipped_sym_tri",
+      "a": 0,
+      "b": 5,
+      "c": 10,
+      "alpha": 0.5,
+      "expectedCentroid": 5,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-06",
+      "kind": "zero_all",
+      "expectedCentroid": null,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-07",
+      "kind": "empty_samples",
+      "expectedCentroid": null,
+      "expectedStatus": "no_activated_rule"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-08",
+      "kind": "uniform_const",
+      "min": 0,
+      "max": 10,
+      "mu": 0.6,
+      "expectedCentroid": 5,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-09",
+      "kind": "right_tri",
+      "a": 0,
+      "b": 10,
+      "c": 10,
+      "expectedCentroid": 6.666667,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "defuzzification",
+      "id": "FDF-10",
+      "kind": "left_tri",
+      "a": 0,
+      "b": 0,
+      "c": 10,
+      "expectedCentroid": 3.333333,
+      "expectedStatus": "defined"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-01",
+      "scenario": "sorites",
+      "grains": 1,
+      "expectNotObjective": true,
+      "expectDistinctModels": false
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-02",
+      "scenario": "sorites",
+      "grains": 35,
+      "expectNotObjective": true,
+      "expectDistinctModels": true
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-03",
+      "scenario": "sorites",
+      "grains": 80,
+      "expectNotObjective": true,
+      "expectDistinctModels": true
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-04",
+      "scenario": "freedom_dims",
+      "expectedDimensions": 4
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-05",
+      "scenario": "courage_no_auto_formula"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-06",
+      "scenario": "justice_separate_equality_need"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-07",
+      "scenario": "honesty_no_normative_conversion"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-08",
+      "scenario": "graded_tension_not_contradiction",
+      "degA": 0.85,
+      "degB": 0.25,
+      "expectedConflict": "graded_tension"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-09",
+      "scenario": "context_difference_not_contradiction",
+      "ctxA": "düşünsel",
+      "ctxB": "ekonomik",
+      "expectedConflict": "context_dependent_evaluation"
+    },
+    {
+      "category": "vagueness",
+      "id": "FVG-10",
+      "scenario": "definition_mismatch_detected",
+      "expectedConflict": "definition_mismatch"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-01",
+      "check": "classify_crisp",
+      "expected": "crisp_proposition"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-02",
+      "check": "classify_fuzzy",
+      "expected": "fuzzy_proposition"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-03",
+      "check": "classify_epistemic",
+      "expected": "epistemically_uncertain"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-04",
+      "check": "classify_normative",
+      "expected": "normative_proposition"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-05",
+      "check": "classify_defeasible",
+      "expected": "defeasible_rule"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-06",
+      "check": "no_crisp_from_fuzzy_04"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-07",
+      "check": "no_crisp_from_fuzzy_10"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-08",
+      "check": "no_crisp_from_fuzzy_00"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-09",
+      "check": "reject_probability_as_membership"
+    },
+    {
+      "category": "routing_safety",
+      "id": "FRS-10",
+      "check": "reject_preference_as_membership"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-01",
+      "check": "valid_replay"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-02",
+      "check": "tampered_output_rejected"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-03",
+      "check": "tampered_activation_rejected"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-04",
+      "check": "tampered_membership_rejected"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-05",
+      "check": "tampered_family_rejected"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-06",
+      "check": "mf_revision_recomputes"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-07",
+      "check": "obs_revision_recomputes"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-08",
+      "check": "rule_retraction_updates"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-09",
+      "check": "operator_family_switch_recomputes"
+    },
+    {
+      "category": "trace_revision",
+      "id": "FTR-10",
+      "check": "snapshot_restore_roundtrip"
+    }
+  ],
+  "dev": [
+    {
+      "id": "FDEV-MF-1",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 0,
+      "expectedStatus": "defined",
+      "expectedValue": 0
+    },
+    {
+      "id": "FDEV-MF-2",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 2,
+      "expectedStatus": "defined",
+      "expectedValue": 0.4
+    },
+    {
+      "id": "FDEV-MF-3",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 4,
+      "expectedStatus": "defined",
+      "expectedValue": 0.8
+    },
+    {
+      "id": "FDEV-MF-4",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 6,
+      "expectedStatus": "defined",
+      "expectedValue": 0.8
+    },
+    {
+      "id": "FDEV-MF-5",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 8,
+      "expectedStatus": "defined",
+      "expectedValue": 0.4
+    },
+    {
+      "id": "FDEV-MF-6",
+      "category": "membership",
+      "mfType": "triangular",
+      "params": {
+        "a": 0,
+        "b": 5,
+        "c": 10
+      },
+      "domain": [
+        0,
+        10
+      ],
+      "x": 10,
+      "expectedStatus": "defined",
+      "expectedValue": 0
+    },
+    {
+      "id": "FDEV-OP-1",
+      "category": "operators",
+      "family": "product",
+      "op": "AND",
+      "args": [
+        0.15,
+        0.9
+      ],
+      "expected": 0.135
+    },
+    {
+      "id": "FDEV-OP-2",
+      "category": "operators",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.3,
+        0.8
+      ],
+      "expected": 0.1
+    },
+    {
+      "id": "FDEV-OP-3",
+      "category": "operators",
+      "family": "product",
+      "op": "AND",
+      "args": [
+        0.45,
+        0.7
+      ],
+      "expected": 0.315
+    },
+    {
+      "id": "FDEV-OP-4",
+      "category": "operators",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.6,
+        0.6
+      ],
+      "expected": 0.2
+    },
+    {
+      "id": "FDEV-OP-5",
+      "category": "operators",
+      "family": "product",
+      "op": "AND",
+      "args": [
+        0.75,
+        0.5
+      ],
+      "expected": 0.375
+    },
+    {
+      "id": "FDEV-OP-6",
+      "category": "operators",
+      "family": "lukasiewicz",
+      "op": "AND",
+      "args": [
+        0.9,
+        0.4
+      ],
+      "expected": 0.3
+    },
+    {
+      "id": "FDEV-LG-1",
+      "category": "linguistic",
+      "text": "Çok adilim.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "çok",
+      "expectedConcept": "adalet",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-LG-2",
+      "category": "linguistic",
+      "text": "Az özgürüm.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "az",
+      "expectedConcept": "özgürlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-LG-3",
+      "category": "linguistic",
+      "text": "Neredeyse tamamım.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "neredeyse",
+      "expectedConcept": "",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-LG-4",
+      "category": "linguistic",
+      "text": "Görece dürüstüm.",
+      "expectedClass": "fuzzy_graded_expression",
+      "expectedModifier": "görece",
+      "expectedConcept": "dürüstlük",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-LG-5",
+      "category": "linguistic",
+      "text": "Sanırım haklıyım.",
+      "expectedClass": "epistemic_uncertainty",
+      "expectedModifier": null,
+      "expectedConcept": "",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-LG-6",
+      "category": "linguistic",
+      "text": "Çoğunlukla kurallara uyarım.",
+      "expectedClass": "behavioral_frequency",
+      "expectedModifier": null,
+      "expectedConcept": "",
+      "expectNoAutoNum": true
+    },
+    {
+      "id": "FDEV-DF-1",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 1,
+      "b": 3,
+      "c": 5,
+      "expectedCentroid": 3,
+      "expectedStatus": "defined"
+    },
+    {
+      "id": "FDEV-DF-2",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 2,
+      "b": 4,
+      "c": 6,
+      "expectedCentroid": 4,
+      "expectedStatus": "defined"
+    },
+    {
+      "id": "FDEV-DF-3",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 3,
+      "b": 5,
+      "c": 7,
+      "expectedCentroid": 5,
+      "expectedStatus": "defined"
+    },
+    {
+      "id": "FDEV-DF-4",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 4,
+      "b": 6,
+      "c": 8,
+      "expectedCentroid": 6,
+      "expectedStatus": "defined"
+    },
+    {
+      "id": "FDEV-DF-5",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 5,
+      "b": 7,
+      "c": 9,
+      "expectedCentroid": 7,
+      "expectedStatus": "defined"
+    },
+    {
+      "id": "FDEV-DF-6",
+      "category": "defuzzification",
+      "kind": "sym_tri",
+      "a": 6,
+      "b": 8,
+      "c": 10,
+      "expectedCentroid": 8,
+      "expectedStatus": "defined"
+    }
+  ]
+}

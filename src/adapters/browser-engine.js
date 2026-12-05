@@ -27,14 +27,17 @@ import {
   validateDraft,
   normalizeLegacyProposition,
   enforceFormalizationBoundary,
-  makeSafeCanonicalAtom
+  makeSafeCanonicalAtom,
+  canonicalUnicodeIdentity,
+  displayTransliteration,
+  detectAmbiguousLegacyAscii
 } from "../core/model.js";
-import { createSession } from "../core/session.js";
+import { createSession, AST_AFFECTING_SEMANTIC_FIELDS } from "../core/session.js";
 import { buildSocraticFollowUpHints, buildMultiLogicFollowUpHints, getRelationLabelTr } from "../core/followups.js";
 import { buildMultiLogicGraph } from "../core/graph.js";
 import { AST, formatAst, validateAst, OPERATOR_SUPPORT_MATRIX } from "../reasoning/ast.js";
 import { COMPUTATIONAL_LIMITS } from "../reasoning/limits.js";
-import { runReasoningRouter, evaluateQuery, listReasoningModules } from "../reasoning/router.js";
+import { runReasoningRouter, evaluateQuery, listReasoningModules, classifyProblemType } from "../reasoning/router.js";
 import { verifyProofTrace, explainProofTr } from "../reasoning/proof.js";
 import {
   DIALOGUE_MODES,
@@ -60,6 +63,31 @@ import {
   buildFormalAstCandidate,
   explainAstTr
 } from "../semantic/semantic-to-ast.js";
+import {
+  FUZZY_SCHEMA_VERSION,
+  FUZZY_LIMITS,
+  SCALAR_VALUE_TYPES,
+  MEMBERSHIP_FUNCTION_TYPES,
+  OPERATOR_FAMILIES,
+  MEMBERSHIP_FUNCTION_DOCS,
+  createTypedScalar,
+  createFuzzyDomain,
+  createFuzzyConcept,
+  createFuzzySet,
+  createFuzzyObservation,
+  createFuzzyProposition,
+  createFuzzyRule,
+  createFuzzyContext,
+  evaluateMembership,
+  sampleMembershipCurve,
+  runFuzzyInference,
+  verifyFuzzyTraceReplay,
+  analyzeTurkishGradedExpression,
+  compareSoritesModels,
+  getConceptLabTemplates,
+  generateFuzzyFollowups,
+  createFuzzyWorkspace
+} from "../reasoning/fuzzy/index.js";
 
 export {
   MODALITIES,
@@ -107,7 +135,35 @@ export {
   verifyProofTrace,
   explainProofTr,
   buildFormalAstCandidate,
-  explainAstTr
+  explainAstTr,
+  canonicalUnicodeIdentity,
+  displayTransliteration,
+  detectAmbiguousLegacyAscii,
+  AST_AFFECTING_SEMANTIC_FIELDS,
+  classifyProblemType,
+  FUZZY_SCHEMA_VERSION,
+  FUZZY_LIMITS,
+  SCALAR_VALUE_TYPES,
+  MEMBERSHIP_FUNCTION_TYPES,
+  OPERATOR_FAMILIES,
+  MEMBERSHIP_FUNCTION_DOCS,
+  createTypedScalar,
+  createFuzzyDomain,
+  createFuzzyConcept,
+  createFuzzySet,
+  createFuzzyObservation,
+  createFuzzyProposition,
+  createFuzzyRule,
+  createFuzzyContext,
+  evaluateMembership,
+  sampleMembershipCurve,
+  runFuzzyInference,
+  verifyFuzzyTraceReplay,
+  analyzeTurkishGradedExpression,
+  compareSoritesModels,
+  getConceptLabTemplates,
+  generateFuzzyFollowups,
+  createFuzzyWorkspace
 };
 
 export function escapeHtml(value) {
@@ -173,7 +229,8 @@ export function createBrowserSadeAdapter(options = {}) {
     const derived = graph.nodes.filter(n => n.status === "derived");
     const reasoning = session.reason();
     const multiLogicHints = buildMultiLogicFollowUpHints(reasoning);
-    return { graph, hints, propositions, derived, reasoning, multiLogicHints };
+    const fuzzyHints = reasoning.fuzzy?.followups || [];
+    return { graph, hints, propositions, derived, reasoning, multiLogicHints, fuzzyHints };
   }
 
   return {

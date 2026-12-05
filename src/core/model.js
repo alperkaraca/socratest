@@ -155,6 +155,82 @@ export function term(text) {
 }
 
 /**
+ * Sprint 03.5 Pre-flight 3.1 — Unicode Semantic Identity.
+ * Preserves Turkish NFC Unicode characters (ç, ğ, ı, ö, ş, ü) with locale-aware tr-TR case folding.
+ * Logical identity MUST NEVER be collapsed through ASCII transliteration.
+ */
+export function canonicalUnicodeIdentity(text) {
+  return term(text)
+    .replace(/^[!¬]+/u, "")
+    .replace(/[^a-zçğıöşü0-9\s_-]/gu, " ")
+    .replace(/[\s-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Display/slug transliteration ONLY — strictly separated from logical semantic identity.
+ */
+export function displayTransliteration(text) {
+  return term(text)
+    .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i")
+    .replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u")
+    .replace(/[^a-z0-9\s_-]/g, " ")
+    .replace(/[\s-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+export const TURKISH_ASCII_AMBIGUITY_PAIRS = Object.freeze({
+  olumlu: ["olumlu", "ölümlü"],
+  sik: ["sık", "şık"],
+  ilik: ["ılık", "ilik"],
+  kisi: ["kişi", "kisi"],
+  olur: ["olur", "ölür"],
+  kus: ["kus", "kuş"],
+  yas: ["yas", "yaş"],
+  ac: ["ac", "aç"],
+  uc: ["uc", "uç"]
+});
+
+/**
+ * Detects legacy ASCII-only records whose canonical atom cannot be reliably recovered
+ * to a unique Turkish Unicode concept without user confirmation.
+ * NEVER silently migrates meaning.
+ */
+export function detectAmbiguousLegacyAscii(record) {
+  if (!record || typeof record !== "object") {
+    return { ambiguous: false, candidates: [], requiresUserConfirmation: false };
+  }
+  const rawAtom = term(record.atom || "");
+  if (!rawAtom) return { ambiguous: false, candidates: [], requiresUserConfirmation: false };
+  const tokens = rawAtom.split("_").filter(Boolean);
+  const quoteNorm = term(record.quote || record.statement || "");
+  const quoteHasUnicode = /[çğıöşü]/.test(quoteNorm);
+  const ambiguousMatches = [];
+  for (const tok of tokens) {
+    const pair = TURKISH_ASCII_AMBIGUITY_PAIRS[tok];
+    if (!pair) continue;
+    const matchedInQuote = pair.filter(cand => {
+      const re = new RegExp("(?:^|[\\s,.;:!?()'\"“”‘’])" + cand, "u");
+      return re.test(quoteNorm);
+    });
+    if (matchedInQuote.length === 1 && /[çğıöşü]/.test(matchedInQuote[0])) continue;
+    ambiguousMatches.push({ token: tok, candidates: [...pair] });
+  }
+  if (!ambiguousMatches.length) {
+    return { ambiguous: false, candidates: [], requiresUserConfirmation: false };
+  }
+  return {
+    ambiguous: true,
+    matches: ambiguousMatches,
+    candidates: ambiguousMatches.flatMap(m => m.candidates),
+    requiresUserConfirmation: true,
+    reason: "legacy_ascii_unicode_ambiguity"
+  };
+}
+
+/**
  * Deterministic FNV-1a 32-bit hash for collision-free long canonical atoms.
  * Never truncates two distinct long semantic identities into the same prefix.
  */

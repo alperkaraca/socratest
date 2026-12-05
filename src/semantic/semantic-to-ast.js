@@ -67,8 +67,8 @@ function cleanIdentTr(raw, options = {}) {
     const singular = w.replace(PLURAL_SUFFIX_RE, "");
     if (singular.length >= 3) w = singular;
   }
-  const ascii = foldTrAscii(w).replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
-  return ascii;
+  // Sprint 03.5 Pre-flight 3.1: preserve Turkish Unicode NFC identity (never collapse ölümlü -> olumlu, sık -> şık, ılık -> ilik)
+  return w.replace(/[^a-zçğıöşü0-9_]/gu, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
 }
 
 function canonicalEntityName(raw) {

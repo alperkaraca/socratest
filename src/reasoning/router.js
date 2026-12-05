@@ -27,6 +27,8 @@ import { runDefeasibleReasoner } from "./defeasible.js";
 import { evaluateEvidenceStates } from "./paraconsistent.js";
 import { buildTmsState } from "./tms.js";
 import { verifyProofTrace, resetProofSequence } from "./proof.js";
+import { runFuzzyRouterAdapter, classifyProblemType } from "./fuzzy/router-adapter.js";
+export { classifyProblemType };
 
 const extensionRegistry = new Map();
 
@@ -45,6 +47,7 @@ export function listReasoningModules() {
     "deontic",
     "defeasible",
     "paraconsistent",
+    "fuzzy",
     ...extensionRegistry.keys()
   ];
 }
@@ -96,6 +99,15 @@ export function runReasoningRouter(records = [], options = {}) {
 
   for (const rec of boundedInput) {
     const ast = astFromPropositionRecord(rec);
+    if (rec.astReconfirmationRequired === true && rec.formalAstConfirmed !== true) {
+      unsupportedRecords.push({
+        id: rec.id,
+        statement: rec.statement || rec.quote || "",
+        reason: "ast_reconfirmation_required",
+        status: "unsupported"
+      });
+      continue;
+    }
     if (!ast || (rec.kind === "unformalized" && rec.formalAstConfirmed !== true)) {
       unsupportedRecords.push({
         id: rec.id,
@@ -180,43 +192,59 @@ export function runReasoningRouter(records = [], options = {}) {
     ...defeasibleRes.proofs
   ];
 
-  // 7. Post-pass Contradiction-Tolerant Evidence Table over confirmed + strict derived
-  const strictNodes = [
-    ...normalizedRecords,
-    ...propRes.derived,
-    ...quantRes.derived,
-    ...predRes.derived
-  ];
-  const evidence = evaluateEvidenceStates(strictNodes, allProofs);
+  // Optional injected extra derived/proofs for adversarial verification tests (never trusted without replay+TMS)
+  const injectedDerived = Array.isArray(options.injectedDerived) ? options.injectedDerived : [];
+  const injectedProofs = Array.isArray(options.injectedProofs) ? options.injectedProofs : [];
+  const combinedDerived = [...allDerived, ...injectedDerived];
+  const combinedProofs = [...allProofs, ...injectedProofs];
 
-  // 8. Deterministic Proof Replay verification over every generated proof (BEFORE TMS gating)
+  // 7. Deterministic Proof Replay verification over EVERY generated proof (BEFORE TMS & Evidence Table)
   const recordMap = new Map();
   for (const r of normalizedRecords) recordMap.set(r.id, r);
-  for (const d of allDerived) recordMap.set(d.id, d);
+  for (const d of combinedDerived) recordMap.set(d.id, d);
 
-  const proofVerifications = allProofs.map(pr => ({
+  const proofVerifications = combinedProofs.map(pr => ({
     proofId: pr.proofId,
     conclusionId: pr.conclusionId,
     ruleName: pr.ruleName,
     ...verifyProofTrace(pr, recordMap)
   }));
 
-  // Gate unverified proofs: any proof failing deterministic Proof Replay is marked invalid
-  // so TMS never promotes an unverified conclusion (or its dependents) into active derived truths.
-  const gatedProofs = allProofs.map((pr, idx) =>
+  const gatedProofs = combinedProofs.map((pr, idx) =>
     proofVerifications[idx].verified
       ? pr
       : { ...pr, status: "invalid", invalidReason: (proofVerifications[idx].errors || []).join(",") }
   );
 
-  // 9. Truth Maintenance System (multi-proof support, cycle detection, retraction, proof-replay gating)
-  const tms = buildTmsState(normalizedRecords, allDerived, gatedProofs);
+  // 8. Truth Maintenance System (multi-proof support, cycle detection, retraction, proof-replay gating)
+  const tms = buildTmsState(normalizedRecords, combinedDerived, gatedProofs);
+  const activeDerivedIds = new Set(tms.activeDerived.map(d => d.id));
   const unverifiedDerived = tms.retractedDerived.filter(d =>
     proofVerifications.some(v => v.conclusionId === d.id && !v.verified)
   );
+  const verifiedActiveProofs = gatedProofs.filter(pr =>
+    pr.status !== "invalid" && activeDerivedIds.has(pr.conclusionId)
+  );
+  const invalidProofs = gatedProofs.filter(pr => pr.status === "invalid");
+
+  // 9. Post-pass Contradiction-Tolerant Evidence Table strictly over confirmed + TMS-active verified strict derived
+  // Sprint 03.5 Pre-flight 3.2: invalid or retracted conclusions NEVER leak into Evidence Table, contradictions, or queries.
+  const activeStrictDerived = tms.activeDerived.filter(d =>
+    d.status !== "defeasible" && d.logicModule !== "deontic"
+  );
+  const strictNodes = [...normalizedRecords, ...activeStrictDerived];
+  const evidence = evaluateEvidenceStates(strictNodes, verifiedActiveProofs);
+
+  // 10. Independent Fuzzy Reasoning Engine (strictly separated from crisp derived truths & classical contradictions)
+  const hasFuzzyInput = options.fuzzyState &&
+    ((options.fuzzyState.concepts?.length || 0) > 0 ||
+     (options.fuzzyState.sets?.length || 0) > 0 ||
+     (options.fuzzyState.rules?.length || 0) > 0 ||
+     (options.fuzzyState.observations?.length || 0) > 0);
+  const fuzzyRes = hasFuzzyInput ? runFuzzyRouterAdapter(options.fuzzyState, options) : null;
 
   const budgetSnap = budget.snapshot();
-  const status = truncatedInput || budgetSnap.exceeded ? "resource_limit" : "complete";
+  const status = truncatedInput || budgetSnap.exceeded || fuzzyRes?.status === "resource_limit" ? "resource_limit" : "complete";
 
   return {
     status,
@@ -227,7 +255,8 @@ export function runReasoningRouter(records = [], options = {}) {
     },
     modulesUsed: [...new Set([
       ...normalizedRecords.map(r => r.routedModule),
-      ...allDerived.map(d => d.logicModule)
+      ...allDerived.map(d => d.logicModule),
+      ...(fuzzyRes ? ["fuzzy"] : [])
     ])],
     confirmedRecords: normalizedRecords,
     derived: tms.activeDerived,
@@ -238,7 +267,8 @@ export function runReasoningRouter(records = [], options = {}) {
     deonticFindings: deonticRes.findings,
     contradictions: evidence.contradictions,
     evidenceTable: evidence.evidenceTable,
-    proofs: allProofs,
+    proofs: verifiedActiveProofs,
+    invalidProofs,
     proofVerifications,
     unverifiedDerived,
     allProofsVerified: proofVerifications.every(v => v.verified),
@@ -249,6 +279,7 @@ export function runReasoningRouter(records = [], options = {}) {
     validationErrors,
     cyclesDetected: tms.cyclesDetected,
     tms,
+    fuzzy: fuzzyRes,
     queryEvidenceState: evidence.queryEvidenceState
   };
 }
