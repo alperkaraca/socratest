@@ -362,3 +362,19 @@ test("H01-11. .assetsignore hassas dosyaları, testleri ve veri setlerini engell
   }
   assert.equal(lines.includes("src/"), false, "src/ dizini tarayıcı ES Modules sunumu için dışlanmamalı");
 });
+
+test("H01-12. index.html içindeki tüm ES Module importları browser-engine.js tarafından gerçekten dışa aktarılır ve DOMContentLoaded güvenli başlatılır", async () => {
+  const html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const impMatch = html.match(/import\s*\{([\s\S]*?)\}\s*from\s*["']\.\/src\/adapters\/browser-engine\.js["']/);
+  assert.ok(impMatch, "index.html içinde browser-engine.js ES Module importu bulunamadı");
+  const mod = await import("../src/adapters/browser-engine.js");
+  const names = impMatch[1]
+    .split(",")
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(s => s.split(/\s+as\s+/)[0].trim());
+  for (const name of names) {
+    assert.ok(name in mod, `Eksik ES Module export: browser-engine.js '${name}' dışa aktarmıyor`);
+  }
+  assert.ok(html.includes('document.readyState === "loading"'), "ES Module DOMContentLoaded yarış koruması eksik");
+});

@@ -35,6 +35,8 @@ export {
   RELATIONS,
   SCHEMA_VERSION,
   term,
+  normalizeWhitespace,
+  MAX_ACCEPTED,
   validateDraft,
   normalizeLegacyProposition,
   buildSocraticFollowUpHints,
