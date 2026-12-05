@@ -255,7 +255,12 @@ export function createSession() {
       }
 
       // Ground against original full sourceText so sourceSpan is preserved accurately across revisions
-      return this.accept(merged, previous.sourceText || previous.quote, previous.origin, id);
+      const updated = this.accept(merged, previous.sourceText || previous.quote, previous.origin, id);
+      strategyState.invalidateOnRevision();
+      if (typeof fuzzyWorkspace.invalidateForProposition === "function") {
+        fuzzyWorkspace.invalidateForProposition(id, { reason: "proposition_revised", revision: updated.revision });
+      }
+      return updated;
     },
     reject(draft, reason = "user_rejected") {
       if (rejected.length >= 48) rejected.shift();
@@ -278,6 +283,10 @@ export function createSession() {
     remove(id) {
       records.delete(id);
       relations = relations.filter(edge => edge.source !== id && edge.target !== id);
+      strategyState.invalidateOnRevision();
+      if (typeof fuzzyWorkspace.invalidateForProposition === "function") {
+        fuzzyWorkspace.invalidateForProposition(id, { reason: "proposition_removed", removeDependents: true });
+      }
     },
     relate(source, target, relation) {
       if (source === target || !records.has(source) || !records.has(target) || !RELATIONS.includes(relation)) {
@@ -333,17 +342,27 @@ export function createSession() {
     fuzzy: fuzzyWorkspace,
     strategyState,
     analyzeArguments(rawText = "") {
-      const combined = rawText || [...records.values()].map(r => r.quote || r.statement).filter(Boolean).join(" ");
-      return analyzeArgumentation({ text: combined, userConfirmed: !rawText });
+      if (rawText) {
+        return analyzeArgumentation({ text: rawText, userConfirmed: false });
+      }
+      const props = this.list();
+      return analyzeArgumentation({ propositions: props, userConfirmed: true });
     },
     selectStrategy(options = {}) {
       const reasoning = this.reason();
       const props = this.list();
       const argumentation = options.argumentation || this.analyzeArguments(options.rawText || "");
+      const fState = fuzzyWorkspace.getState();
+      const mergedFuzzy = {
+        ...(reasoning.fuzzy || {}),
+        concepts: fState.concepts || [],
+        observations: fState.observations || [],
+        pendingCandidates: typeof fuzzyWorkspace.listCandidates === "function" ? fuzzyWorkspace.listCandidates() : (fState.pendingCandidates || [])
+      };
       return selectSocraticStrategy({
         argumentation,
         reasoning,
-        fuzzy: reasoning.fuzzy,
+        fuzzy: mergedFuzzy,
         propositions: props,
         dialogueState: strategyState.getState(),
         activeTopic: options.activeTopic || strategyState.getState().activeTopic,
@@ -360,6 +379,6 @@ export function createSession() {
       const fState = options.fuzzyState || fuzzyWorkspace.getState();
       return buildMultiLogicGraph([...records.values()], relations, { ...options, fuzzyState: fState });
     },
-    clear() { sequence = 0; records.clear(); relations = []; rejected = []; fuzzyWorkspace.clear(); }
+    clear() { sequence = 0; records.clear(); relations = []; rejected = []; fuzzyWorkspace.clear(); strategyState.clear(); }
   };
 }

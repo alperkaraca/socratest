@@ -1,5 +1,5 @@
 /**
- * Socratest Sprint 04 — Stephen Toulmin Structural Argument Analyzer
+ * Socratest Sprint 04.1 — Stephen Toulmin Structural Argument Analyzer
  *
  * Components: Claim, Grounds, Warrant, Backing, Qualifier, Rebuttal.
  *
@@ -7,19 +7,47 @@
  * - Missing warrant, backing, or grounds is NEVER classified as a logical error;
  *   it is surfaced as a structural inquiry target.
  * - Toulmin completeness is NOT formal proof validity.
- * - Explicit rebuttals / exceptions (e.g. "ancak bir insanın hayatını kurtarmak için...")
- *   are NEVER misclassified as classical contradictions.
+ * - Explicit rebuttals / exceptions are NEVER misclassified as classical contradictions.
+ * - Turkish Unicode word boundaries are respected (avoiding ASCII \b failure on Ç/Ö/Ş/Ü/İ/Ğ).
+ * - Qualifiers like "Çoğunlukla" NEVER auto-generate numeric probabilities or fuzzy degrees.
+ * - Grounds and Backing are kept distinct (grounds are not duplicated into backing by keyword alone).
  */
 import { normalizeWhitespace } from "../core/model.js";
 
-const QUALIFIER_PATTERNS = [
-  { re: /\b(?:her\s+zaman|kesinlikle|mutlaka|hiçbir\s+koşulda|asla)\b/i, label: "mutlak / evrensel" },
-  { re: /\b(?:genellikle|çoğunlukla|çoğu\s+durumda|büyük\s+ölçüde)\b/i, label: "genel eğilim" },
-  { re: /\b(?:bazen|kısmen|bazı\s+durumlarda|çoğu\s+zaman)\b/i, label: "sınırlı / kısmi" },
-  { re: /\b(?:muhtemelen|olabilir|belki)\b/i, label: "olasılıksal / belirsiz" }
-];
+const TR_BOUNDARY_START = `(?:^|[\\s,;:(["'«“])`;
+const TR_BOUNDARY_END = `(?=$|[\\s.,;:!?)\\]"'»”])`;
 
-const BACKING_RE = /(?:araştırma|istatistik|deney|hukuk|anayasa|etik\s+ilke|bilimsel|tarihsel|çalışma)/i;
+function trPhraseRe(alternatives) {
+  return new RegExp(`${TR_BOUNDARY_START}(${alternatives})${TR_BOUNDARY_END}`, "i");
+}
+
+const QUALIFIER_PATTERNS = [
+  {
+    re: trPhraseRe("her\\s+zaman\\s+değil"),
+    label: "sınırlı / istisnalı",
+    qualifierKind: "defeasible_condition"
+  },
+  {
+    re: trPhraseRe("her\\s+zaman|kesinlikle|mutlaka|hiçbir\\s+koşulda|asla|istisnasız"),
+    label: "mutlak / evrensel",
+    qualifierKind: "universal_quantifier"
+  },
+  {
+    re: trPhraseRe("genellikle|çoğunlukla|çoğu\\s+durumda|büyük\\s+ölçüde|olağan\\s+koşullarda"),
+    label: "genel eğilim",
+    qualifierKind: "general_tendency"
+  },
+  {
+    re: trPhraseRe("bazen|kısmen|bazı\\s+durumlarda|bazı\\s+koşullarda|belirli\\s+şartlarda|çoğu\\s+zaman"),
+    label: "sınırlı / koşullu",
+    qualifierKind: "defeasible_condition"
+  },
+  {
+    re: trPhraseRe("muhtemelen|olabilir|belki|büyük\\s+ihtimalle"),
+    label: "epistemik belirsizlik",
+    qualifierKind: "epistemic_uncertainty"
+  }
+];
 
 /**
  * Builds an explainable Toulmin representation for a mined argument + its component map.
@@ -28,10 +56,22 @@ export function buildToulminAnalysis(argumentRecord, components = [], relations 
   const byId = new Map(components.map(c => [c.componentId, c]));
   const claimComp = byId.get(argumentRecord.claimId) || null;
   const groundsComps = (argumentRecord.premiseIds || []).map(id => byId.get(id)).filter(Boolean);
+  const groundIds = new Set(groundsComps.map(g => g.componentId));
+
   const rebuttalRels = relations.filter(
     r => r.toId === argumentRecord.claimId && (r.relationType === "exception_to" || r.relationType === "rebuts")
   );
   const rebuttalComps = rebuttalRels.map(r => byId.get(r.fromId)).filter(Boolean);
+
+  // Separate Backing from Grounds: only components that explicitly support a ground or warrant
+  // (never duplicating the same ground into backing merely because it mentions "deney"/"veri")
+  const backingRels = relations.filter(
+    r => r.relationType === "supports" && groundIds.has(r.toId) && !groundIds.has(r.fromId)
+  );
+  const backing = backingRels
+    .map(r => byId.get(r.fromId))
+    .filter(Boolean)
+    .map(b => ({ componentId: b.componentId, text: b.text, evidenceStatus: b.evidenceStatus || "claimed_supporting_evidence" }));
 
   const fullText = [
     claimComp?.text || "",
@@ -42,8 +82,15 @@ export function buildToulminAnalysis(argumentRecord, components = [], relations 
   let qualifier = null;
   for (const qp of QUALIFIER_PATTERNS) {
     const m = fullText.match(qp.re);
-    if (m) {
-      qualifier = { phrase: m[0], category: qp.label };
+    if (m && m[1]) {
+      qualifier = {
+        phrase: normalizeWhitespace(m[1]),
+        category: qp.label,
+        qualifierKind: qp.qualifierKind,
+        generatesNumericDegree: false,
+        isFuzzyMembership: false,
+        isNumericProbability: false
+      };
       break;
     }
   }
@@ -51,12 +98,9 @@ export function buildToulminAnalysis(argumentRecord, components = [], relations 
   const warrantCandidates = (argumentRecord.assumptionCandidates || []).map(w => ({
     text: w.text,
     confirmationStatus: w.confirmationStatus || "unconfirmed_assumption_candidate",
-    verificationQuestionTr: w.verificationQuestionTr || ""
-  }));
-
-  const backing = groundsComps.filter(g => g.componentType === "evidence" || BACKING_RE.test(g.text)).map(g => ({
-    componentId: g.componentId,
-    text: g.text
+    verificationQuestionTr:
+      w.verificationQuestionTr ||
+      "Bu gerekçenin sonucu desteklediğini mi düşünüyorsun, yoksa sonucu zorunlu kıldığını mı?"
   }));
 
   const inquiryTargets = [];
@@ -82,13 +126,14 @@ export function buildToulminAnalysis(argumentRecord, components = [], relations 
     backing,
     qualifier,
     rebuttal: rebuttalComps.map(r => ({ componentId: r.componentId, text: r.text })),
-    isFormalProofValidity: false, // Toulmin completeness is NOT formal proof validity
-    isClassicalContradiction: false, // Rebuttal / exception is NOT a classical contradiction
+    isFormalProofValidity: false,
+    isClassicalContradiction: false,
     inquiryTargets,
     summaryTr: normalizeWhitespace(
       [
         claimComp ? `İddia: ${claimComp.text}` : "",
         groundsComps.length ? `Gerekçe: ${groundsComps.map(g => g.text).join("; ")}` : "",
+        qualifier ? `Niteleyici: ${qualifier.phrase} (${qualifier.category})` : "",
         rebuttalComps.length ? `İstisna/İtiraz: ${rebuttalComps.map(r => r.text).join("; ")}` : ""
       ].filter(Boolean).join(" | ")
     )

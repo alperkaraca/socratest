@@ -522,16 +522,30 @@ function coerceCandidateDraft(raw, source, providerName = "local") {
 
   try {
     const validated = validateDraft(candidate, source);
-    const formalAstCandidate = buildFormalAstCandidate(validated, source);
-    if (formalAstCandidate) {
-      validated.formalAstCandidate = formalAstCandidate;
-    }
     const fuzzyCandidate = analyzeTurkishGradedExpression(validated.quote, {
-      context: validated.situationalContext || "genel",
-      scope: validated.scope || "genel"
+      context: validated.situationalContext && validated.situationalContext !== "genel" ? validated.situationalContext : undefined,
+      scope: validated.scope && validated.scope !== "genel" ? validated.scope : undefined
     });
     if (fuzzyCandidate && fuzzyCandidate.isFuzzyCandidate) {
-      validated.fuzzyCandidate = fuzzyCandidate;
+      validated.fuzzyCandidate = {
+        ...fuzzyCandidate,
+        sourceText: validated.quote
+      };
+      validated.kind = "unformalized";
+      validated.atom = "";
+      validated.negated = false;
+      validated.conditions = [];
+      validated.formalizationStatus = "unformalized_ambiguous";
+      validated.formalizationReason = "Dereceli kavramsal ifade koşulsuz kesin önermeye indirgenmedi; önce sade netleştirme ve isteğe bağlı bulanık modelleme adayı olarak taşındı.";
+      validated.triggeredGuards = Array.isArray(validated.triggeredGuards)
+        ? [...new Set([...validated.triggeredGuards, "fuzzy_graded_crisp_reduction_guard"])]
+        : ["fuzzy_graded_crisp_reduction_guard"];
+      validated.confirmFormalAst = false;
+    } else {
+      const formalAstCandidate = buildFormalAstCandidate(validated, source);
+      if (formalAstCandidate) {
+        validated.formalAstCandidate = formalAstCandidate;
+      }
     }
     return { draft: validated };
   } catch (err) {

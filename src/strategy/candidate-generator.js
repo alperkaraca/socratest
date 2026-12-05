@@ -34,7 +34,7 @@ export function generateQuestionCandidates(input = {}) {
   };
 
   // 1. Third-party attributed beliefs -> clarify user's own stance (NEVER attribute external view)
-  const attributedComps = (argAnalysis.components || []).filter(c => c.componentType === "attributed_belief" || c.speaker !== "user");
+  const attributedComps = (argAnalysis.components || []).filter(c => c.componentType === "attributed_belief" || (c.speaker && c.speaker !== "user"));
   for (const ac of attributedComps.slice(0, 2)) {
     if (ac.componentType === "assumption") continue;
     pushCand({
@@ -100,7 +100,7 @@ export function generateQuestionCandidates(input = {}) {
       strategyType: "fuzzy_boundary_exploration",
       targetFindingIds: [`fuzzy_${fc.candidateId}`],
       templateId: "tpl_fuzzy_candidate_confirm",
-      questionText: fc.confirmationPromptTr || `"${fc.conceptLabel || fc.conceptId}" kavramının farklı dereceleri olduğunu mu düşünüyorsun?`,
+      questionText: fc.clarificationQuestionTr || fc.confirmationPromptTr || `"${fc.conceptLabel || fc.conceptId}" kavramının farklı dereceleri olduğunu mu düşünüyorsun?`,
       rationale: "Dereceli doğal dil ifadesi tespit edildi; sayısal değer atanmadan önce kavramsal derecelendirme doğrulanmalıdır.",
       groundingRefs: [{ type: "fuzzy_candidate", id: fc.candidateId, quote: fc.sourceText || fc.conceptLabel }],
       contextId: fc.contextId || "genel",
@@ -152,6 +152,47 @@ export function generateQuestionCandidates(input = {}) {
     });
   }
 
+  // If user-confirmed fuzzy observations exist with no conflict yet -> context/threshold clarification
+  const getObsDegree = (o) => {
+    if (!o) return null;
+    if (typeof o.membershipDegree === "number") return o.membershipDegree;
+    if (typeof o.membershipDegree?.value === "number") return o.membershipDegree.value;
+    return null;
+  };
+  const confirmedFuzzyObs = (Array.isArray(fuzzy.observations) ? fuzzy.observations : []).filter(
+    o => o && o.userConfirmed === true && o.provenance === "user_confirmed" && getObsDegree(o) !== null
+  );
+  if (fuzzyConflicts.length === 0 && confirmedFuzzyObs.length > 0) {
+    const latestObs = confirmedFuzzyObs[confirmedFuzzyObs.length - 1];
+    const degNum = getObsDegree(latestObs);
+    const cLabel = latestObs.conceptId || activeTopic || "bu kavram";
+    const ctxLabel = latestObs.context?.label || latestObs.context?.contextId || latestObs.subject || "bu bağlam";
+    const degStr = Number(degNum).toFixed(2);
+    pushCand({
+      questionId: `q_fuzzy_confirmed_${latestObs.observationId || seq}`,
+      strategyType: "threshold_clarification",
+      targetFindingIds: [`fuzzy_confirmed_${latestObs.observationId || cLabel}`],
+      templateId: "tpl_fuzzy_confirmed_degree",
+      questionText: `"${ctxLabel}" bağlamında "${cLabel}" için ${degStr} düzeyini onayladın; sence bu kavramın gerçekten sağlanmış sayılması için hangi eşik düzeyine ulaşması gerekir?`,
+      rationale: `Kullanıcının "${ctxLabel}" bağlamı için açıkça onayladığı (${degStr}) bulanık değerlendirme temelinde kavramsal eşik sorgulanıyor.`,
+      groundingRefs: [{ type: "fuzzy_observation", id: latestObs.observationId || cLabel, conceptId: cLabel, context: ctxLabel, membershipDegree: degNum }],
+      contextId: latestObs.context?.contextId || "genel",
+      priorityFeatures: {
+        relevance: 0.94,
+        grounding: 1.0,
+        unresolvedIssueImportance: 0.9,
+        logicalDependency: 0.86,
+        clarificationNeed: 0.88,
+        heuristicClarificationUtility: 0.9,
+        dialogueContinuity: 0.92,
+        novelty: 0.88,
+        answerability: 0.94,
+        cognitiveLoad: 0.2,
+        leadingQuestionRisk: 0.03
+      }
+    });
+  }
+
   // If fuzzy evaluation exists with no tension (balanced/high criteria) -> threshold clarification
   const fuzzyEvals = Array.isArray(fuzzy.evaluations) ? fuzzy.evaluations : [];
   if (fuzzyConflicts.length === 0 && fuzzyEvals.some(e => e.status === "complete")) {
@@ -185,7 +226,7 @@ export function generateQuestionCandidates(input = {}) {
   // 4. Toulmin implicit assumptions (warrants), missing grounds, and exceptions/rebuttals
   for (const t of (argAnalysis.toulmin || []).slice(0, 3)) {
     const argRec = (argAnalysis.arguments || []).find(a => a.argumentId === t.argumentId);
-    if (argRec && argRec.speaker !== "user") continue;
+    if (argRec && argRec.speaker && argRec.speaker !== "user") continue;
 
     if (t.warrant && t.warrant.confirmationStatus === "unconfirmed_assumption_candidate") {
       pushCand({
@@ -307,7 +348,7 @@ export function generateQuestionCandidates(input = {}) {
       targetFindingIds: [ff.findingId],
       templateId: `tpl_risk_${ff.pattern}`,
       questionText: ff.socraticQuestionTr,
-      rationale: ff.detectionRationaleTr,
+      rationale: ff.detectionRationaleTr || "Olası argümantatif risk veya alternatif yorum netleştirme gereksinimi nedeniyle seçildi.",
       groundingRefs: [{ type: "fallacy_risk", id: ff.findingId, pattern: ff.pattern }],
       priorityFeatures: {
         relevance: 0.89,
@@ -496,6 +537,17 @@ export function generateQuestionCandidates(input = {}) {
         rationale: "Değer yargısı ifade edildi; rakip değerlerle ilişkisini incelemek faydalıdır.",
         groundingRefs: [{ type: "argument_component", id: comp.componentId || "val" }],
         priorityFeatures: { relevance: 0.95, grounding: 0.96, unresolvedIssueImportance: 0.93, logicalDependency: 0.9, clarificationNeed: 0.92, heuristicClarificationUtility: 0.91, dialogueContinuity: 0.9, novelty: 0.9, answerability: 0.94, cognitiveLoad: 0.15, leadingQuestionRisk: 0.02 }
+      });
+    } else if (comp.componentType === "claim" && comp.confirmationStatus === "user_confirmed" && !(input.argumentation?.components || []).some(other => other.componentType === "premise" || other.componentType === "evidence")) {
+      pushCand({
+        questionId: `q_comp_claim_${comp.componentId || seq}`,
+        strategyType: "evidence_request",
+        targetFindingIds: [comp.componentId || `claim_${seq}`],
+        templateId: "tpl_evidence_request",
+        questionText: `"${comp.text}" düşünceni destekleyen en temel gerekçe veya dayanak senin için nedir?`,
+        rationale: "Onaylanmış bir iddia ifade edildi ancak onu destekleyen gerekçe veya kanıt henüz paylaşılmadı.",
+        groundingRefs: [{ type: "argument_component", id: comp.componentId || "claim", quote: comp.text }],
+        priorityFeatures: { relevance: 0.89, grounding: 0.95, unresolvedIssueImportance: 0.85, logicalDependency: 0.85, clarificationNeed: 0.86, heuristicClarificationUtility: 0.86, dialogueContinuity: 0.88, novelty: 0.86, answerability: 0.94, cognitiveLoad: 0.18, leadingQuestionRisk: 0.03 }
       });
     }
   }

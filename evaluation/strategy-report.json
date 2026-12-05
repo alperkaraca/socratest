@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "mode": "strategy_only",
   "syntheticDisclaimer": "Bu veri seti kontrollü sentetik Türkçe argümantasyon ve Sokratik strateji test vakalarından oluşur; gerçek dünya serbest diyalog performansı olarak yorumlanmamalıdır.",
-  "timestamp": "2026-12-05T20:27:09.734Z",
+  "timestamp": "2026-12-05T22:40:32.759Z",
   "eval": {
-    "passed": 38,
+    "passed": 40,
     "total": 40,
     "overallAccuracy": {
-      "numerator": 38,
+      "numerator": 40,
       "denominator": 40,
-      "rate": 0.95,
+      "rate": 1,
       "status": "evaluated"
     },
     "metrics": {
@@ -63,9 +63,9 @@
         "status": "not_evaluated"
       },
       "strategySelectionAccuracy": {
-        "numerator": 18,
+        "numerator": 20,
         "denominator": 20,
-        "rate": 0.9,
+        "rate": 1,
         "status": "evaluated"
       },
       "dialogueQualityAccuracy": {
@@ -84,21 +84,10 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.2298,
-      "maxMs": 1.7504
+      "avgMs": 0.2433,
+      "maxMs": 2.0268
     },
-    "failures": [
-      {
-        "id": "ST-14",
-        "category": "strategy_selection",
-        "detail": "selected=premise_clarification acceptable=[definition_refinement,concept_clarification,counterexample_exploration] replay=true acc=false"
-      },
-      {
-        "id": "ST-16",
-        "category": "strategy_selection",
-        "detail": "selected=premise_clarification acceptable=[value_conflict_exploration,perspective_comparison,concept_clarification] replay=true acc=false"
-      }
-    ]
+    "failures": []
   },
   "dev": {
     "passed": 6,
@@ -180,8 +169,8 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.1151,
-      "maxMs": 0.1694
+      "avgMs": 0.1075,
+      "maxMs": 0.1684
     },
     "failures": []
   }

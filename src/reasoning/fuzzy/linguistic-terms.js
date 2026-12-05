@@ -60,6 +60,7 @@ export const LINGUISTIC_HEDGE_MODELS = Object.freeze({
   }
 });
 
+const PURE_EPISTEMIC_DOUBT_RE = /(?:^|[\s,.;:!?])(belki|sanırım|galiba|muhtemelen|emin\s+değilim|bilmiyorum|şüpheli)(?=$|[\s,.;:!?])/i;
 const EPISTEMIC_UNCERTAINTY_RE = /(?:^|[\s,.;:!?])(belki|sanırım|galiba|muhtemelen|olabilir|emin\s+değilim|bilmiyorum|şüpheli)(?=$|[\s,.;:!?])/i;
 const PROBABILITY_RE = /(?:%\s*\d+|yüzde\s+\d+|olasılık\w*|ihtimal\w*|şans\w*)/i;
 const FREQUENCY_RE = /(?:^|[\s,.;:!?])(genellikle|çoğunlukla|sık\s+sık|bazen|nadiren|ara\s+sıra|sıkça|her\s+zaman\s+değil)(?=$|[\s,.;:!?])/i;
@@ -146,8 +147,20 @@ export function analyzeTurkishGradedExpression(text, options = {}) {
     };
   }
 
-  // 2. Strict separation: Epistemic uncertainty ("Belki cesurum") is NOT vagueness ("Biraz cesurum")
-  if (EPISTEMIC_UNCERTAINTY_RE.test(lower)) {
+  let preMatchedModifier = null;
+  for (const mod of TURKISH_GRADED_MODIFIERS) {
+    const escaped = mod.phrase.replace(/\s+/g, "\\s+");
+    const re = new RegExp(`(?:^|[\\s,.;:!?()'"“”‘’])${escaped}(?=$|[\\s,.;:!?()'"“”‘’])`, "u");
+    if (re.test(lower)) {
+      preMatchedModifier = mod;
+      break;
+    }
+  }
+
+  // 2. Strict separation: Epistemic uncertainty ("Belki cesurum") is NOT vagueness ("Biraz cesurum").
+  // Capacity/possibility ("olabilir") paired with an explicit graded modifier + philosophical concept
+  // (e.g. "düşüncelerinde oldukça özgür olabilir") is preserved as a graded fuzzy candidate.
+  if (PURE_EPISTEMIC_DOUBT_RE.test(lower) || (EPISTEMIC_UNCERTAINTY_RE.test(lower) && !(preMatchedModifier && concept.conceptId))) {
     return {
       isFuzzyCandidate: false,
       classification: "epistemic_uncertainty",
@@ -238,21 +251,36 @@ export function analyzeTurkishGradedExpression(text, options = {}) {
     };
   }
 
+  const resolvedConceptId = concept.conceptId || canonicalUnicodeIdentity(source.split(/\s+/).slice(-1)[0] || "");
+  const resolvedConceptLabel = concept.label || resolvedConceptId || "kavram";
+  let clarificationQuestionTr = "";
+  if (resolvedConceptId === "özgürlük") {
+    clarificationQuestionTr = /düşünce|düşünsel/i.test(context || "")
+      ? "Bir insan düşüncelerinde özgür ama ekonomik koşulları nedeniyle kısmen özgür olabilir mi?"
+      : `Sence "${resolvedConceptLabel}" yalnızca var ya da yok şeklinde mi ele alınmalı, yoksa farklı koşullarda (örneğin düşünsel ve ekonomik açıdan) kısmen gerçekleşebilir mi?`;
+  } else if (resolvedConceptId === "adalet") {
+    clarificationQuestionTr = "Bir düzenin şeklen kurallara uygun ama sonuçları bakımından kısmen adil olması mümkün mü?";
+  } else {
+    clarificationQuestionTr = `"${source}" ifadesinde "${resolvedConceptLabel}" kavramının farklı bağlam veya koşullarda dereceli olarak değişebileceğini mi düşünüyorsun?`;
+  }
+
   // NEVER auto-assign a numeric membership degree (e.g. 0.75) from natural language!
   return {
     isFuzzyCandidate: true,
     classification: "fuzzy_graded_expression",
     scalarType: "fuzzy_membership_degree",
     detectedModifier: matched.phrase,
-    targetConcept: concept.conceptId || canonicalUnicodeIdentity(source.split(/\s+/).slice(-1)[0] || ""),
-    targetConceptLabel: concept.label || "",
+    targetConcept: resolvedConceptId,
+    targetConceptLabel: resolvedConceptLabel,
     scope,
     context,
+    sourceText: source,
     hasNegation,
     candidateLinguisticTerm: hasNegation ? `değil_${matched.candidateTerm}` : matched.candidateTerm,
     suggestedHedge: matched.hedge,
     assignedNumericValue: null,
     userConfirmationRequired: true,
+    clarificationQuestionTr,
     reasonTr: `"${matched.phrase}" dereceli ifadesi tespit edildi. Sayısal üyelik derecesi otomatik atanmaz; kullanıcı tarafından onaylanan kavram modeli gereklidir.`
   };
 }

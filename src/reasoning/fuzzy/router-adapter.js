@@ -172,6 +172,7 @@ export function createFuzzyWorkspace() {
   let candidateSeq = 0;
   let lastEvaluation = null;
   let lastEvaluatedRevision = -1;
+  let lastImportRollbackSnapshot = null;
 
   function bumpRevision() {
     revisionCounter += 1;
@@ -258,6 +259,44 @@ export function createFuzzyWorkspace() {
       bumpRevision();
       return true;
     },
+    rejectFuzzyCandidate(candidateId, reason = "user_rejected_fuzzy_candidate") {
+      const prev = candidates.get(candidateId);
+      if (!prev) return false;
+      candidates.set(candidateId, {
+        ...prev,
+        status: "rejected",
+        declineReason: reason,
+        userConfirmed: false,
+        revision: prev.revision + 1
+      });
+      // Ensure rejected candidate never leaves an active observation behind
+      observations.delete(`obs_${candidateId}`);
+      bumpRevision();
+      return true;
+    },
+    invalidateForProposition(propositionId, opts = {}) {
+      if (!propositionId) return 0;
+      let affected = 0;
+      for (const [cid, cand] of candidates.entries()) {
+        if (cand.sourcePropositionId === propositionId) {
+          if (opts.removeDependents) {
+            candidates.delete(cid);
+          } else {
+            candidates.set(cid, {
+              ...cand,
+              status: "needs_reconfirmation",
+              userConfirmed: false,
+              revision: cand.revision + 1,
+              invalidationReason: opts.reason || "proposition_revised"
+            });
+          }
+          if (observations.delete(`obs_${cid}`)) affected += 1;
+          affected += 1;
+        }
+      }
+      if (affected > 0) bumpRevision();
+      return affected;
+    },
     listCandidates() {
       return structuredClone([...candidates.values()]);
     },
@@ -268,20 +307,93 @@ export function createFuzzyWorkspace() {
       if (!labExport || typeof labExport !== "object") {
         return { imported: false, reason: "invalid_lab_export" };
       }
-      if (labExport.operatorFamily) this.setOperatorFamily(labExport.operatorFamily);
-      if (labExport.concept) {
-        this.addConcept({ ...labExport.concept, userConfirmed: true, provenance: "user_confirmed" });
+      const scope = options.importScope === "observations_only" ? "observations_only" : "full_model";
+      const beforeSnap = this.snapshot();
+      const prevOperatorFamily = operatorFamily;
+      const obsProvenance = options.asMathematicalAssumption ? "hypothetical_model" : "user_confirmed";
+      try {
+        if (scope === "full_model") {
+          if (labExport.operatorFamily && labExport.applyWorkspaceOperatorFamily !== false) {
+            this.setOperatorFamily(labExport.operatorFamily);
+          }
+          if (labExport.defuzzificationMethod) {
+            this.setDefuzzificationMethod(labExport.defuzzificationMethod);
+          }
+          if (labExport.concept) {
+            this.addConcept({
+              ...labExport.concept,
+              userConfirmed: true,
+              provenance: "user_confirmed",
+              importedFromLab: true
+            });
+          }
+          for (const s of Array.isArray(labExport.sets) ? labExport.sets : []) {
+            this.addSet({
+              ...s,
+              userConfirmed: true,
+              provenance: "user_confirmed",
+              importedFromLab: true
+            });
+          }
+          for (const r of Array.isArray(labExport.rules) ? labExport.rules : []) {
+            this.addRule({
+              ...r,
+              operatorFamily: r.operatorFamily || labExport.operatorFamily || operatorFamily,
+              userConfirmed: true,
+              provenance: "user_confirmed",
+              importedFromLab: true
+            });
+          }
+        } else if (labExport.concept && !concepts.has(labExport.concept.conceptId)) {
+          this.addConcept({
+            ...labExport.concept,
+            userConfirmed: true,
+            provenance: "user_confirmed",
+            importedFromLab: true
+          });
+        }
+        for (const o of Array.isArray(labExport.observations) ? labExport.observations : []) {
+          this.addObservation({
+            ...o,
+            userConfirmed: !options.asMathematicalAssumption,
+            provenance: obsProvenance,
+            isLaboratoryAssumption: Boolean(options.asMathematicalAssumption)
+          });
+        }
+        lastImportRollbackSnapshot = beforeSnap;
+        return {
+          imported: true,
+          importScope: scope,
+          workspaceRevision: revisionCounter,
+          provenance: obsProvenance,
+          operatorFamilyChanged: prevOperatorFamily !== operatorFamily,
+          previousOperatorFamily: prevOperatorFamily,
+          currentOperatorFamily: operatorFamily,
+          canRollback: true,
+          summary: {
+            conceptId: labExport.concept?.conceptId || null,
+            setsCount: scope === "full_model" ? (labExport.sets || []).length : 0,
+            rulesCount: scope === "full_model" ? (labExport.rules || []).length : 0,
+            observationsCount: (labExport.observations || []).length,
+            defuzzificationMethod
+          }
+        };
+      } catch (err) {
+        // Atomic rollback: never leave a half-imported model on validation failure
+        this.restore(beforeSnap);
+        return {
+          imported: false,
+          rolledBack: true,
+          reason: `atomic_import_failed:${err?.message || "validation_error"}`
+        };
       }
-      for (const s of Array.isArray(labExport.sets) ? labExport.sets : []) {
-        this.addSet({ ...s, userConfirmed: true, provenance: "user_confirmed" });
-      }
-      for (const r of Array.isArray(labExport.rules) ? labExport.rules : []) {
-        this.addRule({ ...r, userConfirmed: true, provenance: "user_confirmed" });
-      }
-      for (const o of Array.isArray(labExport.observations) ? labExport.observations : []) {
-        this.addObservation({ ...o, userConfirmed: true, provenance: "user_confirmed" });
-      }
-      return { imported: true, workspaceRevision: revisionCounter, provenance: "user_confirmed" };
+    },
+    rollbackLastImport() {
+      if (!lastImportRollbackSnapshot) return { rolledBack: false, reason: "no_import_to_rollback" };
+      const snap = lastImportRollbackSnapshot;
+      lastImportRollbackSnapshot = null;
+      this.restore(snap);
+      return { rolledBack: true, workspaceRevision: revisionCounter };
     },
     addConcept(input) {
       if (concepts.size >= FUZZY_LIMITS.MAX_CONCEPTS && !concepts.has(input.conceptId)) {

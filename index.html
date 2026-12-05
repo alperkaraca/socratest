@@ -487,12 +487,16 @@
       compareOperatorFamilies,
       computeDynamicCauseEffect,
       runSensitivityAnalysis,
+      runLabMamdaniModel,
+      runTrueModelSensitivity,
       computeDecisionImpactPreview,
       CONCEPT_LAB_GLOSSARY,
       STRATEGY_LABELS_TR,
       PLAIN_COMPONENT_LABELS_TR,
       RANKING_SCORE_DISCLAIMER_TR,
-      FUZZY_REPLAY_CAVEAT_TR
+      FUZZY_REPLAY_CAVEAT_TR,
+      isActionableLiveStrategy,
+      applySadeStrategyToDialogueNode
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -1981,6 +1985,7 @@
 
     function canReachBackend() {
       if (state.privacyMode === "full_local") return false;
+      if (typeof window !== "undefined" && window.__socratestMockBackend) return state.engineMode === "hybrid";
       return (
         state.engineMode === "hybrid" &&
         (window.location.protocol === "https:" || window.location.protocol === "http:") &&
@@ -2290,6 +2295,70 @@
       return analysis;
     }
 
+    function resolveLiveStrategyForNextTurn() {
+      const analysis = syncSadeState();
+      const strat = analysis.strategy || null;
+      const ctx = {
+        propositions: state.confirmedPropositions,
+        argumentation: state.argumentation,
+        fuzzy: state.multiLogicReasoning?.fuzzy || null
+      };
+      if (!strat || !isActionableLiveStrategy(strat, ctx)) {
+        return null;
+      }
+      return strat;
+    }
+
+    function finalizeNextDialogueNode(rawNode, strategyForTurn, nextStage, sourceMode) {
+      const revId = sade.session?.strategyState?.getRevision?.() ?? 0;
+      const turnId = `stage_${nextStage}_t_${state.transcript.length}_r_${revId}`;
+      const boundNode = applySadeStrategyToDialogueNode(rawNode, strategyForTurn, {
+        stage: nextStage,
+        turnId,
+        revisionId: revId,
+        sourceMode,
+        propositions: state.confirmedPropositions,
+        argumentation: state.argumentation,
+        fuzzy: state.multiLogicReasoning?.fuzzy || null
+      });
+      if (boundNode.sadeStrategyMeta) {
+        const meta = boundNode.sadeStrategyMeta;
+        const deliveryRecord = {
+          ...meta,
+          turnId,
+          selectedQuestionId: meta.questionId,
+          selectedStrategy: meta.strategyType,
+          selectedQuestionText: meta.questionText,
+          realizedQuestionText: boundNode.question || meta.questionText,
+          deliveredQuestionText: boundNode.question || meta.questionText,
+          groundingRefs: Array.isArray(meta.groundingRefs) ? [...meta.groundingRefs] : [],
+          selectionTraceId: meta.traceId || null,
+          reasoningRevision: revId,
+          deliveryStatus: meta.geminiQuestionOverridden ? "delivered_deterministic_override" : (sourceMode === "hybrid" ? "delivered_hybrid_aligned" : "delivered_deterministic"),
+          fallbackUsed: Boolean(meta.fallbackUsed || sourceMode === "local_fallback")
+        };
+        boundNode.sadeStrategyMeta = deliveryRecord;
+        const history = sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || [];
+        const alreadyRecorded = history.some(q => q.questionId === meta.questionId && q.questionText === deliveryRecord.deliveredQuestionText);
+        if (!alreadyRecorded && typeof sade.session?.strategyState?.recordAskedQuestion === "function") {
+          sade.session.strategyState.recordAskedQuestion({
+            turnId,
+            questionId: meta.questionId,
+            strategyType: meta.strategyType,
+            questionText: deliveryRecord.deliveredQuestionText,
+            targetPropositionIds: meta.targetPropositionIds,
+            targetFindingIds: meta.targetFindingIds
+          });
+        }
+        state.activeStrategyTurn = deliveryRecord;
+        if (!Array.isArray(state.deliveredTurnLog)) state.deliveredTurnLog = [];
+        state.deliveredTurnLog.push(deliveryRecord);
+      } else {
+        state.activeStrategyTurn = null;
+      }
+      return boundNode;
+    }
+
     function buildOmegaPropositionDraft(rawText) {
       return sade.draftSingle(rawText);
     }
@@ -2354,6 +2423,7 @@
         confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
         formalFindings: state.formalFindings.map(f => ({ ...f })),
         lastFollowUpHint: state.lastFollowUpHint,
+        activeStrategyTurn: state.activeStrategyTurn ? JSON.parse(JSON.stringify(state.activeStrategyTurn)) : null,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       };
@@ -2585,13 +2655,76 @@
           stage: state.stage,
           stageLabel
         };
-        batchItems.push({ draft: draftPayload, source: rawSource, origin: draftOrigin });
+        const fuzzyOptEl = document.getElementById(`draftEnableFuzzyNumeric_${idx}`);
+        const fuzzyCtxEl = document.getElementById(`draftFuzzyContext_${idx}`);
+        const fuzzyDegEl = document.getElementById(`draftFuzzyDegree_${idx}`);
+        const userEnabledFuzzyNumeric = Boolean(fuzzyOptEl && fuzzyOptEl.checked);
+        const rawFuzzyDeg = fuzzyDegEl && String(fuzzyDegEl.value || "").trim() !== "" ? Number(fuzzyDegEl.value) : null;
+        const validFuzzyDeg = userEnabledFuzzyNumeric && typeof rawFuzzyDeg === "number" && Number.isFinite(rawFuzzyDeg) && rawFuzzyDeg >= 0 && rawFuzzyDeg <= 1 ? rawFuzzyDeg : null;
+        const fuzzyCtxVal = (fuzzyCtxEl && fuzzyCtxEl.value) ? fuzzyCtxEl.value.trim().slice(0, 48) : (claim.fuzzyCandidate?.context || rawScope);
+
+        batchItems.push({
+          draft: draftPayload,
+          source: rawSource,
+          origin: draftOrigin,
+          fuzzyNumericConfirm: (claim.fuzzyCandidate && claim.fuzzyCandidate.isFuzzyCandidate)
+            ? {
+                qualitativeChoice: document.getElementById(`draftFuzzyQualitative_${idx}`)?.value || "skip",
+                enabled: userEnabledFuzzyNumeric,
+                degree: validFuzzyDeg,
+                contextLabel: fuzzyCtxVal || "genel",
+                conceptId: claim.fuzzyCandidate.targetConcept || "özgürlük",
+                clarificationQuestionTr: claim.fuzzyCandidate.clarificationQuestionTr || "",
+                sourceText: claim.quote || rawSource
+              }
+            : null
+        });
       });
 
       let newlyConfirmed = [];
       try {
-        const res = sade.acceptMany(batchItems);
+        const res = sade.acceptMany(batchItems.map(({ draft, source, origin }) => ({ draft, source, origin })));
         newlyConfirmed = res.records;
+        const fw = sade.session?.fuzzy;
+        if (fw) {
+          for (const item of batchItems) {
+            const fc = item.fuzzyNumericConfirm;
+            if (!fc) continue;
+            if (fc.enabled && fc.degree !== null) {
+              const ctxId = fc.contextLabel.toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü0-9]+/giu, "_") || "genel";
+              fw.addObservation(createFuzzyObservation({
+                observationId: `user_obs_${ctxId}_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+                conceptId: fc.conceptId,
+                subject: fc.contextLabel,
+                membershipDegree: fc.degree,
+                context: { contextId: ctxId, label: fc.contextLabel },
+                provenance: "user_confirmed",
+                userConfirmed: true,
+                sourceQuote: fc.sourceText
+              }));
+              const pend = fw.listCandidates().find(c => c.conceptId === fc.conceptId && c.status === "pending_confirmation");
+              if (pend && typeof fw.confirmFuzzyCandidate === "function") {
+                fw.confirmFuzzyCandidate(pend.candidateId, { numericValue: fc.degree, contextId: ctxId, userConfirmed: true });
+              }
+            } else {
+              const existingPend = fw.listCandidates().find(c => c.conceptId === fc.conceptId && c.status === "pending_confirmation");
+              if (existingPend) {
+                if (fc.qualitativeChoice === "binary_reject" && typeof fw.rejectFuzzyCandidate === "function") {
+                  fw.rejectFuzzyCandidate(existingPend.candidateId, "user_selected_binary_view");
+                } else if (["degrees_exist", "depends_on_context", "unsure", "own_explanation"].includes(fc.qualitativeChoice) && typeof fw.confirmFuzzyCandidate === "function") {
+                  // Qualitative confirmation ONLY — strictly NO numeric membershipDegree assigned
+                  fw.confirmFuzzyCandidate(existingPend.candidateId, {
+                    qualitativeDegree: fc.qualitativeChoice,
+                    contextId: fc.contextLabel.toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü0-9]+/giu, "_") || "genel"
+                  });
+                } else if (fc.clarificationQuestionTr) {
+                  existingPend.clarificationQuestionTr = fc.clarificationQuestionTr;
+                  existingPend.confirmationPromptTr = fc.clarificationQuestionTr;
+                }
+              }
+            }
+          }
+        }
       } catch (err) {
         const msg = err && err.message ? err.message : "Önerme taslakları doğrulanamadı.";
         if (msg.includes(String(MAX_ACCEPTED)) || msg.includes("24")) {
@@ -2745,7 +2878,7 @@
       return list[Math.floor(Math.random() * list.length)];
     }
 
-    async function requestHybridNode(stage, domainLabel, customAnswer) {
+    async function requestHybridNode(stage, domainLabel, customAnswer, sadeStrategy = null) {
       if (!canReachBackend()) return null;
 
       const controller = new AbortController();
@@ -2770,6 +2903,12 @@
               b: AXIOM_LABELS[t.b] || t.b
             })),
             formalFindings: state.formalFindings.slice(-3),
+            sadeStrategy: sadeStrategy ? {
+              questionId: sadeStrategy.questionId,
+              strategyType: sadeStrategy.strategyType,
+              questionText: sadeStrategy.questionText,
+              rationale: sadeStrategy.rationale || ""
+            } : null,
             transcript: state.transcript,
             seenThemes: state.seenThemes,
             ...(await getTurnstileTokenPayload())
@@ -2905,11 +3044,13 @@
         elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
       }
 
+      const strategyForTurn = resolveLiveStrategyForNextTurn();
+
       if (canReachBackend()) {
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
-        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, text);
+        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, text, strategyForTurn?.selected || null);
         state.isLoading = false;
         if (aiNode) {
           const analysis = aiNode.answerAnalysis && aiNode.answerAnalysis.axioms && aiNode.answerAnalysis.axioms.length
@@ -2932,9 +3073,10 @@
             const rule = state.tensionsDetected[0];
             elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
           }
-          state.currentNode = { ...aiNode, elenchusBadge };
+          state.currentNode = finalizeNextDialogueNode({ ...aiNode, elenchusBadge }, strategyForTurn, nextStage, "gemini");
           updateAxiomBadge();
           render();
+          renderReasoningDrawer();
           return;
         }
         // Fallback if backend failed after not applying localAnalysis
@@ -2947,7 +3089,7 @@
         label: text,
         reflection: `“${snippet}” diyerek özgün bir bakış açısı getirdin. Şimdi bu yaklaşımının mantıksal sınırını birlikte sınayalım:`
       });
-      state.currentNode = fallbackNode;
+      state.currentNode = finalizeNextDialogueNode(fallbackNode, strategyForTurn, nextStage, "local");
       updateAxiomBadge();
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3080,6 +3222,7 @@
       sade.clear();
       syncSadeState();
       state.lastFollowUpHint = null;
+      state.activeStrategyTurn = null;
       state.elenchusTriggered = null;
       state.transcript = [];
       state.selectedMapNodeIdx = 0;
@@ -3489,6 +3632,7 @@
         confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
         formalFindings: state.formalFindings.map(f => ({ ...f })),
         lastFollowUpHint: state.lastFollowUpHint,
+        activeStrategyTurn: state.activeStrategyTurn ? JSON.parse(JSON.stringify(state.activeStrategyTurn)) : null,
         elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
         transcript: state.transcript.map(t => ({ ...t }))
       });
@@ -3546,17 +3690,19 @@
         };
       }
 
+      const strategyForTurn = resolveLiveStrategyForNextTurn();
+
       if (canReachBackend()) {
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
-        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel);
+        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, "", strategyForTurn?.selected || null);
         state.isLoading = false;
         if (aiNode) {
-          state.currentNode = {
+          state.currentNode = finalizeNextDialogueNode({
             ...aiNode,
             elenchusBadge
-          };
+          }, strategyForTurn, nextStage, "gemini");
           render();
           renderReasoningDrawer();
           return;
@@ -3564,7 +3710,7 @@
       }
 
       state.activeSource = "local";
-      state.currentNode = buildLocalNextNode(nextStage, opt);
+      state.currentNode = finalizeNextDialogueNode(buildLocalNextNode(nextStage, opt), strategyForTurn, nextStage, "local");
       render();
       renderReasoningDrawer();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3592,6 +3738,7 @@
         sade.clear();
         syncSadeState();
       }
+      state.activeStrategyTurn = prev.activeStrategyTurn ? JSON.parse(JSON.stringify(prev.activeStrategyTurn)) : null;
       state.elenchusTriggered = prev.elenchusTriggered;
       state.transcript = prev.transcript;
       updateAxiomBadge();
@@ -4349,7 +4496,38 @@
                         </div>
                       </div>
                       <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${escapeHtml(claim.quote)}”</p>
-                      ${claim.formalAstCandidate && claim.formalAstCandidate.ast ? `
+                      ${claim.fuzzyCandidate && claim.fuzzyCandidate.isFuzzyCandidate ? `
+                        <div data-fuzzy-draft-card="true" class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background: var(--gold-soft); border-color: var(--olive); color: var(--ink);">
+                          <div class="font-semibold">Dereceli Kavram Netleştirmesi (${escapeHtml(claim.fuzzyCandidate.targetConceptLabel || claim.fuzzyCandidate.targetConcept || "Kavram")} · Bağlam: ${escapeHtml(claim.fuzzyCandidate.context || "genel")})</div>
+                          <p class="leading-relaxed">${escapeHtml(claim.fuzzyCandidate.clarificationQuestionTr || "Bu kavramın farklı koşullarda kısmen gerçekleşebileceğini mi düşünüyorsun?")}</p>
+                          <p class="text-[10px] opacity-80">Bu ifade koşulsuz kesin önermeye indirgenmedi ve otomatik sayısal değer atanmadı. Önce nitel tutumunu seçebilir, istersen sayısal değer eklemeden doğal akışla devam edebilirsin.</p>
+                          <div class="space-y-1">
+                            <label for="draftFuzzyQualitative_${idx}" class="block text-[10px] font-semibold">Nitel değerlendirme (sayısal atama yapmaz):</label>
+                            <select id="draftFuzzyQualitative_${idx}" data-fuzzy-qualitative-select="true" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
+                              <option value="skip">Seçmeden devam et (sayısal modelleme yok)</option>
+                              <option value="degrees_exist">Evet, bu kavramın dereceleri vardır.</option>
+                              <option value="depends_on_context">Koşullara göre değişir.</option>
+                              <option value="binary_reject">Hayır, ya vardır ya yoktur (dereceli adayı reddet).</option>
+                              <option value="unsure">Henüz emin değilim.</option>
+                              <option value="own_explanation">Kendi açıklamamı yapmak istiyorum.</option>
+                            </select>
+                          </div>
+                          <label class="flex items-center gap-1.5 cursor-pointer font-medium">
+                            <input id="draftEnableFuzzyNumeric_${idx}" type="checkbox" />
+                            <span>İsteğe bağlı: Bu bağlam için kendi derece değerimi (0–1) onaylayarak ekle</span>
+                          </label>
+                          <div id="draftFuzzyNumericFields_${idx}" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <div>
+                              <label for="draftFuzzyContext_${idx}" class="block text-[10px] font-semibold">Bağlam etiketi</label>
+                              <input id="draftFuzzyContext_${idx}" type="text" maxlength="48" value="${escapeHtml(claim.fuzzyCandidate.context || claim.scope || "düşünsel")}" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            </div>
+                            <div>
+                              <label for="draftFuzzyDegree_${idx}" class="block text-[10px] font-semibold">Üyelik derecesi (0.00 – 1.00, boş bırakılabilir)</label>
+                              <input id="draftFuzzyDegree_${idx}" type="number" min="0" max="1" step="0.05" placeholder="Örn: 0.80" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                            </div>
+                          </div>
+                        </div>
+                      ` : (claim.formalAstCandidate && claim.formalAstCandidate.ast ? `
                         <div class="p-2.5 rounded-xl border text-[11px] space-y-1.5" style="background: var(--bg); border-color: var(--olive);">
                           <div class="flex items-center justify-between gap-2 flex-wrap">
                             <span class="font-semibold" style="color: var(--olive);">Biçimsel Mantık Önizlemesi (${escapeHtml(claim.formalAstCandidate.logicType)})</span>
@@ -4365,7 +4543,7 @@
                         <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
                           ${escapeHtml(claim.formalizationReason)}
                         </p>
-                      ` : '')}
+                      ` : ''))}
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                         <div class="space-y-1">
                           <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
@@ -5110,18 +5288,31 @@
                 <div class="mt-2 space-y-1.5 p-2 rounded-lg border" style="background: var(--surface); border-color: var(--border); color: var(--ink-secondary);">
                   <div><strong>Argüman:</strong> Bileşen: ${arg?.components?.length || 0} · Toulmin: ${arg?.toulmin?.length || 0} · İlişki: ${arg?.relations?.length || 0} · Şema: ${arg?.schemes?.length || 0} · Safsata Riski: ${arg?.fallacies?.findings?.length || 0} · Karşı-Örnek: ${(arg?.counterexamples?.hypothetical?.length || 0) + (arg?.counterexamples?.formal?.countermodels?.length || 0)}</div>
                   ${arg?.grounded ? `<div><strong>Grounded Semantics:</strong> IN=${(arg.grounded.groundedExtension || []).length}, OUT=${(arg.grounded.outNodes || []).length}, UNDEC=${(arg.grounded.undecidedNodes || []).length}</div>` : ''}
-                  <div><strong>Seçilen Strateji:</strong> ${escapeHtml(stratLabel)} ${sel ? `(skor: ${sel.rankingScore})` : ''}</div>
-                  ${sel ? `<div><strong>Engellenen Aday:</strong> ${(strat.blocked || []).length} · <strong>İz Doğrulama:</strong> ${strat.traceVerified ? 'Doğrulandı' : 'Bekliyor'}</div>` : ''}
+                  ${(() => {
+                    const liveMeta = state.currentNode?.sadeStrategyMeta || state.activeStrategyTurn || null;
+                    const shownSel = liveMeta || sel;
+                    const shownLabel = liveMeta ? (STRATEGY_LABELS_TR[liveMeta.strategyType] || liveMeta.strategyLabelTr || liveMeta.strategyType) : stratLabel;
+                    const shownQuestion = liveMeta ? liveMeta.questionText : (sel ? sel.questionText : "");
+                    const shownQId = liveMeta ? liveMeta.questionId : (sel ? sel.questionId : "—");
+                    const shownRat = liveMeta ? liveMeta.rationale : (sel ? sel.rationale : "");
+                    const shownVerified = liveMeta ? liveMeta.traceVerified : Boolean(strat?.traceVerified);
+                    return `
+                      <div data-dev-active-strategy="true"><strong>Ekrandaki Strateji:</strong> ${escapeHtml(shownLabel)} ${shownSel?.rankingScore != null ? `(skor: ${shownSel.rankingScore})` : ''} · <code>${escapeHtml(shownQId)}</code></div>
+                      ${shownQuestion ? `<div data-dev-active-question="true"><strong>Ekrandaki Soru:</strong> ${escapeHtml(shownQuestion)}</div>` : ''}
+                      ${shownRat ? `<div><strong>Gerekçe:</strong> ${escapeHtml(shownRat)}</div>` : ''}
+                      <div><strong>Engellenen Aday:</strong> ${(strat?.rejectedCandidates || strat?.blocked || []).length} · <strong>İz Doğrulama:</strong> ${shownVerified ? 'Doğrulandı' : 'Bekliyor'}${liveMeta?.geminiQuestionOverridden ? ' · <em>(SADE sorusu korundu)</em>' : ''}</div>
+                    `;
+                  })()}
                   <div class="text-[10px] opacity-75">${escapeHtml(RANKING_SCORE_DISCLAIMER_TR)}</div>
                 </div>
               </details>`;
             })()}
           </div>
         </div>
-      ` : (state.strategy?.selected ? `
+      ` : ((state.currentNode?.sadeStrategyMeta || state.strategy?.selected) ? `
         <div class="p-3 rounded-2xl border text-xs space-y-1" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
           <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Sokratik Odak</div>
-          <div>${escapeHtml(state.strategy.selected.rationale || "Düşüncenizi netleştirmek için en açıklayıcı soruya odaklanılıyor.")}</div>
+          <div>${escapeHtml((state.currentNode?.sadeStrategyMeta?.plainUserExplanationTr) || (state.strategy?.selected?.plainUserExplanationTr) || "Düşüncenizi netleştirmek için en açıklayıcı soruya odaklanılıyor.")}</div>
         </div>
       ` : "");
 
@@ -5766,7 +5957,7 @@
       document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
       document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
       document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
-      // --- Guided Concept Laboratory (Rehberli Kavram Laboratuvarı — Sprint 04, Developer Mode Only) ---
+      // --- Guided Concept Laboratory (Rehberli Kavram Laboratuvarı — Sprint 04.1, Developer Mode Only) ---
       const DEFAULT_CONCEPT_LAB_STATE = () => ({
         activeScenario: "özgürlük",
         advancedView: false,
@@ -5777,7 +5968,17 @@
         soritesGrains: 30,
         autonomyVal: 8,
         coercionVal: 2,
+        mfType: "trapezoidal",
         mfParams: { a: 5, b: 7.5, c: 10, d: 10 },
+        mfConfigs: {
+          triangular: { a: 3, b: 6, c: 9 },
+          trapezoidal: { a: 5, b: 7.5, c: 10, d: 10 },
+          gaussian: { mean: 7, sigma: 1.5 },
+          singleton: { x0: 7 },
+          piecewise_linear: { pointsText: "0:0, 4:0.2, 7:0.8, 10:1" }
+        },
+        mfError: "",
+        mfSuggestion: "",
         glossaryFilter: "",
         openTooltipId: null,
         compareSnapshot: null,
@@ -5802,22 +6003,37 @@
 
       const WALKTHROUGH_STEPS_TR = [
         { title: "1. Kavram Seçimi", body: "Üst sekmelerden özgürlük, adalet, cesaret, doğruluk veya Sorites senaryolarından birini seçin." },
-        { title: "2. Boyut & Derece", body: "Kavram boyutlarının sürgülerini 0–1 aralığında değiştirerek dereceli üyeliği gözlemleyin." },
-        { title: "3. Üyelik Fonksiyonu (MF)", body: "Trapezoid sınır noktalarını (a, b, c, d) değiştirerek kavramın geçiş bölgesini düzenleyin." },
-        { title: "4. Bulanık Kural Aktivasyonu", body: "Öncül derecelerinin seçili t-norm operatörüyle nasıl birleşip kural aktivasyonu (α) ürettiğini görün." },
-        { title: "5. Operatör Ailesi Karşılaştırması", body: "Min-Max (Zadeh), Product ve Łukasiewicz ailelerinin aynı girdi için ürettiği farkları yan yana kıyaslayın." },
-        { title: "6. Durulaştırma & Çıktı", body: "Birleştirilmiş bulanık çıktı eğrisinin Centroid yöntemiyle tek bir temsil değerine dönüşümünü izleyin." },
-        { title: "7. Duyarlılık Analizi", body: "Özerklik ve baskı girdilerindeki küçük değişimlerin sonuca ne kadar etki ettiğini ölçün." },
-        { title: "8. Sokratik Karar Etkisi Önizlemesi", body: "Gerçek deterministik SADE strateji motorunun bu izole senaryoda hangi Sokratik soruyu seçtiğini görün." },
-        { title: "9. İzole Sandbox & Açık Onay", body: "Buradaki hiçbir değişiklik aktif diyaloğa otomatik aktarılmaz; aktarım yalnızca açık onay kutusu ile yapılır." }
+        { title: "2. Boyut & Derece", body: "Kavram boyutlarının sürgülerini 0–1 aralığında değiştirerek dereceli üyeliği ve neden-sonuç değişimini gözlemleyin." },
+        { title: "3. Üyelik Fonksiyonu (MF)", body: "Üçgen, trapez, Gaussian, singleton veya parçalı doğrusal eğrilerden birini seçip sınır parametrelerini düzenleyin." },
+        { title: "4. Operatör Ailesi Karşılaştırması", body: "Min-Max (Zadeh), Product ve Łukasiewicz ailelerinin aynı boyut girdileri için ürettiği farkları yan yana kıyaslayın." },
+        { title: "5. Ayrı Mamdani Kural Örneği", body: "Özerklik ve Baskı girdileriyle çalışan Mamdani kuralının aktivasyon (α) ve Centroid çıktısını ayrı gözlemleyin." },
+        { title: "6. Anlık Karşılaştırma", body: "Anlık Karşılaştır ile mevcut değerleri kaydedin, ardından bir sürgüyü oynatıp girdi/çıktı farklarını karşılaştırın." },
+        { title: "7. Duyarlılık Analizi", body: "Hangi parametrenin +0.10 değiştiğini ve hangisinin sabit tutulduğunu görerek sınırlayıcı ölçütü test edin." },
+        { title: "8. Sokratik Karar Etkisi Önizlemesi", body: "Gerçek deterministik SADE strateji motorunun güncel boyut değerlerine göre hangi Sokratik soruyu ve gerekçeyi ürettiğini görün." },
+        { title: "9. İzole Sandbox & Açık Onay", body: "Buradaki hiçbir değişiklik aktif diyaloğa otomatik aktarılmaz; aktarım yalnızca önizleme ve açık onay kutusu ile yapılır." }
       ];
 
       const LAB_TOOLTIPS_TR = {
-        mu: "Üyelik derecesi (μ ∈ [0,1]): Bir örneğin bulanık kavrama ne ölçüde ait olduğunu gösterir; olasılık değildir.",
-        alpha: "Kural aktivasyon derecesi (α): Bulanık kuralın öncül koşullarının birlikte sağlanma derecesidir.",
-        centroid: "Centroid (Ağırlık Merkezi): Bulanık çıktı eğrisini deterministik tek bir sayısal değere özetleyen durulaştırma yöntemidir.",
-        tnorm: "t-norm (VE operatörü): Min-Max, Product veya Łukasiewicz kurallarıyla iki üyelik derecesini birleştirir.",
-        provenance: "Kaynak etiketi (Provenance): Örnek veri ile kullanıcının açıkça onayladığı inancı birbirinden ayırır."
+        mu: "Üyelik derecesi (μ ∈ [0,1]): Bir örneğin bulanık kavrama ne ölçüde ait olduğunu gösterir; olasılık değildir. Değiştiğinde birleşik derece ve gerilim güncellenir.",
+        dims: "Kavram Boyutları: Her sürgü o boyutun karşılanma düzeyini (0–1) temsil eder. Sürgüyü oynattığınızda Neden-Sonuç, 3 Operatör Karşılaştırması, Duyarlılık ve Sokratik Karar Önizlemesi anında güncellenir.",
+        tnorm: "Operatör Ailesi (t-norm): İki ölçütü birleştirme varsayımını belirler (Min-Max en düşüğü alır, Product çarpar, Łukasiewicz toplam eşiği uygular). Seçim değişince birleşik derece ve sınırlayıcı davranış değişir.",
+        mf_type: "Üyelik Fonksiyonu Türü: Kavram sınırının şeklini (üçgen, trapez, Gaussian, singleton, parçalı doğrusal) belirler. Tür değiştiğinde eğri geometrisi ve üyelik çıktısı güncellenir.",
+        mf_params: "MF Parametreleri: Eğrinin başlangıç, tepe veya yayılım sınırlarıdır. Geçerli bir değişiklik eğriyi ve çıktıyı yeniler; geçersiz sınırda düzeltme önerisi gösterilir.",
+        mamdani: "Mamdani Kuralı (Ayrı Örnek): Boyut sürgülerinden bağımsız olarak Özerklik (0–10) ve Baskı (0–10) girdileriyle kural aktivasyonu (α) ve Centroid çıktısı üretir.",
+        alpha: "Kural aktivasyon derecesi (α): Mamdani kuralının öncül koşullarının birlikte sağlanma derecesidir. Özerklik veya Baskı değiştikçe güncellenir.",
+        centroid: "Centroid (Ağırlık Merkezi): Kırpılmış bulanık çıktı eğrisini tek bir sayısal özet değere dönüştürür.",
+        sensitivity: "Duyarlılık Analizi: Bir parametreyi +0.10 artırırken diğerini sabit tutar; hangi ölçütün sonucu ne kadar etkilediğini yerel olarak gösterir.",
+        snapshot: "Anlık Karşılaştır: Şu anki girdileri ve hesaplanan çıktıları kaydeder; sonraki değişikliklerle aradaki sayısal farkı (Δ) gösterir.",
+        provenance: "Kaynak etiketi (Provenance): Deneysel örnek veri (hypothetical_model) ile kullanıcının açıkça onayladığı inancı (user_confirmed) birbirinden ayırır.",
+        import: "Aktif Diyaloğa Aktarım: Yalnızca önizlemeyi görüp onay kutusunu işaretlediğinizde seçili kavramı, boyutları, değerleri ve varsa kuralları aktif oturuma aktarır."
+      };
+
+      const MF_USAGE_TR = {
+        triangular: { bounds: "0 ≤ a ≤ b ≤ c ≤ 10", note: "Tek bir tepe noktası (b) etrafında doğrusal geçişli kavramlar için uygundur." },
+        trapezoidal: { bounds: "0 ≤ a ≤ b ≤ c ≤ d ≤ 10", note: "Tepe düzlüğü ([b, c]) olan, belirli aralıkta tam üyelik taşıyan kavramlar için uygundur." },
+        gaussian: { bounds: "0 ≤ mean ≤ 10, 0.1 ≤ sigma ≤ 5", note: "Keskin köşesiz, yumuşak çan eğrisi geçişi istenen kavramlar için uygundur." },
+        singleton: { bounds: "0 ≤ x0 ≤ 10", note: "Yalnızca tek bir kesin noktada (x0) μ = 1 alan referans sınır testi için kullanılır." },
+        piecewise_linear: { bounds: "x artan (0..10), μ ∈ [0,1], en az 2 nokta", note: "Asimetrik veya çok kırılımlı özel kavramsal geçiş profilleri için uygundur." }
       };
 
       function pushConceptLabUndo() {
@@ -5829,9 +6045,9 @@
       function renderAccessibleTooltip(id, label) {
         const text = LAB_TOOLTIPS_TR[id] || "";
         const isOpen = conceptLabState.openTooltipId === id;
-        return `<span class="inline-flex items-center gap-1 relative">
-          <button type="button" data-lab-tooltip="${escapeHtml(id)}" aria-expanded="${isOpen ? "true" : "false"}" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer" style="border-color: var(--border); background: var(--gold-soft); color: var(--ink);" title="${escapeHtml(text)}">${escapeHtml(label)} ?</button>
-          ${isOpen ? `<span role="note" class="block mt-1 p-2 rounded-lg border text-[11px]" style="border-color: var(--gold); background: var(--surface); color: var(--ink);">${escapeHtml(text)}</span>` : ""}
+        return `<span class="inline-flex items-center gap-1 relative align-middle">
+          <button type="button" data-lab-tooltip="${escapeHtml(id)}" aria-expanded="${isOpen ? "true" : "false"}" aria-label="${escapeHtml(label)} açıklaması" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer focus:outline-none focus:ring-2" style="border-color: var(--border); background: var(--gold-soft); color: var(--ink);" title="${escapeHtml(text)}">${escapeHtml(label)} ?</button>
+          ${isOpen ? `<span role="note" data-lab-tooltip-note="${escapeHtml(id)}" class="block mt-1 p-2 rounded-lg border text-[11px] font-normal max-w-xs" style="border-color: var(--gold); background: var(--surface); color: var(--ink);">${escapeHtml(text)}</span>` : ""}
         </span>`;
       }
 
@@ -5848,20 +6064,74 @@
           const mx = pad + Math.max(0, Math.min(1, (markerX - domainMin) / Math.max(1e-9, domainMax - domainMin))) * (w - 2 * pad);
           markerSvg = `<line x1="${mx.toFixed(1)}" y1="${pad}" x2="${mx.toFixed(1)}" y2="${h - pad}" stroke="var(--terracotta)" stroke-width="1.5" stroke-dasharray="3 2" />`;
         }
-        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-24 rounded-lg border" style="border-color: var(--border); background: color-mix(in srgb, var(--surface) 88%, var(--gold-soft));">
+        return `<svg data-lab-mf-svg="true" viewBox="0 0 ${w} ${h}" class="w-full h-24 rounded-lg border" style="border-color: var(--border); background: color-mix(in srgb, var(--surface) 88%, var(--gold-soft));">
           <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="var(--border)" stroke-width="1"/>
           <polyline fill="none" stroke="var(--olive)" stroke-width="2.2" points="${pts}" />
           ${markerSvg}
         </svg>`;
       }
 
+      function parsePiecewisePoints(text) {
+        const rawParts = String(text || "").split(",").map(s => s.trim()).filter(Boolean);
+        if (rawParts.length < 2) {
+          return { ok: false, error: "En az 2 nokta gerekir.", suggestion: "Örnek format: 0:0, 4:0.2, 7:0.8, 10:1" };
+        }
+        const pts = [];
+        for (const part of rawParts) {
+          const pair = part.split(":").map(s => Number(s.trim()));
+          if (pair.length !== 2 || !Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) {
+            return { ok: false, error: `Geçersiz nokta biçimi: "${part}".`, suggestion: "Her noktayı x:μ biçiminde yazın (örn. 0:0, 5:0.5, 10:1)." };
+          }
+          if (pair[0] < 0 || pair[0] > 10 || pair[1] < 0 || pair[1] > 1) {
+            return { ok: false, error: `Sınır dışı nokta (${pair[0]}:${pair[1]}).`, suggestion: "x değerleri 0–10 arasında, μ değerleri 0–1 arasında olmalıdır." };
+          }
+          if (pts.length > 0 && pair[0] < pts[pts.length - 1].x) {
+            return { ok: false, error: "x değerleri artan sırada olmalıdır.", suggestion: "Noktaları küçükten büyüğe sıralayın (örn. 0:0, 4:0.2, 7:0.8, 10:1)." };
+          }
+          pts.push({ x: pair[0], mu: pair[1] });
+        }
+        return { ok: true, points: pts };
+      }
+
+      function buildActiveMfSet(stateSnap) {
+        const mfType = stateSnap.mfType || "trapezoidal";
+        const cfg = (stateSnap.mfConfigs && stateSnap.mfConfigs[mfType]) || {};
+        const base = {
+          setId: "lab_active_mf",
+          conceptId: "özerklik",
+          label: "Yüksek (Düzenlenebilir MF)",
+          domainMin: 0,
+          domainMax: 10,
+          membershipFunctionType: mfType,
+          provenance: "hypothetical_model",
+          userConfirmed: false
+        };
+        if (mfType === "triangular") {
+          return createFuzzySet({ ...base, membershipFunctionParameters: { a: cfg.a ?? 3, b: cfg.b ?? 6, c: cfg.c ?? 9 } });
+        }
+        if (mfType === "gaussian") {
+          return createFuzzySet({ ...base, membershipFunctionParameters: { mean: cfg.mean ?? 7, sigma: cfg.sigma ?? 1.5 } });
+        }
+        if (mfType === "singleton") {
+          return createFuzzySet({ ...base, membershipFunctionParameters: { c: cfg.x0 ?? 7 } });
+        }
+        if (mfType === "piecewise_linear") {
+          const parsed = parsePiecewisePoints(cfg.pointsText || "0:0, 4:0.2, 7:0.8, 10:1");
+          const pts = (parsed.ok ? parsed.points : [{ x: 0, mu: 0 }, { x: 10, mu: 1 }]).map(p => ({ x: p.x, y: p.mu }));
+          return createFuzzySet({ ...base, membershipFunctionParameters: { points: pts } });
+        }
+        const tp = stateSnap.mfConfigs?.trapezoidal || stateSnap.mfParams || { a: 5, b: 7.5, c: 10, d: 10 };
+        return createFuzzySet({ ...base, membershipFunctionType: "trapezoidal", membershipFunctionParameters: { a: tp.a, b: tp.b, c: tp.c, d: tp.d } });
+      }
+
       function buildLabFreedomBundle(tpl, stateSnap) {
-        const mp = stateSnap.mfParams || { a: 5, b: 7.5, c: 10, d: 10 };
+        const activeSet0 = buildActiveMfSet(stateSnap);
         const sets = tpl.exampleSets.map((s, idx) => {
           if (idx === 0) {
             return createFuzzySet({
               ...s,
-              parameters: { a: mp.a, b: mp.b, c: mp.c, d: mp.d },
+              membershipFunctionType: activeSet0.membershipFunctionType,
+              membershipFunctionParameters: activeSet0.membershipFunctionParameters,
               provenance: "hypothetical_model",
               userConfirmed: false
             });
@@ -5913,12 +6183,76 @@
           btn.addEventListener("click", () => {
             pushConceptLabUndo();
             conceptLabState.activeScenario = btn.dataset.labScenario;
+            conceptLabState.mfError = "";
+            conceptLabState.mfSuggestion = "";
             renderConceptLab();
           });
         });
 
         const tpl = templates[conceptLabState.activeScenario] || templates["özgürlük"];
         const stepObj = WALKTHROUGH_STEPS_TR[conceptLabState.walkthroughStep] || WALKTHROUGH_STEPS_TR[0];
+        const dims = tpl.concept.dimensions || [];
+        const dimA = dims[0] || { dimensionId: "düşünsel_özgürlük", label: "Düşünsel Özgürlük" };
+        const dimB = dims[1] || { dimensionId: "ekonomik_özgürlük", label: "Ekonomik Özgürlük" };
+        const currValA = Number((conceptLabState.dimensionRatings[dimA.dimensionId] ?? 0.5).toFixed(2));
+        const currValB = Number((conceptLabState.dimensionRatings[dimB.dimensionId] ?? 0.5).toFixed(2));
+        const prevValA = conceptLabPrevState ? Number((conceptLabPrevState.dimensionRatings?.[dimA.dimensionId] ?? currValA).toFixed(2)) : currValA;
+        const prevValB = conceptLabPrevState ? Number((conceptLabPrevState.dimensionRatings?.[dimB.dimensionId] ?? currValB).toFixed(2)) : currValB;
+
+        const dimOpComparison = compareOperatorFamilies(currValA, currValB, dimA.label, dimB.label);
+        const dimCauseEffect = computeDynamicCauseEffect(
+          { valueA: prevValA, valueB: prevValB, labelA: dimA.label, labelB: dimB.label, operatorFamily: conceptLabPrevState?.operatorFamily || conceptLabState.operatorFamily },
+          { valueA: currValA, valueB: currValB, labelA: dimA.label, labelB: dimB.label, operatorFamily: conceptLabState.operatorFamily }
+        );
+        const dimSensitivity = runSensitivityAnalysis({
+          valueA: currValA,
+          valueB: currValB,
+          labelA: dimA.label,
+          labelB: dimB.label,
+          operatorFamily: conceptLabState.operatorFamily,
+          delta: 0.1
+        });
+        const dimDecisionPreview = computeDecisionImpactPreview({
+          conceptId: tpl.concept.conceptId,
+          valueA: currValA,
+          valueB: currValB,
+          prevValueA: prevValA,
+          prevValueB: prevValB,
+          labelA: dimA.label,
+          labelB: dimB.label,
+          operatorFamily: conceptLabState.operatorFamily
+        });
+        const trueMamdaniModel = runLabMamdaniModel({
+          conceptId: tpl.concept.conceptId,
+          rawA: conceptLabState.autonomy,
+          rawB: conceptLabState.coercion,
+          labelA: tpl.concept.conceptId === "adalet" ? "Fırsat Eşitliği" : "Özerklik",
+          labelB: tpl.concept.conceptId === "adalet" ? "Yapısal Engel" : "Baskı",
+          operatorFamily: conceptLabState.operatorFamily,
+          defuzzificationMethod: conceptLabState.defuzzificationMethod
+        });
+        const trueSensitivity = runTrueModelSensitivity({
+          conceptId: tpl.concept.conceptId,
+          rawA: conceptLabState.autonomy,
+          rawB: conceptLabState.coercion,
+          labelA: tpl.concept.conceptId === "adalet" ? "Fırsat Eşitliği" : "Özerklik",
+          labelB: tpl.concept.conceptId === "adalet" ? "Yapısal Engel" : "Baskı",
+          operatorFamily: conceptLabState.operatorFamily,
+          defuzzificationMethod: conceptLabState.defuzzificationMethod,
+          delta: 1.0
+        });
+
+        let activeInference = null;
+        if (conceptLabState.activeScenario === "özgürlük") {
+          const bundle = buildLabFreedomBundle(tpl, conceptLabState);
+          activeInference = runFuzzyInference({
+            ...bundle,
+            operatorFamily: conceptLabState.operatorFamily,
+            defuzzificationMethod: conceptLabState.defuzzificationMethod,
+            requireUserConfirmation: false,
+            allowIllustrativeExamples: true
+          });
+        }
 
         // §6.1 Introduction Panel + §6.10 Top Controls
         let mainHtml = `
@@ -5926,9 +6260,9 @@
           <button type="button" id="conceptLabIntroToggleBtn" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color: var(--olive); background: var(--gold-soft);">
             ${conceptLabState.introOpen ? "Tanıtım Panelini Gizle" : "Tanıtım Panelini Göster"}
           </button>
-          <div class="flex flex-wrap gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="labUndoBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);" ${conceptLabUndoStack.length ? "" : "disabled"}>Geri Al (${conceptLabUndoStack.length})</button>
-            <button type="button" id="labSnapshotBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Anlık Karşılaştır</button>
+            <button type="button" id="labSnapshotBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Anlık Karşılaştır</button>${renderAccessibleTooltip("snapshot", "Karşılaştır")}
             <button type="button" id="labResetBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Varsayılana Sıfırla</button>
             <button type="button" id="labClearBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Temizle</button>
           </div>
@@ -5938,9 +6272,9 @@
           <section data-lab-intro-panel="true" class="p-3.5 rounded-xl border space-y-2 text-xs" style="border-color: var(--olive); background: var(--gold-soft);">
             <div class="grid sm:grid-cols-2 gap-2.5">
               <div><strong>Kavram Laboratuvarı Nedir?</strong><p class="opacity-85 mt-0.5">Felsefi kavramların dereceli ve bağlamsal sınırlarını incelemek için geliştirici moduna özel, deterministik ve izole bir deney alanıdır.</p></div>
-              <div><strong>Neyi Modeller?</strong><p class="opacity-85 mt-0.5">Özgürlük, adalet, cesaret, doğruluk ve Sorites kavramlarının üyelik derecelerini (μ ∈ [0,1]), operatör etkisini ve strateji önizlemesini modeller.</p></div>
-              <div><strong>Ne Değildir?</strong><p class="opacity-85 mt-0.5">Olasılık hesabı, ahlaki puanlama, kişilik/zekâ testi veya otomatik inanç çıkarımı değildir; sürgü hareketleri aktif diyaloğu değiştirmez.</p></div>
-              <div><strong>Nasıl Kullanılır?</strong><p class="opacity-85 mt-0.5">Bir kavram seçin, rehberli adımları izleyin, sürgüleri ve MF sınırlarını değiştirerek neden-sonuç ve duyarlılık analizini gözlemleyin.</p></div>
+              <div><strong>Neyi Modeller? (Bir Değeri Değiştirmek Neyi Değiştirir?)</strong><p class="opacity-85 mt-0.5">Örneğin <strong>Düşünsel Özgürlük = 0.85</strong> iken <strong>Ekonomik Özgürlük 0.30 → 0.60</strong> yapıldığında, Minimum modelinde birleşik sonuç <strong>0.30 → 0.60 (+0.30)</strong> yükselir; iki boyut arasındaki gerilim 0.55'ten 0.25'e düşer ve Sokratik soru odağı <em>dereceli gerilim</em> yerine <em>yeterlilik eşiği</em> sorgulamasına geçer.</p></div>
+              <div><strong>Ne Değildir?</strong><p class="opacity-85 mt-0.5">Olasılık hesabı, ahlaki puanlama, kişilik/zekâ testi veya otomatik inanç çıkarımı değildir; açık onay verilene kadar aktif diyaloğu değiştirmez.</p></div>
+              <div><strong>Nasıl Kullanılır?</strong><p class="opacity-85 mt-0.5">Kavram seçin, boyut sürgülerini veya MF parametrelerini değiştirin; operatör farkını, duyarlılık analizini, anlık karşılaştırmayı ve Sokratik karar etkisini izleyin.</p></div>
             </div>
           </section>
         ` : ""}
@@ -5962,7 +6296,6 @@
           <p class="text-[11px] mt-1.5 italic opacity-75">Örnek ifade: "${escapeHtml(tpl.promptExampleTr)}"</p>
         </div>`;
 
-        let activeInference = null;
         if (conceptLabState.activeScenario === "sorites") {
           const cmp = compareSoritesModels(conceptLabState.soritesGrains);
           const curve = sampleMembershipCurve(tpl.exampleSets[0], 40);
@@ -5983,82 +6316,147 @@
             <p class="text-[11px] opacity-80">${escapeHtml(cmp.epistemicNoteTr)}</p>
           </div>`;
         } else {
-          const dims = tpl.concept.dimensions || [];
-          const obsList = dims.map(d => {
-            const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
-            return createFuzzyObservation({
-              observationId: `lab_obs_${d.dimensionId}`,
-              conceptId: tpl.concept.conceptId,
-              subject: d.label,
-              membershipDegree: v,
-              provenance: "hypothetical_model",
-              userConfirmed: false,
-              context: { contextId: "genel", label: "Genel" }
-            });
-          });
-
-          let inferenceHtml = "";
-          if (conceptLabState.activeScenario === "özgürlük") {
-            const bundle = buildLabFreedomBundle(tpl, conceptLabState);
-            activeInference = runFuzzyInference({
-              ...bundle,
-              operatorFamily: conceptLabState.operatorFamily,
-              defuzzificationMethod: conceptLabState.defuzzificationMethod,
-              requireUserConfirmation: false,
-              allowIllustrativeExamples: true
-            });
-            const prevBundle = conceptLabPrevState ? buildLabFreedomBundle(tpl, conceptLabPrevState) : null;
-            const prevInf = prevBundle ? runFuzzyInference({
-              ...prevBundle,
-              operatorFamily: conceptLabPrevState.operatorFamily,
-              defuzzificationMethod: conceptLabPrevState.defuzzificationMethod,
-              requireUserConfirmation: false,
-              allowIllustrativeExamples: true
-            }) : null;
-
-            const valA = conceptLabState.autonomyVal / 10;
-            const valB = 1 - (conceptLabState.coercionVal / 10);
-            const prevValA = conceptLabPrevState ? (conceptLabPrevState.autonomyVal / 10) : valA;
-            const prevValB = conceptLabPrevState ? (1 - (conceptLabPrevState.coercionVal / 10)) : valB;
-            const causeEffect = computeDynamicCauseEffect(
-              { valueA: prevValA, valueB: prevValB, labelA: "Özerklik", labelB: "Baskısızlık", operatorFamily: conceptLabPrevState?.operatorFamily || conceptLabState.operatorFamily },
-              { valueA: valA, valueB: valB, labelA: "Özerklik", labelB: "Baskısızlık", operatorFamily: conceptLabState.operatorFamily }
-            );
-
-            const opComparison = compareOperatorFamilies(valA, valB, "Özerklik", "Baskısızlık");
-
-            const sensitivity = runSensitivityAnalysis({
-              valueA: valA,
-              valueB: valB,
-              labelA: "Özerklik",
-              labelB: "Baskısızlık",
-              operatorFamily: conceptLabState.operatorFamily,
-              delta: 0.1
-            });
-
-            const decisionPreview = computeDecisionImpactPreview({
-              conceptId: tpl.concept.conceptId,
-              valueA: conceptLabState.dimensionRatings["düşünsel_özgürlük"] ?? valA,
-              valueB: conceptLabState.dimensionRatings["ekonomik_özgürlük"] ?? valB,
-              labelA: "Düşünsel Özgürlük",
-              labelB: "Ekonomik Özgürlük",
-              operatorFamily: conceptLabState.operatorFamily
-            });
-
-            const mfCurve = sampleMembershipCurve(bundle.sets[0], 40);
-            const mp = conceptLabState.mfParams;
-
-            inferenceHtml = `
-            <div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold">Örnek Mamdani Kuralı: Özerklik YÜKSEK VE Baskı DÜŞÜK ⇒ Özgürlük YÜKSEK ${renderAccessibleTooltip("alpha", "α")}</span>
+          // 1. Dimension Sliders (drives Cause-Effect, 3-Operator Comparison, Sensitivity, Decision Preview)
+          mainHtml += `<div data-lab-dimensions="true" class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold">Kavram Boyutları (İzole Deney — Aktif İnanç Değildir) ${renderAccessibleTooltip("dims", "Boyutlar")} ${renderAccessibleTooltip("provenance", "Provenance")}</span>
+              <div class="flex items-center gap-1.5">
+                <label for="labOpFamilySelect" class="text-[11px] font-medium">Operatör:</label>
                 <select id="labOpFamilySelect" class="text-xs px-2 py-1 rounded border" style="background: var(--surface); border-color: var(--border);">
                   <option value="min_max" ${conceptLabState.operatorFamily === "min_max" ? "selected" : ""}>Min-Max (Zadeh)</option>
                   <option value="product" ${conceptLabState.operatorFamily === "product" ? "selected" : ""}>Product</option>
                   <option value="lukasiewicz" ${conceptLabState.operatorFamily === "lukasiewicz" ? "selected" : ""}>Łukasiewicz</option>
                 </select>
+                ${renderAccessibleTooltip("tnorm", "t-norm")}
               </div>
-              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            </div>
+            <div class="space-y-2.5">
+              ${dims.map(d => {
+                const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
+                return `<div class="text-xs">
+                  <div class="flex justify-between">
+                    <span><strong>${escapeHtml(d.label)}</strong> — ${escapeHtml(d.description)}</span>
+                    <span class="font-mono" data-lab-dim-val="${escapeHtml(d.dimensionId)}">μ = ${Number(v).toFixed(2)}</span>
+                  </div>
+                  <input type="range" data-lab-dim="${escapeHtml(d.dimensionId)}" min="0" max="1" step="0.05" value="${v}" class="w-full" />
+                </div>`;
+              }).join("")}
+            </div>
+          </div>`;
+
+          // 2. Dynamic Cause-Effect + 3-Operator Comparison + Sensitivity + Socratic Decision Preview (linked to dimA & dimB)
+          const diffSign = dimCauseEffect.numericalDifference >= 0 ? "+" : "";
+          mainHtml += `
+          <div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
+            <div data-lab-cause-effect="true" class="p-2.5 rounded-lg border text-xs space-y-1" style="border-color: var(--olive); background: var(--gold-soft);">
+              <div class="font-semibold">Dinamik Neden-Sonuç Açıklaması (${escapeHtml(dimA.label)} &amp; ${escapeHtml(dimB.label)})</div>
+              <div data-lab-cause-summary="true">Önceki → Güncel (${escapeHtml(conceptLabState.operatorFamily)}): <strong>${dimCauseEffect.previousResult.toFixed(2)} → ${dimCauseEffect.currentResult.toFixed(2)}</strong> (fark: <strong>${diffSign}${dimCauseEffect.numericalDifference.toFixed(2)}</strong>) · Sınırlayıcı ölçüt: <strong>${escapeHtml(dimCauseEffect.limitingCriterion)}</strong></div>
+              <p class="mt-0.5">${escapeHtml(dimCauseEffect.mathematicalExplanationTr)}</p>
+              <p class="mt-0.5 opacity-85">${escapeHtml(dimCauseEffect.philosophicalInterpretationTr)}</p>
+            </div>
+
+            <div data-lab-operator-compare="true" class="p-2.5 rounded-lg border space-y-1.5 text-xs" style="border-color: var(--border);">
+              <div class="font-semibold">3 Operatör Ailesi Karşılaştırması (${escapeHtml(dimA.label)}=${currValA.toFixed(2)}, ${escapeHtml(dimB.label)}=${currValB.toFixed(2)}) ${renderAccessibleTooltip("tnorm", "t-norm")}</div>
+              <div class="grid sm:grid-cols-3 gap-2">
+                ${(dimOpComparison.comparisons || []).map(row => `<div data-lab-op-card="${escapeHtml(row.familyId)}" class="p-2 rounded border" style="border-color: ${row.familyId === conceptLabState.operatorFamily ? "var(--olive)" : "var(--border)"};">
+                  <div class="font-semibold">${escapeHtml(row.nameTr || row.familyId)}</div>
+                  <div class="font-mono text-[10px]">${escapeHtml(row.formula)}</div>
+                  <div>Birleşik derece = <strong>${Number(row.result).toFixed(2)}</strong></div>
+                  <div class="text-[10px] opacity-80">${escapeHtml(row.explanationTr)}</div>
+                </div>`).join("")}
+              </div>
+            </div>
+
+            <div data-lab-sensitivity="true" class="p-2.5 rounded-lg border space-y-1.5 text-xs" style="border-color: var(--border);">
+              <div class="font-semibold">Duyarlılık Analizi (Tek Parametre +0.10) ${renderAccessibleTooltip("sensitivity", "Duyarlılık")}</div>
+              <div>Taban sonuç: <strong>${Number(dimSensitivity.baseline?.result ?? 0).toFixed(2)}</strong> · Sınırlayıcı ölçüt: <strong>${escapeHtml(dimSensitivity.limitingCriterion || "—")}</strong></div>
+              <div class="grid sm:grid-cols-2 gap-1.5">
+                ${(dimSensitivity.variations || []).map(v => `<div data-lab-sens-row="true" class="p-1.5 rounded border" style="border-color: var(--border);">
+                  <div><strong>Değiştirilen:</strong> ${escapeHtml(v.parameter)} (${Number(v.before).toFixed(2)} → ${Number(v.after).toFixed(2)})</div>
+                  <div class="text-[11px] opacity-85"><strong>Sabit tutulan:</strong> ${escapeHtml(v.heldConstant)}</div>
+                  <div>Sonuç: <strong>${Number(v.beforeResult).toFixed(2)} → ${Number(v.afterResult).toFixed(2)}</strong> (duyarlılık: ${v.localSensitivity})</div>
+                </div>`).join("")}
+              </div>
+              <p class="text-[11px] opacity-80">${escapeHtml(dimSensitivity.caveatTr || "")}</p>
+            </div>
+
+            <div data-lab-decision-preview="true" class="p-2.5 rounded-lg border space-y-1 text-xs" style="border-color: var(--gold); background: var(--gold-soft);">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold">Sokratik Karar Etkisi Önizlemesi (Gerçek Strateji Motoru)</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded border" style="border-color: var(--olive);">İzole Sandbox</span>
+              </div>
+              <div><strong>Seçilen Strateji:</strong> ${escapeHtml(dimDecisionPreview.selectedStrategyLabelTr || dimDecisionPreview.selectedStrategy || "—")}</div>
+              <div><strong>Gerilim Durumu:</strong> ${escapeHtml(dimDecisionPreview.tensionLabelTr || "—")}</div>
+              <div><strong>Önizleme Sorusu:</strong> ${escapeHtml(dimDecisionPreview.candidateQuestionTr || "—")}</div>
+              <div data-lab-decision-rationale="true"><strong>Seçim Dayanağı:</strong> ${escapeHtml(dimDecisionPreview.rationaleTr || "—")}</div>
+              <div class="text-[10px] opacity-80">${escapeHtml(RANKING_SCORE_DISCLAIMER_TR)}</div>
+            </div>
+          </div>`;
+
+          // 3. All 5 Editable Membership Functions Editor (works in every non-Sorites scenario!)
+          const activeMfSet = buildActiveMfSet(conceptLabState);
+          const mfCurve = sampleMembershipCurve(activeMfSet, 40);
+          const mfMarkerX = conceptLabState.activeScenario === "özgürlük" ? conceptLabState.autonomyVal : Number((currValA * 10).toFixed(2));
+          const mfEvalSample = mfCurve.samples.reduce((best, s) => Math.abs(s.x - mfMarkerX) < Math.abs(best.x - mfMarkerX) ? s : best, mfCurve.samples[0] || { x: 0, mu: 0 });
+          const mfType = conceptLabState.mfType || "trapezoidal";
+          const mfCfg = conceptLabState.mfConfigs[mfType] || {};
+          const mfMeta = MF_USAGE_TR[mfType] || MF_USAGE_TR.trapezoidal;
+
+          let mfInputsHtml = "";
+          if (mfType === "triangular") {
+            mfInputsHtml = `<div class="grid grid-cols-3 gap-2">
+              <label>a: <input id="labMfTriA" type="number" min="0" max="10" step="0.5" value="${mfCfg.a}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>b: <input id="labMfTriB" type="number" min="0" max="10" step="0.5" value="${mfCfg.b}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>c: <input id="labMfTriC" type="number" min="0" max="10" step="0.5" value="${mfCfg.c}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+            </div>`;
+          } else if (mfType === "gaussian") {
+            mfInputsHtml = `<div class="grid grid-cols-2 gap-2">
+              <label>mean (merkez): <input id="labMfGaussMean" type="number" min="0" max="10" step="0.5" value="${mfCfg.mean}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>sigma (yayılım): <input id="labMfGaussSigma" type="number" min="0.1" max="5" step="0.1" value="${mfCfg.sigma}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+            </div>`;
+          } else if (mfType === "singleton") {
+            mfInputsHtml = `<div class="grid grid-cols-1 gap-2">
+              <label>x0 (tekil nokta): <input id="labMfSingX0" type="number" min="0" max="10" step="0.5" value="${mfCfg.x0}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+            </div>`;
+          } else if (mfType === "piecewise_linear") {
+            mfInputsHtml = `<div>
+              <label>Noktalar (x:μ, virgülle ayırın): <input id="labMfPiecewise" type="text" value="${escapeHtml(mfCfg.pointsText || "0:0, 4:0.2, 7:0.8, 10:1")}" class="w-full px-2 py-1 rounded border font-mono text-xs" style="background: var(--surface); border-color: var(--border);" /></label>
+            </div>`;
+          } else {
+            mfInputsHtml = `<div class="grid grid-cols-4 gap-2">
+              <label>a: <input id="labMfA" type="number" min="0" max="10" step="0.5" value="${mfCfg.a}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>b: <input id="labMfB" type="number" min="0" max="10" step="0.5" value="${mfCfg.b}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>c: <input id="labMfC" type="number" min="0" max="10" step="0.5" value="${mfCfg.c}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+              <label>d: <input id="labMfD" type="number" min="0" max="10" step="0.5" value="${mfCfg.d}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+            </div>`;
+          }
+
+          mainHtml += `<div data-lab-mf-editor="true" class="p-3 rounded-xl border space-y-2 text-xs" style="border-color: var(--border);">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold">Üyelik Fonksiyonu Eğitimi &amp; Düzenleyici ${renderAccessibleTooltip("mf_type", "MF Türü")} ${renderAccessibleTooltip("mf_params", "Parametreler")}</span>
+              <select id="labMfTypeSelect" class="text-xs px-2 py-1 rounded border" style="background: var(--surface); border-color: var(--border);">
+                <option value="triangular" ${mfType === "triangular" ? "selected" : ""}>Üçgen (Triangular)</option>
+                <option value="trapezoidal" ${mfType === "trapezoidal" ? "selected" : ""}>Trapez (Trapezoidal)</option>
+                <option value="gaussian" ${mfType === "gaussian" ? "selected" : ""}>Gaussian (Çan Eğrisi)</option>
+                <option value="singleton" ${mfType === "singleton" ? "selected" : ""}>Singleton (Tekil Nokta)</option>
+                <option value="piecewise_linear" ${mfType === "piecewise_linear" ? "selected" : ""}>Parçalı Doğrusal (Piecewise Linear)</option>
+              </select>
+            </div>
+            <div class="text-[11px] opacity-85"><strong>Geçerli sınırlar:</strong> ${escapeHtml(mfMeta.bounds)} · ${escapeHtml(mfMeta.note)}</div>
+            ${buildMembershipSvg(mfCurve.samples, mfMarkerX, 0, 10)}
+            <div class="text-[11px]">Test noktası x = <strong>${mfMarkerX}</strong> → <strong>μ(x) = ${Number(mfEvalSample.mu || 0).toFixed(3)}</strong></div>
+            ${mfInputsHtml}
+            ${conceptLabState.mfError ? `<div data-lab-mf-error="true" class="p-2 rounded-lg border text-[11px]" style="border-color: var(--terracotta); background: var(--terracotta-soft); color: var(--terracotta);"><strong>Geçersiz giriş:</strong> ${escapeHtml(conceptLabState.mfError)} <span><strong>Öneri:</strong> ${escapeHtml(conceptLabState.mfSuggestion)}</span></div>` : ""}
+          </div>`;
+
+          // 4. Separate Mamdani Example Card (Özerklik & Baskı — clearly separated from Dimension sliders!)
+          if (conceptLabState.activeScenario === "özgürlük" && activeInference) {
+            mainHtml += `<div data-lab-mamdani-card="true" class="p-3.5 rounded-xl border space-y-2.5 text-xs" style="border-color: var(--border);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold">Ayrı Mamdani Kural Örneği (Kendi Girdileri: Özerklik &amp; Baskı) ${renderAccessibleTooltip("mamdani", "Mamdani")} ${renderAccessibleTooltip("alpha", "α")}</span>
+              </div>
+              <p class="text-[11px] opacity-80">Bu kural yukarıdaki Düşünsel/Ekonomik boyutlarından bağımsız olarak <strong>Özerklik</strong> ve <strong>Baskı</strong> girdileriyle çalışır: <em>Özerklik YÜKSEK VE Baskı DÜŞÜK ⇒ Özgürlük YÜKSEK</em>.</p>
+              <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label>Özerklik (0–10): <strong>${conceptLabState.autonomyVal}</strong></label>
                   <input id="labAutonomyRange" type="range" min="0" max="10" step="0.5" value="${conceptLabState.autonomyVal}" class="w-full" />
@@ -6068,109 +6466,79 @@
                   <input id="labCoercionRange" type="range" min="0" max="10" step="0.5" value="${conceptLabState.coercionVal}" class="w-full" />
                 </div>
               </div>
-              <div class="text-xs flex flex-wrap gap-3 items-center">
+              <div class="flex flex-wrap gap-3 items-center">
                 <span>Kural aktivasyonu (α): <strong>${activeInference.ruleActivationDegrees?.fr_ozgurluk_ornek_1 ?? "—"}</strong></span>
                 <span>Durulaştırılmış çıktı ${renderAccessibleTooltip("centroid", "Centroid")}: <strong>${activeInference.outputValue !== null ? activeInference.outputValue : "Etkin kural yok"}</strong></span>
                 <span>İz doğrulama: <strong>${activeInference.traceVerified ? "Doğrulandı" : "Bekliyor"}</strong></span>
               </div>
-
-              <div data-lab-cause-effect="true" class="p-2.5 rounded-lg border text-xs" style="border-color: var(--olive); background: var(--gold-soft);">
-                <div class="font-semibold">Dinamik Neden-Sonuç Açıklaması</div>
-                <p class="mt-0.5">${escapeHtml(causeEffect.mathematicalExplanationTr)}</p><p class="mt-0.5 opacity-85">${escapeHtml(causeEffect.philosophicalInterpretationTr)}</p>
-              </div>
-
-              <div data-lab-mf-editor="true" class="p-2.5 rounded-lg border space-y-2 text-xs" style="border-color: var(--border);">
-                <div class="font-semibold">Üyelik Fonksiyonu Eğitimi &amp; Düzenlenebilir Sınırlar (Trapezoid: a ≤ b ≤ c ≤ d)</div>
-                ${buildMembershipSvg(mfCurve.samples, conceptLabState.autonomyVal, 0, 10)}
-                <div class="grid grid-cols-4 gap-2">
-                  <label>a: <input id="labMfA" type="number" min="0" max="10" step="0.5" value="${mp.a}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
-                  <label>b: <input id="labMfB" type="number" min="0" max="10" step="0.5" value="${mp.b}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
-                  <label>c: <input id="labMfC" type="number" min="0" max="10" step="0.5" value="${mp.c}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
-                  <label>d: <input id="labMfD" type="number" min="0" max="10" step="0.5" value="${mp.d}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
-                </div>
-              </div>
-
-              <div data-lab-operator-compare="true" class="p-2.5 rounded-lg border space-y-1.5 text-xs" style="border-color: var(--border);">
-                <div class="font-semibold">3 Operatör Ailesi Karşılaştırması ${renderAccessibleTooltip("tnorm", "t-norm")}</div>
-                <div class="grid sm:grid-cols-3 gap-2">
-                  ${(opComparison.comparisons || []).map(row => `<div class="p-2 rounded border" style="border-color: var(--border);">
-                    <div class="font-semibold">${escapeHtml(row.nameTr || row.familyId)}</div>
-                    <div class="font-mono text-[10px]">${escapeHtml(row.formula)}</div>
-                    <div>Birleşik derece = <strong>${row.result ?? "—"}</strong></div>
-                    <div class="text-[10px] opacity-80">${escapeHtml(row.explanationTr)}</div>
-                  </div>`).join("")}
-                </div>
-              </div>
-
-              <div data-lab-sensitivity="true" class="p-2.5 rounded-lg border space-y-1 text-xs" style="border-color: var(--border);">
-                <div class="font-semibold">Duyarlılık Analizi (Tek Parametre +0.10)</div>
-                <div>Taban sonuç: <strong>${sensitivity.baseline?.result ?? "—"}</strong> · Sınırlayıcı ölçüt: <strong>${escapeHtml(sensitivity.limitingCriterion || "—")}</strong></div>
-                <div class="grid sm:grid-cols-2 gap-1.5">
-                  ${(sensitivity.variations || []).map(v => `<div class="p-1.5 rounded border" style="border-color: var(--border);">${escapeHtml(v.parameter)} (${v.before} → ${v.after}): <strong>${v.beforeResult} → ${v.afterResult}</strong> (yerel duyarlılık: ${v.localSensitivity})</div>`).join("")}
-                </div>
-                <p class="text-[11px] opacity-80">${escapeHtml(sensitivity.caveatTr || "")}</p>
-              </div>
-
-              <div data-lab-decision-preview="true" class="p-2.5 rounded-lg border space-y-1 text-xs" style="border-color: var(--gold); background: var(--gold-soft);">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold">Sokratik Karar Etkisi Önizlemesi (Gerçek Strateji Motoru)</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded border" style="border-color: var(--olive);">İzole Sandbox</span>
-                </div>
-                <div><strong>Seçilen Strateji:</strong> ${escapeHtml(decisionPreview.selectedStrategyLabelTr || decisionPreview.selectedStrategy || "—")}</div>
-                <div><strong>Gerilim Durumu:</strong> ${escapeHtml(decisionPreview.tensionLabelTr || "—")}</div><div><strong>Önizleme Sorusu:</strong> ${escapeHtml(decisionPreview.candidateQuestionTr || "—")}</div>
-                <div class="text-[10px] opacity-80">${escapeHtml(RANKING_SCORE_DISCLAIMER_TR)}</div>
-              </div>
-            </div>`;
-          }
-
-          const followups = generateFuzzyFollowups({
-            observations: obsList,
-            conflicts: [],
-            status: activeInference?.status || "complete",
-            conceptId: tpl.concept.conceptId
-          });
-
-          mainHtml += `<div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
-            <div class="text-xs font-semibold">Kavram Boyutları (İzole Deney — Aktif İnanç Değildir) ${renderAccessibleTooltip("provenance", "Provenance")}</div>
-            <div class="space-y-2.5">
-              ${dims.map(d => {
-                const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
-                return `<div class="text-xs">
-                  <div class="flex justify-between">
-                    <span><strong>${escapeHtml(d.label)}</strong> — ${escapeHtml(d.description)}</span>
-                    <span class="font-mono">μ = ${Number(v).toFixed(2)}</span>
-                  </div>
-                  <input type="range" data-lab-dim="${escapeHtml(d.dimensionId)}" min="0" max="1" step="0.05" value="${v}" class="w-full" />
-                </div>`;
-              }).join("")}
-            </div>
-          </div>${inferenceHtml}`;
-
-          if (followups.length > 0) {
-            mainHtml += `<div class="p-3.5 rounded-xl border space-y-1.5" style="border-color: var(--gold); background: var(--gold-soft);">
-              <div class="text-xs font-semibold">Sokratik Kavram Sorusu</div>
-              <p class="text-xs">${escapeHtml(followups[0].promptTr)}</p>
             </div>`;
           }
         }
 
-        // Snapshot comparison block if saved
+        // Snapshot comparison block (saved vs current inputs, computed outputs & delta!)
         if (conceptLabState.compareSnapshot) {
-          mainHtml += `<div class="p-3 rounded-xl border text-xs space-y-1" style="border-color: var(--border);">
-            <div class="font-semibold">Kayıtlı Anlık Durum Karşılaştırması</div>
-            <div>Kayıtlı: Özerklik=${conceptLabState.compareSnapshot.autonomyVal}, Baskı=${conceptLabState.compareSnapshot.coercionVal}, Operatör=${escapeHtml(conceptLabState.compareSnapshot.operatorFamily)}</div>
-            <div>Güncel: Özerklik=${conceptLabState.autonomyVal}, Baskı=${conceptLabState.coercionVal}, Operatör=${escapeHtml(conceptLabState.operatorFamily)}</div>
+          const snap = conceptLabState.compareSnapshot;
+          const currMin = dimOpComparison.comparisons.find(c => c.familyId === "min_max")?.result ?? 0;
+          const currProd = dimOpComparison.comparisons.find(c => c.familyId === "product")?.result ?? 0;
+          const currLuk = dimOpComparison.comparisons.find(c => c.familyId === "lukasiewicz")?.result ?? 0;
+          const dMin = Number((currMin - (snap.minResult ?? 0)).toFixed(2));
+          const dProd = Number((currProd - (snap.prodResult ?? 0)).toFixed(2));
+          const dLuk = Number((currLuk - (snap.lukResult ?? 0)).toFixed(2));
+          mainHtml += `<div data-lab-snapshot-compare="true" class="p-3 rounded-xl border text-xs space-y-1.5" style="border-color: var(--olive); background: var(--gold-soft);">
+            <div class="font-semibold">Kayıtlı Anlık Durum Karşılaştırması (${escapeHtml(snap.scenarioLabel || snap.scenario)})</div>
+            <div><strong>Kayıtlı Girdiler:</strong> ${escapeHtml(snap.dimLabelA)}=${Number(snap.dimValA).toFixed(2)}, ${escapeHtml(snap.dimLabelB)}=${Number(snap.dimValB).toFixed(2)} · Operatör=${escapeHtml(snap.operatorFamily)}</div>
+            <div><strong>Güncel Girdiler:</strong> ${escapeHtml(dimA.label)}=${currValA.toFixed(2)}, ${escapeHtml(dimB.label)}=${currValB.toFixed(2)} · Operatör=${escapeHtml(conceptLabState.operatorFamily)}</div>
+            <div><strong>Hesaplanan Çıktılar &amp; Fark (Δ):</strong> Min: <strong>${Number(snap.minResult).toFixed(2)} → ${currMin.toFixed(2)} (${dMin >= 0 ? "+" : ""}${dMin.toFixed(2)})</strong> · Product: <strong>${Number(snap.prodResult).toFixed(2)} → ${currProd.toFixed(2)} (${dProd >= 0 ? "+" : ""}${dProd.toFixed(2)})</strong> · Łukasiewicz: <strong>${Number(snap.lukResult).toFixed(2)} → ${currLuk.toFixed(2)} (${dLuk >= 0 ? "+" : ""}${dLuk.toFixed(2)})</strong></div>
+            ${snap.mamdaniOutput !== null && snap.mamdaniOutput !== undefined ? `<div><strong>Mamdani Çıktısı:</strong> Kayıtlı=${snap.mamdaniOutput} → Güncel=${activeInference?.outputValue ?? "—"}</div>` : ""}
           </div>`;
         }
 
-        // §6.10 Explicit Confirmation Import to Active Dialogue
+        // §14 True 5-Layer Mamdani Inference & Sensitivity Card (separate from simplified T-Norm example)
+        const mLayers = trueMamdaniModel.layers;
+        const mLblA = tpl.concept.conceptId === "adalet" ? "Fırsat Eşitliği" : "Özerklik";
+        const mLblB = tpl.concept.conceptId === "adalet" ? "Yapısal Engel" : "Baskı";
+        mainHtml += `<div data-lab-mamdani-layers="true" class="p-3 rounded-xl border space-y-1.5 text-xs" style="border-color: var(--olive); background: var(--bg);">
+          <div class="font-semibold">Gerçek 5 Katmanlı Mamdani Çıkarımı &amp; Model Duyarlılığı</div>
+          <div class="text-[11px]"><strong>A. Ham Gözlem:</strong> ${escapeHtml(mLblA)}=${mLayers.A_rawObservations[mLblA].raw}/10 (norm: ${mLayers.A_rawObservations[mLblA].normalized}) · ${escapeHtml(mLblB)}=${mLayers.A_rawObservations[mLblB].raw}/10 (norm: ${mLayers.A_rawObservations[mLblB].normalized})</div>
+          <div class="text-[11px]"><strong>B. Bulanıklaştırılmış Üyelik (μ):</strong> μ_yüksek(${escapeHtml(mLblA)})=${mLayers.B_fuzzifiedMemberships[mLblA].yuksek} · μ_düşük(${escapeHtml(mLblB)})=${mLayers.B_fuzzifiedMemberships[mLblB].dusuk}</div>
+          <div class="text-[11px]"><strong>C. Kural Aktivasyonları:</strong> ${mLayers.C_ruleActivations.map(r => `${escapeHtml(r.ruleId)}=${r.activation}`).join(" · ") || "Etkin kural yok"}</div>
+          <div class="text-[11px]"><strong>D. Birleşik Çıktı:</strong> ${escapeHtml(mLayers.D_aggregatedOutput.noteTr)}</div>
+          <div class="text-[11px]"><strong>E. Durulaştırma (Centroid):</strong> ${mLayers.E_defuzzifiedResult.value !== null ? mLayers.E_defuzzifiedResult.value : "Çıktı oluşmadı (sıfır değil)"}</div>
+          <div class="text-[11px] pt-1 border-t" style="border-color: var(--border);"><strong>Gerçek Model Duyarlılığı (+1.0 adım):</strong> ${trueSensitivity.variations.map(v => `${escapeHtml(v.parameter)} (sabit: ${escapeHtml(v.heldConstant)}): Δμ=${v.deltaMembershipHigh >= 0 ? "+" : ""}${v.deltaMembershipHigh}, Δα=${v.deltaMaxRuleActivation >= 0 ? "+" : ""}${v.deltaMaxRuleActivation}, ΔCentroid=${v.deltaCentroid !== null ? (v.deltaCentroid >= 0 ? "+" : "") + v.deltaCentroid : "—"}`).join(" | ")}</div>
+          <div class="text-[10px] opacity-80"><strong>Karar Etkisi Zinciri:</strong> ${escapeHtml(dimDecisionPreview.impactChain?.summaryTr || "")}</div>
+        </div>`;
+
+        // §6.10 & §13 Explicit Confirmation Import Preview + Scope Selector + Atomic Full-Model Transfer + Rollback
+        const previewRules = Array.isArray(tpl.exampleRules) ? tpl.exampleRules : [];
+        const wsOp = sade.session?.fuzzy?.getState?.()?.operatorFamily || "min_max";
+        const opWillChange = conceptLabState.importScope !== "observations_only" && wsOp !== conceptLabState.operatorFamily;
         mainHtml += `<div data-lab-explicit-import="true" class="p-3 rounded-xl border space-y-2 text-xs" style="border-color: var(--border);">
-          <div class="font-semibold">Aktif Diyaloğa Aktarım (Yalnızca Açık Onay İle)</div>
+          <div class="font-semibold">Aktif Diyaloğa Aktarım (Atomik &amp; Yalnızca Açık Onay İle) ${renderAccessibleTooltip("import", "Aktarım")}</div>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="labImportScope" value="observations_only" ${conceptLabState.importScope === "observations_only" ? "checked" : ""} />
+              <span>1. Yalnızca kavram değerlendirmelerini aktar</span>
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer">
+              <input type="radio" name="labImportScope" value="full_model" ${conceptLabState.importScope !== "observations_only" ? "checked" : ""} />
+              <span>2. Tam model yapılandırmasını aktar (MF, kurallar, operatör, durulaştırma)</span>
+            </label>
+          </div>
+          <div data-lab-import-preview="true" class="p-2.5 rounded-lg border space-y-1 text-[11px]" style="border-color: var(--border); background: var(--bg);">
+            <div><strong>Aktarılacak Kavram:</strong> ${escapeHtml(tpl.concept.label)} (<code>${escapeHtml(tpl.concept.conceptId)}</code>)</div>
+            <div><strong>Boyutlar &amp; Değerler:</strong> ${dims.length ? dims.map(d => `${escapeHtml(d.label)}=${Number(conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5).toFixed(2)}`).join(" · ") : "Sorites ölçeği (" + conceptLabState.soritesGrains + " tane)"}</div>
+            <div><strong>Aktarım Kapsamı:</strong> ${conceptLabState.importScope === "observations_only" ? "Yalnızca gözlemler" : `Tam Model (${escapeHtml(conceptLabState.mfType)}, ${escapeHtml(conceptLabState.operatorFamily)}, ${escapeHtml(conceptLabState.defuzzificationMethod)})`}</div>
+            <div><strong>Aktarılacak Kurallar:</strong> ${previewRules.length ? previewRules.map(r => escapeHtml(r.labelTr || r.ruleId)).join(", ") : "Kural yok (yalnızca boyut gözlemleri)"}</div>
+            ${opWillChange ? `<div class="font-semibold" style="color: var(--accent);">Uyarı: Tam model aktarımı çalışma alanının operatör ailesini '${escapeHtml(wsOp)}' → '${escapeHtml(conceptLabState.operatorFamily)}' olarak güncelleyecektir.</div>` : ""}
+          </div>
           <label class="flex items-center gap-2 cursor-pointer">
             <input id="conceptLabConfirmImportCheck" type="checkbox" ${conceptLabState.confirmImportChecked ? "checked" : ""} />
-            <span>Bu kavram modelini kendi değerlendirmem olarak aktif diyaloğa aktarmayı onaylıyorum.</span>
+            <span>Yukarıdaki önizlemede listelenen kavram modelini aktif diyaloğa aktarmayı onaylıyorum.</span>
           </label>
-          <button type="button" id="conceptLabImportBtn" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color: var(--olive); background: var(--gold-soft);" ${conceptLabState.confirmImportChecked ? "" : "disabled"}>Aktif Diyaloğa Aktar</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="conceptLabImportBtn" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color: var(--olive); background: var(--gold-soft);" ${conceptLabState.confirmImportChecked ? "" : "disabled"}>Aktif Diyaloğa Aktar</button>
+            ${conceptLabState.lastImportCanRollback ? `<button type="button" id="conceptLabRollbackImportBtn" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color: var(--border);">Son Aktarımı Geri Al (Rollback)</button>` : ""}
+          </div>
         </div>`;
 
         // §6.9 Technical Glossary (21 terms)
@@ -6197,7 +6565,7 @@
           mainHtml += `<div class="p-3.5 rounded-xl border space-y-2 text-xs font-mono" style="border-color: var(--border);">
             <div class="font-sans font-semibold text-xs">Gelişmiş Bulanık Mantık Görünümü</div>
             <div>Operatör Ailesi: ${escapeHtml(fam.nameTr)} | AND: ${escapeHtml(fam.andFormula)} | OR: ${escapeHtml(fam.orFormula)} | NOT: ${escapeHtml(fam.notFormula)}</div>
-            <div>Üyelik Fonksiyonu: ${escapeHtml(MEMBERSHIP_FUNCTION_DOCS.trapezoidal.formula)}</div>
+            <div>Üyelik Fonksiyonu: ${escapeHtml((MEMBERSHIP_FUNCTION_DOCS[conceptLabState.mfType] || MEMBERSHIP_FUNCTION_DOCS.trapezoidal).formula)}</div>
             <div class="font-sans text-[11px] opacity-80">${escapeHtml(FUZZY_REPLAY_CAVEAT_TR)}</div>
             ${activeInference?.trace ? `<pre class="text-[11px] overflow-x-auto max-h-40 p-2 rounded border" style="border-color: var(--border);">${escapeHtml(JSON.stringify(activeInference.trace, null, 2))}</pre>` : ""}
           </div>`;
@@ -6215,6 +6583,7 @@
         if (undoBtn) undoBtn.addEventListener("click", () => {
           const prev = conceptLabUndoStack.pop();
           if (prev) {
+            conceptLabPrevState = conceptLabUndoStack.length ? conceptLabUndoStack[conceptLabUndoStack.length - 1] : null;
             Object.assign(conceptLabState, prev);
             renderConceptLab();
           }
@@ -6222,8 +6591,18 @@
         const snapBtn = document.getElementById("labSnapshotBtn");
         if (snapBtn) snapBtn.addEventListener("click", () => {
           conceptLabState.compareSnapshot = {
+            scenario: conceptLabState.activeScenario,
+            scenarioLabel: tpl.concept.label,
+            dimLabelA: dimA.label,
+            dimLabelB: dimB.label,
+            dimValA: currValA,
+            dimValB: currValB,
+            minResult: dimOpComparison.comparisons.find(c => c.familyId === "min_max")?.result ?? 0,
+            prodResult: dimOpComparison.comparisons.find(c => c.familyId === "product")?.result ?? 0,
+            lukResult: dimOpComparison.comparisons.find(c => c.familyId === "lukasiewicz")?.result ?? 0,
             autonomyVal: conceptLabState.autonomyVal,
             coercionVal: conceptLabState.coercionVal,
+            mamdaniOutput: activeInference?.outputValue ?? null,
             operatorFamily: conceptLabState.operatorFamily
           };
           renderConceptLab();
@@ -6231,16 +6610,24 @@
         const resetBtn = document.getElementById("labResetBtn");
         if (resetBtn) resetBtn.addEventListener("click", () => {
           pushConceptLabUndo();
-          Object.assign(conceptLabState, DEFAULT_CONCEPT_LAB_STATE());
+          const keepScenario = conceptLabState.activeScenario;
+          const fresh = DEFAULT_CONCEPT_LAB_STATE();
+          fresh.activeScenario = keepScenario;
+          Object.assign(conceptLabState, fresh);
           renderConceptLab();
         });
         const clearBtn = document.getElementById("labClearBtn");
         if (clearBtn) clearBtn.addEventListener("click", () => {
           pushConceptLabUndo();
+          for (const d of dims) {
+            conceptLabState.dimensionRatings[d.dimensionId] = 0.5;
+          }
           conceptLabState.compareSnapshot = null;
           conceptLabState.confirmImportChecked = false;
           conceptLabState.glossaryFilter = "";
           conceptLabState.openTooltipId = null;
+          conceptLabState.mfError = "";
+          conceptLabState.mfSuggestion = "";
           renderConceptLab();
         });
         const prevStepBtn = document.getElementById("labStepPrevBtn");
@@ -6293,22 +6680,122 @@
             renderConceptLab();
           });
         }
+
+        // MF Type & Parameter handlers (all 5 MF types + actionable invalid input suggestions)
+        const mfTypeSel = document.getElementById("labMfTypeSelect");
+        if (mfTypeSel) {
+          mfTypeSel.addEventListener("change", (e) => {
+            pushConceptLabUndo();
+            conceptLabState.mfType = e.target.value;
+            conceptLabState.mfError = "";
+            conceptLabState.mfSuggestion = "";
+            renderConceptLab();
+          });
+        }
         ["A", "B", "C", "D"].forEach(letter => {
           const inp = document.getElementById(`labMf${letter}`);
           if (inp) {
             inp.addEventListener("change", (e) => {
-              const val = Math.max(0, Math.min(10, Number(e.target.value) || 0));
-              const next = { ...conceptLabState.mfParams, [letter.toLowerCase()]: val };
-              if (next.a <= next.b && next.b <= next.c && next.c <= next.d) {
+              const val = Number(e.target.value);
+              const next = { ...conceptLabState.mfConfigs.trapezoidal, [letter.toLowerCase()]: val };
+              if (Number.isFinite(val) && val >= 0 && val <= 10 && next.a <= next.b && next.b <= next.c && next.c <= next.d) {
                 pushConceptLabUndo();
-                conceptLabState.mfParams = next;
+                conceptLabState.mfConfigs.trapezoidal = next;
+                conceptLabState.mfParams = { ...next };
+                conceptLabState.mfError = "";
+                conceptLabState.mfSuggestion = "";
               } else {
-                showToast("Üyelik fonksiyonu sınırları a ≤ b ≤ c ≤ d koşulunu sağlamalıdır.");
+                conceptLabState.mfError = "Trapezoid sınırları 0 ≤ a ≤ b ≤ c ≤ d ≤ 10 koşulunu sağlamalıdır.";
+                conceptLabState.mfSuggestion = `Örnek geçerli değerler: a=5, b=7.5, c=10, d=10.`;
               }
               renderConceptLab();
             });
           }
         });
+        ["A", "B", "C"].forEach(letter => {
+          const inp = document.getElementById(`labMfTri${letter}`);
+          if (inp) {
+            inp.addEventListener("change", (e) => {
+              const val = Number(e.target.value);
+              const next = { ...conceptLabState.mfConfigs.triangular, [letter.toLowerCase()]: val };
+              if (Number.isFinite(val) && val >= 0 && val <= 10 && next.a <= next.b && next.b <= next.c) {
+                pushConceptLabUndo();
+                conceptLabState.mfConfigs.triangular = next;
+                conceptLabState.mfError = "";
+                conceptLabState.mfSuggestion = "";
+              } else {
+                conceptLabState.mfError = "Üçgen sınırları 0 ≤ a ≤ b ≤ c ≤ 10 koşulunu sağlamalıdır.";
+                conceptLabState.mfSuggestion = "Örnek geçerli değerler: a=3, b=6, c=9.";
+              }
+              renderConceptLab();
+            });
+          }
+        });
+        const gMean = document.getElementById("labMfGaussMean");
+        const gSigma = document.getElementById("labMfGaussSigma");
+        if (gMean) {
+          gMean.addEventListener("change", (e) => {
+            const val = Number(e.target.value);
+            if (Number.isFinite(val) && val >= 0 && val <= 10) {
+              pushConceptLabUndo();
+              conceptLabState.mfConfigs.gaussian = { ...conceptLabState.mfConfigs.gaussian, mean: val };
+              conceptLabState.mfError = "";
+              conceptLabState.mfSuggestion = "";
+            } else {
+              conceptLabState.mfError = "Gaussian merkez değeri (mean) 0 ile 10 arasında olmalıdır.";
+              conceptLabState.mfSuggestion = "Örnek: mean=7, sigma=1.5.";
+            }
+            renderConceptLab();
+          });
+        }
+        if (gSigma) {
+          gSigma.addEventListener("change", (e) => {
+            const val = Number(e.target.value);
+            if (Number.isFinite(val) && val > 0 && val <= 5) {
+              pushConceptLabUndo();
+              conceptLabState.mfConfigs.gaussian = { ...conceptLabState.mfConfigs.gaussian, sigma: val };
+              conceptLabState.mfError = "";
+              conceptLabState.mfSuggestion = "";
+            } else {
+              conceptLabState.mfError = "Gaussian yayılımı (sigma) 0'dan büyük ve en fazla 5 olmalıdır.";
+              conceptLabState.mfSuggestion = "Örnek: sigma=1.5 deneyin.";
+            }
+            renderConceptLab();
+          });
+        }
+        const sX0 = document.getElementById("labMfSingX0");
+        if (sX0) {
+          sX0.addEventListener("change", (e) => {
+            const val = Number(e.target.value);
+            if (Number.isFinite(val) && val >= 0 && val <= 10) {
+              pushConceptLabUndo();
+              conceptLabState.mfConfigs.singleton = { x0: val };
+              conceptLabState.mfError = "";
+              conceptLabState.mfSuggestion = "";
+            } else {
+              conceptLabState.mfError = "Singleton noktası (x0) 0 ile 10 arasında olmalıdır.";
+              conceptLabState.mfSuggestion = "Örnek: x0=7.";
+            }
+            renderConceptLab();
+          });
+        }
+        const pwInp = document.getElementById("labMfPiecewise");
+        if (pwInp) {
+          pwInp.addEventListener("change", (e) => {
+            const parsed = parsePiecewisePoints(e.target.value);
+            if (parsed.ok) {
+              pushConceptLabUndo();
+              conceptLabState.mfConfigs.piecewise_linear = { pointsText: e.target.value };
+              conceptLabState.mfError = "";
+              conceptLabState.mfSuggestion = "";
+            } else {
+              conceptLabState.mfError = parsed.error;
+              conceptLabState.mfSuggestion = parsed.suggestion;
+            }
+            renderConceptLab();
+          });
+        }
+
         bodyEl.querySelectorAll("input[data-lab-dim]").forEach(inp => {
           inp.addEventListener("input", (e) => {
             pushConceptLabUndo();
@@ -6330,6 +6817,12 @@
             renderConceptLab();
           });
         }
+        bodyEl.querySelectorAll('input[name="labImportScope"]').forEach(radio => {
+          radio.addEventListener("change", (e) => {
+            conceptLabState.importScope = e.target.value;
+            renderConceptLab();
+          });
+        });
         const importBtn = document.getElementById("conceptLabImportBtn");
         if (importBtn) {
           importBtn.addEventListener("click", () => {
@@ -6337,22 +6830,56 @@
             const tplNow = templates[conceptLabState.activeScenario] || templates["özgürlük"];
             const fw = sade.session?.fuzzy;
             if (fw && typeof fw.importModelFromLab === "function") {
-              fw.importModelFromLab({
+              const importedRules = Array.isArray(tplNow.exampleRules)
+                ? tplNow.exampleRules.map(r => createFuzzyRule({ ...r, operatorFamily: conceptLabState.operatorFamily, provenance: "user_confirmed", userConfirmed: true }))
+                : [];
+              const activeMfSet = buildActiveMfSet(conceptLabState);
+              const importedSets = activeMfSet ? [activeMfSet] : [];
+              const res = fw.importModelFromLab({
                 concept: tplNow.concept,
+                operatorFamily: conceptLabState.operatorFamily,
+                defuzzificationMethod: conceptLabState.defuzzificationMethod,
+                sets: importedSets,
                 observations: (tplNow.concept.dimensions || []).map(d => createFuzzyObservation({
                   observationId: `imported_${d.dimensionId}_${Date.now()}`,
                   conceptId: tplNow.concept.conceptId,
                   subject: d.label,
                   membershipDegree: conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5,
+                  context: { contextId: d.dimensionId, label: d.label },
                   provenance: "user_confirmed",
                   userConfirmed: true
-                }))
-              }, { explicitUserConfirmation: true });
-              syncSadeState();
-              renderReasoningDrawer();
-              conceptLabState.confirmImportChecked = false;
-              showToast("Kavram modeli açık onayınızla aktif diyaloğa aktarıldı.");
+                })),
+                rules: importedRules
+              }, {
+                explicitUserConfirmation: true,
+                importScope: conceptLabState.importScope || "full_model"
+              });
+              if (res && res.imported) {
+                syncSadeState();
+                renderReasoningDrawer();
+                conceptLabState.confirmImportChecked = false;
+                conceptLabState.lastImportCanRollback = Boolean(res.canRollback);
+                showToast("Önizlenen kavram modeli atomik olarak aktif diyaloğa aktarıldı.");
+              } else {
+                showToast(`Aktarım geri alındı: ${res?.reason || "doğrulama hatası"}`);
+              }
               renderConceptLab();
+            }
+          });
+        }
+        const rollbackBtn = document.getElementById("conceptLabRollbackImportBtn");
+        if (rollbackBtn) {
+          rollbackBtn.addEventListener("click", () => {
+            const fw = sade.session?.fuzzy;
+            if (fw && typeof fw.rollbackLastImport === "function") {
+              const rb = fw.rollbackLastImport();
+              if (rb.rolledBack) {
+                conceptLabState.lastImportCanRollback = false;
+                syncSadeState();
+                renderReasoningDrawer();
+                showToast("Son laboratuvar aktarımı eksiksiz geri alındı.");
+                renderConceptLab();
+              }
             }
           });
         }
@@ -6377,6 +6904,22 @@
       }
       window.__socratestOpenConceptLab = openConceptLab;
       window.__socratestCloseConceptLab = closeConceptLab;
+      window.__socratestTestApi = {
+        getState: () => state,
+        sade,
+        startDialogue: startDialogueFlow,
+        handleSelectOption,
+        handleSubmitCustomAnswer,
+        openOmegaDraftPreview,
+        confirmOmegaDraftAndSubmit,
+        handleStepBack,
+        enableDevMode,
+        disableDevMode,
+        openConceptLab,
+        closeConceptLab,
+        setEngineMode,
+        renderReasoningDrawer
+      };
       const openLabBtn = document.getElementById("openConceptLabBtn");
       if (openLabBtn) openLabBtn.addEventListener("click", openConceptLab);
       const closeLabBtn = document.getElementById("closeConceptLabBtn");

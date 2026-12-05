@@ -136,3 +136,81 @@ export function selectSocraticStrategy(input = {}) {
     replayCheck: replay
   };
 }
+
+/**
+ * Determines whether a strategy selection result is grounded in actual session
+ * evidence (confirmed propositions, argumentation components, fuzzy candidates/models,
+ * or verified reasoning findings) rather than an empty-session synthesis fallback.
+ */
+export function isActionableLiveStrategy(strategyResult, context = {}) {
+  const sel = strategyResult?.selected;
+  if (!sel || !sel.questionText) return false;
+  if (sel.questionId === "q_respect_close") return true;
+  if (sel.strategyType !== "reflective_synthesis") return true;
+  const hasSessionEvidence =
+    (Array.isArray(context.propositions) && context.propositions.length > 0) ||
+    (Array.isArray(context.argumentation?.components) && context.argumentation.components.length > 0) ||
+    (Array.isArray(context.fuzzy?.pendingCandidates) && context.fuzzy.pendingCandidates.length > 0) ||
+    (Array.isArray(context.fuzzy?.observations) && context.fuzzy.observations.some(o => o.userConfirmed)) ||
+    (Array.isArray(context.fuzzy?.conflicts) && context.fuzzy.conflicts.length > 0);
+  return Boolean(hasSessionEvidence);
+}
+
+/**
+ * Binds SADE's deterministic selected strategy question onto a live dialogue node.
+ * - Guarantees SADE's selected questionText is the main displayed question in BOTH
+ *   local and hybrid modes (even if Gemini returns a different question).
+ * - Preserves Gemini's bridge reflection & options when available, or local fallback otherwise.
+ * - Attaches auditable sadeStrategyMeta so Developer Diagnostics always matches screen state.
+ */
+export function applySadeStrategyToDialogueNode(baseNode, strategyResult, options = {}) {
+  const node = baseNode ? { ...baseNode } : {
+    tag: "SORU · SOKRATİK SORGULAMA",
+    reflection: "",
+    elenchusBadge: null,
+    question: "",
+    context: null,
+    options: []
+  };
+
+  const sel = strategyResult?.selected || null;
+  if (!sel || !sel.questionText || !isActionableLiveStrategy(strategyResult, options)) {
+    return {
+      ...node,
+      sadeStrategyMeta: null
+    };
+  }
+
+  const originalQuestion = String(node.question || "").trim();
+  const sadeQuestion = String(sel.questionText).trim();
+  const sourceMode = options.sourceMode || "local";
+  const geminiQuestionOverridden = sourceMode === "gemini" && Boolean(originalQuestion) && originalQuestion !== sadeQuestion;
+
+  const sadeStrategyMeta = {
+    turnId: options.turnId || strategyResult.trace?.dialogueTurnId || "",
+    stage: options.stage ?? null,
+    questionId: sel.questionId,
+    strategyType: sel.strategyType,
+    strategyLabelTr: sel.strategyLabelTr || sel.strategyType,
+    questionText: sadeQuestion,
+    rationale: sel.rationale || "",
+    plainUserExplanationTr: sel.plainUserExplanationTr || "",
+    groundingRefs: Array.isArray(sel.groundingRefs) ? structuredClone(sel.groundingRefs) : [],
+    targetPropositionIds: Array.isArray(sel.targetPropositionIds) ? [...sel.targetPropositionIds] : [],
+    targetArgumentId: sel.targetArgumentId || null,
+    targetFindingIds: Array.isArray(sel.targetFindingIds) ? [...sel.targetFindingIds] : [],
+    rankingScore: sel.rankingScore ?? null,
+    traceId: strategyResult.trace?.traceId || "",
+    traceVerified: Boolean(strategyResult.traceVerified),
+    revisionId: options.revisionId ?? strategyResult.trace?.reasoningSnapshotRevision ?? 0,
+    sourceMode,
+    geminiQuestionOverridden
+  };
+
+  return {
+    ...node,
+    question: sadeQuestion,
+    context: node.context || sel.plainUserExplanationTr || null,
+    sadeStrategyMeta
+  };
+}

@@ -1,11 +1,16 @@
 /**
- * Socratest Sprint 04 — Turkish Argument Mining & Component Recognition
+ * Socratest Sprint 04.1 — Turkish Argument Mining, Attribution Safety & Provenance Preservation
  *
  * Identifies: Claim, Premise, Conclusion, Reason, Assumption (as unconfirmed_assumption_candidate),
- * Evidence, Definition, Objection, Counterargument, Exception, Value statement,
- * Hypothetical example, and Attributed belief.
+ * Evidence (strictly as unverified evidence claim), Definition, Objection, Counterargument,
+ * Exception, Value statement, Hypothetical example, and Attributed belief.
  *
- * Strictly NEVER attributes an unstated implicit premise or a third-party opinion to the user.
+ * Core Safety Invariants:
+ * - Reported belief is NEVER personal belief (supports Turkish SOV clause-final reporting verbs).
+ * - User disagreement/endorsement with a third-party view is represented as separate semantic records.
+ * - Unresolved attribution triggers a clarification question instead of assuming user belief.
+ * - Evidence claims are NEVER marked as verified empirical evidence.
+ * - Confirmed proposition records preserve full semantic provenance without flat-text concatenation.
  */
 import { normalizeWhitespace } from "../core/model.js";
 import {
@@ -18,34 +23,185 @@ import {
 const BECAUSE_RE = /\s+(?:çünkü|zira|nedeniyle|sebebiyle|dolayı)\s+/i;
 const THEREFORE_RE = /\s+(?:bu\s+yüzden|dolayısıyla|o\s+halde|sonuç\s+olarak|demek\s+ki)\s+/i;
 const EXCEPTION_RE = /(?:[,;]\s*|\s+)(?:ancak|fakat|ama|ne\s+var\s+ki|şu\s+koşulda|istisna\s+olarak|hariç)\s+/i;
-const ATTRIBUTION_RE = /^(?:(?:bazıları|kimi\s+insanlar|toplum|filozoflar|aristoteles|kant|platon|nietzsche|mill|locke|descartes|uzmanlar|arkadaşım|annem|babam|o)\s+(?:şöyle\s+)?(?:der|diyor|savunur|savunuyor|düşünür|düşünüyor|iddia\s+eder|iddia\s+ediyor|göre)|.*?\s+göre[,:]?\s+)/i;
+
+// Evidence cues checked BEFORE generic "... göre" attribution so "Verilere göre..." is evidence, not third-party belief
+const EVIDENCE_GORE_RE = /^(?:verilere|araştırmalara|istatistiklere|bulgulara|deney\s+sonuçlarına|raporlara|gözlemlere|kayıtlara|anketlere|ölçümlere)\s+göre\b/i;
+const EVIDENCE_RE = /(?:verilere\s+göre|araştırmalara\s+göre|istatistiklere\s+göre|klinik\s+çalışma|çalışma\s+sonuçları|araştırma\s+sonuçları|deney\s+sonuçları|deneysel\s+(?:veri|bulgu|sonuç)|deneyle|ampirik|araştırma|veri(?:ler|lere|si)?|istatistik|gözlem|tarihsel\s+kayıt|rapor|bulgu|anket|ölçüm|örneğin|mesela)/i;
+const ANECDOTE_RE = /(?:kendi\s+deneyimim|benim\s+başıma\s+gelen|geçen\s+gün\s+gördüm|tanıdığım\s+bir)/i;
+const AUTHORITY_CITE_RE = /(?:uzmanlara\s+göre|bilim\s+insanlarına\s+göre|profesör\w*\s+göre|akademisyenlere\s+göre|hukukçulara\s+göre|doktorlara\s+göre)/i;
+
+// General Turkish attribution patterns (clause-initial, SOV clause-final, passive reporting, quoted)
+const ATTRIBUTION_SUBJECT_START_RE = /^(?:bazıları|bazı\s+\S+|kimi\s+\S+|birçok\s+\S+|pek\s+çok\s+\S+|çoğu\s+\S+|insanların\s+(?:bir\s+kısmı|çoğu)|toplum|filozoflar|düşünürler|uzmanlar|arkadaşım|annem|babam|öğretmenim|hocalarım|karşıt\s+görüş|eleştirmenler|[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,24}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,24})?)/;
+const SOV_REPORTING_VERB_RE = /(?:düşünüyor|düşünür|savunuyor|savunur|ileri\s+sürüyor|ileri\s+sürer|iddia\s+ediyor|iddia\s+eder|inanıyor|inanır|söylüyor|söyler|belirtiyor|belirtir|diyor|der|görüşünde|kanaatinde|savında)[.!?]?$/i;
+const PREFIX_ATTRIBUTION_RE = /^(?:(?:uzmanlara|bir\s+görüşe|kimi\s+görüşlere|bazı\s+görüşlere|farklı\s+bir\s+yaklaşıma)\s+göre|[^\s,]{2,28}(?:['’](?:in|ın|un|ün|nin|nın|nun|nün))?\s+(?:görüşüne|yaklaşımına|düşüncesine|savına)\s+göre|şöyle\s+bir\s+görüş\s+var\s*:?)/i;
+const GENERIC_GORE_PERSON_RE = /^([A-ZÇĞİÖŞÜa-zçğıöşü\s'’]{2,34}?)\s+göre[,:]?\s+/i;
+const PASSIVE_REPORTING_RE = /(?:(?:dığı|diği|duğu|düğü|tığı|tiği|tuğu|tüğü)\s+(?:söyleniyor|iddia\s+ediliyor|ileri\s+sürülüyor|düşünülüyor|savunuluyor)|deniliyor|söylenir|ileri\s+sürülüyor|düşünülüyor|savunuluyor)[.!?]?$/i;
+const QUOTED_STATEMENT_RE = /["“”«»][^"“”«»]{4,}["“”«»]/;
+
+const USER_DISAGREEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ama|fakat|ancak|lakin)\s+(?:ben\s+)?(?:buna\s+)?(?:katılmıyorum|böyle\s+düşünmüyorum|aynı\s+fikirde\s+değilim|doğru\s+bulmuyorum|reddediyorum).*$/i;
+const USER_ENDORSEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ve\s+)?(?:ben\s+de\s+(?:buna\s+)?(?:katılıyorum|aynı\s+fikirdeyim|destekliyorum|böyle\s+düşünüyorum|onaylıyorum)).*$/i;
+
 const HYPOTHETICAL_RE = /(?:diyelim\s+ki|varsayalım\s+ki|farz\s+edelim|hayali\s+bir|varsayımsal\s+olarak|eğer\s+bir\s+gün)/i;
 const DEFINITION_RE = /(?:demektir|anlamına\s+gelir|olarak\s+tanımlanır|tanımı\s+şudur|denir\b)/i;
-const VALUE_RE = /(?:ahlaken|erdemli|yanlıştır|doğrudur|kötüdür|iyidir|değerlidir|kabul\s+edilemez|olmalıdır|olmamalıdır|gereklidir|adaletlidir|haksızdır)/i;
-const EVIDENCE_RE = /(?:araştırma|veri|istatistik|deney|gözlem|tarihsel\s+kayıt|rapor|bulgu|örneğin|mesela)/i;
-const OBJECTION_RE = /^(?:buna\s+katılmıyorum|hayır\b|bu\s+doğru\s+değil|itiraz\s+ediyorum|aksine\b|tam\s+tersine\b)/i;
+
+// Value statement vs epistemic/methodological claim distinction
+const EXPLICIT_VALUE_RE = /(?:ahlaken|ahlaki(?:\s+olarak|\s+bir\s+değer|\s+açıdan)?|etik(?:\s+olarak|\s+bir\s+değer)?|erdemli|yanlıştır|kötüdür|iyidir|üstündür|değerlidir|en\s+önemli\s+değer|bir\s+değerdir|kabul\s+edilemez|adaletlidir|haksızdır|saygınlık|onur)/i;
+const NORMATIVE_DEONTIC_RE = /(?:korunmalıdır|saygı\s+gösterilmelidir|savunulmalıdır|yasaklanmalıdır|olmamalıdır|olmalıdır|gereklidir)\b/i;
+const VALUE_CONCEPT_RE = /(?:eşitlik|dayanışma|adalet|özgürlük|dürüstlük|insan\s+hakları|merhamet|ahlak|vicdan|onur|erdem|barış|saygı|hakkaniyet)/i;
+const METHODOLOGICAL_EPISTEMIC_RE = /(?:bilimsel\s+yöntem|sınanabilir|yanlışlanabilir|aksi\s+halde\s+bilgi|epistemik|hipotez|teori|deneysel\s+yöntem|ölçülebilir)/i;
+
+const OBJECTION_RE = /^(?:buna\s+katılmıyorum|hayır\b|bu\s+doğru\s+değil|itiraz\s+ediyorum|aksine\b|tam\s+tersine\b|ben\s+(?:buna\s+)?katılmıyorum)/i;
+
+export const UNRESOLVED_ATTRIBUTION_QUESTION_TR =
+  "Bu senin de benimsediğin bir görüş mü, yoksa yalnızca başkalarının düşüncesini mi aktarıyorsun?";
+
+/**
+ * General Turkish attribution detector handling SOV verb-final syntax, passive reporting,
+ * quoted statements, and explicit user disagreement/endorsement splits.
+ */
+export function detectTurkishAttribution(sentence) {
+  const sent = normalizeWhitespace(sentence || "");
+  if (!sent) {
+    return { isAttributed: false, attributionCategory: "user_belief", source: "self", clarificationQuestionTr: null };
+  }
+
+  // Evidence citations ("Verilere göre...", "İstatistiklere göre...") are NOT third-party beliefs
+  const lowerTr = sent.toLocaleLowerCase("tr-TR");
+  if (EVIDENCE_GORE_RE.test(lowerTr)) {
+    return { isAttributed: false, attributionCategory: "user_belief", source: "self", clarificationQuestionTr: null };
+  }
+
+  // Check for explicit user disagreement or endorsement appended to a third-party view
+  const disMatch = sent.match(USER_DISAGREEMENT_SPLIT_RE);
+  const endMatch = !disMatch ? sent.match(USER_ENDORSEMENT_SPLIT_RE) : null;
+  const baseClause = disMatch
+    ? normalizeWhitespace(sent.slice(0, disMatch.index))
+    : (endMatch ? normalizeWhitespace(sent.slice(0, endMatch.index)) : sent);
+  const userStanceClause = disMatch
+    ? normalizeWhitespace(disMatch[0].replace(/^[,;\s]+(?:ama|fakat|ancak|lakin)\s+/i, ""))
+    : (endMatch ? normalizeWhitespace(endMatch[0].replace(/^[,;\s]+(?:ve\s+)?/i, "")) : null);
+
+  // Quoted statement
+  if (QUOTED_STATEMENT_RE.test(baseClause) && (SOV_REPORTING_VERB_RE.test(baseClause) || /\b(?:demiş|dedi|diyor|der|söylüyor)\b/i.test(baseClause))) {
+    const src = extractAttributionSource(baseClause);
+    return {
+      isAttributed: true,
+      attributionCategory: "quoted_statement",
+      source: src,
+      baseClause,
+      userStanceClause,
+      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
+      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+    };
+  }
+
+  // Prefix attribution ("Uzmanlara göre...", "X'in görüşüne göre...", "Bir görüşe göre...", "Şöyle bir görüş var:")
+  if (PREFIX_ATTRIBUTION_RE.test(baseClause)) {
+    const src = extractAttributionSource(baseClause);
+    const isPassiveOrGeneric = /^(?:bir\s+görüşe|şöyle\s+bir\s+görüş)/i.test(baseClause);
+    return {
+      isAttributed: true,
+      attributionCategory: isPassiveOrGeneric && !disMatch && !endMatch ? "unresolved_attribution" : "reported_third_party",
+      source: src,
+      baseClause,
+      userStanceClause,
+      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
+      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+    };
+  }
+
+  // Generic "... göre" (excluding evidence citations already filtered above and "bana göre")
+  const goreMatch = baseClause.match(GENERIC_GORE_PERSON_RE);
+  if (goreMatch && !/^bana$/i.test(normalizeWhitespace(goreMatch[1]))) {
+    return {
+      isAttributed: true,
+      attributionCategory: "reported_third_party",
+      source: normalizeWhitespace(goreMatch[1]),
+      baseClause,
+      userStanceClause,
+      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
+      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+    };
+  }
+
+  // Turkish SOV clause-final reporting verb with third-party subject
+  // Guard against first-person subject ("Ben ... düşünüyorum")
+  const isFirstPerson = /^(?:ben\b|bence\b|bana\s+göre\b|biz\b)/i.test(baseClause) || /(?:düşünüyorum|savunuyorum|inanıyorum|söylüyorum|diyorum)[.!?]?$/i.test(baseClause);
+  if (!isFirstPerson && SOV_REPORTING_VERB_RE.test(baseClause)) {
+    const subjMatch = baseClause.match(ATTRIBUTION_SUBJECT_START_RE);
+    if (subjMatch || /^[^\s,]{2,24},\s+/.test(baseClause)) {
+      const src = extractAttributionSource(baseClause);
+      return {
+        isAttributed: true,
+        attributionCategory: "reported_third_party",
+        source: src,
+        baseClause,
+        userStanceClause,
+        userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
+        clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+      };
+    }
+  }
+
+  // Passive reporting ("... olduğu söyleniyor", "... deniliyor") -> unresolved attribution
+  if (!isFirstPerson && PASSIVE_REPORTING_RE.test(baseClause)) {
+    return {
+      isAttributed: true,
+      attributionCategory: "unresolved_attribution",
+      source: "unspecified_third_party",
+      baseClause,
+      userStanceClause,
+      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
+      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+    };
+  }
+
+  return { isAttributed: false, attributionCategory: "user_belief", source: "self", clarificationQuestionTr: null };
+}
 
 function extractAttributionSource(text) {
-  const m = text.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{2,32}?)\s+(?:göre|der\s+ki|diyor\s+ki|savunur|savunuyor|düşünür|düşünüyor|iddia\s+ediyor)/i);
-  return m ? normalizeWhitespace(m[1]) : "third_party";
+  const clean = normalizeWhitespace(text || "");
+  const gore = clean.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s'’]{2,34}?)\s+(?:görüşüne\s+göre|yaklaşımına\s+göre|düşüncesine\s+göre|göre)/i);
+  if (gore) return normalizeWhitespace(gore[1]);
+  const commaSubj = clean.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü\s]{2,28}?),\s+/);
+  if (commaSubj) return normalizeWhitespace(commaSubj[1]);
+  const subj = clean.match(ATTRIBUTION_SUBJECT_START_RE);
+  if (subj) return normalizeWhitespace(subj[0]);
+  return "third_party";
+}
+
+function classifyEvidenceStatus(text, isInSupportClause = false) {
+  if (ANECDOTE_RE.test(text)) return "user_provided_anecdote";
+  if (AUTHORITY_CITE_RE.test(text)) return "authority_citation";
+  if (isInSupportClause) return "claimed_supporting_evidence";
+  return "evidence_claim";
+}
+
+function isValueStatementClause(text) {
+  if (METHODOLOGICAL_EPISTEMIC_RE.test(text)) return false;
+  if (EXPLICIT_VALUE_RE.test(text)) return true;
+  if (NORMATIVE_DEONTIC_RE.test(text) && VALUE_CONCEPT_RE.test(text)) return true;
+  // Also catch clear normative obligations without methodological/epistemic framing
+  if (/(?:korunmalıdır|yasaklanmalıdır|olmamalıdır)\b/i.test(text)) return true;
+  return false;
 }
 
 function inferPotentialImplicitWarrant(claimText, reasonText) {
   const c = normalizeWhitespace(claimText);
   const r = normalizeWhitespace(reasonText);
   if (!c || !r) return null;
-  // Build a conservative, non-presumptive candidate warrant describing the bridge
   const lowerC = c.toLocaleLowerCase("tr-TR");
   const lowerR = r.toLocaleLowerCase("tr-TR");
-  let summary = `"${r}" gerekçesi, "${c}" sonucunu desteklemek için yeterli bir köprü kurar.`;
-  let verificationQuestionTr = `"${r}" durumunun doğrudan "${c}" sonucunu gerektirdiğini mi düşünüyorsun?`;
+  let summary = `"${r}" gerekçesi, "${c}" sonucunu desteklemek için bir köprü kurar.`;
+  let verificationQuestionTr =
+    `"${r}" gerekçesinin "${c}" sonucunu desteklediğini mi düşünüyorsun, yoksa sonucu zorunlu kıldığını mı?`;
 
   if (lowerC.includes("özgür") && lowerR.includes("sorumlu")) {
     summary = "Sorumluluk, özgürlüğü gerektirir.";
-    verificationQuestionTr = "Bir insanın kararlarından sorumlu olabilmesi için özgür olması gerektiğini mi düşünüyorsun?";
+    verificationQuestionTr = "Bir insanın kararlarından sorumlu olabilmesi için özgür olması gerektiğini mi düşünüyorsun, yoksa bu iki kavramı birbirini destekleyen unsurlar olarak mı görüyorsun?";
   } else if (lowerC.includes("yalan") && lowerR.includes("güven")) {
     summary = "Güveni zedeleyen davranışlar ahlaken yanlıştır.";
-    verificationQuestionTr = "Güveni zedeleyen her davranışın ahlaken yanlış olduğunu mu düşünüyorsun?";
+    verificationQuestionTr = "Güveni zedeleyen davranışların her zaman ahlaken yanlış olduğunu mu düşünüyorsun, yoksa bunu güçlü bir gerekçe olarak mı görüyorsun?";
   }
 
   return {
@@ -60,7 +216,7 @@ function inferPotentialImplicitWarrant(claimText, reasonText) {
 
 /**
  * Mines argument components, relations, and unconfirmed implicit assumption candidates
- * from raw Turkish natural language or confirmed SADE propositions.
+ * from raw Turkish natural language.
  */
 export function mineArgumentsFromText(rawText, options = {}) {
   const text = normalizeWhitespace(rawText || "");
@@ -70,12 +226,21 @@ export function mineArgumentsFromText(rawText, options = {}) {
 
   const context = normalizeWhitespace(options.context || "genel") || "genel";
   const baseConfirmation = options.userConfirmed ? "user_confirmed" : "unconfirmed_candidate";
+  const idPrefix = options.idPrefix || "ac";
+  const argPrefix = options.argPrefix || "arg";
+  const sourcePropositionId = options.sourcePropositionId || null;
+  const sourcePropositionRevision = options.sourcePropositionRevision || null;
+  const stage = typeof options.stage === "number" ? options.stage : null;
+  const forcedSpeaker = options.speaker || null;
+  const forcedAttribution = options.attribution || null;
+  const forcedEpistemicStatus = options.epistemicStatus || null;
+  const forcedSpeechAct = options.speechAct || null;
+
   const components = [];
   const args = [];
   const relations = [];
   let idx = 0;
 
-  // Split into sentence-like segments conservatively
   const sentences = text
     .split(/(?<=[.!?])\s+/)
     .map(s => normalizeWhitespace(s))
@@ -84,16 +249,102 @@ export function mineArgumentsFromText(rawText, options = {}) {
 
   for (const sent of sentences) {
     if (components.length >= ARGUMENTATION_LIMITS.MAX_ARGUMENT_NODES) break;
-    const isAttributed = ATTRIBUTION_RE.test(sent);
-    const speaker = isAttributed ? "third_party" : (options.speaker || "user");
-    const attribution = isAttributed ? extractAttributionSource(sent) : (options.attribution || "self");
+
+    const attrInfo = detectTurkishAttribution(sent);
+    const propForcedExternal =
+      (forcedSpeaker && forcedSpeaker !== "user") ||
+      (forcedAttribution && forcedAttribution !== "self") ||
+      forcedEpistemicStatus === "reported";
+
+    const isAttributed = propForcedExternal || attrInfo.isAttributed;
+    const speaker = isAttributed ? (forcedSpeaker && forcedSpeaker !== "user" ? forcedSpeaker : "third_party") : "user";
+    const attribution = isAttributed
+      ? (forcedAttribution && forcedAttribution !== "self" ? forcedAttribution : attrInfo.source)
+      : "self";
+    const attributionCategory = propForcedExternal
+      ? "reported_third_party"
+      : attrInfo.attributionCategory;
+
+    // Special case: third-party view + explicit user disagreement or endorsement -> 2 separate semantic records
+    if (attrInfo.isAttributed && attrInfo.userStanceClause && attrInfo.userStanceType) {
+      idx += 1;
+      const extNode = createArgumentNode({
+        componentId: `${idPrefix}_${idx}`,
+        componentType: "attributed_belief",
+        text: attrInfo.baseClause,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
+        speaker: "third_party",
+        attribution: attrInfo.source,
+        attributionCategory: "reported_third_party",
+        epistemicStatus: "reported",
+        speechAct: forcedSpeechAct || "report",
+        context,
+        modality: "descriptive",
+        sourceSpan: { quote: attrInfo.baseClause, start: text.indexOf(attrInfo.baseClause) },
+        confirmationStatus: "attributed_external",
+        index: idx
+      });
+      components.push(extNode);
+
+      const isDisagreement = attrInfo.userStanceType === "user_disagreement_with_view";
+      idx += 1;
+      const userNode = createArgumentNode({
+        componentId: `${idPrefix}_${idx}`,
+        componentType: isDisagreement ? "objection" : "claim",
+        text: attrInfo.userStanceClause,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
+        speaker: "user",
+        attribution: "self",
+        attributionCategory: attrInfo.userStanceType,
+        epistemicStatus: "asserted",
+        speechAct: isDisagreement ? "objection" : "assertion",
+        context,
+        modality: "descriptive",
+        sourceSpan: { quote: attrInfo.userStanceClause, start: text.indexOf(attrInfo.userStanceClause) },
+        confirmationStatus: baseConfirmation,
+        index: idx
+      });
+      components.push(userNode);
+
+      relations.push(createArgumentRelation({
+        fromId: userNode.componentId,
+        toId: extNode.componentId,
+        relationType: isDisagreement ? "attacks" : "supports",
+        context,
+        confirmationStatus: baseConfirmation,
+        rationaleTr: isDisagreement
+          ? `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşe açıkça katılmadığını belirtmiştir.`
+          : `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşü ayrıca benimsediğini belirtmiştir.`
+      }));
+
+      args.push(createArgumentRecord({
+        argumentId: `${argPrefix}_${args.length + 1}`,
+        claimId: userNode.componentId,
+        premiseIds: isDisagreement ? [] : [extNode.componentId],
+        conclusionId: userNode.componentId,
+        argumentType: isDisagreement ? "objection" : "endorsed_claim",
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
+        speaker: "user",
+        attribution: "self",
+        context,
+        sourceSpan: { quote: sent, start: text.indexOf(sent) },
+        confirmationStatus: baseConfirmation
+      }));
+      continue;
+    }
+
     const isHypothetical = HYPOTHETICAL_RE.test(sent);
     const isDefinition = DEFINITION_RE.test(sent);
-    const isValue = VALUE_RE.test(sent);
-    const isEvidence = EVIDENCE_RE.test(sent);
+    const isValue = isValueStatementClause(sent);
+    const isEvidence = EVIDENCE_RE.test(sent.toLocaleLowerCase("tr-TR")) || ANECDOTE_RE.test(sent.toLocaleLowerCase("tr-TR"));
     const isObjection = OBJECTION_RE.test(sent);
 
-    // Check for explicit exception / rebuttal clause first
     let mainClause = sent;
     let exceptionClause = "";
     const excMatch = sent.match(EXCEPTION_RE);
@@ -107,16 +358,28 @@ export function mineArgumentsFromText(rawText, options = {}) {
     if (becauseMatch && becauseMatch.index > 3) {
       const claimPart = normalizeWhitespace(mainClause.slice(0, becauseMatch.index));
       const reasonPart = normalizeWhitespace(mainClause.slice(becauseMatch.index + becauseMatch[0].length));
+      const claimIsValue = isValueStatementClause(claimPart);
+      const reasonIsEvidence = EVIDENCE_RE.test(reasonPart) || ANECDOTE_RE.test(reasonPart);
 
       idx += 1;
+      const claimType = isAttributed ? "attributed_belief" : (claimIsValue ? "value_statement" : "claim");
+      const claimSecondary = claimType === "value_statement" ? ["claim"] : [];
       const claimNode = createArgumentNode({
-        componentId: `ac_${idx}`,
-        componentType: isAttributed ? "attributed_belief" : (isValue ? "value_statement" : "claim"),
+        componentId: `${idPrefix}_${idx}`,
+        componentType: claimType,
+        secondaryRoles: claimSecondary,
         text: claimPart,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
+        attributionCategory,
+        attributionClarificationQuestionTr: attrInfo.clarificationQuestionTr,
+        epistemicStatus: forcedEpistemicStatus || (isAttributed ? "reported" : "asserted"),
+        speechAct: forcedSpeechAct || (claimIsValue ? "evaluation" : "assertion"),
         context,
-        modality: isValue ? "normative" : "descriptive",
+        modality: claimIsValue ? "normative" : (options.modality || "descriptive"),
         sourceSpan: { quote: claimPart, start: text.indexOf(claimPart) },
         confirmationStatus: isAttributed ? "attributed_external" : (isHypothetical ? "hypothetical" : baseConfirmation),
         index: idx
@@ -125,11 +388,19 @@ export function mineArgumentsFromText(rawText, options = {}) {
 
       idx += 1;
       const reasonNode = createArgumentNode({
-        componentId: `ac_${idx}`,
-        componentType: isEvidence ? "evidence" : "reason",
+        componentId: `${idPrefix}_${idx}`,
+        componentType: reasonIsEvidence ? "evidence" : "reason",
+        secondaryRoles: reasonIsEvidence ? ["reason"] : [],
+        evidenceStatus: reasonIsEvidence ? classifyEvidenceStatus(reasonPart, true) : null,
         text: reasonPart,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
+        attributionCategory,
+        epistemicStatus: forcedEpistemicStatus || (isAttributed ? "reported" : "asserted"),
+        speechAct: forcedSpeechAct || "assertion",
         context,
         modality: "descriptive",
         sourceSpan: { quote: reasonPart, start: text.indexOf(reasonPart) },
@@ -153,9 +424,12 @@ export function mineArgumentsFromText(rawText, options = {}) {
         assumptionCandidates.push(warrant);
         idx += 1;
         const asmNode = createArgumentNode({
-          componentId: `ac_${idx}`,
+          componentId: `${idPrefix}_${idx}`,
           componentType: "assumption",
           text: warrant.text,
+          sourcePropositionId,
+          sourcePropositionRevision,
+          stage,
           speaker: "system",
           attribution: "implicit_candidate",
           context,
@@ -178,11 +452,15 @@ export function mineArgumentsFromText(rawText, options = {}) {
       if (exceptionClause) {
         idx += 1;
         const excNode = createArgumentNode({
-          componentId: `ac_${idx}`,
+          componentId: `${idPrefix}_${idx}`,
           componentType: "exception",
           text: exceptionClause,
+          sourcePropositionId,
+          sourcePropositionRevision,
+          stage,
           speaker,
           attribution,
+          attributionCategory,
           context,
           sourceSpan: { quote: exceptionClause, start: text.indexOf(exceptionClause) },
           confirmationStatus: isAttributed ? "attributed_external" : baseConfirmation,
@@ -200,17 +478,20 @@ export function mineArgumentsFromText(rawText, options = {}) {
       }
 
       args.push(createArgumentRecord({
-        argumentId: `arg_${args.length + 1}`,
+        argumentId: `${argPrefix}_${args.length + 1}`,
         claimId: claimNode.componentId,
         premiseIds: [reasonNode.componentId],
         conclusionId: claimNode.componentId,
         assumptionCandidates,
-        evidenceRefs: isEvidence ? [reasonNode.componentId] : [],
-        argumentType: isValue ? "normative_reasoning" : "reason_supported_claim",
+        evidenceRefs: reasonIsEvidence ? [reasonNode.componentId] : [],
+        argumentType: claimIsValue ? "normative_reasoning" : "reason_supported_claim",
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
         context,
-        modality: isValue ? "normative" : "descriptive",
+        modality: claimIsValue ? "normative" : (options.modality || "descriptive"),
         sourceSpan: { quote: sent, start: text.indexOf(sent) },
         confirmationStatus: isAttributed ? "attributed_external" : baseConfirmation
       }));
@@ -225,11 +506,17 @@ export function mineArgumentsFromText(rawText, options = {}) {
 
       idx += 1;
       const premNode = createArgumentNode({
-        componentId: `ac_${idx}`,
+        componentId: `${idPrefix}_${idx}`,
         componentType: "premise",
         text: premPart,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
+        attributionCategory,
+        epistemicStatus: forcedEpistemicStatus || (isAttributed ? "reported" : "asserted"),
+        speechAct: forcedSpeechAct || "assertion",
         context,
         sourceSpan: { quote: premPart, start: text.indexOf(premPart) },
         confirmationStatus: isAttributed ? "attributed_external" : baseConfirmation,
@@ -239,11 +526,17 @@ export function mineArgumentsFromText(rawText, options = {}) {
 
       idx += 1;
       const concNode = createArgumentNode({
-        componentId: `ac_${idx}`,
+        componentId: `${idPrefix}_${idx}`,
         componentType: "conclusion",
         text: concPart,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
+        attributionCategory,
+        epistemicStatus: forcedEpistemicStatus || (isAttributed ? "reported" : "asserted"),
+        speechAct: forcedSpeechAct || "assertion",
         context,
         sourceSpan: { quote: concPart, start: text.indexOf(concPart) },
         confirmationStatus: isAttributed ? "attributed_external" : baseConfirmation,
@@ -265,12 +558,15 @@ export function mineArgumentsFromText(rawText, options = {}) {
       if (warrant && !isAttributed) assumptionCandidates.push(warrant);
 
       args.push(createArgumentRecord({
-        argumentId: `arg_${args.length + 1}`,
+        argumentId: `${argPrefix}_${args.length + 1}`,
         claimId: concNode.componentId,
         premiseIds: [premNode.componentId],
         conclusionId: concNode.componentId,
         assumptionCandidates,
         argumentType: "premise_to_conclusion",
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
         context,
@@ -280,24 +576,37 @@ export function mineArgumentsFromText(rawText, options = {}) {
       continue;
     }
 
-    // 3. Single component classification (attributed, hypothetical, definition, objection, evidence, value, claim)
+    // 3. Single component classification with primary + secondary roles
     let cType = "claim";
+    const secondaryRoles = [];
     if (isAttributed) cType = "attributed_belief";
     else if (isHypothetical) cType = "hypothetical_example";
     else if (isObjection) cType = "objection";
     else if (isDefinition) cType = "definition";
     else if (isEvidence) cType = "evidence";
-    else if (isValue) cType = "value_statement";
+    else if (isValue) {
+      cType = "value_statement";
+      secondaryRoles.push("claim");
+    }
 
     idx += 1;
     const node = createArgumentNode({
-      componentId: `ac_${idx}`,
+      componentId: `${idPrefix}_${idx}`,
       componentType: cType,
+      secondaryRoles,
+      evidenceStatus: cType === "evidence" ? classifyEvidenceStatus(mainClause, false) : null,
       text: mainClause,
+      sourcePropositionId,
+      sourcePropositionRevision,
+      stage,
       speaker,
       attribution,
+      attributionCategory,
+      attributionClarificationQuestionTr: attrInfo.clarificationQuestionTr,
+      epistemicStatus: forcedEpistemicStatus || (isAttributed ? "reported" : "asserted"),
+      speechAct: forcedSpeechAct || (cType === "value_statement" ? "evaluation" : "assertion"),
       context,
-      modality: isValue ? "normative" : "descriptive",
+      modality: isValue ? "normative" : (options.modality || "descriptive"),
       sourceSpan: { quote: mainClause, start: text.indexOf(mainClause) },
       confirmationStatus: isAttributed ? "attributed_external" : (isHypothetical ? "hypothetical" : baseConfirmation),
       index: idx
@@ -307,11 +616,15 @@ export function mineArgumentsFromText(rawText, options = {}) {
     if (exceptionClause) {
       idx += 1;
       const excNode = createArgumentNode({
-        componentId: `ac_${idx}`,
+        componentId: `${idPrefix}_${idx}`,
         componentType: "exception",
         text: exceptionClause,
+        sourcePropositionId,
+        sourcePropositionRevision,
+        stage,
         speaker,
         attribution,
+        attributionCategory,
         context,
         sourceSpan: { quote: exceptionClause, start: text.indexOf(exceptionClause) },
         confirmationStatus: isAttributed ? "attributed_external" : baseConfirmation,
@@ -329,15 +642,19 @@ export function mineArgumentsFromText(rawText, options = {}) {
     }
 
     args.push(createArgumentRecord({
-      argumentId: `arg_${args.length + 1}`,
+      argumentId: `${argPrefix}_${args.length + 1}`,
       claimId: node.componentId,
       premiseIds: [],
       conclusionId: node.componentId,
+      evidenceRefs: cType === "evidence" ? [node.componentId] : [],
       argumentType: cType,
+      sourcePropositionId,
+      sourcePropositionRevision,
+      stage,
       speaker,
       attribution,
       context,
-      modality: isValue ? "normative" : "descriptive",
+      modality: isValue ? "normative" : (options.modality || "descriptive"),
       sourceSpan: { quote: sent, start: text.indexOf(sent) },
       confirmationStatus: isAttributed ? "attributed_external" : (isHypothetical ? "hypothetical" : baseConfirmation)
     }));
@@ -348,5 +665,77 @@ export function mineArgumentsFromText(rawText, options = {}) {
     arguments: args,
     relations,
     truncated: components.length >= ARGUMENTATION_LIMITS.MAX_ARGUMENT_NODES
+  };
+}
+
+/**
+ * Mines arguments directly from confirmed structured SADE proposition records,
+ * preserving speaker, attribution, epistemicStatus, speechAct, modality, sourceSpan,
+ * context, propositionId, revision, stage, and confirmationStatus without concatenating
+ * distinct propositions into a flat text string.
+ */
+export function mineArgumentsFromPropositions(propositions = [], options = {}) {
+  const list = Array.isArray(propositions) ? propositions : [];
+  const components = [];
+  const args = [];
+  const relations = [];
+  let truncated = false;
+
+  for (const prop of list) {
+    if (!prop || typeof prop !== "object") continue;
+    if (components.length >= ARGUMENTATION_LIMITS.MAX_ARGUMENT_NODES) {
+      truncated = true;
+      break;
+    }
+    const text = normalizeWhitespace(prop.quote || prop.statement || "");
+    if (!text) continue;
+
+    const propId = prop.id || `p_${args.length + 1}`;
+    const propRev = Number.isInteger(prop.revision) && prop.revision >= 1 ? prop.revision : 1;
+    const propSpeaker = prop.speaker || "user";
+    const propAttribution = prop.attribution || (propSpeaker === "user" ? "self" : "third_party");
+    const propEpistemic = prop.epistemicStatus || "asserted";
+    const propContext = normalizeWhitespace(prop.situationalContext || prop.scope || options.context || "genel") || "genel";
+    const isExternal = propSpeaker !== "user" || propAttribution !== "self" || propEpistemic === "reported";
+    const isUserConfirmed = prop.status === "user_confirmed" && !isExternal;
+
+    const sub = mineArgumentsFromText(text, {
+      context: propContext,
+      speaker: propSpeaker,
+      attribution: propAttribution,
+      epistemicStatus: propEpistemic,
+      speechAct: prop.speechAct || "assertion",
+      modality: prop.modality || "descriptive",
+      userConfirmed: isUserConfirmed,
+      sourcePropositionId: propId,
+      sourcePropositionRevision: propRev,
+      stage: typeof prop.stage === "number" ? prop.stage : null,
+      idPrefix: `ac_${propId}`,
+      argPrefix: `arg_${propId}`
+    });
+
+    for (const c of sub.components) {
+      if (components.length >= ARGUMENTATION_LIMITS.MAX_ARGUMENT_NODES) {
+        truncated = true;
+        break;
+      }
+      if (prop.sourceSpan && !c.sourceSpan) {
+        c.sourceSpan = structuredClone(prop.sourceSpan);
+      }
+      components.push(c);
+    }
+    for (const a of sub.arguments) args.push(a);
+    for (const r of sub.relations) {
+      if (relations.length < ARGUMENTATION_LIMITS.MAX_ARGUMENT_RELATIONS) relations.push(r);
+    }
+    if (sub.truncated) truncated = true;
+  }
+
+  return {
+    components,
+    arguments: args,
+    relations,
+    truncated,
+    analysisMode: "confirmed_semantic_records"
   };
 }

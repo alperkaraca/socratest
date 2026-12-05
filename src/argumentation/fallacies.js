@@ -1,20 +1,18 @@
 /**
- * Socratest Sprint 04 — Controlled Fallacy Detection & Logical Risk Analysis
+ * Socratest Sprint 04.1 — Controlled Fallacy Detection & Logical Risk Analysis
  *
  * Strictly separates:
- * - Verified formal errors (structural/AST/inference violations: affirming_the_consequent,
- *   denying_the_antecedent, invalid_universal_generalization, invalid_existential_inference,
- *   circular_inference) -> status: "verified_formal_error"
- * - Context-dependent informal patterns (ad_hominem, straw_man, false_dilemma,
- *   hasty_generalization, slippery_slope, equivocation, appeal_to_authority,
- *   appeal_to_popularity, post_hoc, unsupported_causal, begging_the_question)
- *   -> NEVER auto-classified as proven logical errors from keyword match alone;
+ * - Verified formal errors (structural/AST/inference violations) -> status: "verified_formal_error"
+ * - Context-dependent informal patterns -> NEVER auto-classified as proven logical errors;
  *   returns "potential_argumentative_risk" or "clarification_required" with non-accusatory
  *   Socratic questions, conditions, and alternative interpretations.
  *
- * Explicitly guards against overdiagnosis:
- * - Relevant domain expert citation -> "no_detected_issue" (NOT appeal_to_authority fallacy)
- * - Reasonable analogy with explicit comparison -> "no_detected_issue" or "clarification_required"
+ * Explicitly guards against overdiagnosis on valid:
+ * - Domain expert citations
+ * - Statistical generalizations
+ * - Causal explanations with mechanisms
+ * - Reasonable analogies
+ * - Multi-step risk evaluations with explicit intermediate steps or conditions
  */
 import { normalizeWhitespace } from "../core/model.js";
 
@@ -40,9 +38,6 @@ export const INFORMAL_FALLACY_PATTERNS = Object.freeze([
   "begging_the_question"
 ]);
 
-/**
- * Checks formal structural inference errors (requires explicit structured inference attempt).
- */
 export function detectFormalFallacy(formalAttempt = null) {
   if (!formalAttempt || typeof formalAttempt !== "object") return null;
   const kind = formalAttempt.pattern || "";
@@ -95,8 +90,12 @@ export function detectFormalFallacy(formalAttempt = null) {
   };
 }
 
-const VALID_EXPERT_CONTEXT_RE = /(?:kendi\s+uzmanlık\s+alanında|hakemli|klinik\s+çalışma|tıp\s+uzman\w*\s+sağlık|iklim\s+bilimciler\w*\s+iklim|hukukçular\s+hukuk|fizikçiler\s+fizik|ekonomistler\s+ekonomi|araştırma\s+verilerine\s+dayanarak)/i;
-const VALID_ANALOGY_CUE_RE = /(?:benzer\s+bir\s+yapı|karşılaştırılabilir|ortak\s+ilke\s+bakımından)/i;
+// Overdiagnosis guards for legitimate reasoning
+const VALID_EXPERT_CONTEXT_RE = /(?:kendi\s+uzmanlık\s+alanında|hakemli|klinik\s+çalışma|tıp\s+uzman\w*\s+sağlık|iklim\s+bilimciler\w*\s+iklim|hukukçular\s+hukuk|fizikçiler\s+fizik|ekonomistler\s+ekonomi|araştırma\s+verilerine\s+dayanarak|meta-analiz|uzmanlık\s+rapor)/i;
+const VALID_ANALOGY_CUE_RE = /(?:benzer\s+bir\s+yapı|karşılaştırılabilir|ortak\s+ilke\s+bakımından|yapısal\s+olarak\s+benzer)/i;
+const VALID_STATISTICAL_RE = /(?:örneklem|istatistiksel\s+olarak|ankete\s+göre|genel\s+eğilim|yüzde\s+\d+|%\d+)/i;
+const VALID_CAUSAL_MECHANISM_RE = /(?:kontrol\s+grubu|nedensel\s+mekanizma|deneysel\s+olarak\s+göster|aracılığıyla\s+etkiler|biyolojik\s+mekanizma|ekonomik\s+mekanizma)/i;
+const INTERMEDIATE_STEPS_OR_HEDGED_RE = /(?:ara\s+adımlar|birinci\s+aşamada|ikinci\s+aşamada|olası\s+bir\s+risk\s+olarak|önlem\s+alınmazsa\s+risk\s+artabilir|alternatif\s+etkenler)/i;
 
 const INFORMAL_RULES = [
   {
@@ -125,15 +124,15 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "slippery_slope",
-    re: /(?:eğer\s+buna\s+izin\s+verirsek\s+.*?(?:yakında|sonunda)\s+.*?(?:çöker|yok\s+olur|felaket|her\s+şey\s+biter)|bir\s+kez\s+başlarsa\s+durmaz\s+ve\s+.*?yıkılır)/i,
-    rationaleTr: "Ara adımları gösterilmeden aşırı bir zincirleme sonuca geçildiği seziliyor.",
-    conditionsTr: "Ara nedensel adımlar destekleniyorsa zincirleme risk analizi makul olabilir.",
+    re: /(?:eğer\s+.*?(?:izin\s+verirsek|esnetirsek|taviz\s+verirsek|başlarsa|açarsak).*?(?:yakında|sonunda|kaçınılmaz\s+olarak)\s+.*?(?:çöker|yok\s+olur|felaket|her\s+şey\s+biter|yıkılır|kaos)|bir\s+kez\s+başlarsa\s+durmaz\s+ve\s+.*?yıkılır)/i,
+    rationaleTr: "Ara nedensel adımlar açıklanmadan ilk adımdan aşırı bir sonuca kaçınılmaz olarak geçildiği seziliyor.",
+    conditionsTr: "Ara nedensel adımlar ve tetikleyici koşullar destekleniyorsa zincirleme risk analizi makul olabilir.",
     alternativesTr: ["Kullanıcı olası bir risk senaryosuna dikkat çekiyor olabilir."],
     socraticQuestionTr: "İlk adımdan bu son noktaya uzanan ara bağlantıların kaçınılmaz olduğunu gösteren nedir?"
   },
   {
     pattern: "appeal_to_popularity",
-    re: /(?:herkes\s+(?:böyle\s+)?(?:düşünüyor|inanıyor|yapıyor)\s+.*?(?:demek\s+ki\s+doğru|o\s+halde\s+doğrudur|yanlış\s+olamaz)|çoğunluk\s+kabul\s+ettiği\s+için\s+doğrudur)/i,
+    re: /(?:herkes\s+(?:böyle\s+)?(?:düşünüyor|inanıyor|yapıyor|kabul\s+ediyor).*?(?:demek\s+ki\s+(?:kesin\w*\s+)?doğru|o\s+halde\s+(?:kesin\w*\s+)?doğrudur|yanlış\s+olamaz)|çoğunluk\s+.*?(?:kabul\s+ettiği\s+için|seçtiğine\s+göre|desteklediğine\s+göre|benimsediğine\s+göre|dediğine\s+göre).*?(?:kesin\w*\s+)?doğru)/i,
     rationaleTr: "Bir görüşün yaygınlığı onun doğruluğunun gerekçesi olarak sunulmuş görünüyor.",
     conditionsTr: "Toplumsal uzlaşı bazı uzlaşımsal kurallar için geçerli olabilir, ancak olgusal veya ahlaki doğruluğu tek başına kanıtlamaz.",
     alternativesTr: ["Kullanıcı demokratik veya kültürel bir uzlaşıya atıfta bulunuyor olabilir."],
@@ -149,9 +148,9 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "post_hoc",
-    re: /(?:hemen\s+ardından\s+olduğu\s+için\s+kesin\s+sebebi|ondan\s+sonra\s+oldu\s+demek\s+ki\s+o\s+yüzden|önce\s+.*?\s+sonra\s+.*?\s+olduğuna\s+göre\s+nedeni\s+odur)/i,
-    rationaleTr: "Zamansal ardışıklık doğrudan nedensellik olarak yorumlanmış görünüyor.",
-    conditionsTr: "Zaman sırası nedensellik için gereklidir ama tek başına yeterli değildir.",
+    re: /(?:hemen\s+ardından\s+olduğu\s+için\s+kesin\s+sebebi|ondan\s+sonra\s+oldu\s+demek\s+ki\s+o\s+yüzden|önce\s+.*?\s+sonra\s+.*?\s+olduğuna\s+göre\s+nedeni\s+odur|(?:ertesi\s+gün|hemen\s+sonra|ardından|sonrasında)\s+.*?(?:demek\s+ki\s+(?:kesin\w*\s+)?bu\s+yüzden|kesin\s+bundan\s+dolayı|sebebi\s+kesin\s+budur))/i,
+    rationaleTr: "Zamansal ardışıklık doğrudan ve kesin nedensellik olarak yorumlanmış görünüyor.",
+    conditionsTr: "Zaman sırası nedensellik için gereklidir ama tek başına yeterli değildir; alternatif etkenler değerlendirilmelidir.",
     alternativesTr: ["Kullanıcı daha derin bir nedensel mekanizmayı kısaca özetlemiş olabilir."],
     socraticQuestionTr: "İki olayın art arda gerçekleşmesi dışında, birinin diğerine yol açtığını gösteren başka bir bağ var mı?"
   },
@@ -189,6 +188,39 @@ const INFORMAL_RULES = [
   }
 ];
 
+const STOPWORDS_TR = new Set(["bu", "bir", "ve", "ile", "için", "olan", "çok", "daha", "gibi", "ise", "her", "tüm", "şey", "çünkü"]);
+
+function trContentStems(clause) {
+  return normalizeWhitespace(clause || "")
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[.,;:!?()"'’]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length >= 4 && !STOPWORDS_TR.has(w))
+    .map(w => {
+      // Normalize common Turkish root alternations (adil / adalet -> adal/adil shared 3-char root handled below)
+      if (w.startsWith("adil") || w.startsWith("adalet")) return "adal";
+      if (w.startsWith("doğru") || w.startsWith("dogru")) return "doğru";
+      if (w.startsWith("haklı") || w.startsWith("hakli")) return "haklı";
+      if (w.startsWith("güven")) return "güven";
+      if (w.startsWith("özgür")) return "özgür";
+      if (w.startsWith("erdem")) return "erdem";
+      return w.slice(0, 5);
+    });
+}
+
+function detectCircularBecauseTautology(text) {
+  const m = text.match(/^(.+?)\s+çünkü\s+(.+)$/i);
+  if (!m) return false;
+  const claimStems = trContentStems(m[1]);
+  const reasonStems = trContentStems(m[2]);
+  if (claimStems.length === 0 || reasonStems.length === 0 || reasonStems.length > 4) return false;
+  const overlap = reasonStems.filter(rs =>
+    claimStems.some(cs => rs === cs || rs.startsWith(cs) || cs.startsWith(rs))
+  );
+  // If every content stem in the reason merely repeats the claim's stems -> circular
+  return overlap.length > 0 && overlap.length === reasonStems.length;
+}
+
 /**
  * Analyzes text and/or formal inference attempts for logical risks without overdiagnosing.
  */
@@ -204,11 +236,16 @@ export function analyzeFallacyRisks(input = {}) {
   if (text) {
     const hasValidExpertContext = VALID_EXPERT_CONTEXT_RE.test(text);
     const hasValidAnalogyCue = VALID_ANALOGY_CUE_RE.test(text);
+    const hasValidStatistical = VALID_STATISTICAL_RE.test(text);
+    const hasValidCausalMechanism = VALID_CAUSAL_MECHANISM_RE.test(text);
+    const hasIntermediateSteps = INTERMEDIATE_STEPS_OR_HEDGED_RE.test(text);
 
     for (const rule of INFORMAL_RULES) {
-      if (rule.pattern === "appeal_to_authority" && hasValidExpertContext) {
-        continue; // Guard against overdiagnosing legitimate domain expertise
-      }
+      if (rule.pattern === "appeal_to_authority" && hasValidExpertContext) continue;
+      if (rule.pattern === "hasty_generalization" && hasValidStatistical) continue;
+      if ((rule.pattern === "post_hoc" || rule.pattern === "unsupported_causal") && hasValidCausalMechanism) continue;
+      if (rule.pattern === "slippery_slope" && hasIntermediateSteps) continue;
+
       const m = text.match(rule.re);
       if (m) {
         findings.push({
@@ -222,10 +259,28 @@ export function analyzeFallacyRisks(input = {}) {
           relevantConditionsTr: rule.conditionsTr,
           alternativeInterpretationsTr: rule.alternativesTr,
           confirmationStatus: "unconfirmed_candidate",
-          isProvenLogicalError: false, // Informal pattern is NEVER a proven logical error automatically
+          isProvenLogicalError: false,
           socraticQuestionTr: rule.socraticQuestionTr
         });
       }
+    }
+
+    // Structural circularity check for begging_the_question ("Bu yasa adildir çünkü adaletli bir yasadır.")
+    if (!findings.some(f => f.pattern === "begging_the_question") && detectCircularBecauseTautology(text)) {
+      findings.push({
+        findingId: "ir_begging_the_question",
+        pattern: "begging_the_question",
+        category: "informal",
+        status: "potential_argumentative_risk",
+        sourceReferences: [{ quote: text }],
+        affectedArgumentId: input.argumentId || null,
+        detectionRationaleTr: "Gerekçe bölümü, iddia edilen niteliği bağımsız bir dayanak eklemeden benzer terimlerle yineliyor görünüyor.",
+        relevantConditionsTr: "İddia ile gerekçe aynı tanımı paylaşıyorsa bağımsız destek eksiktir.",
+        alternativeInterpretationsTr: ["Kullanıcı belirli bir kavramsal tanımı veya temel ilkeyi vurgulamaya çalışıyor olabilir."],
+        confirmationStatus: "unconfirmed_candidate",
+        isProvenLogicalError: false,
+        socraticQuestionTr: "Bu iddiayı kabul etmeyen birine, iddianın kendisini tekrarlamadan hangi bağımsız gerekçeyi sunabilirsin?"
+      });
     }
   }
 
