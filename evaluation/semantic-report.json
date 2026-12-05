@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T08:08:10.987Z",
+  "generatedAt": "2026-12-05T17:06:01.188Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -55,7 +55,7 @@
         },
         "contextSeparationAccuracy": 0.2308,
         "derivationAccuracy": 0.75,
-        "avgLatencyMs": 0.3704,
+        "avgLatencyMs": 0.3457,
         "totalDurationMs": 30,
         "confusionMatrix": {
           "tp": 6,
@@ -4977,7 +4977,7 @@
             },
             "contextSeparationAccuracy": 0.2308,
             "derivationAccuracy": 0.75,
-            "avgLatencyMs": 0.3704,
+            "avgLatencyMs": 0.3457,
             "totalDurationMs": 30,
             "confusionMatrix": {
               "tp": 6,

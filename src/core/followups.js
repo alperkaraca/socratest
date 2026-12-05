@@ -1,3 +1,4 @@
+import { explainProofTr } from "../reasoning/proof.js";
 /**
  * Doğrulanmış deterministik SADE graf bulgularını (kapsam belirsizliği,
  * bağlam farkı, istisna, doğrudan çelişki, değer gerilimi) Sokratik takip ipuçlarına
@@ -140,6 +141,53 @@ export function buildSocraticFollowUpHints(graph) {
         prompt: "Belirttiğin istisna, genel kuralın uygulanmasını durduruyor. Bu istisna dışında kuralın hâlâ bağlayıcı olduğunu düşünüyor musun?"
       });
     }
+  }
+  return hints;
+}
+
+export function buildMultiLogicFollowUpHints(reasoning) {
+  if (!reasoning || typeof reasoning !== "object") return [];
+  const hints = [];
+
+  for (const c of (reasoning.contradictions || []).slice(0, 2)) {
+    hints.push({
+      type: "formal_contradiction",
+      relation: "contradicts",
+      promptTr: `"${c.formula}" konusunda aynı bağlamda (${c.scope}) hem olumlu hem olumsuz bir yargı ortaya çıktı. Bu iki ifadeyi hangi koşul veya bağlam farkıyla ayırmak istersin?`
+    });
+  }
+  for (const df of (reasoning.deonticFindings || []).slice(0, 2)) {
+    hints.push({
+      type: "normative_conflict",
+      relation: df.relation,
+      promptTr: df.subtype === "normative_exception_candidate"
+        ? "Bu ilkeyi mutlak bir yükümlülük olarak mı, yoksa belirli koşullarda istisnası bulunan bir değer olarak mı görüyorsun?"
+        : "Aynı bağlamda çatışan iki normatif ilke (yükümlülük/yasak/izin) belirdi. Bu ilkelerden biri belirli bir koşulda öncelikli mi olmalı?"
+    });
+  }
+  for (const def of (reasoning.defeated || []).slice(0, 2)) {
+    hints.push({
+      type: "defeasible_exception",
+      relation: "defeats",
+      promptTr: `Genel kuralın bir istisna nedeniyle (${def.conclusionFormula}) geri çekildi. Bu kuralın sınırlarını başka hangi istisnalar belirler?`
+    });
+  }
+  for (const cd of (reasoning.conflictingDefaults || []).slice(0, 1)) {
+    hints.push({
+      type: "conflicting_defaults",
+      relation: "underdetermined",
+      promptTr: "İki genel ilken bu durumda karşıt sonuçlar üretiyor. Hangi ilkenin hangi koşulda ağır basacağına nasıl karar verirsin?"
+    });
+  }
+  for (const d of (reasoning.derived || []).slice(0, 2)) {
+    const pr = (reasoning.proofs || []).find(p => p.conclusionId === d.id);
+    hints.push({
+      type: "derived_conclusion",
+      relation: d.status === "defeasible" ? "derives" : "entails",
+      formula: d.statement,
+      explanationTr: pr ? explainProofTr(pr) : "",
+      promptTr: `Onayladığın öncüllerden "${d.statement}" sonucu çıkıyor. Bu sonucu kabul ediyor musun, yoksa öncüllerden birine koşul veya istisna eklemek ister misin?`
+    });
   }
   return hints;
 }
