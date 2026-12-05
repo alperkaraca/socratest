@@ -29,15 +29,23 @@ export const SEMANTIC_SCHEMA = {
   required: ["drafts"]
 };
 
+export function normalizeWhitespace(text) {
+  return String(text || "").normalize("NFC").replace(/[\u00A0\u200B\uFEFF\t\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export function term(text) {
-  return String(text || "").normalize("NFC").toLocaleLowerCase("tr-TR").trim().replace(/\s+/g, " ");
+  return normalizeWhitespace(text).toLocaleLowerCase("tr-TR");
 }
 
 function checkedText(value, max, required = true) {
-  if (typeof value !== "string" || value.length > max || (required && !value.trim())) {
+  if (typeof value !== "string") {
+    throw new TypeError("Zorunlu alan metin olmalıdır.");
+  }
+  const normalized = normalizeWhitespace(value);
+  if (normalized.length > max || (required && !normalized)) {
     throw new TypeError("Zorunlu alan boş ya da izin verilen uzunluğu aşıyor.");
   }
-  return value.trim();
+  return normalized;
 }
 
 function checkedList(value) {
@@ -51,7 +59,7 @@ export function validateDraft(raw, source) {
     throw new TypeError("Önerme biçimi geçersiz.");
   }
   const quote = checkedText(raw.quote, MAX_SOURCE);
-  if (typeof source !== "string" || !source.includes(quote)) throw new TypeError("Alıntı kaynak metinde bulunamadı.");
+  if (typeof source !== "string" || !normalizeWhitespace(source).includes(quote)) throw new TypeError("Alıntı kaynak metinde bulunamadı.");
   const conditions = checkedList(raw.conditions);
   const exceptions = checkedList(raw.exceptions);
   if (raw.kind === "rule" && !conditions.length) throw new TypeError("Koşullu önerme en az bir koşul gerektirir.");

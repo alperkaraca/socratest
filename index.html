@@ -432,7 +432,8 @@
       DIALOGUE_MODES as CORE_DIALOGUE_MODES,
       getMaxStages as coreGetMaxStages,
       getStageMeta as coreGetStageMeta,
-      isFinalStage as coreIsFinalStage
+      isFinalStage as coreIsFinalStage,
+      MAX_ACCEPTED
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -1882,6 +1883,9 @@
       savedArchive: [],
       seenThemes: [],
       rateLimitInfo: null,
+      turnstileEnabled: false,
+      turnstileSiteKey: null,
+      turnstileToken: "",
       philosopherInsightCache: {},
       aiMatchedPhilosophers: null,
       isMatchingPhilosophers: false,
@@ -2184,20 +2188,62 @@
       renderReasoningDrawer();
     }
 
-    function openOmegaDraftPreview() {
+    function captureHistorySnapshot() {
+      return {
+        stage: state.stage,
+        currentNode: state.currentNode,
+        vectors: { ...state.vectors },
+        poleWeights: clonePoleWeights(state.poleWeights),
+        axioms: [...state.axioms],
+        tensionsDetected: [...state.tensionsDetected],
+        fallaciesDetected: [...state.fallaciesDetected],
+        lastFallacyNote: state.lastFallacyNote,
+        sadeSnapshot: sade.snapshot(),
+        axiomSources: { ...state.axiomSources },
+        confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
+        formalFindings: state.formalFindings.map(f => ({ ...f })),
+        lastFollowUpHint: state.lastFollowUpHint,
+        elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
+        transcript: state.transcript.map(t => ({ ...t }))
+      };
+    }
+
+    function openOmegaDraftPreview(overrideText = null) {
       const input = document.getElementById("customAnswerInput");
-      if (!input) return;
-      const text = input.value.trim();
+      const text = (typeof overrideText === "string" && overrideText.trim())
+        ? overrideText.trim()
+        : (input ? input.value.trim() : "");
       if (text.length < 4) {
         showToast("Önerme taslağı çıkarmak için önce düşünceni yaz.");
-        input.focus();
-        return;
+        if (input && typeof input.focus === "function") input.focus();
+        return false;
       }
       state.pendingOmegaDraft = {
         rawText: text,
+        stale: false,
         claims: buildOmegaClaimDrafts(text)
       };
       render();
+      return true;
+    }
+
+    function handleCustomAnswerIntent(overrideText = null) {
+      if (state.isLoading) return;
+      const input = document.getElementById("customAnswerInput");
+      const text = (typeof overrideText === "string" && overrideText.trim())
+        ? overrideText.trim()
+        : (input ? input.value.trim() : "");
+      if (text.length < 4) {
+        showToast("Lütfen düşünceni en az birkaç kelimeyle ifade et.");
+        if (input && typeof input.focus === "function") input.focus();
+        return;
+      }
+      // Automatically open or refresh proposition draft so free-text answers never silently bypass confirmation
+      if (!state.pendingOmegaDraft || state.pendingOmegaDraft.rawText !== text || state.pendingOmegaDraft.stale) {
+        openOmegaDraftPreview(text);
+        return;
+      }
+      confirmOmegaDraftAndSubmit();
     }
 
     function cancelOmegaDraft() {
@@ -2208,44 +2254,141 @@
       render();
     }
 
+    function submitCustomWithoutFormal() {
+      if (!state.pendingOmegaDraft) return;
+      const input = document.getElementById("customAnswerInput");
+      const liveText = input ? input.value.trim() : "";
+      const rawSource = (liveText.length >= 4) ? liveText : state.pendingOmegaDraft.rawText;
+      if (Array.isArray(state.pendingOmegaDraft.claims)) {
+        state.pendingOmegaDraft.claims.forEach(c => sade.reject(c, "user_skipped_formal"));
+      }
+      state.pendingOmegaDraft = null;
+      handleSubmitCustomAnswer(rawSource, []);
+    }
+
     function confirmOmegaDraftAndSubmit() {
       if (!state.pendingOmegaDraft || !Array.isArray(state.pendingOmegaDraft.claims)) return;
+      const input = document.getElementById("customAnswerInput");
+      const liveText = input ? input.value.trim() : "";
+      if (liveText && liveText !== state.pendingOmegaDraft.rawText) {
+        // Stale draft guard: text changed after draft generation — refresh instead of confirming outdated claims
+        state.pendingOmegaDraft = {
+          rawText: liveText,
+          stale: false,
+          claims: buildOmegaClaimDrafts(liveText)
+        };
+        showToast("Metnin değiştiği için önerme taslağı güncellendi. Lütfen tekrar onayla.");
+        render();
+        return;
+      }
+
       const currentStageInfo = getStageMeta(state.stage);
       const stageLabel = `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`;
       const rawSource = state.pendingOmegaDraft.rawText;
-      const newlyConfirmed = [];
-      state.pendingOmegaDraft.claims.forEach((claim, idx) => {
+
+      // Capture snapshot BEFORE accepting this step's propositions so Undo restores pre-confirmation SADE state
+      const preSubmitSnapshot = captureHistorySnapshot();
+
+      const batchItems = state.pendingOmegaDraft.claims.map((claim, idx) => {
         const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
         const modEl = document.getElementById(`draftModalitySelect_${idx}`);
         const polEl = document.getElementById(`draftPolaritySelect_${idx}`);
+        const rawScope = normalizeTermTr((scopeEl && scopeEl.value) ? scopeEl.value : claim.scope).slice(0, 84) || "genel";
+        const kind = claim.kind === "unformalized" ? "unformalized" : (claim.kind || "literal");
+        const safeAtom = kind === "unformalized" ? "" : String(claim.atom || "").slice(0, 84);
         const draftPayload = {
           ...claim,
-          scope: normalizeTermTr(scopeEl ? scopeEl.value : claim.scope) || "genel",
-          modality: modEl ? modEl.value : claim.modality,
-          negated: polEl ? polEl.value === "negated" : claim.negated,
+          quote: String(claim.quote || rawSource).slice(0, 1180),
+          statement: String(claim.statement || claim.quote || rawSource).slice(0, 1180),
+          concept: String(claim.concept || "").slice(0, 84),
+          scope: rawScope,
+          modality: (modEl && modEl.value) ? modEl.value : claim.modality,
+          kind: safeAtom ? kind : "unformalized",
+          atom: safeAtom,
+          negated: safeAtom ? ((polEl && polEl.value) ? polEl.value === "negated" : Boolean(claim.negated)) : false,
+          conditions: (safeAtom && kind === "rule" && Array.isArray(claim.conditions)) ? claim.conditions.map(c => String(c).slice(0, 84)).filter(Boolean) : [],
+          exceptions: Array.isArray(claim.exceptions) ? claim.exceptions.map(c => String(c).slice(0, 84)).filter(Boolean) : [],
+          reasons: Array.isArray(claim.reasons) ? claim.reasons.map(c => String(c).slice(0, 84)).filter(Boolean) : [],
+          values: Array.isArray(claim.values) ? claim.values.map(c => String(c).slice(0, 84)).filter(Boolean) : [],
           stage: state.stage,
           stageLabel
         };
-        try {
-          const { record } = sade.accept(draftPayload, rawSource, "local");
-          newlyConfirmed.push(record);
-        } catch (err) {
-          // Unformalizable edge case fallback: preserve as unformalized user-confirmed record
-          const safeDraft = {
-            ...draftPayload,
-            kind: "unformalized",
-            atom: "",
-            negated: false,
-            conditions: [],
-            exceptions: []
-          };
-          const { record } = sade.accept(safeDraft, rawSource, "local");
-          newlyConfirmed.push(record);
-        }
+        return { draft: draftPayload, source: rawSource, origin: "local" };
       });
+
+      let newlyConfirmed = [];
+      try {
+        const res = sade.acceptMany(batchItems);
+        newlyConfirmed = res.records;
+      } catch (err) {
+        const msg = err && err.message ? err.message : "Önerme taslakları doğrulanamadı.";
+        if (msg.includes(String(MAX_ACCEPTED)) || msg.includes("24")) {
+          showToast(`Oturumda en fazla ${MAX_ACCEPTED} onaylı önerme tutulabilir. Biçimsel analiz olmadan devam edebilirsin.`);
+        } else {
+          showToast(`${msg} Biçimsel analiz olmadan devam edebilirsin.`);
+        }
+        syncSadeState();
+        render();
+        return;
+      }
+
       syncSadeState();
       state.pendingOmegaDraft = null;
-      handleSubmitCustomAnswer(rawSource, newlyConfirmed);
+      handleSubmitCustomAnswer(rawSource, newlyConfirmed, preSubmitSnapshot);
+    }
+
+
+    function getTurnstileTokenPayload() {
+      return state.turnstileToken ? { turnstileToken: state.turnstileToken } : {};
+    }
+
+    function ensureTurnstileWidget() {
+      if (!state.turnstileEnabled || !state.turnstileSiteKey || typeof document === "undefined") return;
+      let host = document.getElementById("socratestTurnstileHost");
+      if (!host && document.body) {
+        host = document.createElement("div");
+        host.id = "socratestTurnstileHost";
+        host.style.cssText = "position:fixed;bottom:8px;right:8px;z-index:40;";
+        document.body.appendChild(host);
+      }
+      const renderWidget = () => {
+        if (!window.turnstile || !host || host.dataset.rendered === "1") return;
+        host.dataset.rendered = "1";
+        window.turnstile.render(host, {
+          sitekey: state.turnstileSiteKey,
+          appearance: "interaction-only",
+          callback: (token) => { state.turnstileToken = String(token || ""); },
+          "expired-callback": () => { state.turnstileToken = ""; },
+          "error-callback": () => { state.turnstileToken = ""; }
+        });
+      };
+      if (window.turnstile) {
+        renderWidget();
+      } else if (!document.querySelector('script[data-socratest-turnstile="1"]')) {
+        const sc = document.createElement("script");
+        sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        sc.async = true;
+        sc.defer = true;
+        sc.dataset.socratestTurnstile = "1";
+        sc.onload = renderWidget;
+        document.head.appendChild(sc);
+      }
+    }
+
+    async function probeBackendSecurityConfig() {
+      if (!canReachBackend() || typeof fetch !== "function") return;
+      try {
+        const res = await fetch(API_ENDPOINT, { method: "GET" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data.turnstileEnabled === "boolean") {
+          state.turnstileEnabled = data.turnstileEnabled;
+          state.turnstileSiteKey = data.turnstileSiteKey || window.__TURNSTILE_SITE_KEY__ || null;
+          if (state.turnstileEnabled && state.turnstileSiteKey) {
+            ensureTurnstileWidget();
+          }
+        }
+      } catch (e) {}
     }
 
     function pickRandomDilemma(excludeId) {
@@ -2280,7 +2423,8 @@
             })),
             formalFindings: state.formalFindings.slice(-3),
             transcript: state.transcript,
-            seenThemes: state.seenThemes
+            seenThemes: state.seenThemes,
+            ...getTurnstileTokenPayload()
           })
         });
         clearTimeout(timeoutId);
@@ -2336,7 +2480,7 @@
       return { effects, axioms: axioms.slice(0, 2) };
     }
 
-    async function handleSubmitCustomAnswer(overrideText, confirmedClaims = null) {
+    async function handleSubmitCustomAnswer(overrideText, confirmedClaims = null, preCapturedSnapshot = null) {
       if (state.isLoading) return;
       const input = document.getElementById("customAnswerInput");
       const text = (typeof overrideText === "string" && overrideText.trim())
@@ -2344,27 +2488,11 @@
         : (input ? input.value.trim() : "");
       if (text.length < 4) {
         showToast("Lütfen düşünceni en az birkaç kelimeyle ifade et.");
-        input.focus();
+        if (input && typeof input.focus === "function") input.focus();
         return;
       }
 
-      state.historySnapshots.push({
-        stage: state.stage,
-        currentNode: state.currentNode,
-        vectors: { ...state.vectors },
-        poleWeights: clonePoleWeights(state.poleWeights),
-        axioms: [...state.axioms],
-        tensionsDetected: [...state.tensionsDetected],
-        fallaciesDetected: [...state.fallaciesDetected],
-        lastFallacyNote: state.lastFallacyNote,
-        sadeSnapshot: sade.snapshot(),
-        axiomSources: { ...state.axiomSources },
-        confirmedPropositions: state.confirmedPropositions.map(p => ({ ...p })),
-        formalFindings: state.formalFindings.map(f => ({ ...f })),
-        lastFollowUpHint: state.lastFollowUpHint,
-        elenchusTriggered: state.elenchusTriggered ? { ...state.elenchusTriggered } : null,
-        transcript: state.transcript.map(t => ({ ...t }))
-      });
+      state.historySnapshots.push(preCapturedSnapshot || captureHistorySnapshot());
 
       const currentStageInfo = getStageMeta(state.stage);
       const localAnalysis = analyzeLocalCustomAnswer(text);
@@ -2718,21 +2846,54 @@
     }
 
     function computeConsistencyReport() {
-      let logicalCount = 0;
-      let nuanceCount = 0;
-      let weightedPenalty = 0;
+      // 1. SADE verified formal findings (Single Source of Truth — deduplicated by node pair)
+      const sadeEdges = (state.sadeGraph && Array.isArray(state.sadeGraph.edges)) ? state.sadeGraph.edges : [];
+      const formalContradictionKeys = new Set();
+      const contextualNuanceKeys = new Set();
 
-      state.tensionsDetected.forEach(t => {
+      const registerSadeRelation = (rel, srcId, tgtId) => {
+        const pairKey = [srcId || "", tgtId || ""].sort().join("::");
+        if (rel === "contradicts") {
+          formalContradictionKeys.add(pairKey);
+        } else if (rel === "context_difference" || rel === "scope_uncertain" || rel === "conditional_tension" || rel === "exception_to" || rel === "blocks" || rel === "value_tension") {
+          contextualNuanceKeys.add(`${rel}:${pairKey}`);
+        }
+      };
+
+      sadeEdges.forEach(e => registerSadeRelation(e.relation, e.source, e.target));
+      (state.formalFindings || []).forEach(f => registerSadeRelation(f.type, f.sourceId, f.targetId));
+
+      const formalContradictionCount = formalContradictionKeys.size;
+      const contextualNuanceCount = contextualNuanceKeys.size;
+
+      // 2. Legacy heuristic philosophical axiom tensions (strictly separated from SADE formal contradictions; never double-penalized)
+      let axiomLogicalCount = 0;
+      let axiomNuanceCount = 0;
+      let legacyWeightedPenalty = 0;
+      const seenLegacyIds = new Set();
+
+      (state.tensionsDetected || []).forEach(t => {
+        if (!t || t.fromSade) return;
+        const key = t.id || `${t.a || ""}_${t.b || ""}`;
+        if (seenLegacyIds.has(key)) return;
+        seenLegacyIds.add(key);
         const sev = typeof t.severity === "number" ? t.severity : 0.7;
         if (t.taxonomy === "logical_contradiction") {
-          logicalCount += 1;
-          weightedPenalty += Math.round(sev * 18);
+          axiomLogicalCount += 1;
+          // If SADE already detected a verified formal contradiction, avoid double-penalizing overlapping heuristic contradictions
+          if (formalContradictionCount === 0) {
+            legacyWeightedPenalty += Math.round(sev * 14);
+          } else {
+            legacyWeightedPenalty += Math.round(sev * 4);
+          }
         } else {
-          nuanceCount += 1;
-          weightedPenalty += Math.round(sev * 9);
+          axiomNuanceCount += 1;
+          legacyWeightedPenalty += Math.round(sev * 6);
         }
       });
 
+      // Contextual differences, scope uncertainties, and conditional exceptions are NOT penalized as logical failure
+      const formalPenalty = Math.min(36, formalContradictionCount * 16);
       const fallacyPenalty = Math.min(12, state.fallaciesDetected.length * 5);
 
       let resolutionBonus = 0;
@@ -2754,7 +2915,7 @@
 
       const turns = state.transcript.length;
       const base = turns === 0 ? 100 : 94;
-      const score = clamp(Math.round(base - weightedPenalty - fallacyPenalty + resolutionBonus + justificationBonus), 38, 98);
+      const score = clamp(Math.round(base - formalPenalty - legacyWeightedPenalty - fallacyPenalty + resolutionBonus + justificationBonus), 38, 98);
 
       const rawConf = 38 + Math.min(turns, 6) * 8 + Math.min(state.axioms.length, 6) * 2 + Math.min(customCount, 3) * 4;
       const confidencePct = clamp(rawConf, 40, 94);
@@ -2762,8 +2923,14 @@
 
       return {
         score,
-        logicalCount,
-        nuanceCount,
+        isHeuristic: true,
+        formalContradictionCount,
+        contextualNuanceCount,
+        axiomTensionCount: axiomLogicalCount + axiomNuanceCount,
+        axiomLogicalCount,
+        axiomNuanceCount,
+        logicalCount: formalContradictionCount + axiomLogicalCount,
+        nuanceCount: axiomNuanceCount + contextualNuanceCount,
         fallacyCount: state.fallaciesDetected.length,
         confidencePct,
         confidenceLabel
@@ -3266,6 +3433,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             mode: "match_philosophers",
+            ...getTurnstileTokenPayload(),
             archetypeName: archetype.name,
             vectors: state.vectors,
             axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
@@ -3359,6 +3527,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             mode: "philosopher_arena",
+            ...getTurnstileTokenPayload(),
             archetypeName: archetype.name,
             customTopic: state.customTopic || state.activeDomainLabel,
             axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
@@ -3806,8 +3975,14 @@
                     </div>
                   `).join("")}
                 </div>
-                <div class="flex items-center justify-end gap-2 pt-1">
+                ${state.pendingOmegaDraft.stale ? `
+                  <div class="text-[11px] px-3 py-1.5 rounded-lg border" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
+                    Metin değişti — onayladığında taslak güncel metne göre yenilenecektir.
+                  </div>
+                ` : ''}
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button id="cancelDraftBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Vazgeç</button>
+                  <button id="skipFormalSendBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium" style="border-color: var(--border-strong); color: var(--ink-secondary);">Biçimsel Analiz Olmadan Gönder</button>
                   <button id="confirmDraftSendBtn" type="button" class="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
                     <span>Doğru, Onayla ve Gönder</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -3881,9 +4056,19 @@
         const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
         return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold mr-1.5 mt-1.5" style="background: ${meta.bg}; color: ${meta.color};">${meta.short}: ${t.title}</span>`;
       }).join("");
-      const elenchusNote = state.tensionsDetected.length > 0
-        ? `Diyalogda <strong>${consReport.logicalCount} mantıksal çelişki</strong> ve <strong>${consReport.nuanceCount} değer/bağlam gerilimi</strong> ayrıştırıldı.${tensionSummaryBadges ? `<div class="mt-1">${tensionSummaryBadges}</div>` : ''}`
-        : `Diyalog boyunca temel aksiyomların arasında açık bir mantıksal çelişki oluşmadı; karşıt tez sınavından tutarlı bir çizgiyle çıktın.`;
+      const elenchusParts = [];
+      if (consReport.formalContradictionCount > 0) {
+        elenchusParts.push(`<strong>${consReport.formalContradictionCount} doğrulanmış SADE çelişkisi</strong>`);
+      }
+      if (consReport.axiomTensionCount > 0) {
+        elenchusParts.push(`<strong>${consReport.axiomTensionCount} sezgisel aksiyom gerilimi</strong>`);
+      }
+      if (consReport.contextualNuanceCount > 0) {
+        elenchusParts.push(`<strong>${consReport.contextualNuanceCount} bağlam farkı / kapsam nüansı</strong> (çelişki sayılmaz)`);
+      }
+      const elenchusNote = elenchusParts.length > 0
+        ? `Diyalogda ${elenchusParts.join(", ")} ayrıştırıldı. <span class="opacity-75">(Tutarlılık yüzdesi sezgisel göstergedir.)</span>${tensionSummaryBadges ? `<div class="mt-1">${tensionSummaryBadges}</div>` : ''}`
+        : `Diyalog boyunca onaylı önermeler ve temel aksiyomlar arasında açık bir çelişki oluşmadı. <span class="opacity-75">(Tutarlılık yüzdesi sezgisel göstergedir.)</span>`;
 
       const safeMapIdx = clamp(state.selectedMapNodeIdx || 0, 0, Math.max(0, state.transcript.length - 1));
       const selectedStep = state.transcript[safeMapIdx] || null;
@@ -3896,8 +4081,8 @@
           }).filter(Boolean).join("")
         : "";
 
-      const formalContradictionCount = state.formalFindings.filter(f => f.type === "contradicts").length;
-      const totalLogicalContradictions = consReport.logicalCount + formalContradictionCount;
+      const formalContradictionCount = consReport.formalContradictionCount;
+      const totalLogicalContradictions = consReport.logicalCount;
       const mapHeaderBadges = [];
       if (totalLogicalContradictions > 0) {
         mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">${totalLogicalContradictions} Mantıksal Çelişki</span>`);
@@ -4726,19 +4911,24 @@
         if (customInput) {
           customInput.addEventListener("input", () => {
             if (charCount) charCount.textContent = `${customInput.value.length} / 280`;
+            if (state.pendingOmegaDraft && customInput.value.trim() !== state.pendingOmegaDraft.rawText) {
+              state.pendingOmegaDraft.stale = true;
+            }
           });
           customInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              handleSubmitCustomAnswer();
+              handleCustomAnswerIntent();
             }
           });
         }
-        if (customBtn) customBtn.addEventListener("click", () => handleSubmitCustomAnswer());
+        if (customBtn) customBtn.addEventListener("click", () => handleCustomAnswerIntent());
         const previewDraftBtn = document.getElementById("previewDraftBtn");
-        if (previewDraftBtn) previewDraftBtn.addEventListener("click", openOmegaDraftPreview);
+        if (previewDraftBtn) previewDraftBtn.addEventListener("click", () => openOmegaDraftPreview());
         const cancelDraftBtn = document.getElementById("cancelDraftBtn");
         if (cancelDraftBtn) cancelDraftBtn.addEventListener("click", cancelOmegaDraft);
+        const skipFormalSendBtn = document.getElementById("skipFormalSendBtn");
+        if (skipFormalSendBtn) skipFormalSendBtn.addEventListener("click", submitCustomWithoutFormal);
         const confirmDraftSendBtn = document.getElementById("confirmDraftSendBtn");
         if (confirmDraftSendBtn) confirmDraftSendBtn.addEventListener("click", confirmOmegaDraftAndSubmit);
         main.querySelectorAll(".draft-scope-preset").forEach(btn => {
@@ -4959,6 +5149,7 @@
             signal: controller.signal,
             body: JSON.stringify({
               mode: "philosopher_insight",
+              ...getTurnstileTokenPayload(),
               philosopher: `${philosopher.name} (${philosopher.era})`,
               archetypeName: archetype.name,
               axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
@@ -4997,6 +5188,7 @@
 
     function initApp() {
       loadStorage();
+    probeBackendSecurityConfig();
       updateThemeIcon();
 
       document.getElementById("brandHomeBtn").addEventListener("click", () => {

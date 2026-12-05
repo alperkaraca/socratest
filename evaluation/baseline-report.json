@@ -1,0 +1,670 @@
+{
+  "schema": 1,
+  "dataset": "tr-v014",
+  "mode": "local-socratest-baseline",
+  "model": null,
+  "scope": "all",
+  "summary": {
+    "total": 32,
+    "passed": 28,
+    "failed": 4,
+    "unavailable": 0,
+    "graphEvaluated": 32,
+    "graphExact": 28,
+    "localFallbacks": 32,
+    "byCategory": {
+      "ayrıştırma": {
+        "total": 6,
+        "passed": 6,
+        "unavailable": 0
+      },
+      "gerilim": {
+        "total": 4,
+        "passed": 3,
+        "unavailable": 0
+      },
+      "geçersiz-çıkarım": {
+        "total": 5,
+        "passed": 4,
+        "unavailable": 0
+      },
+      "graf": {
+        "total": 1,
+        "passed": 1,
+        "unavailable": 0
+      },
+      "istisna": {
+        "total": 4,
+        "passed": 4,
+        "unavailable": 0
+      },
+      "kapsam": {
+        "total": 4,
+        "passed": 4,
+        "unavailable": 0
+      },
+      "çelişki": {
+        "total": 4,
+        "passed": 2,
+        "unavailable": 0
+      },
+      "çıkarım": {
+        "total": 4,
+        "passed": 4,
+        "unavailable": 0
+      }
+    },
+    "contradiction": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "tn": 29,
+      "precision": null,
+      "recall": 0,
+      "f1": 0,
+      "falsePositiveRate": 0
+    },
+    "providerErrors": {}
+  },
+  "rows": [
+    {
+      "id": "özgürlük",
+      "category": "çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "radical_freedom",
+        "individual_autonomy",
+        "intrinsic_purpose"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "çelişki",
+      "category": "çelişki",
+      "status": "fail",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": false,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": true,
+      "actualContradiction": false,
+      "issues": [
+        "Mevcut aksiyom motoru doğrudan mantıksal çelişkiyi yakalayamadı."
+      ]
+    },
+    {
+      "id": "bağlam",
+      "category": "kapsam",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "istisna",
+      "category": "istisna",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "soru",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "radical_freedom",
+        "intrinsic_purpose"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "niceleyici",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "mind_over_senses",
+        "radical_freedom"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "birleşik-koşul",
+      "category": "çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "eksik-koşul",
+      "category": "geçersiz-çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "negatif-sonuç",
+      "category": "çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "sonucu-doğrulama",
+      "category": "geçersiz-çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "öncülü-yadsıma",
+      "category": "geçersiz-çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "kapsamlar-arası-çıkarım",
+      "category": "kapsam",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "kipler-arası-çıkarım",
+      "category": "geçersiz-çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "senses_anchor_truth",
+        "intrinsic_purpose",
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "belirsiz-kapsam",
+      "category": "kapsam",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "betimleme-ve-norm",
+      "category": "çelişki",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "farklı-eylem",
+      "category": "çelişki",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "koşullu-gerilim",
+      "category": "gerilim",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "ayrı-koşullar",
+      "category": "gerilim",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "normatif-çelişki",
+      "category": "çelişki",
+      "status": "fail",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": false,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": true,
+      "actualContradiction": false,
+      "issues": [
+        "Mevcut aksiyom motoru doğrudan mantıksal çelişkiyi yakalayamadı."
+      ]
+    },
+    {
+      "id": "değer-gerilimi",
+      "category": "gerilim",
+      "status": "fail",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": false,
+      "axiomsExtracted": [
+        "radical_freedom",
+        "collective_priority",
+        "constructed_meaning"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": [
+        "Değer gerilimi mevcut aksiyom kurallarıyla eşleşmedi."
+      ]
+    },
+    {
+      "id": "ortak-değer",
+      "category": "gerilim",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "constructed_meaning",
+        "radical_freedom"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "etkin-istisna",
+      "category": "istisna",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "intrinsic_purpose",
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "başka-kapsamda-istisna",
+      "category": "istisna",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "intrinsic_purpose",
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "istisnalı-kuralın-sınırı",
+      "category": "istisna",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "üçüncü-kişi-alıntısı",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "radical_freedom",
+        "intrinsic_purpose"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "soru-ve-iddia",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "radical_freedom",
+        "intrinsic_purpose",
+        "outcome_justifies_means"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "alıntıdaki-niceleyici",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "intrinsic_purpose"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "hiçbir-niceleyici",
+      "category": "ayrıştırma",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "gerekçe-kenarı",
+      "category": "graf",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "universal_moral_law"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 96,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "patlama-yok",
+      "category": "geçersiz-çıkarım",
+      "status": "fail",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": false,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 94,
+      "expectedContradiction": true,
+      "actualContradiction": false,
+      "issues": [
+        "Mevcut aksiyom motoru doğrudan mantıksal çelişkiyi yakalayamadı."
+      ]
+    },
+    {
+      "id": "döngülü-çıkarım",
+      "category": "çıkarım",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    },
+    {
+      "id": "açık-kapsam-çekimi",
+      "category": "kapsam",
+      "status": "pass",
+      "origin": "local",
+      "http": null,
+      "code": null,
+      "graphOk": true,
+      "axiomsExtracted": [
+        "intrinsic_purpose",
+        "skeptical_humility"
+      ],
+      "logicalContradictions": 0,
+      "nuanceTensions": 0,
+      "consistencyScore": 98,
+      "expectedContradiction": false,
+      "actualContradiction": false,
+      "issues": []
+    }
+  ]
+}

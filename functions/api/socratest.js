@@ -121,7 +121,7 @@ async function checkRateLimit(request, env) {
   };
 }
 
-async function verifyTurnstileIfConfigured(request, env, payload) {
+async function verifyTurnstileIfConfigured(request, env, payload, fetchFn = fetch) {
   const secret = env && env.TURNSTILE_SECRET_KEY;
   if (!secret) return { ok: true };
   const token = (payload && typeof payload.turnstileToken === "string" && payload.turnstileToken.trim())
@@ -134,7 +134,7 @@ async function verifyTurnstileIfConfigured(request, env, payload) {
     form.set("secret", secret);
     form.set("response", token);
     if (ip) form.set("remoteip", ip);
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body: form,
       signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
@@ -371,7 +371,7 @@ function nodeHasTextDefect(node) {
   return false;
 }
 
-function sanitizeNode(raw, stage, hasCustomTopic = false) {
+function sanitizeNode(raw, stage, hasCustomTopic = false, dialogueMode = "classic") {
   if (!raw || typeof raw !== "object" || !raw.question || !Array.isArray(raw.options) || raw.options.length < 2) {
     return null;
   }
@@ -386,7 +386,9 @@ function sanitizeNode(raw, stage, hasCustomTopic = false) {
     };
   }).filter(o => o.label.length > 0);
 
-  if (options.length < 2) return null;
+  const expectedOptionCount = getOptionCount(dialogueMode, stage);
+  if (options.length < expectedOptionCount) return null;
+  if (options.length > expectedOptionCount) options.length = expectedOptionCount;
 
   const rawFc = raw.answerAnalysis && raw.answerAnalysis.fallacyCheck;
   const fallacyCheck = (rawFc && rawFc.detected && typeof rawFc.name === "string" && rawFc.name.trim())
@@ -424,7 +426,10 @@ export async function onRequestGet(context) {
     configured,
     model,
     rateLimit: { maxRequests: maxReq, windowSeconds: windowSec, store: context.env?.SOCRATEST_RL ? "kv" : "memory" },
-    turnstileEnabled: Boolean(context.env && context.env.TURNSTILE_SECRET_KEY)
+    turnstileEnabled: Boolean(context.env && context.env.TURNSTILE_SECRET_KEY),
+    turnstileSiteKey: (context.env && context.env.TURNSTILE_SECRET_KEY && context.env.TURNSTILE_SITE_KEY)
+      ? String(context.env.TURNSTILE_SITE_KEY).trim()
+      : null
   });
 }
 
@@ -484,7 +489,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, fallback: true, error: "İstek gövdesi geçerli bir JSON nesnesi olmalıdır." }, 400, rlHeaders);
   }
 
-  const tsCheck = await verifyTurnstileIfConfigured(context.request, context.env, payload);
+  const tsCheck = await verifyTurnstileIfConfigured(context.request, context.env, payload, context._fetch || fetch);
   if (!tsCheck.ok) {
     return jsonResponse({ ok: false, fallback: true, error: tsCheck.error }, 403, rlHeaders);
   }
@@ -778,7 +783,8 @@ export async function onRequestPost(context) {
     }
   }
 
-  const stage = clamp(payload.stage || 1, 1, payload.dialogueMode === "devils_advocate" ? 7 : (payload.dialogueMode === "quick" ? 3 : 5));
+  const dialogueMode = normalizeDialogueMode(payload.dialogueMode);
+  const stage = clamp(payload.stage || 1, 1, getMaxStages(dialogueMode));
 
   const hasCustomTopic = typeof payload.customTopic === "string" && payload.customTopic.trim().length > 0;
 
@@ -810,7 +816,7 @@ export async function onRequestPost(context) {
           temperature: temp,
           topP: 0.9,
           responseMimeType: "application/json",
-          responseSchema: getResponseSchema(stage, payload.dialogueMode || "classic")
+          responseSchema: getResponseSchema(stage, dialogueMode)
         }
       })
     });
@@ -838,7 +844,7 @@ export async function onRequestPost(context) {
       throw new GeminiFailure("gemini_schema", 502, "Gemini yapılandırılmış JSON ayrıştırılamadı.");
     }
 
-    const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic);
+    const cleanNode = sanitizeNode(parsed, stage, hasCustomTopic, dialogueMode);
     if (!cleanNode) {
       throw new GeminiFailure("gemini_schema", 502, "Gemini yanıtı beklenen şemaya uymuyor.");
     }

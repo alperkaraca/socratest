@@ -1,4 +1,5 @@
 import { acceptDraft, MAX_ACCEPTED, RELATIONS, SCHEMA_VERSION } from "./model.js";
+export { MAX_ACCEPTED };
 import { buildGraph } from "./graph.js";
 
 // Session implementation of the boundary a future D1 repository can load/save.
@@ -21,6 +22,28 @@ export function createSession() {
       if (!previous) sequence++;
       records.set(id, record);
       return record;
+    },
+    acceptMany(items) {
+      if (!Array.isArray(items) || items.length === 0) return [];
+      const newCount = items.filter(it => !it?.replaceId).length;
+      if (records.size + newCount > MAX_ACCEPTED) {
+        throw new Error(`Oturumda en fazla ${MAX_ACCEPTED} önerme tutulabilir.`);
+      }
+      const before = this.snapshot();
+      const accepted = [];
+      try {
+        for (const item of items) {
+          if (!item || typeof item !== "object") {
+            throw new TypeError("Geçersiz önerme taslağı.");
+          }
+          const rec = this.accept(item.draft, item.source, item.origin, item.replaceId);
+          accepted.push(rec);
+        }
+        return accepted;
+      } catch (err) {
+        this.restore(before);
+        throw err;
+      }
     },
     revise(id, patch = {}) {
       const previous = records.get(id);

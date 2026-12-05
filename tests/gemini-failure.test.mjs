@@ -199,7 +199,8 @@ test("6. Türkçe karakter eksikliği tek bütçe içinde düşük sıcaklıkta 
                   answerAnalysis: { effects: {}, axioms: [], fallacyCheck: { detected: false, name: "", explanation: "" } },
                   options: [
                     { label: "Birinci secenek metni burada yer alir", sub: "Gerekce metni", effects: {}, axioms: ["skeptical_humility"] },
-                    { label: "Ikinci secenek metni burada yer alir", sub: "Gerekce metni", effects: {}, axioms: ["skeptical_humility"] }
+                    { label: "Ikinci secenek metni burada yer alir", sub: "Gerekce metni", effects: {}, axioms: ["skeptical_humility"] },
+                    { label: "Ucuncu secenek metni burada yer alir", sub: "Gerekce metni", effects: {}, axioms: ["skeptical_humility"] }
                   ]
                 })
               }]
