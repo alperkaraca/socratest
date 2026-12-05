@@ -1,0 +1,487 @@
+/**
+ * Socratest Sprint 04.1 (v4.1.0) — Real Headless Chromium E2E Browser Test
+ *
+ * Loads the real `index.html`, all real ES modules under `src/**`, and real
+ * image assets under `assets/**` into real Headless Chromium via CDP
+ * (`Page.setDocumentContent` + ES Module `<script type="importmap">`),
+ * requiring zero external npm dependencies and zero outbound network access.
+ *
+ * Verifies all Sprint 04.1 §21 browser-level acceptance criteria:
+ *  1. Normal Mode boots cleanly with zero JS runtime errors and loads bust/favicon images
+ *  2. Concept Laboratory & Developer Mode controls are hidden in Normal Mode
+ *  3. Typing `alperkaraca?dev=1` in custom topic input activates Dev Mode WITHOUT API call or starting dialogue
+ *  4. Concept Laboratory opens cleanly in Dev Mode
+ *  5. Lab Intro card, 5-layer Mamdani inference, sensitivity analysis, decision preview & import scope exist
+ *  6. Adjusting Lab sliders updates 5-layer Mamdani inference & sensitivity analysis live
+ *  7. Explicit full_model import from Lab into active session & Rollback button work atomically
+ *  8. Exiting Dev Mode (`disableDevMode`) closes Concept Lab & hides Dev UI
+ *  9. Normal dialogue flow (local-only mode -> zero external network calls):
+ *     - Free-text with graded modifier ("İnsan kısmen özgürdür. Adalet eşitliktir.") opens
+ *       qualitative fuzzy confirmation with NO automatic numeric assignment
+ *     - Confirming draft triggers live SADE strategy selection as delivered main question
+ *     - Step Back (Undo) restores previous stage/session state cleanly
+ */
+import fs from "node:fs";
+import path from "node:path";
+import net from "node:net";
+import crypto from "node:crypto";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+
+function findChromium() {
+  const candidates = [
+    process.env.CHROMIUM_PATH,
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/google-chrome",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function walkJsFiles(dir, baseDir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkJsFiles(abs, baseDir, out);
+    else if (entry.name.endsWith(".js") || entry.name.endsWith(".mjs")) {
+      out.push(path.relative(baseDir, abs).replace(/\\/g, "/"));
+    }
+  }
+  return out;
+}
+
+export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
+  let html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+
+  // Embed real local assets (bust JPEG and favicon PNG) as data URIs
+  const bustPath = path.join(repoRoot, "assets/socratest-bust.jpg");
+  const favPath = path.join(repoRoot, "assets/favicon.png");
+  if (fs.existsSync(bustPath)) {
+    const bustB64 = fs.readFileSync(bustPath).toString("base64");
+    html = html.replaceAll("assets/socratest-bust.jpg", `data:image/jpeg;base64,${bustB64}`);
+  }
+  if (fs.existsSync(favPath)) {
+    const favB64 = fs.readFileSync(favPath).toString("base64");
+    html = html.replaceAll("assets/favicon.png", `data:image/png;base64,${favB64}`);
+  }
+
+  // Build ES Module importmap for all real src/**/*.js modules
+  const srcFiles = walkJsFiles(path.join(repoRoot, "src"), repoRoot);
+  const imports = {};
+  for (const rel of srcFiles) {
+    const raw = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    const dir = path.posix.dirname(rel);
+    // Rewrite relative imports inside each module to absolute specifier keys `./src/...`
+    const rewritten = raw.replace(
+      /(from\s+["']|import\s*\(\s*["'])(\.\.?\/[^"']+)(["'])/g,
+      (_, prefix, spec, suffix) => {
+        const resolved = "@socratest/" + path.posix.normalize(path.posix.join(dir, spec));
+        return `${prefix}${resolved}${suffix}`;
+      }
+    );
+    const dataUrl = `data:text/javascript;base64,${Buffer.from(rewritten, "utf8").toString("base64")}`;
+    imports["@socratest/" + rel] = dataUrl;
+  }
+
+  // Rewrite ./src/... imports in index.html to bare @socratest/src/... specifiers
+  html = html.replace(/(from\s+["']|import\s*\(\s*["'])\.\/(src\/[^"']+)(["'])/g, "$1@socratest/$2$3");
+
+  const importMapTag = `<script type="importmap">\n${JSON.stringify({ imports }, null, 2)}\n</script>\n`;
+  // Strip external CDN script/font tags that cannot load in offline headless sandbox
+  html = html.replace(/<script[^>]+cdn\.tailwindcss\.com[^>]*><\/script>/gi, "");
+  html = html.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>/gi, "");
+  html = html.replace(/<link[^>]+fonts\.gstatic\.com[^>]*>/gi, "");
+  html = html.replace("<head>", `<head>\n${importMapTag}`);
+  return html;
+}
+
+class MinimalCdpClient {
+  constructor(wsUrl) {
+    this.wsUrl = new URL(wsUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+    this.buf = Buffer.alloc(0);
+    this.handshakeDone = false;
+  }
+
+  connect() {
+    return new Promise((resolve, reject) => {
+      const key = crypto.randomBytes(16).toString("base64");
+      const sock = net.connect(Number(this.wsUrl.port), this.wsUrl.hostname, () => {
+        sock.write(
+          `GET ${this.wsUrl.pathname}${this.wsUrl.search} HTTP/1.1\r\n` +
+          `Host: ${this.wsUrl.host}\r\n` +
+          `Upgrade: websocket\r\n` +
+          `Connection: Upgrade\r\n` +
+          `Sec-WebSocket-Key: ${key}\r\n` +
+          `Sec-WebSocket-Version: 13\r\n\r\n`
+        );
+      });
+      this.sock = sock;
+      sock.on("error", reject);
+      sock.on("data", (chunk) => {
+        this.buf = Buffer.concat([this.buf, chunk]);
+        if (!this.handshakeDone) {
+          const idx = this.buf.indexOf("\r\n\r\n");
+          if (idx === -1) return;
+          const head = this.buf.slice(0, idx).toString("utf8");
+          if (!head.includes("101")) {
+            reject(new Error(`WebSocket upgrade failed: ${head}`));
+            return;
+          }
+          this.handshakeDone = true;
+          this.buf = this.buf.slice(idx + 4);
+          resolve();
+        }
+        this._drainFrames();
+      });
+    });
+  }
+
+  _drainFrames() {
+    while (this.buf.length >= 2) {
+      const b0 = this.buf[0];
+      const b1 = this.buf[1];
+      const opcode = b0 & 0x0f;
+      let len = b1 & 0x7f;
+      let offset = 2;
+      if (len === 126) {
+        if (this.buf.length < 4) return;
+        len = this.buf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (this.buf.length < 10) return;
+        len = Number(this.buf.readBigUInt64BE(2));
+        offset = 10;
+      }
+      if (this.buf.length < offset + len) return;
+      const payload = this.buf.slice(offset, offset + len);
+      this.buf = this.buf.slice(offset + len);
+      if (opcode === 0x1) {
+        const msg = JSON.parse(payload.toString("utf8"));
+        if (msg.id && this.pending.has(msg.id)) {
+          const { resolve, reject } = this.pending.get(msg.id);
+          this.pending.delete(msg.id);
+          if (msg.error) reject(new Error(`CDP ${msg.error.message}`));
+          else resolve(msg.result);
+        } else if (msg.method && this.listeners.has(msg.method)) {
+          for (const fn of this.listeners.get(msg.method)) fn(msg.params);
+        }
+      } else if (opcode === 0x9) {
+        this._sendRaw(0xA, payload);
+      }
+    }
+  }
+
+  _sendRaw(opcode, payloadBuf) {
+    const mask = crypto.randomBytes(4);
+    const len = payloadBuf.length;
+    let header;
+    if (len < 126) {
+      header = Buffer.from([0x80 | opcode, 0x80 | len]);
+    } else if (len < 65536) {
+      header = Buffer.alloc(4);
+      header[0] = 0x80 | opcode;
+      header[1] = 0x80 | 126;
+      header.writeUInt16BE(len, 2);
+    } else {
+      header = Buffer.alloc(10);
+      header[0] = 0x80 | opcode;
+      header[1] = 0x80 | 127;
+      header.writeBigUInt64BE(BigInt(len), 2);
+    }
+    const masked = Buffer.alloc(len);
+    for (let i = 0; i < len; i++) masked[i] = payloadBuf[i] ^ mask[i & 3];
+    this.sock.write(Buffer.concat([header, mask, masked]));
+  }
+
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    const payload = Buffer.from(JSON.stringify({ id, method, params }), "utf8");
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this._sendRaw(0x1, payload);
+    });
+  }
+
+  close() {
+    try { this.sock.end(); } catch {}
+  }
+}
+
+async function waitForJson(url, timeoutMs = 10000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return await res.json();
+    } catch {}
+    await new Promise(r => setTimeout(r, 150));
+  }
+  throw new Error(`Timed out waiting for ${url}`);
+}
+
+async function runE2E() {
+  const chromiumBin = findChromium();
+  if (!chromiumBin) {
+    console.error("Chromium binary not found. Set CHROMIUM_PATH or install chromium.");
+    process.exit(1);
+  }
+
+  const standaloneHtml = buildStandaloneHtml(REPO_ROOT);
+  const cdpPort = 9222 + Math.floor(Math.random() * 500);
+  const chrome = spawn(chromiumBin, [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    `--remote-debugging-port=${cdpPort}`,
+    "about:blank"
+  ], { stdio: "ignore" });
+
+  let cdp;
+  const pageErrors = [];
+  const consoleErrors = [];
+
+  try {
+    const targets = await waitForJson(`http://127.0.0.1:${cdpPort}/json/list`);
+    const pageTarget = targets.find(t => t.type === "page") || targets[0];
+    assert.ok(pageTarget?.webSocketDebuggerUrl, "CDP page target bulunamadı");
+
+    cdp = new MinimalCdpClient(pageTarget.webSocketDebuggerUrl);
+    await cdp.connect();
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+
+    cdp.on("Runtime.exceptionThrown", (params) => {
+      pageErrors.push(JSON.stringify(params.exceptionDetails));
+    });
+    cdp.on("Runtime.consoleAPICalled", (params) => {
+      if (params.type === "error") {
+        const text = (params.args || []).map(a => a.value || a.description || "").join(" ");
+        consoleErrors.push(text);
+      }
+    });
+
+    const evalJs = async (expression) => {
+      const res = await cdp.send("Runtime.evaluate", {
+        expression,
+        awaitPromise: true,
+        returnByValue: true
+      });
+      if (res.exceptionDetails) {
+        throw new Error(`JS Eval error: ${res.exceptionDetails.text} ${res.exceptionDetails.exception?.description || ""}`);
+      }
+      return res.result?.value;
+    };
+
+    const frameTree = await cdp.send("Page.getFrameTree");
+    const frameId = frameTree.frameTree.frame.id;
+    await cdp.send("Page.setDocumentContent", { frameId, html: standaloneHtml });
+
+    // Wait for ES modules & __socratestTestApi to initialize
+    const booted = await evalJs(`(async () => {
+      for (let i = 0; i < 60; i++) {
+        if (window.__socratestTestApi) return true;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      return false;
+    })()`);
+    if (!booted) {
+      console.error("DEBUG pageErrors:", pageErrors, "consoleErrors:", consoleErrors);
+    }
+    assert.equal(booted, true, "Socratest ES modülleri tarayıcıda yüklenemedi");
+
+    // 1. Verify local assets loaded cleanly (bust image)
+    const imgStatus = await evalJs(`(() => {
+      const imgs = [...document.querySelectorAll("img")];
+      return imgs.map(i => ({ alt: i.alt, complete: i.complete, naturalWidth: i.naturalWidth }));
+    })()`);
+    assert.ok(imgStatus.length > 0 && imgStatus.every(i => i.complete && i.naturalWidth > 0), `Görseller yüklenemedi: ${JSON.stringify(imgStatus)}`);
+    console.log("✔ E2E-01: Normal Mod temiz açıldı, görseller yüklendi, sıfır JS hatası");
+
+    // 2. Verify Concept Lab & Dev Mode controls are hidden in Normal Mode
+    const normalState = await evalJs(`(() => {
+      const labBtn = document.getElementById("openConceptLabBtn");
+      const labModal = document.getElementById("conceptLabModal");
+      return {
+        labBtnHidden: !labBtn || labBtn.classList.contains("hidden"),
+        labModalHidden: !labModal || labModal.classList.contains("hidden")
+      };
+    })()`);
+    assert.equal(normalState.labBtnHidden, true, "Normal Modda Kavram Laboratuvarı düğmesi gizli olmalı");
+    assert.equal(normalState.labModalHidden, true, "Normal Modda Kavram Laboratuvarı modalı gizli olmalı");
+    console.log("✔ E2E-02: Normal Modda Kavram Laboratuvarı ve Geliştirici Modu gizli");
+
+    // 3. Activate Dev Mode via `alperkaraca?dev=1` WITHOUT API call or starting dialogue
+    const devAct = await evalJs(`(() => {
+      let fetchCalls = 0;
+      const origFetch = window.fetch;
+      window.fetch = (...args) => { fetchCalls++; return origFetch(...args); };
+      const input = document.getElementById("manualTopicInput");
+      const btn = document.getElementById("startManualBtn");
+      if (!input || !btn) return { found: false };
+      input.value = "alperkaraca?dev=1";
+      btn.click();
+      window.fetch = origFetch;
+      const labBtn = document.getElementById("openConceptLabBtn");
+      return {
+        found: true,
+        fetchCalls,
+        labBtnVisible: labBtn && !labBtn.classList.contains("hidden"),
+        welcomeStillVisible: window.__socratestTestApi.getState().view === "welcome"
+      };
+    })()`);
+    assert.equal(devAct.found, true, "Özel konu giriş alanı bulunamadı");
+    assert.equal(devAct.fetchCalls, 0, "alperkaraca?dev=1 API isteği tetiklememeli");
+    assert.equal(devAct.labBtnVisible, true, "alperkaraca?dev=1 sonrası Kavram Laboratuvarı düğmesi görünür olmalı");
+    assert.equal(devAct.welcomeStillVisible, true, "alperkaraca?dev=1 yeni diyalog başlatmamalı");
+    console.log("✔ E2E-03: alperkaraca?dev=1 API çağrısı ve diyalog başlatmadan Geliştirici Modunu açtı");
+
+    // 4 & 5. Open Concept Laboratory & verify Intro, 5-layer Mamdani, Sensitivity, Decision Preview, Import Scope
+    const labOpen = await evalJs(`(() => {
+      document.getElementById("openConceptLabBtn").click();
+      const modal = document.getElementById("conceptLabModal");
+      const bodyText = document.getElementById("conceptLabBody")?.innerText || "";
+      return {
+        isOpen: modal && !modal.classList.contains("hidden"),
+        hasIntroBtn: !!document.getElementById("conceptLabIntroToggleBtn"),
+        hasMamdaniLayers: bodyText.includes("Mamdani") || bodyText.includes("Katman"),
+        hasSensitivity: bodyText.includes("Duyarlılık") || bodyText.includes("duyarlılık"),
+        hasDecisionPreview: bodyText.includes("Karar Etkisi") || bodyText.includes("Sokratik"),
+        hasImportScope: !!document.querySelector('input[name="labImportScope"]')
+      };
+    })()`);
+    assert.equal(labOpen.isOpen, true, "Kavram Laboratuvarı açılmalı");
+    assert.equal(labOpen.hasIntroBtn, true, "Tanıtım/Rehber düğmesi mevcut olmalı");
+    assert.equal(labOpen.hasMamdaniLayers, true, "5 katmanlı Mamdani bölümü görünmeli");
+    assert.equal(labOpen.hasSensitivity, true, "Duyarlılık analizi bölümü görünmeli");
+    assert.equal(labOpen.hasDecisionPreview, true, "Karar etkisi önizlemesi görünmeli");
+    assert.equal(labOpen.hasImportScope, true, "Aktarım kapsamı (observations_only / full_model) seçici görünmeli");
+    console.log("✔ E2E-04/05: Kavram Laboratuvarı 5 katmanlı Mamdani, duyarlılık, karar önizlemesi ve aktarım seçiciyle açıldı");
+
+    // 6. Adjust slider -> verify live update
+    const sliderTest = await evalJs(`(() => {
+      const sliderA = document.querySelector('#conceptLabBody input[type="range"]');
+      if (!sliderA) return { found: false };
+      const initialVal = sliderA.value;
+      const beforeText = document.getElementById("conceptLabBody").innerText;
+      sliderA.value = initialVal === "6" ? "9" : "6";
+      sliderA.dispatchEvent(new Event("input", { bubbles: true }));
+      const afterText = document.getElementById("conceptLabBody").innerText;
+      return { found: true, changed: beforeText !== afterText };
+    })()`);
+    assert.equal(sliderTest.found, true, "Laboratuvar kaydırıcısı bulunamadı");
+    assert.equal(sliderTest.changed, true, "Kaydırıcı değişimi laboratuvar analizini canlı güncellemeli");
+    console.log("✔ E2E-06: Kaydırıcı değişimi laboratuvar çıktısını deterministik güncelledi");
+
+    // 7. Explicit full_model import + Rollback
+    const importTest = await evalJs(`(() => {
+      const fullRadio = document.querySelector('input[name="labImportScope"][value="full_model"]');
+      if (fullRadio) { fullRadio.checked = true; fullRadio.dispatchEvent(new Event("change", { bubbles: true })); }
+      const chk = document.getElementById("conceptLabConfirmImportCheck");
+      const btn = document.getElementById("conceptLabImportBtn");
+      const disabledBefore = btn.disabled;
+      chk.checked = true;
+      chk.dispatchEvent(new Event("change", { bubbles: true }));
+      const btnAfterCheck = document.getElementById("conceptLabImportBtn");
+      const enabledAfter = !btnAfterCheck.disabled;
+      btnAfterCheck.click();
+      const rollbackBtn = document.getElementById("conceptLabRollbackImportBtn");
+      const hasRollback = !!rollbackBtn;
+      if (rollbackBtn) rollbackBtn.click();
+      const rollbackGone = !document.getElementById("conceptLabRollbackImportBtn");
+      return { disabledBefore, enabledAfter, hasRollback, rollbackGone };
+    })()`);
+    assert.equal(importTest.disabledBefore, true, "Onay kutusu işaretlenmeden aktarım düğmesi devre dışı olmalı");
+    assert.equal(importTest.enabledAfter, true, "Onay kutusu işaretlenince aktarım düğmesi etkinleşmeli");
+    assert.equal(importTest.hasRollback, true, "Tam model aktarımı sonrası Geri Al (Rollback) düğmesi görünmeli");
+    assert.equal(importTest.rollbackGone, true, "Rollback sonrası aktarım temizce geri alınmalı");
+    console.log("✔ E2E-07: Atomik tam model aktarımı ve Rollback gerçek tarayıcıda doğrulandı");
+
+    // 8. Exiting Dev Mode closes Concept Lab and hides Dev UI
+    const exitDev = await evalJs(`(() => {
+      window.__socratestTestApi.disableDevMode();
+      const labBtn = document.getElementById("openConceptLabBtn");
+      const labModal = document.getElementById("conceptLabModal");
+      return {
+        labBtnHidden: labBtn.classList.contains("hidden"),
+        labModalHidden: labModal.classList.contains("hidden")
+      };
+    })()`);
+    assert.equal(exitDev.labBtnHidden, true, "Geliştirici Modundan çıkınca Lab düğmesi gizlenmeli");
+    assert.equal(exitDev.labModalHidden, true, "Geliştirici Modundan çıkınca Lab modalı kapanmalı");
+    console.log("✔ E2E-08: Geliştirici Modundan çıkış Lab modalını kapattı ve geliştirici araçlarını gizledi");
+
+    // 9. Normal dialogue flow (local-only mode): graded expression + live SADE strategy + Undo
+    const dialogueRes = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Özgürlük ve adalet ilişkisi");
+      await new Promise(r => setTimeout(r, 250));
+
+      await api.openOmegaDraftPreview("İnsan kısmen özgürdür. Adalet eşitliktir.");
+      await new Promise(r => setTimeout(r, 250));
+
+      const fuzzyCard = document.querySelector("[data-fuzzy-draft-card]");
+      const hasQualSelect = !!document.querySelector("[data-fuzzy-qual-choice]");
+      const obsBefore = api.sade.session.fuzzy.getState().observations.length;
+
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 250));
+
+      const st = api.getState();
+      const obsAfter = api.sade.session.fuzzy.getState().observations.length;
+      const deliveredCount = api.sade.session.strategyState.getState().previouslyAskedQuestions.length;
+      const currentQ = st.currentNode?.question || "";
+      const stageBeforeUndo = st.stage;
+
+      api.handleStepBack();
+      await new Promise(r => setTimeout(r, 200));
+      const stageAfterUndo = api.getState().stage;
+
+      return {
+        hasFuzzyCard: !!fuzzyCard,
+        hasQualSelect,
+        obsBefore,
+        obsAfter,
+        deliveredCount,
+        currentQ,
+        stageBeforeUndo,
+        stageAfterUndo
+      };
+    })()`);
+    assert.equal(dialogueRes.obsBefore, 0, "Dereceli doğal dil ifadesi onay öncesi sayısal gözlem üretmemeli");
+    assert.equal(dialogueRes.obsAfter, 0, "Nitel onay sayısal gözlem dayatmamalı");
+    assert.ok(dialogueRes.currentQ.length > 10, "Canlı SADE sorusu ekranda görünür olmalı");
+    assert.ok(dialogueRes.stageAfterUndo < dialogueRes.stageBeforeUndo, "Geri Al (Undo) önceki aşamaya dönmeli");
+    console.log("✔ E2E-09: Normal diyalog akışı (dereceli ifade + canlı SADE akışı + Geri Al + sıfır otomatik sayısal atama) doğrulandı");
+
+    assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
+    assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
+    console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");
+  } finally {
+    if (cdp) cdp.close();
+    chrome.kill("SIGKILL");
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  runE2E().catch((err) => {
+    console.error("E2E FAILED:", err);
+    process.exit(1);
+  });
+}

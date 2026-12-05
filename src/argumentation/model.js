@@ -1,8 +1,9 @@
 /**
- * Socratest Sprint 04 — Argument Intelligence Data Model (Schema v1)
+ * Socratest Sprint 04.1 — Argument Intelligence Data Model (Schema v1.1)
  *
  * Core Engineering Principles:
- * - A claim is not evidence.
+ * - Reported belief is not personal belief.
+ * - A claim is not evidence; evidence claims are not verified empirical evidence.
  * - An assumption is not a confirmed belief (implicit premises -> unconfirmed_assumption_candidate).
  * - An objection is not a refutation.
  * - A potential fallacy is not a proven logical error.
@@ -35,6 +36,24 @@ export const ARGUMENT_COMPONENT_TYPES = Object.freeze([
   "value_statement",
   "hypothetical_example",
   "attributed_belief"
+]);
+
+export const ATTRIBUTION_CATEGORIES = Object.freeze([
+  "user_belief",
+  "reported_third_party",
+  "quoted_statement",
+  "hypothetical_assumption",
+  "user_disagreement_with_view",
+  "user_endorsement_of_view",
+  "unresolved_attribution"
+]);
+
+export const EVIDENCE_STATUSES = Object.freeze([
+  "evidence_claim",
+  "claimed_supporting_evidence",
+  "verified_evidence",
+  "user_provided_anecdote",
+  "authority_citation"
 ]);
 
 export const ARGUMENT_RELATION_TYPES = Object.freeze([
@@ -84,7 +103,7 @@ export const PLAIN_COMPONENT_LABELS_TR = Object.freeze({
   conclusion: "Sonuç",
   reason: "Gerekçe",
   assumption: "Varsayım",
-  evidence: "Dayanak",
+  evidence: "Dayanak İddiası",
   definition: "Tanım",
   objection: "İtiraz",
   counterargument: "Karşı Argüman",
@@ -102,27 +121,68 @@ export function createArgumentNode(input = {}) {
   const speaker = input.speaker || "user";
   const attribution = normalizeWhitespace(input.attribution || (speaker === "user" ? "self" : "third_party"));
   const isImplicit = componentType === "assumption" || Boolean(input.isImplicit);
-  const confirmationStatus = isImplicit && input.confirmationStatus !== "user_confirmed"
-    ? "unconfirmed_assumption_candidate"
-    : (CONFIRMATION_STATUSES.includes(input.confirmationStatus)
-      ? input.confirmationStatus
-      : (speaker !== "user" ? "attributed_external" : "unconfirmed_candidate"));
+  const attributionCategory = ATTRIBUTION_CATEGORIES.includes(input.attributionCategory)
+    ? input.attributionCategory
+    : (componentType === "attributed_belief" || speaker !== "user"
+      ? "reported_third_party"
+      : (componentType === "hypothetical_example" ? "hypothetical_assumption" : "user_belief"));
+
+  const isExternalOrUnresolved =
+    (!isImplicit && speaker !== "user") ||
+    componentType === "attributed_belief" ||
+    attributionCategory === "reported_third_party" ||
+    attributionCategory === "quoted_statement" ||
+    attributionCategory === "unresolved_attribution";
+
+  let confirmationStatus;
+  if (isImplicit && input.confirmationStatus !== "user_confirmed") {
+    confirmationStatus = "unconfirmed_assumption_candidate";
+  } else if (isExternalOrUnresolved) {
+    confirmationStatus = "attributed_external";
+  } else if (CONFIRMATION_STATUSES.includes(input.confirmationStatus)) {
+    confirmationStatus = input.confirmationStatus;
+  } else {
+    confirmationStatus = "unconfirmed_candidate";
+  }
+
+  const secondaryRoles = Array.isArray(input.secondaryRoles)
+    ? [...new Set(input.secondaryRoles.filter(r => ARGUMENT_COMPONENT_TYPES.includes(r) && r !== componentType))]
+    : [];
+
+  // Evidence claims are NEVER automatically marked as verified empirical evidence without external RAG/verification
+  let evidenceStatus = null;
+  if (componentType === "evidence" || secondaryRoles.includes("evidence")) {
+    evidenceStatus = EVIDENCE_STATUSES.includes(input.evidenceStatus) && input.evidenceStatus !== "verified_evidence"
+      ? input.evidenceStatus
+      : "evidence_claim";
+  }
 
   return {
     schemaVersion: ARGUMENTATION_SCHEMA_VERSION,
     nodeType: "ArgumentComponent",
     componentId: input.componentId || `ac_${canonicalUnicodeIdentity(text.slice(0, 24) || "item")}_${input.index ?? 1}`,
     componentType,
+    secondaryRoles,
     labelTr: PLAIN_COMPONENT_LABELS_TR[componentType] || "İddia",
     text,
     sourcePropositionId: input.sourcePropositionId || null,
+    sourcePropositionRevision: Number.isInteger(input.sourcePropositionRevision) && input.sourcePropositionRevision >= 1
+      ? input.sourcePropositionRevision
+      : null,
+    stage: typeof input.stage === "number" ? input.stage : null,
     sourceSpan: input.sourceSpan ? structuredClone(input.sourceSpan) : null,
     speaker,
     attribution,
+    attributionCategory,
+    attributionClarificationQuestionTr: normalizeWhitespace(input.attributionClarificationQuestionTr || "") || null,
+    epistemicStatus: input.epistemicStatus || (isExternalOrUnresolved ? "reported" : "asserted"),
+    speechAct: input.speechAct || "assertion",
+    evidenceStatus,
+    isVerifiedEmpiricalEvidence: false,
     context: normalizeWhitespace(input.context || "genel") || "genel",
     modality: input.modality || "descriptive",
     confirmationStatus,
-    isUserConfirmedBelief: confirmationStatus === "user_confirmed" && speaker === "user" && !isImplicit,
+    isUserConfirmedBelief: confirmationStatus === "user_confirmed" && !isExternalOrUnresolved && !isImplicit,
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
     provenance: normalizeWhitespace(input.provenance || (isImplicit ? "system_suggestion" : "user_provided"))
   };
@@ -130,9 +190,11 @@ export function createArgumentNode(input = {}) {
 
 export function createArgumentRecord(input = {}) {
   const speaker = input.speaker || "user";
-  const confirmationStatus = CONFIRMATION_STATUSES.includes(input.confirmationStatus)
-    ? input.confirmationStatus
-    : (speaker !== "user" ? "attributed_external" : "unconfirmed_candidate");
+  const confirmationStatus = speaker !== "user"
+    ? "attributed_external"
+    : (CONFIRMATION_STATUSES.includes(input.confirmationStatus)
+      ? input.confirmationStatus
+      : "unconfirmed_candidate");
 
   return {
     schemaVersion: ARGUMENTATION_SCHEMA_VERSION,
@@ -146,6 +208,11 @@ export function createArgumentRecord(input = {}) {
       : [],
     evidenceRefs: Array.isArray(input.evidenceRefs) ? [...input.evidenceRefs] : [],
     argumentType: normalizeWhitespace(input.argumentType || "general"),
+    sourcePropositionId: input.sourcePropositionId || null,
+    sourcePropositionRevision: Number.isInteger(input.sourcePropositionRevision) && input.sourcePropositionRevision >= 1
+      ? input.sourcePropositionRevision
+      : null,
+    stage: typeof input.stage === "number" ? input.stage : null,
     speaker,
     attribution: normalizeWhitespace(input.attribution || (speaker === "user" ? "self" : "third_party")),
     context: normalizeWhitespace(input.context || "genel") || "genel",

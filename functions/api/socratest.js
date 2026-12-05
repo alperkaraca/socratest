@@ -200,6 +200,14 @@ function buildUserPrompt(payload) {
   const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
   const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 280) : "";
+  const sadeStrategy = payload.sadeStrategy && typeof payload.sadeStrategy === "object" && typeof payload.sadeStrategy.questionText === "string" && payload.sadeStrategy.questionText.trim()
+    ? {
+        questionId: String(payload.sadeStrategy.questionId || "").slice(0, 80),
+        strategyType: String(payload.sadeStrategy.strategyType || "").slice(0, 60),
+        questionText: String(payload.sadeStrategy.questionText).trim().slice(0, 320),
+        rationale: String(payload.sadeStrategy.rationale || "").slice(0, 240)
+      }
+    : null;
 
   const finalStage = isFinalStage(dialogueMode, stage);
   const stageGuides = {
@@ -225,7 +233,10 @@ function buildUserPrompt(payload) {
     6: "AŞAMA 6 (ŞEYTANIN AVUKATI — KARŞIT TEZ SINAMASI): Kullanıcının savunduğu konumu en güçlü karşıt örnekle yeniden sına ve 3 tutarlı felsefi şık üret.",
     7: "AŞAMA 7 (SON MAİOTİK SENTEZ): Devil's Advocate diyaloğunu taçlandıracak final sorusunu sor. Kullanıcının tüm karşıt tez sınavlarından geçerek ulaştığı konuma göre 4 farklı özlü felsefi ilke (şık) sun."
   };
-  const activeGuide = stageGuides[stage] || "AŞAMA " + stage + " (DERİN AÇIK DİYALOG): Kullanıcının son yanıtındaki en kritik varsayımı seç, güçlü bir karşıt örnek veya düşünce deneyiyle derinleştir ve 3 savunulabilir felsefi şık üret.";
+  const baseGuide = stageGuides[stage] || "AŞAMA " + stage + " (DERİN AÇIK DİYALOG): Kullanıcının son yanıtındaki en kritik varsayımı seç, güçlü bir karşıt örnek veya düşünce deneyiyle derinleştir ve 3 savunulabilir felsefi şık üret.";
+  const activeGuide = sadeStrategy
+    ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
+    : baseGuide;
 
   return JSON.stringify({
     gorev: activeGuide,
@@ -238,6 +249,7 @@ function buildUserPrompt(payload) {
     kabulEdilenAksiyomlar: axioms,
     tespitEdilenCeliskiler: tensions,
     bicimselMantıkBulguları: formalFindings,
+    sadeSeciliStrateji: sadeStrategy,
     diyalogGecmisi: transcript.map(t => ({
       asama: t.stage,
       soru: t.question,

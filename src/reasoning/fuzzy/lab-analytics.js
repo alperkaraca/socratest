@@ -1,15 +1,25 @@
 /**
- * Socratest Sprint 04 — Guided Concept Laboratory Deterministic Analytics
+ * Socratest Sprint 04.1 — Guided Concept Laboratory Deterministic Analytics
  *
- * Powers §6.4 Dynamic Cause-and-Effect Explanations, §6.6 Operator Comparison,
- * §6.7 One-at-a-Time Sensitivity Analysis, §6.8 Real Strategy Engine Decision Impact Preview,
- * and §6.9 Technical Glossary — 100% local, deterministic, zero network calls,
- * and 100% isolated from active user dialogue state.
+ * Powers:
+ * - True Mamdani 5-layer inference model (Raw Observation -> Fuzzified Membership ->
+ *   Rule Activation -> Aggregated Output -> Optional Defuzzified Centroid)
+ * - True One-at-a-Time Model Sensitivity Analysis running the real `runFuzzyInference` engine
+ * - Clearly labeled Simplified Educational T-Norm Comparison (distinct from Mamdani output)
+ * - Real Strategy Engine Decision Impact Preview with 5-stage change chain
+ * - Technical Glossary (21 terms)
+ *
+ * 100% local, deterministic, zero network calls, 100% isolated from active user dialogue state.
  */
 import { OPERATOR_FAMILIES } from "./operators.js";
-import { roundFuzzy } from "./model.js";
+import { roundFuzzy, createFuzzySet, createFuzzyRule, createFuzzyObservation } from "./model.js";
+import { evaluateMembership } from "./membership.js";
+import { runFuzzyInference } from "./inference.js";
 import { selectSocraticStrategy } from "../../strategy/engine.js";
 
+/**
+ * Simplified educational T-norm comparison (explicitly labeled as separate from Mamdani inference).
+ */
 export function compareOperatorFamilies(valA, valB, labelA = "Ölçüt A", labelB = "Ölçüt B") {
   const a = Math.max(0, Math.min(1, Number(valA) || 0));
   const b = Math.max(0, Math.min(1, Number(valB) || 0));
@@ -18,6 +28,9 @@ export function compareOperatorFamilies(valA, valB, labelA = "Ölçüt A", label
   const lukVal = roundFuzzy(OPERATOR_FAMILIES.lukasiewicz.and(a, b));
 
   return {
+    isEducationalTNormExample: true,
+    isMamdaniInference: false,
+    sectionLabelTr: "Basitleştirilmiş T-Norm Eğitim Örneği (Gerçek Mamdani Çıkarımından Ayrı)",
     inputs: { [labelA]: roundFuzzy(a), [labelB]: roundFuzzy(b) },
     comparisons: [
       {
@@ -43,6 +56,253 @@ export function compareOperatorFamilies(valA, valB, labelA = "Ölçüt A", label
       }
     ],
     noteTr: "Hiçbir matematiksel operatör nesnel olarak üstün felsefi yaklaşım değildir; her biri ölçütlerin nasıl etkileştiğine dair farklı bir modelleme varsayımıdır."
+  };
+}
+
+/**
+ * Builds the default 2-input Mamdani model for Özgürlük or Adalet (or uses custom sets/rules).
+ */
+export function buildDefaultLabMamdaniConfig(conceptId = "özgürlük", customSets = null, operatorFamily = "min_max") {
+  const isAdalet = conceptId === "adalet";
+  const inAId = isAdalet ? "firsat_esitligi" : "ozerklik";
+  const inBId = isAdalet ? "yapısal_engel" : "baski";
+  const outId = isAdalet ? "adalet" : "ozgurluk";
+
+  const defaultSets = [
+    createFuzzySet({ setId: `${inAId}_dusuk`, conceptId: inAId, label: "düşük", domainMin: 0, domainMax: 10, membershipFunctionType: "trapezoidal", membershipFunctionParameters: { a: 0, b: 0, c: 2.5, d: 5 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${inAId}_yuksek`, conceptId: inAId, label: "yüksek", domainMin: 0, domainMax: 10, membershipFunctionType: "trapezoidal", membershipFunctionParameters: { a: 4.5, b: 7.5, c: 10, d: 10 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${inBId}_dusuk`, conceptId: inBId, label: "düşük", domainMin: 0, domainMax: 10, membershipFunctionType: "trapezoidal", membershipFunctionParameters: { a: 0, b: 0, c: 2.5, d: 5.5 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${inBId}_yuksek`, conceptId: inBId, label: "yüksek", domainMin: 0, domainMax: 10, membershipFunctionType: "trapezoidal", membershipFunctionParameters: { a: 4.5, b: 7.5, c: 10, d: 10 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${outId}_dusuk`, conceptId: outId, label: "düşük", domainMin: 0, domainMax: 10, membershipFunctionType: "triangular", membershipFunctionParameters: { a: 0, b: 2, c: 5 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${outId}_orta`, conceptId: outId, label: "orta", domainMin: 0, domainMax: 10, membershipFunctionType: "triangular", membershipFunctionParameters: { a: 2.5, b: 5, c: 7.5 }, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzySet({ setId: `${outId}_yuksek`, conceptId: outId, label: "yüksek", domainMin: 0, domainMax: 10, membershipFunctionType: "triangular", membershipFunctionParameters: { a: 5, b: 8, c: 10 }, userConfirmed: true, provenance: "hypothetical_model" })
+  ];
+
+  const sets = Array.isArray(customSets) && customSets.length > 0 ? customSets : defaultSets;
+
+  const rules = [
+    createFuzzyRule({
+      ruleId: `lab_r1_${outId}`,
+      antecedents: [{ conceptId: inAId, setId: `${inAId}_yuksek` }, { conceptId: inBId, setId: `${inBId}_dusuk` }],
+      connective: "AND",
+      consequent: { conceptId: outId, setId: `${outId}_yuksek` },
+      operatorFamily,
+      userConfirmed: true,
+      provenance: "hypothetical_model"
+    }),
+    createFuzzyRule({
+      ruleId: `lab_r2_${outId}`,
+      antecedents: [{ conceptId: inAId, setId: `${inAId}_yuksek` }, { conceptId: inBId, setId: `${inBId}_yuksek` }],
+      connective: "AND",
+      consequent: { conceptId: outId, setId: `${outId}_orta` },
+      operatorFamily,
+      userConfirmed: true,
+      provenance: "hypothetical_model"
+    }),
+    createFuzzyRule({
+      ruleId: `lab_r3_${outId}`,
+      antecedents: [{ conceptId: inAId, setId: `${inAId}_dusuk` }, { conceptId: inBId, setId: `${inBId}_yuksek` }],
+      connective: "AND",
+      consequent: { conceptId: outId, setId: `${outId}_dusuk` },
+      operatorFamily,
+      userConfirmed: true,
+      provenance: "hypothetical_model"
+    })
+  ];
+
+  return { inAId, inBId, outId, sets, rules };
+}
+
+/**
+ * True 5-layer Mamdani fuzzy inference execution for Concept Laboratory (§14).
+ * Explicitly separates:
+ * A. Raw Observation (0–10 slider + normalized 0–1 value)
+ * B. Fuzzified Membership Degree (computed via real `evaluateMembership` on active MF)
+ * C. Rule Activations (computed via real `runFuzzyInference`)
+ * D. Aggregated Output (explicitly distinguishes no_active_output from numeric 0)
+ * E. Optional Defuzzified Result (centroid, null when no rules fire)
+ */
+export function runLabMamdaniModel({
+  conceptId = "özgürlük",
+  rawA = 8,
+  rawB = 2,
+  labelA = "Özerklik",
+  labelB = "Baskı",
+  customSets = null,
+  customRules = null,
+  operatorFamily = "min_max",
+  defuzzificationMethod = "centroid"
+} = {}) {
+  const cfg = buildDefaultLabMamdaniConfig(conceptId, customSets, operatorFamily);
+  const rules = Array.isArray(customRules) && customRules.length > 0 ? customRules : cfg.rules;
+  const valA = Math.max(0, Math.min(10, Number(rawA)));
+  const valB = Math.max(0, Math.min(10, Number(rawB)));
+
+  const observations = [
+    createFuzzyObservation({ observationId: `lab_obs_${cfg.inAId}`, conceptId: cfg.inAId, observationValue: valA, userConfirmed: true, provenance: "hypothetical_model" }),
+    createFuzzyObservation({ observationId: `lab_obs_${cfg.inBId}`, conceptId: cfg.inBId, observationValue: valB, userConfirmed: true, provenance: "hypothetical_model" })
+  ];
+
+  // Layer B: real fuzzified membership degrees from active MF curves (NOT raw/10!)
+  const setAHigh = cfg.sets.find(s => s.setId === `${cfg.inAId}_yuksek`);
+  const setALow = cfg.sets.find(s => s.setId === `${cfg.inAId}_dusuk`);
+  const setBHigh = cfg.sets.find(s => s.setId === `${cfg.inBId}_yuksek`);
+  const setBLow = cfg.sets.find(s => s.setId === `${cfg.inBId}_dusuk`);
+
+  const evalMu = (set, x) => {
+    if (!set) return null;
+    const r = evaluateMembership(set, x);
+    return r && r.status === "defined" && typeof r.value === "number" ? roundFuzzy(r.value) : null;
+  };
+  const muAHigh = evalMu(setAHigh, valA);
+  const muALow = evalMu(setALow, valA);
+  const muBHigh = evalMu(setBHigh, valB);
+  const muBLow = evalMu(setBLow, valB);
+
+  // Layers C, D, E: real Mamdani inference
+  const inference = runFuzzyInference({
+    sets: cfg.sets,
+    rules,
+    observations,
+    operatorFamily,
+    defuzzificationMethod,
+    samplingResolution: 100,
+    requireUserConfirmation: false,
+    strictDomain: true
+  });
+
+  const activeById = new Map((inference.activatedRules || []).map(ra => [ra.ruleId, ra]));
+  const activations = rules.map(rule => {
+    const ar = activeById.get(rule.ruleId);
+    const deg = inference.ruleActivationDegrees && typeof inference.ruleActivationDegrees[rule.ruleId] === "number"
+      ? inference.ruleActivationDegrees[rule.ruleId]
+      : (ar ? ar.activationDegree : 0);
+    return {
+      ruleId: rule.ruleId,
+      consequentSetId: ar?.consequentSetId || rule.consequent?.setId || "",
+      activation: roundFuzzy(deg || 0)
+    };
+  });
+  const maxActivation = activations.reduce((m, r) => Math.max(m, r.activation), 0);
+  const hasOutput = maxActivation > 0 && inference.status === "complete";
+  const rawCentroid = typeof inference.outputValue === "number"
+    ? inference.outputValue
+    : (typeof inference.defuzzification?.value === "number" ? inference.defuzzification.value : null);
+  const centroid = hasOutput && typeof rawCentroid === "number"
+    ? roundFuzzy(rawCentroid)
+    : null;
+
+  return {
+    conceptId,
+    operatorFamily,
+    defuzzificationMethod,
+    isMamdaniInference: true,
+    layers: {
+      A_rawObservations: {
+        [labelA]: { raw: valA, scale: "0-10", normalized: roundFuzzy(valA / 10) },
+        [labelB]: { raw: valB, scale: "0-10", normalized: roundFuzzy(valB / 10) }
+      },
+      B_fuzzifiedMemberships: {
+        [labelA]: { yuksek: muAHigh, dusuk: muALow },
+        [labelB]: { yuksek: muBHigh, dusuk: muBLow }
+      },
+      C_ruleActivations: activations,
+      D_aggregatedOutput: {
+        hasOutput,
+        maxActivation: roundFuzzy(maxActivation),
+        status: hasOutput ? "aggregated" : "no_active_output",
+        noteTr: hasOutput
+          ? `En yüksek kural aktivasyonu ${roundFuzzy(maxActivation)} ile birleşik çıktı eğrisi oluşturuldu.`
+          : "Mevcut girdilerle hiçbir kural ateşlenmedi; bu durum sıfır sonuç değil, çıktı oluşmaması olarak raporlanır."
+      },
+      E_defuzzifiedResult: {
+        method: defuzzificationMethod,
+        value: centroid,
+        normalized: centroid !== null ? roundFuzzy(centroid / 10) : null,
+        status: defuzzificationMethod === "none" ? "skipped_by_policy" : (centroid !== null ? "computed" : "no_active_output")
+      }
+    },
+    inference
+  };
+}
+
+/**
+ * True one-at-a-time sensitivity analysis running the real Mamdani inference engine (§14).
+ */
+export function runTrueModelSensitivity({
+  conceptId = "özgürlük",
+  rawA = 8,
+  rawB = 2,
+  labelA = "Özerklik",
+  labelB = "Baskı",
+  customSets = null,
+  customRules = null,
+  operatorFamily = "min_max",
+  defuzzificationMethod = "centroid",
+  delta = 1.0
+} = {}) {
+  const base = runLabMamdaniModel({ conceptId, rawA, rawB, labelA, labelB, customSets, customRules, operatorFamily, defuzzificationMethod });
+
+  const nextA = Math.min(10, roundFuzzy(rawA + delta));
+  const nextB = Math.min(10, roundFuzzy(rawB + delta));
+  const stepA = roundFuzzy(nextA - rawA);
+  const stepB = roundFuzzy(nextB - rawB);
+
+  const runA = runLabMamdaniModel({ conceptId, rawA: nextA, rawB, labelA, labelB, customSets, customRules, operatorFamily, defuzzificationMethod });
+  const runB = runLabMamdaniModel({ conceptId, rawA, rawB: nextB, labelA, labelB, customSets, customRules, operatorFamily, defuzzificationMethod });
+
+  const baseCentroid = base.layers.E_defuzzifiedResult.value;
+  const centA = runA.layers.E_defuzzifiedResult.value;
+  const centB = runB.layers.E_defuzzifiedResult.value;
+
+  const baseMuA = base.layers.B_fuzzifiedMemberships[labelA].yuksek ?? 0;
+  const nextMuA = runA.layers.B_fuzzifiedMemberships[labelA].yuksek ?? 0;
+  const baseMuB = base.layers.B_fuzzifiedMemberships[labelB].yuksek ?? 0;
+  const nextMuB = runB.layers.B_fuzzifiedMemberships[labelB].yuksek ?? 0;
+
+  const baseAct = base.layers.D_aggregatedOutput.maxActivation;
+  const actA = runA.layers.D_aggregatedOutput.maxActivation;
+  const actB = runB.layers.D_aggregatedOutput.maxActivation;
+
+  return {
+    method: "one_at_a_time_true_mamdani",
+    isMamdaniInference: true,
+    operatorFamily,
+    delta,
+    baseline: {
+      [labelA]: rawA,
+      [labelB]: rawB,
+      centroid: baseCentroid,
+      maxActivation: baseAct,
+      hasOutput: base.layers.D_aggregatedOutput.hasOutput
+    },
+    variations: [
+      {
+        parameter: labelA,
+        heldConstant: labelB,
+        beforeRaw: rawA,
+        afterRaw: nextA,
+        deltaMembershipHigh: roundFuzzy(nextMuA - baseMuA),
+        deltaMaxRuleActivation: roundFuzzy(actA - baseAct),
+        beforeCentroid: baseCentroid,
+        afterCentroid: centA,
+        deltaCentroid: (baseCentroid !== null && centA !== null) ? roundFuzzy(centA - baseCentroid) : null,
+        localSensitivity: (stepA > 0 && baseCentroid !== null && centA !== null) ? roundFuzzy((centA - baseCentroid) / stepA) : null
+      },
+      {
+        parameter: labelB,
+        heldConstant: labelA,
+        beforeRaw: rawB,
+        afterRaw: nextB,
+        deltaMembershipHigh: roundFuzzy(nextMuB - baseMuB),
+        deltaMaxRuleActivation: roundFuzzy(actB - baseAct),
+        beforeCentroid: baseCentroid,
+        afterCentroid: centB,
+        deltaCentroid: (baseCentroid !== null && centB !== null) ? roundFuzzy(centB - baseCentroid) : null,
+        localSensitivity: (stepB > 0 && baseCentroid !== null && centB !== null) ? roundFuzzy((centB - baseCentroid) / stepB) : null
+      }
+    ],
+    caveatTr: "Duyarlılık analizi gerçek Mamdani çıkarım motoruyla diğer parametreler sabit tutularak hesaplanır; yalnızca bu modeldeki matematiksel bağımlılığı gösterir, gerçek dünya nedenselliğini kanıtlamaz."
   };
 }
 
@@ -154,38 +414,77 @@ export function runSensitivityAnalysis({ valueA, valueB, labelA = "Düşünsel �
 }
 
 /**
- * §6.8 Socratic Decision Impact Preview — runs the REAL deterministic strategy engine
- * in a completely isolated sandbox snapshot without touching any active session state.
+ * §15 Socratic Decision Impact Preview — runs the REAL deterministic strategy engine
+ * in a completely isolated sandbox snapshot without touching any active session state,
+ * explicitly distinguishing all 5 steps: parameter change -> fuzzy finding -> candidates -> ranking -> selected question.
  */
-export function computeDecisionImpactPreview({ conceptId = "özgürlük", valueA = 0.85, valueB = 0.35, labelA = "Düşünsel Özgürlük", labelB = "Ekonomik Özgürlük", operatorFamily = "min_max" }) {
+export function computeDecisionImpactPreview({
+  conceptId = "özgürlük",
+  valueA = 0.85,
+  valueB = 0.35,
+  prevValueA = null,
+  prevValueB = null,
+  labelA = "Düşünsel Özgürlük",
+  labelB = "Ekonomik Özgürlük",
+  operatorFamily = "min_max"
+}) {
   const a = Math.max(0, Math.min(1, Number(valueA) || 0));
   const b = Math.max(0, Math.min(1, Number(valueB) || 0));
   const diff = Math.abs(a - b);
   const hasTension = diff >= 0.35;
 
-  const simulatedFuzzy = {
-    conflicts: hasTension
-      ? [{
-          conflictType: "graded_tension",
+  const buildSimInput = (va, vb, turnTag) => {
+    const d = Math.abs(va - vb);
+    const t = d >= 0.35;
+    return {
+      fuzzy: {
+        conflicts: t
+          ? [{
+              conflictType: "graded_tension",
+              conceptId,
+              degrees: [roundFuzzy(va), roundFuzzy(vb)],
+              difference: roundFuzzy(d),
+              isClassicalContradiction: false
+            }]
+          : [],
+        evaluations: [{
+          status: "complete",
           conceptId,
-          degrees: [roundFuzzy(a), roundFuzzy(b)],
-          difference: roundFuzzy(diff),
-          isClassicalContradiction: false
+          trace: { inferenceId: `lab_sim_${turnTag}`, contextId: "lab_sandbox" }
         }]
-      : [],
-    evaluations: [{
-      status: "complete",
-      conceptId,
-      trace: { inferenceId: "lab_sim_trace", contextId: "lab_sandbox" }
-    }]
+      },
+      activeTopic: conceptId,
+      dialogueTurnId: `lab_preview_${turnTag}`,
+      reasoningSnapshotRevision: 0
+    };
   };
 
-  const strategyResult = selectSocraticStrategy({
-    fuzzy: simulatedFuzzy,
-    activeTopic: conceptId,
-    dialogueTurnId: "lab_preview",
-    reasoningSnapshotRevision: 0
-  });
+  const strategyResult = selectSocraticStrategy(buildSimInput(a, b, "curr"));
+
+  const hasPrev = prevValueA !== null && prevValueB !== null;
+  const pA = hasPrev ? Math.max(0, Math.min(1, Number(prevValueA) || 0)) : a;
+  const pB = hasPrev ? Math.max(0, Math.min(1, Number(prevValueB) || 0)) : b;
+  const prevStrategyResult = hasPrev ? selectSocraticStrategy(buildSimInput(pA, pB, "prev")) : strategyResult;
+
+  const parameterChanged = hasPrev && (roundFuzzy(pA) !== roundFuzzy(a) || roundFuzzy(pB) !== roundFuzzy(b));
+  const prevHasTension = Math.abs(pA - pB) >= 0.35;
+  const fuzzyFindingChanged = parameterChanged && (prevHasTension !== hasTension || roundFuzzy(Math.abs(pA - pB)) !== roundFuzzy(diff));
+  const prevCandTypes = (prevStrategyResult.rankedCandidates || []).map(c => c.strategyType).join(",");
+  const currCandTypes = (strategyResult.rankedCandidates || []).map(c => c.strategyType).join(",");
+  const strategyCandidatesChanged = prevCandTypes !== currCandTypes;
+  const rankingChanged =
+    (prevStrategyResult.selected?.rankingScore ?? null) !== (strategyResult.selected?.rankingScore ?? null) ||
+    strategyCandidatesChanged;
+  const selectedQuestionChanged =
+    (prevStrategyResult.selected?.strategyType || null) !== (strategyResult.selected?.strategyType || null) ||
+    (prevStrategyResult.selected?.questionText || "") !== (strategyResult.selected?.questionText || "");
+
+  let impactChainNoteTr = "Başlangıç laboratuvar modeli için karar önizlemesi hesaplandı.";
+  if (parameterChanged && selectedQuestionChanged) {
+    impactChainNoteTr = `Parametre değişimi bulanık bulguyu değiştirdi; seçilen strateji "${prevStrategyResult.selected?.strategyLabelTr || "—"}" yerine "${strategyResult.selected?.strategyLabelTr || "—"}" oldu.`;
+  } else if (parameterChanged && !selectedQuestionChanged) {
+    impactChainNoteTr = "Matematiksel sonuç değişti ancak mevcut sorgulama hedefi hala öncelikli.";
+  }
 
   return {
     isSandboxSimulation: true,
@@ -198,7 +497,24 @@ export function computeDecisionImpactPreview({ conceptId = "özgürlük", valueA
     selectedStrategy: strategyResult.selected?.strategyType || null,
     selectedStrategyLabelTr: strategyResult.selected?.strategyLabelTr || "",
     candidateQuestionTr: strategyResult.selected?.questionText || "",
-    rationaleTr: strategyResult.selected?.rationale || "",
+    impactChain: {
+      parameterChanged,
+      fuzzyFindingChanged,
+      strategyCandidatesChanged,
+      rankingChanged,
+      selectedQuestionChanged,
+      summaryTr: impactChainNoteTr
+    },
+    rationaleTr: (() => {
+      const baseRat = strategyResult.selected?.rationale || "";
+      const lim = a < b ? labelA : (b < a ? labelB : "iki ölçüt dengede");
+      const deltaNote = parameterChanged
+        ? ` ${impactChainNoteTr} (${labelA}: ${roundFuzzy(a)}, ${labelB}: ${roundFuzzy(b)}; fark: ${roundFuzzy(diff)}, sınırlayıcı: ${lim}).`
+        : ` (${labelA}: ${roundFuzzy(a)}, ${labelB}: ${roundFuzzy(b)}; fark: ${roundFuzzy(diff)}, sınırlayıcı: ${lim}).`;
+      return `${baseRat}${deltaNote}`;
+    })(),
+    limitingCriterion: a < b ? labelA : (b < a ? labelB : "eşit"),
+    difference: roundFuzzy(diff),
     traceVerified: strategyResult.traceVerified,
     noteTr: "Bu önizleme gerçek deterministik strateji motoruyla izole bir kum havuzunda üretilir; aktif diyaloğunuzu veya SADE politikalarını değiştirmez."
   };

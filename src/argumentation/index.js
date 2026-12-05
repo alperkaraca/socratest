@@ -1,7 +1,7 @@
 /**
- * Socratest Sprint 04 — Argument Intelligence Barrel Exports & Orchestrator
+ * Socratest Sprint 04.1 — Argument Intelligence Barrel Exports & Orchestrator
  */
-import { mineArgumentsFromText } from "./mining.js";
+import { mineArgumentsFromText, mineArgumentsFromPropositions } from "./mining.js";
 import { buildToulminAnalysis } from "./toulmin.js";
 import { classifyArgumentRelation, computeGroundedExtension } from "./relations.js";
 import { detectArgumentationSchemes } from "./schemes.js";
@@ -23,27 +23,33 @@ export * from "./counterexamples.js";
 export * from "./graph-adapter.js";
 
 /**
- * Runs the full deterministic Argument Intelligence analysis pipeline on raw text
- * and/or confirmed SADE propositions without mutating any user belief state.
+ * Runs the full deterministic Argument Intelligence analysis pipeline on either:
+ * - Confirmed structured SADE proposition records (`input.propositions`) preserving full provenance, OR
+ * - Raw Turkish natural language text (`input.text`).
+ * Never mutates any user belief state.
  */
 export function analyzeArgumentation(input = {}) {
   const startedAt = Date.now();
-  const text = typeof input === "string" ? input : (input.text || "");
   const options = typeof input === "object" && input ? input : {};
+  const hasPropositions = Array.isArray(options.propositions) && options.propositions.length > 0;
+  const text = typeof input === "string"
+    ? input
+    : (options.text || (hasPropositions ? options.propositions.map(p => p.quote || p.statement || "").filter(Boolean).join(" ") : ""));
 
-  const mined = mineArgumentsFromText(text, {
-    context: options.context || "genel",
-    speaker: options.speaker || "user",
-    attribution: options.attribution || "self",
-    userConfirmed: Boolean(options.userConfirmed)
-  });
+  const mined = hasPropositions
+    ? mineArgumentsFromPropositions(options.propositions, { context: options.context || "genel" })
+    : mineArgumentsFromText(text, {
+        context: options.context || "genel",
+        speaker: options.speaker || "user",
+        attribution: options.attribution || "self",
+        userConfirmed: Boolean(options.userConfirmed)
+      });
 
   const toulminAnalyses = mined.arguments.map(arg =>
     buildToulminAnalysis(arg, mined.components, mined.relations)
   );
   const schemes = detectArgumentationSchemes(text);
 
-  // Attach schemes & toulmin back onto argument records
   for (let i = 0; i < mined.arguments.length; i++) {
     mined.arguments[i].toulmin = toulminAnalyses[i];
     mined.arguments[i].schemes = schemes.map(s => s.schemeId);
@@ -89,6 +95,7 @@ export function analyzeArgumentation(input = {}) {
 
   return {
     status: resourceLimited ? "resource_limit" : (validation.valid ? "complete" : "invalid"),
+    analysisMode: hasPropositions ? "confirmed_semantic_records" : "raw_text",
     components: mined.components,
     arguments: mined.arguments,
     relations: mined.relations,

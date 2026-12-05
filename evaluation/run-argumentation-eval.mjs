@@ -193,7 +193,11 @@ function evaluateSplit(cases, strategyOnly = false) {
       } else if (tc.mode === "repetition_avoidance") {
         ok = Boolean(res1.selected && res1.selected.strategyType !== tc.repeatStrategy && replay.verified && !isAcc);
       } else {
-        ok = Boolean(res1.selected && qText.length > 10 && replay.verified && !isAcc);
+        // Rubric-based question quality check (§19): interrogative form, grounded refs, rationale, non-accusatory, replay
+        const isInterrogative = /\?\s*$/.test(qText.trim());
+        const hasGrounding = Array.isArray(res1.selected?.groundingRefs) && res1.selected.groundingRefs.length > 0;
+        const hasRationale = typeof res1.selected?.rationale === "string" && res1.selected.rationale.trim().length > 10;
+        ok = Boolean(res1.selected && qText.length > 15 && isInterrogative && hasGrounding && hasRationale && replay.verified && !isAcc);
       }
       if (ok) counters.qualityHit++;
       else detail = `mode=${tc.mode} selected=${res1.selected?.strategyType} replay=${replay.verified} acc=${isAcc}`;
@@ -255,6 +259,8 @@ if (args.out) {
 
 console.log(
   `${ds.datasetId} [${report.mode}] | EVAL: ${evalResult.passed}/${evalResult.total} | DEV: ${devResult.passed}/${devResult.total} | ` +
+  `StrategySel=${evalResult.metrics.strategySelectionAccuracy.numerator}/${evalResult.metrics.strategySelectionAccuracy.denominator} | ` +
+  `DialogueQual=${evalResult.metrics.dialogueQualityAccuracy.numerator}/${evalResult.metrics.dialogueQualityAccuracy.denominator} | ` +
   `FallacyFP=${evalResult.metrics.fallacyFalsePositiveRate.numerator}/${evalResult.metrics.fallacyFalsePositiveRate.denominator} | ` +
   `TraceReplay=${evalResult.metrics.strategyTraceReplayRate.numerator}/${evalResult.metrics.strategyTraceReplayRate.denominator} | ` +
   `Accusatory=${evalResult.metrics.accusatoryQuestionViolations} | MaxLat=${evalResult.latency.maxMs}ms`

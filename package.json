@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,7 +17,9 @@
     "eval:formal": "node evaluation/run-formal-eval.mjs --out evaluation/formal-report.json",
     "eval:fuzzy": "node evaluation/run-fuzzy-eval.mjs --out evaluation/fuzzy-report.json",
     "eval:argumentation": "node evaluation/run-argumentation-eval.mjs --out evaluation/argumentation-report.json",
-    "eval:strategy": "node evaluation/run-argumentation-eval.mjs --strategy-only --out evaluation/strategy-report.json"
+    "eval:strategy": "node evaluation/run-argumentation-eval.mjs --strategy-only --out evaluation/strategy-report.json",
+    "eval:argumentation:gen": "node evaluation/run-argumentation-eval.mjs --dataset datasets/tr-argumentation-generalization-v1.json --out evaluation/argumentation-generalization-report.json",
+    "test:e2e": "node tests/e2e-browser-s041.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

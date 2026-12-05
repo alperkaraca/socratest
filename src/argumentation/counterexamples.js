@@ -1,5 +1,5 @@
 /**
- * Socratest Sprint 04 — Counterexample Reasoning & Bounded Propositional Countermodel Search
+ * Socratest Sprint 04.1 — Counterexample Reasoning & Bounded Propositional Countermodel Search
  *
  * Strictly separates:
  * - `formal_countermodel`: deterministic truth assignment falsifying a propositional entailment
@@ -8,6 +8,10 @@
  *   `context_variation` / `conceptual_thought_experiment`: ALWAYS marked `isHypothetical: true`,
  *   `provenance: "hypothetical"`, NEVER presented as verified empirical/historical fact or
  *   verdict that the user's view is wrong.
+ *
+ * Scope & relevance invariant:
+ * - Every hypothetical counterexample explicitly names the tested assumption and preserves the
+ *   generalization's subject/predicate scope.
  */
 import { normalizeWhitespace } from "../core/model.js";
 import { ARGUMENTATION_LIMITS } from "./model.js";
@@ -58,14 +62,10 @@ function evalPropositionalAst(ast, valuation) {
       return l === null || r === null ? null : (!l || r);
     }
     default:
-      return null; // Non-propositional AST -> unsupported for propositional countermodel
+      return null;
   }
 }
 
-/**
- * Deterministic bounded propositional countermodel generator.
- * Finds truth assignments where ALL premise ASTs are true and conclusion AST is false.
- */
 export function findPropositionalCountermodels(premiseAsts = [], conclusionAst = null, options = {}) {
   const limits = { ...ARGUMENTATION_LIMITS, ...(options.limits || {}) };
   if (!conclusionAst || !Array.isArray(premiseAsts)) {
@@ -76,7 +76,6 @@ export function findPropositionalCountermodels(premiseAsts = [], conclusionAst =
   for (const p of premiseAsts) collectPropositionalVars(p, vars);
   collectPropositionalVars(conclusionAst, vars);
 
-  // Reject if any AST uses non-propositional operators
   const supported = (a) => {
     if (!a || typeof a !== "object") return false;
     if (a.type === "Proposition") return true;
@@ -139,31 +138,51 @@ const THOUGHT_EXPERIMENT_TEMPLATES = [
     match: /(?:yalan|doğru\s+söyle|dürüst).*?(?:hiçbir\s+koşulda|asla|her\s+zaman|mutlaka|kesinlikle)/i,
     type: "conceptual_thought_experiment",
     concept: "dürüstlük",
+    testedAssumptionTr: "Dürüstlük ilkesinin hiçbir istisna kabul etmediği varsayımı",
     promptTr: "Bir insanın hayatını kurtarmak için gerçeği gizlemenin tek seçenek olduğu varsayımsal bir durum düşünelim. Bu durumda da aynı ilkenin geçerli olduğunu düşünür müsün?"
   },
   {
     match: /(?:özgürlük|özgür).*?(?:sınırsız|mutlak|her\s+zaman|hiçbir\s+kısıt)/i,
     type: "boundary_case",
     concept: "özgürlük",
+    testedAssumptionTr: "Özgürlüğün başka haklarla çatışsa bile sınırsız kaldığı varsayımı",
     promptTr: "Bir kişinin eyleminin başka bir kişinin temel haklarına doğrudan zarar verdiği varsayımsal bir sınır durumu düşünelim. Bu durumda özgürlüğün sınırı nerede başlar?"
   },
   {
     match: /(?:adalet|adil|eşit).*?(?:herkese\s+aynı|her\s+zaman\s+eşit|mutlak\s+eşitlik)/i,
     type: "context_variation",
     concept: "adalet",
+    testedAssumptionTr: "Adaletin tüm koşul farklılıklarından bağımsız olarak birebir eşit dağıtım gerektirdiği varsayımı",
     promptTr: "İki kişinin başlangıç koşulları ve ihtiyaçları belirgin biçimde farklıysa, varsayımsal olarak ikisine de tamamen aynı kaynağın verilmesi sence adil olur mu?"
   },
   {
     match: /(?:kural|yasa|kanun).*?(?:her\s+zaman|hiçbir\s+koşulda|asla|mutlaka)/i,
     type: "exception_candidate",
     concept: "kural_uyumu",
+    testedAssumptionTr: "Kurallara harfiyen uymanın her acil durumda zarar önlemeden öncelikli olduğu varsayımı",
     promptTr: "Bir kurala harfiyen uymanın ağır ve önlenebilir bir zarara yol açacağı varsayımsal bir acil durum düşünelim. Bu durumda kuralın bir istisnası olabilir mi?"
+  },
+  {
+    match: /(?:herkes|tüm\s+insanlar|bütün\s+insanlar).*?(?:aynı\s+karar|aynı\s+seçim|aynı\s+şekilde\s+davran)/i,
+    type: "context_variation",
+    concept: "karar_genellemesi",
+    testedAssumptionTr: "Aynı dış koşulların tüm bireylerde özdeş karar ürettiği evrensel genelleme varsayımı",
+    promptTr: "Aynı dış koşullara sahip iki insanın farklı değer öncelikleri nedeniyle farklı kararlar verdiğini varsayalım. Bu durum genellemeni nasıl etkiler?"
+  },
+  {
+    match: /(?:bilgi|hakikat).*?(?:yalnızca|sadece|tek\s+yolu).*?(?:duyu|deney|gözlem)/i,
+    type: "conceptual_thought_experiment",
+    concept: "bilgi_kaynağı",
+    testedAssumptionTr: "Tüm bilginin yalnızca duyusal deneyimden elde edilebildiği dışlayıcı varsayım",
+    promptTr: "Duyularla doğrudan gözlemlenemeyen soyut bir matematiksel veya mantıksal bağıntıyı (örneğin bir üçgenin iç açıları toplamını) varsayımsal bir sınır örnek olarak düşünelim. Bu tür bilgiler duyusal sınırın neresinde durur?"
   }
 ];
 
+const UNIVERSAL_OR_EXCLUSIVE_RE = /(?:hiçbir\s+koşulda|her\s+zaman|asla|mutlaka|istisnasız|bütün\s+durumlarda|herkes\b|tüm\s+\S+|bütün\s+\S+|kesinlikle\s+(?:yalnızca|sadece)|yalnızca\s+\S+\s+ile|sadece\s+\S+\s+ile|tek\s+yolu)/i;
+
 /**
  * Proposes hypothetical philosophical counterexamples / boundary cases for universal
- * or absolute claims. ALWAYS marked as hypothetical — NEVER empirical fact.
+ * or exclusive absolute claims. ALWAYS marked as hypothetical — NEVER empirical fact.
  */
 export function generateHypotheticalCounterexamples(text, options = {}) {
   const norm = normalizeWhitespace(text || "");
@@ -182,25 +201,34 @@ export function generateHypotheticalCounterexamples(text, options = {}) {
         isVerdictAgainstUser: false,
         provenance: "hypothetical",
         targetArgumentId: options.argumentId || null,
+        relevanceTarget: norm,
+        testedAssumptionTr: tpl.testedAssumptionTr,
         promptTr: tpl.promptTr,
         noteTr: "Bu örnek doğrulanmış bir olgu değil, ilkenin sınırlarını incelemek için oluşturulmuş varsayımsal bir düşünce deneyidir."
       });
     }
   }
 
-  // Generic boundary case for strong universal claims not matched above
-  if (results.length === 0 && /(?:hiçbir\s+koşulda|her\s+zaman|asla|mutlaka|istisnasız|bütün\s+durumlarda)/i.test(norm)) {
+  // Scope-preserving fallback for universal or exclusive claims not matched by specialized templates
+  if (results.length === 0 && UNIVERSAL_OR_EXCLUSIVE_RE.test(norm)) {
+    const isExclusive = /(?:yalnızca|sadece|tek\s+yolu)/i.test(norm);
     results.push({
-      counterexampleId: "hce_generic_boundary_1",
-      counterexampleType: "boundary_case",
-      concept: "genel_ilke",
+      counterexampleId: isExclusive ? "hce_exclusive_scope_1" : "hce_universal_scope_1",
+      counterexampleType: isExclusive ? "conceptual_thought_experiment" : "boundary_case",
+      concept: isExclusive ? "dışlayıcı_koşul" : "evrensel_genelleme",
       isHypothetical: true,
       isVerifiedEmpiricalFact: false,
       isVerdictAgainstUser: false,
       provenance: "hypothetical",
       targetArgumentId: options.argumentId || null,
-      promptTr: "Bu ilkenin iki önemli değerin çatıştığı varsayımsal bir sınır durumda da istisnasız geçerli olacağını düşünür müsün?",
-      noteTr: "Varsayımsal sınır durumu; ilkenin kapsamını keşfetmek için önerilmiştir."
+      relevanceTarget: norm,
+      testedAssumptionTr: isExclusive
+        ? `"${norm}" iddiasındaki dışlayıcı ('yalnızca/tek yol') koşulun istisnasız geçerliliği`
+        : `"${norm}" genellemesinin tüm bağlam ve bireyler için istisnasız geçerliliği`,
+      promptTr: isExclusive
+        ? `"${norm}" iddiası için, belirtilen koşul dışında kalan ama aynı sonucu doğurabilecek varsayımsal bir sınır örnek düşünelim. Bu durumda kapsam nasıl daralır veya değişir?`
+        : `"${norm}" genellemesi için, aynı başlangıç koşuluna rağmen farklı öncelik veya bağlam nedeniyle istisna oluşturan varsayımsal bir durum düşünelim. Bu durum ilkenin kapsamını nasıl etkiler?`,
+      noteTr: "Varsayımsal düşünce deneyi; doğrulanmış bir olgu değil, iddianın kapsamını sınamak için önerilmiştir."
     });
   }
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "datasetId": "tr-fuzzy-v1",
-  "generatedAt": "2026-12-05T20:27:08.946Z",
+  "generatedAt": "2026-12-05T22:40:31.928Z",
   "disclaimer": "Controlled synthetic benchmark for deterministic fuzzy mathematics and Turkish linguistic separation; not proof of general philosophical competence.",
   "eval": {
     "passed": 120,
@@ -98,8 +98,8 @@
         "denominator": 120,
         "status": "evaluated"
       },
-      "meanInferenceLatencyMs": 0.2492,
-      "maxInferenceLatencyMs": 3.1888
+      "meanInferenceLatencyMs": 0.2722,
+      "maxInferenceLatencyMs": 3.2739
     },
     "failedCases": []
   },
@@ -198,8 +198,8 @@
         "denominator": 24,
         "status": "evaluated"
       },
-      "meanInferenceLatencyMs": 0.0309,
-      "maxInferenceLatencyMs": 0.113
+      "meanInferenceLatencyMs": 0.0298,
+      "maxInferenceLatencyMs": 0.0905
     },
     "failedCases": []
   }

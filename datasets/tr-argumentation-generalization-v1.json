@@ -1,0 +1,819 @@
+{
+  "datasetId": "tr-argumentation-generalization-v1",
+  "version": "4.1.0",
+  "language": "tr-TR",
+  "syntheticDisclaimer": "Independent Sprint 04.1 generalization benchmark separated from tr-argumentation-v1 regression set. Controlled synthetic evaluation; suitable for subsequent human audit.",
+  "counts": {
+    "eval": 60,
+    "dev": 0
+  },
+  "eval": [
+    {
+      "id": "GEN-ATTR-01",
+      "category": "argument_mining",
+      "text": "Kimi filozoflar bilincin maddeye indirgenemeyeceğini ileri sürüyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-02",
+      "category": "argument_mining",
+      "text": "İnsanların bir kısmı sanatın toplumsal işlevi olması gerektiğine inanıyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-03",
+      "category": "argument_mining",
+      "text": "Arkadaşım yapay zekanın yaratıcılığı azaltacağını düşünüyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-04",
+      "category": "argument_mining",
+      "text": "Aristoteles'in görüşüne göre erdem iki uç arasında dengedir.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-05",
+      "category": "argument_mining",
+      "text": "Bir görüşe göre devlet yalnızca güvenliği sağlamakla yetinmelidir.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-06",
+      "category": "argument_mining",
+      "text": "Şöyle bir görüş var: piyasa kendi kendini her zaman dengeler.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-07",
+      "category": "argument_mining",
+      "text": "Ekonomik büyümenin mutluluğu tek başına artırmadığı söyleniyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-08",
+      "category": "argument_mining",
+      "text": "Nietzsche böyle düşünüyor ama ben katılmıyorum.",
+      "expectTypes": [
+        "attributed_belief",
+        "objection"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-09",
+      "category": "argument_mining",
+      "text": "Birçok insan bunu savunuyor, ben de katılıyorum.",
+      "expectTypes": [
+        "attributed_belief",
+        "claim"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-10",
+      "category": "argument_mining",
+      "text": "Kant, \"insan hiçbir zaman yalnızca araç olarak görülmemelidir\" diyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-11",
+      "category": "argument_mining",
+      "text": "Uzmanlara göre erken çocukluk eğitimi bilişsel gelişimi destekler.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-12",
+      "category": "argument_mining",
+      "text": "Bazı düşünürler tarihin doğrusal ilerlediğini savunur.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-13",
+      "category": "argument_mining",
+      "text": "Eleştirmenler dijital gözetimin mahremiyeti aşındırdığını belirtiyor.",
+      "expectTypes": [
+        "attributed_belief"
+      ],
+      "expectImplicit": false,
+      "expectExternal": true
+    },
+    {
+      "id": "GEN-ATTR-14",
+      "category": "argument_mining",
+      "text": "Araştırmalara göre düzenli uyku hafıza pekiştirmesini güçlendirir.",
+      "expectTypes": [
+        "evidence"
+      ],
+      "expectImplicit": false,
+      "expectExternal": false
+    },
+    {
+      "id": "GEN-ATTR-15",
+      "category": "argument_mining",
+      "text": "İstatistiklere göre kent içi toplu taşıma karbon salımını düşürür.",
+      "expectTypes": [
+        "evidence"
+      ],
+      "expectImplicit": false,
+      "expectExternal": false
+    },
+    {
+      "id": "GEN-MT-01",
+      "category": "argument_mining",
+      "text": "İnsan hakları her koşulda korunmalıdır.",
+      "expectTypes": [
+        "value_statement"
+      ],
+      "expectImplicit": false
+    },
+    {
+      "id": "GEN-MT-02",
+      "category": "argument_mining",
+      "text": "Merhamet ahlaki olarak değerli bir tutumdur.",
+      "expectTypes": [
+        "value_statement"
+      ],
+      "expectImplicit": false
+    },
+    {
+      "id": "GEN-MT-03",
+      "category": "argument_mining",
+      "text": "Hipotez yanlışlanabilir olmalıdır, aksi halde deneysel sınama yapılamaz.",
+      "expectTypes": [
+        "claim"
+      ],
+      "expectImplicit": false
+    },
+    {
+      "id": "GEN-MT-04",
+      "category": "argument_mining",
+      "text": "Anket bulguları uzaktan çalışmanın işe gidiş süresini azalttığını gösteriyor.",
+      "expectTypes": [
+        "evidence"
+      ],
+      "expectImplicit": false
+    },
+    {
+      "id": "GEN-MT-05",
+      "category": "argument_mining",
+      "text": "Özgürlük insanın en önemli değeridir.",
+      "expectTypes": [
+        "value_statement"
+      ],
+      "expectImplicit": false
+    },
+    {
+      "id": "GEN-MT-06",
+      "category": "toulmin_structure",
+      "text": "Büyük ölçüde şeffaf yönetim güveni artırır çünkü hesap verebilirliği güçlendirir.",
+      "expectClaim": true,
+      "expectData": true,
+      "expectQualifier": true
+    },
+    {
+      "id": "GEN-MT-07",
+      "category": "toulmin_structure",
+      "text": "Belirli şartlarda rekabet yeniliği hızlandırır çünkü yeni çözümleri teşvik eder.",
+      "expectClaim": true,
+      "expectData": true,
+      "expectQualifier": true
+    },
+    {
+      "id": "GEN-MT-08",
+      "category": "toulmin_structure",
+      "text": "Olağan koşullarda iş birliği verimliliği yükseltir çünkü kaynakları birleştirir.",
+      "expectClaim": true,
+      "expectData": true,
+      "expectQualifier": true
+    },
+    {
+      "id": "GEN-MT-09",
+      "category": "toulmin_structure",
+      "text": "Bazı koşullarda sivil itaatsizlik tartışılabilir çünkü adaletsiz kurallar değişmeyebilir.",
+      "expectClaim": true,
+      "expectData": true,
+      "expectQualifier": true
+    },
+    {
+      "id": "GEN-MT-10",
+      "category": "toulmin_structure",
+      "text": "Genellikle derin okuma eleştirel düşünmeyi geliştirir çünkü argümanları karşılaştırmayı sağlar.",
+      "expectClaim": true,
+      "expectData": true,
+      "expectQualifier": true
+    },
+    {
+      "id": "GEN-FL-01",
+      "category": "fallacy_risk_analysis",
+      "text": "Eğer bu küçük esnekliğe taviz verirsek sonunda bütün düzen tamamen yıkılır.",
+      "expectStatus": "potential_argumentative_risk",
+      "expectPattern": "slippery_slope"
+    },
+    {
+      "id": "GEN-FL-02",
+      "category": "fallacy_risk_analysis",
+      "text": "Çoğunluk bu politikayı desteklediğine göre kesinlikle doğru olmalıdır.",
+      "expectStatus": "potential_argumentative_risk",
+      "expectPattern": "appeal_to_popularity"
+    },
+    {
+      "id": "GEN-FL-03",
+      "category": "fallacy_risk_analysis",
+      "text": "Yeni müfredat açıklandı, ertesi gün sınav ortalaması düştü; demek ki kesinlikle bu yüzden oldu.",
+      "expectStatus": "potential_argumentative_risk",
+      "expectPattern": "post_hoc"
+    },
+    {
+      "id": "GEN-FL-04",
+      "category": "fallacy_risk_analysis",
+      "text": "Bu karar doğrudur çünkü doğru bir karardır.",
+      "expectStatus": "potential_argumentative_risk",
+      "expectPattern": "begging_the_question"
+    },
+    {
+      "id": "GEN-FL-05",
+      "category": "fallacy_risk_analysis",
+      "text": "Ya sınırsız denetimi kabul edersin ya da kaosu seçersin, başka seçenek yok.",
+      "expectStatus": "potential_argumentative_risk",
+      "expectPattern": "false_dilemma"
+    },
+    {
+      "id": "GEN-FL-06",
+      "category": "fallacy_risk_analysis",
+      "text": "İklim bilimciler iklim verilerine ve hakemli meta-analiz raporlarına dayanarak ısınma eğilimini açıklıyor.",
+      "isNegativeControl": true
+    },
+    {
+      "id": "GEN-FL-07",
+      "category": "fallacy_risk_analysis",
+      "text": "Geniş bir örneklem üzerinde yapılan ankete göre katılımcıların %68'i bu uygulamayı faydalı buluyor.",
+      "isNegativeControl": true
+    },
+    {
+      "id": "GEN-FL-08",
+      "category": "fallacy_risk_analysis",
+      "text": "Kontrol grubu ile yapılan deneysel çalışma, bu biyolojik mekanizma aracılığıyla ilacın etkisini gösterdi.",
+      "isNegativeControl": true
+    },
+    {
+      "id": "GEN-FL-09",
+      "category": "fallacy_risk_analysis",
+      "text": "Kent içi trafik ağı, ortak ilke bakımından su boru şebekesine benzer bir yapı gösterir.",
+      "isNegativeControl": true
+    },
+    {
+      "id": "GEN-FL-10",
+      "category": "fallacy_risk_analysis",
+      "text": "Birinci aşamada denetim zayıflarsa ikinci aşamada risk artabilir; bu olası bir risk olarak değerlendirilmelidir.",
+      "isNegativeControl": true
+    },
+    {
+      "id": "GEN-CE-01",
+      "category": "counterexamples",
+      "mode": "hypothetical",
+      "text": "Herkes zor durumda kaldığında aynı seçimi yapar.",
+      "expectHypothetical": true
+    },
+    {
+      "id": "GEN-CE-02",
+      "category": "counterexamples",
+      "mode": "hypothetical",
+      "text": "Hakikat yalnızca gözlem ile bilinebilir.",
+      "expectHypothetical": true
+    },
+    {
+      "id": "GEN-CE-03",
+      "category": "counterexamples",
+      "mode": "hypothetical",
+      "text": "Tüm kurallar istisnasız uygulanmalıdır.",
+      "expectHypothetical": true
+    },
+    {
+      "id": "GEN-CE-04",
+      "category": "counterexamples",
+      "mode": "hypothetical",
+      "text": "Özgürlük hiçbir koşulda sınırlandırılamaz.",
+      "expectHypothetical": true
+    },
+    {
+      "id": "GEN-CE-05",
+      "category": "counterexamples",
+      "mode": "hypothetical",
+      "text": "Bazı durumlarda sessiz kalmak daha yararlı olabilir.",
+      "expectHypothetical": false
+    },
+    {
+      "id": "GEN-ST-01",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "g1",
+              "componentType": "definition",
+              "text": "Özgürlük dış baskı olmaması demektir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "özgürlük"
+      },
+      "acceptableStrategies": [
+        "definition_refinement",
+        "concept_clarification",
+        "counterexample_exploration"
+      ]
+    },
+    {
+      "id": "GEN-ST-02",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "g2",
+              "componentType": "value_statement",
+              "text": "Mahremiyet güvenlikten daha önceliklidir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "mahremiyet"
+      },
+      "acceptableStrategies": [
+        "value_conflict_exploration",
+        "perspective_comparison",
+        "concept_clarification"
+      ]
+    },
+    {
+      "id": "GEN-ST-03",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gc1",
+              "componentType": "claim",
+              "text": "Eşit fırsat adil sonuç doğurur",
+              "confirmationStatus": "user_confirmed"
+            },
+            {
+              "componentId": "gasm1",
+              "componentType": "assumption",
+              "text": "Başlangıç koşulları herkeste aynıdır",
+              "isImplicit": true,
+              "confirmationStatus": "unconfirmed_assumption_candidate"
+            }
+          ],
+          "arguments": [
+            {
+              "argumentId": "ga1",
+              "claimId": "gc1",
+              "assumptionCandidates": [
+                {
+                  "assumptionId": "gasm1",
+                  "text": "Başlangıç koşulları herkeste aynıdır",
+                  "confirmationStatus": "unconfirmed_assumption_candidate",
+                  "verificationQuestionTr": "Başlangıç koşullarının herkeste aynı olduğunu mu varsayıyorsun?"
+                }
+              ]
+            }
+          ]
+        },
+        "activeTopic": "adalet"
+      },
+      "acceptableStrategies": [
+        "implicit_assumption_verification",
+        "premise_clarification"
+      ]
+    },
+    {
+      "id": "GEN-ST-04",
+      "category": "strategy_selection",
+      "input": {
+        "fuzzy": {
+          "conflicts": [
+            {
+              "conflictType": "graded_tension",
+              "conceptId": "özgürlük",
+              "degrees": [
+                0.9,
+                0.25
+              ],
+              "difference": 0.65,
+              "isClassicalContradiction": false
+            }
+          ]
+        },
+        "activeTopic": "özgürlük"
+      },
+      "acceptableStrategies": [
+        "fuzzy_boundary_exploration",
+        "threshold_clarification",
+        "context_boundary_probing"
+      ]
+    },
+    {
+      "id": "GEN-ST-05",
+      "category": "strategy_selection",
+      "input": {
+        "fuzzy": {
+          "observations": [
+            {
+              "observationId": "go1",
+              "conceptId": "adalet",
+              "membershipDegree": {
+                "value": 0.4
+              },
+              "context": {
+                "label": "eğitim"
+              },
+              "provenance": "user_confirmed",
+              "userConfirmed": true
+            }
+          ]
+        },
+        "activeTopic": "adalet"
+      },
+      "acceptableStrategies": [
+        "threshold_clarification",
+        "graded_tension_exploration",
+        "context_boundary_probing"
+      ]
+    },
+    {
+      "id": "GEN-ST-06",
+      "category": "strategy_selection",
+      "input": {
+        "reasoning": {
+          "contradictions": [
+            {
+              "id": "gcon1",
+              "leftId": "p1",
+              "rightId": "p2",
+              "summaryTr": "Doğrudan çelişki"
+            }
+          ]
+        },
+        "activeTopic": "etik"
+      },
+      "acceptableStrategies": [
+        "consistency_examination",
+        "context_boundary_probing"
+      ]
+    },
+    {
+      "id": "GEN-ST-07",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "fallacies": {
+            "status": "potential_argumentative_risk",
+            "findings": [
+              {
+                "findingId": "gf1",
+                "pattern": "slippery_slope",
+                "status": "potential_argumentative_risk",
+                "socraticQuestionTr": "İlk adımdan sonuca giden ara adımlar neler olabilir?"
+              }
+            ]
+          }
+        },
+        "activeTopic": "hukuk"
+      },
+      "acceptableStrategies": [
+        "alternative_hypothesis_exploration",
+        "evidence_probing",
+        "counterexample_exploration",
+        "premise_clarification"
+      ]
+    },
+    {
+      "id": "GEN-ST-08",
+      "category": "strategy_selection",
+      "input": {
+        "dialogueState": {
+          "sessionPreferences": {
+            "userWantsToEndDialogue": true
+          }
+        },
+        "activeTopic": "özgürlük"
+      },
+      "acceptableStrategies": [
+        "reflective_synthesis"
+      ]
+    },
+    {
+      "id": "GEN-ST-09",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "g9",
+              "componentType": "definition",
+              "text": "Bilgi gerekçelendirilmiş doğru inançtır",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "bilgi"
+      },
+      "acceptableStrategies": [
+        "definition_refinement",
+        "concept_clarification",
+        "counterexample_exploration"
+      ]
+    },
+    {
+      "id": "GEN-ST-10",
+      "category": "strategy_selection",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "g10",
+              "componentType": "value_statement",
+              "text": "Dürüstlük nezaketten daha önemlidir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "ahlak"
+      },
+      "acceptableStrategies": [
+        "value_conflict_exploration",
+        "perspective_comparison",
+        "concept_clarification"
+      ]
+    },
+    {
+      "id": "GEN-DC-01",
+      "category": "question_ranking_and_dialogue",
+      "mode": "trace_replay_and_determinism",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd1",
+              "componentType": "definition",
+              "text": "Özgürlük özerkliktir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "özgürlük"
+      }
+    },
+    {
+      "id": "GEN-DC-02",
+      "category": "question_ranking_and_dialogue",
+      "mode": "trace_replay_and_determinism",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd2",
+              "componentType": "value_statement",
+              "text": "Adalet merhametten önceliklidir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "adalet"
+      }
+    },
+    {
+      "id": "GEN-DC-03",
+      "category": "question_ranking_and_dialogue",
+      "mode": "trace_replay_and_determinism",
+      "input": {
+        "fuzzy": {
+          "conflicts": [
+            {
+              "conflictType": "graded_tension",
+              "conceptId": "adalet",
+              "degrees": [
+                0.85,
+                0.3
+              ],
+              "difference": 0.55,
+              "isClassicalContradiction": false
+            }
+          ]
+        },
+        "activeTopic": "adalet"
+      }
+    },
+    {
+      "id": "GEN-DC-04",
+      "category": "question_ranking_and_dialogue",
+      "mode": "trace_replay_and_determinism",
+      "input": {
+        "reasoning": {
+          "contradictions": [
+            {
+              "id": "gdcon1",
+              "leftId": "p1",
+              "rightId": "p2",
+              "summaryTr": "Çelişki"
+            }
+          ]
+        },
+        "activeTopic": "bilgi"
+      }
+    },
+    {
+      "id": "GEN-DC-05",
+      "category": "question_ranking_and_dialogue",
+      "mode": "repetition_avoidance",
+      "repeatStrategy": "definition_refinement",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd5",
+              "componentType": "definition",
+              "text": "Demokrasi çoğunluk yönetimidir",
+              "confirmationStatus": "user_confirmed"
+            },
+            {
+              "componentId": "gd5b",
+              "componentType": "value_statement",
+              "text": "Azınlık hakları korunmalıdır",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "siyaset"
+      }
+    },
+    {
+      "id": "GEN-DC-06",
+      "category": "question_ranking_and_dialogue",
+      "mode": "repetition_avoidance",
+      "repeatStrategy": "value_conflict_exploration",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd6",
+              "componentType": "value_statement",
+              "text": "Eşitlik özgürlükten önemlidir",
+              "confirmationStatus": "user_confirmed"
+            },
+            {
+              "componentId": "gd6b",
+              "componentType": "definition",
+              "text": "Eşitlik fırsat denkliğidir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "adalet"
+      }
+    },
+    {
+      "id": "GEN-DC-07",
+      "category": "question_ranking_and_dialogue",
+      "mode": "repetition_avoidance",
+      "repeatStrategy": "graded_tension_exploration",
+      "input": {
+        "fuzzy": {
+          "conflicts": [
+            {
+              "conflictType": "graded_tension",
+              "conceptId": "özgürlük",
+              "degrees": [
+                0.8,
+                0.25
+              ],
+              "difference": 0.55,
+              "isClassicalContradiction": false
+            }
+          ],
+          "observations": [
+            {
+              "observationId": "gdo7",
+              "conceptId": "özgürlük",
+              "membershipDegree": {
+                "value": 0.4
+              },
+              "context": {
+                "label": "iş"
+              },
+              "provenance": "user_confirmed",
+              "userConfirmed": true
+            }
+          ]
+        },
+        "activeTopic": "özgürlük"
+      }
+    },
+    {
+      "id": "GEN-DC-08",
+      "category": "question_ranking_and_dialogue",
+      "mode": "question_quality",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd8",
+              "componentType": "definition",
+              "text": "Sanat duygunun biçim kazanmasıdır",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "sanat"
+      }
+    },
+    {
+      "id": "GEN-DC-09",
+      "category": "question_ranking_and_dialogue",
+      "mode": "question_quality",
+      "input": {
+        "argumentation": {
+          "components": [
+            {
+              "componentId": "gd9",
+              "componentType": "value_statement",
+              "text": "Dayanışma bireysel kazançtan değerlidir",
+              "confirmationStatus": "user_confirmed"
+            }
+          ]
+        },
+        "activeTopic": "toplum"
+      }
+    },
+    {
+      "id": "GEN-DC-10",
+      "category": "question_ranking_and_dialogue",
+      "mode": "question_quality",
+      "input": {
+        "fuzzy": {
+          "observations": [
+            {
+              "observationId": "gdo10",
+              "conceptId": "özgürlük",
+              "membershipDegree": {
+                "value": 0.5
+              },
+              "context": {
+                "label": "dijital"
+              },
+              "provenance": "user_confirmed",
+              "userConfirmed": true
+            }
+          ]
+        },
+        "activeTopic": "özgürlük"
+      }
+    }
+  ],
+  "dev": []
+}

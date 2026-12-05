@@ -92,6 +92,9 @@ import {
   compareOperatorFamilies,
   computeDynamicCauseEffect,
   runSensitivityAnalysis,
+  buildDefaultLabMamdaniConfig,
+  runLabMamdaniModel,
+  runTrueModelSensitivity,
   computeDecisionImpactPreview,
   CONCEPT_LAB_GLOSSARY
 } from "../reasoning/fuzzy/index.js";
@@ -101,7 +104,10 @@ import {
   ARGUMENT_COMPONENT_TYPES,
   ARGUMENT_RELATION_TYPES,
   PLAIN_COMPONENT_LABELS_TR,
+  detectTurkishAttribution,
+  UNRESOLVED_ATTRIBUTION_QUESTION_TR,
   mineArgumentsFromText,
+  mineArgumentsFromPropositions,
   buildToulminAnalysis,
   classifyArgumentRelation,
   computeGroundedExtension,
@@ -121,6 +127,8 @@ import {
   RANKING_SCORE_DISCLAIMER_TR,
   createDialogueStrategyState,
   selectSocraticStrategy,
+  isActionableLiveStrategy,
+  applySadeStrategyToDialogueNode,
   verifyStrategyTraceReplay
 } from "../strategy/index.js";
 
@@ -204,6 +212,9 @@ export {
   compareOperatorFamilies,
   computeDynamicCauseEffect,
   runSensitivityAnalysis,
+  buildDefaultLabMamdaniConfig,
+  runLabMamdaniModel,
+  runTrueModelSensitivity,
   computeDecisionImpactPreview,
   CONCEPT_LAB_GLOSSARY,
   ARGUMENTATION_SCHEMA_VERSION,
@@ -211,7 +222,10 @@ export {
   ARGUMENT_COMPONENT_TYPES,
   ARGUMENT_RELATION_TYPES,
   PLAIN_COMPONENT_LABELS_TR,
+  detectTurkishAttribution,
+  UNRESOLVED_ATTRIBUTION_QUESTION_TR,
   mineArgumentsFromText,
+  mineArgumentsFromPropositions,
   buildToulminAnalysis,
   classifyArgumentRelation,
   computeGroundedExtension,
@@ -229,6 +243,8 @@ export {
   RANKING_SCORE_DISCLAIMER_TR,
   createDialogueStrategyState,
   selectSocraticStrategy,
+  isActionableLiveStrategy,
+  applySadeStrategyToDialogueNode,
   verifyStrategyTraceReplay
 };
 
@@ -298,7 +314,11 @@ export function createBrowserSadeAdapter(options = {}) {
     const fuzzyHints = reasoning.fuzzy?.followups || [];
     const argumentation = session.analyzeArguments();
     const strategy = session.selectStrategy({ argumentation });
-    return { graph, hints, propositions, derived, reasoning, multiLogicHints, fuzzyHints, argumentation, strategy };
+    const advancedGraph = {
+      multiLogic: session.multiLogicGraph(),
+      argumentation: argumentation.graphProjection
+    };
+    return { graph, advancedGraph, hints, propositions, derived, reasoning, multiLogicHints, fuzzyHints, argumentation, strategy };
   }
 
   return {
