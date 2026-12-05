@@ -306,7 +306,7 @@
       </button>
 
       <nav class="flex items-center gap-1.5 sm:gap-2">
-        <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Kavram Laboratuvarı (Bulanık Mantık ve Kavram Sınırları)">
+        <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Kavram Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color: var(--olive);"></i>
           <span class="hidden sm:inline">Kavram Lab</span>
         </button>
@@ -433,7 +433,7 @@
     <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl border shadow-2xl p-5 sm:p-6" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
       <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
         <div>
-          <span class="text-[11px] uppercase tracking-widest font-semibold" style="color: var(--olive);">SADE · Bulanık Akıl Yürütme (Yerel &amp; Deterministik)</span>
+          <span class="text-[11px] uppercase tracking-widest font-semibold" style="color: var(--olive);">SADE · Geliştirici Modu · Rehberli Kavram Laboratuvarı (İzole Sandbox)</span>
           <h2 id="conceptLabTitle" class="font-serif-display text-xl sm:text-2xl font-bold mt-0.5">Kavram Laboratuvarı</h2>
           <p class="text-xs mt-1 opacity-80">Felsefi kavramların dereceli ve bağlamsal sınırlarını kendi ölçütlerinizle inceleyin. Sistem ahlaki puanlama yapmaz; sayısal derecelendirme isteğe bağlıdır.</p>
         </div>
@@ -483,7 +483,16 @@
       createFuzzyRule,
       runFuzzyInference,
       generateFuzzyFollowups,
-      analyzeTurkishGradedExpression
+      analyzeTurkishGradedExpression,
+      compareOperatorFamilies,
+      computeDynamicCauseEffect,
+      runSensitivityAnalysis,
+      computeDecisionImpactPreview,
+      CONCEPT_LAB_GLOSSARY,
+      STRATEGY_LABELS_TR,
+      PLAIN_COMPONENT_LABELS_TR,
+      RANKING_SCORE_DISCLAIMER_TR,
+      FUZZY_REPLAY_CAVEAT_TR
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -1939,6 +1948,9 @@
       derivedInferences: [],
       sadeGraph: { version: 1, nodes: [], edges: [], truncated: false },
       multiLogicReasoning: null,
+      argumentation: null,
+      strategy: null,
+      fuzzyHints: [],
       formalFindings: [],
       lastFollowUpHint: null,
       elenchusTriggered: null,
@@ -2067,11 +2079,32 @@
       }
     }
 
+    function syncDevModeUi() {
+      const labBtn = document.getElementById("openConceptLabBtn");
+      if (labBtn) {
+        if (state.devMode) {
+          labBtn.classList.remove("hidden");
+          labBtn.classList.add("flex");
+        } else {
+          labBtn.classList.add("hidden");
+          labBtn.classList.remove("flex");
+        }
+      }
+      if (!state.devMode) {
+        const modal = document.getElementById("conceptLabModal");
+        if (modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+      }
+    }
+
     function enableDevMode() {
       state.devMode = true;
       state.manualBoxOpen = false;
       state.view = "welcome";
       try { sessionStorage.setItem("socratest_dev_mode", "1"); } catch (e) {}
+      syncDevModeUi();
       render();
       renderReasoningDrawer();
       showToast("Geliştirici görünümü etkinleştirildi.");
@@ -2091,6 +2124,7 @@
           window.history.replaceState({}, "", url.toString());
         }
       } catch (e) {}
+      syncDevModeUi();
       render();
       renderReasoningDrawer();
       showToast("Geliştirici görünümü kapatıldı.");
@@ -2236,12 +2270,15 @@
       const analysis = sade.analyze();
       state.sadeGraph = analysis.graph;
       state.multiLogicReasoning = analysis.reasoning || null;
+      state.argumentation = analysis.argumentation || null;
+      state.strategy = analysis.strategy || null;
       state.multiLogicHints = Array.isArray(analysis.multiLogicHints) ? analysis.multiLogicHints : [];
+      state.fuzzyHints = Array.isArray(analysis.fuzzyHints) ? analysis.fuzzyHints : [];
       state.confirmedPropositions = analysis.propositions;
       state.derivedInferences = analysis.derived;
       const mergedHints = [...(analysis.hints || [])];
       const seenHintKeys = new Set(mergedHints.map(h => `${h.type || ""}::${h.text || h.question || ""}`));
-      for (const mh of state.multiLogicHints) {
+      for (const mh of [...state.multiLogicHints, ...state.fuzzyHints]) {
         const key = `${mh.type || ""}::${mh.text || mh.question || ""}`;
         if (!seenHintKeys.has(key)) {
           seenHintKeys.add(key);
@@ -5059,8 +5096,34 @@
               <strong style="color: ${state.rateLimitInfo.remaining > 5 ? 'var(--olive)' : 'var(--terracotta)'};">${state.rateLimitInfo.remaining} / ${state.rateLimitInfo.limit}</strong>
             </div>
           ` : ''}
+          <div class="pt-2 border-t space-y-2" style="border-color: var(--border);">
+            <button type="button" id="devOpenConceptLabBtn" class="w-full px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 transition-colors" style="background: var(--gold-soft); border-color: var(--olive); color: var(--ink);">
+              <span>Kavram Laboratuvarını Aç (Rehberli Sandbox)</span>
+            </button>
+            ${(() => {
+              const arg = state.argumentation;
+              const strat = state.strategy;
+              const sel = strat?.selected || null;
+              const stratLabel = sel ? (sel.strategyLabelTr || STRATEGY_LABELS_TR[sel.strategyType] || sel.strategyType) : "Henüz strateji seçilmedi";
+              return `<details class="text-[11px]" open>
+                <summary class="cursor-pointer font-semibold select-none" style="color: var(--olive);">Argüman &amp; Strateji Tanı Paneli (v4.0)</summary>
+                <div class="mt-2 space-y-1.5 p-2 rounded-lg border" style="background: var(--surface); border-color: var(--border); color: var(--ink-secondary);">
+                  <div><strong>Argüman:</strong> Bileşen: ${arg?.components?.length || 0} · Toulmin: ${arg?.toulmin?.length || 0} · İlişki: ${arg?.relations?.length || 0} · Şema: ${arg?.schemes?.length || 0} · Safsata Riski: ${arg?.fallacies?.findings?.length || 0} · Karşı-Örnek: ${(arg?.counterexamples?.hypothetical?.length || 0) + (arg?.counterexamples?.formal?.countermodels?.length || 0)}</div>
+                  ${arg?.grounded ? `<div><strong>Grounded Semantics:</strong> IN=${(arg.grounded.groundedExtension || []).length}, OUT=${(arg.grounded.outNodes || []).length}, UNDEC=${(arg.grounded.undecidedNodes || []).length}</div>` : ''}
+                  <div><strong>Seçilen Strateji:</strong> ${escapeHtml(stratLabel)} ${sel ? `(skor: ${sel.rankingScore})` : ''}</div>
+                  ${sel ? `<div><strong>Engellenen Aday:</strong> ${(strat.blocked || []).length} · <strong>İz Doğrulama:</strong> ${strat.traceVerified ? 'Doğrulandı' : 'Bekliyor'}</div>` : ''}
+                  <div class="text-[10px] opacity-75">${escapeHtml(RANKING_SCORE_DISCLAIMER_TR)}</div>
+                </div>
+              </details>`;
+            })()}
+          </div>
         </div>
-      ` : "";
+      ` : (state.strategy?.selected ? `
+        <div class="p-3 rounded-2xl border text-xs space-y-1" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
+          <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Sokratik Odak</div>
+          <div>${escapeHtml(state.strategy.selected.rationale || "Düşüncenizi netleştirmek için en açıklayıcı soruya odaklanılıyor.")}</div>
+        </div>
+      ` : "");
 
       container.innerHTML = `
         ${devPanelHTML}
@@ -5098,6 +5161,11 @@
       const localBtn = document.getElementById("modeLocalBtn");
       const resetThemesBtn = document.getElementById("resetThemesBtn");
       if (exitDevBtn) exitDevBtn.addEventListener("click", disableDevMode);
+      const devOpenLabBtn = document.getElementById("devOpenConceptLabBtn");
+      if (devOpenLabBtn) devOpenLabBtn.addEventListener("click", () => {
+        closeReasoningDrawer();
+        if (typeof window.__socratestOpenConceptLab === "function") window.__socratestOpenConceptLab();
+      });
       if (hybridBtn) hybridBtn.addEventListener("click", () => setEngineMode("hybrid"));
       if (localBtn) localBtn.addEventListener("click", () => setEngineMode("local"));
       if (resetThemesBtn) resetThemesBtn.addEventListener("click", () => {
@@ -5698,15 +5766,22 @@
       document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
       document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
       document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
-      // --- Concept Laboratory (Kavram Laboratuvarı — Sprint 03.5) ---
-      const conceptLabState = {
+      // --- Guided Concept Laboratory (Rehberli Kavram Laboratuvarı — Sprint 04, Developer Mode Only) ---
+      const DEFAULT_CONCEPT_LAB_STATE = () => ({
         activeScenario: "özgürlük",
         advancedView: false,
+        introOpen: true,
+        walkthroughStep: 0,
         operatorFamily: "min_max",
         defuzzificationMethod: "centroid",
         soritesGrains: 30,
         autonomyVal: 8,
         coercionVal: 2,
+        mfParams: { a: 5, b: 7.5, c: 10, d: 10 },
+        glossaryFilter: "",
+        openTooltipId: null,
+        compareSnapshot: null,
+        confirmImportChecked: false,
         dimensionRatings: {
           "düşünsel_özgürlük": 0.85,
           "ekonomik_özgürlük": 0.30,
@@ -5719,7 +5794,46 @@
           "açıklık": 0.65,
           "zarar_önleme_bağlamı": 0.80
         }
+      });
+
+      const conceptLabState = DEFAULT_CONCEPT_LAB_STATE();
+      let conceptLabPrevState = null;
+      const conceptLabUndoStack = [];
+
+      const WALKTHROUGH_STEPS_TR = [
+        { title: "1. Kavram Seçimi", body: "Üst sekmelerden özgürlük, adalet, cesaret, doğruluk veya Sorites senaryolarından birini seçin." },
+        { title: "2. Boyut & Derece", body: "Kavram boyutlarının sürgülerini 0–1 aralığında değiştirerek dereceli üyeliği gözlemleyin." },
+        { title: "3. Üyelik Fonksiyonu (MF)", body: "Trapezoid sınır noktalarını (a, b, c, d) değiştirerek kavramın geçiş bölgesini düzenleyin." },
+        { title: "4. Bulanık Kural Aktivasyonu", body: "Öncül derecelerinin seçili t-norm operatörüyle nasıl birleşip kural aktivasyonu (α) ürettiğini görün." },
+        { title: "5. Operatör Ailesi Karşılaştırması", body: "Min-Max (Zadeh), Product ve Łukasiewicz ailelerinin aynı girdi için ürettiği farkları yan yana kıyaslayın." },
+        { title: "6. Durulaştırma & Çıktı", body: "Birleştirilmiş bulanık çıktı eğrisinin Centroid yöntemiyle tek bir temsil değerine dönüşümünü izleyin." },
+        { title: "7. Duyarlılık Analizi", body: "Özerklik ve baskı girdilerindeki küçük değişimlerin sonuca ne kadar etki ettiğini ölçün." },
+        { title: "8. Sokratik Karar Etkisi Önizlemesi", body: "Gerçek deterministik SADE strateji motorunun bu izole senaryoda hangi Sokratik soruyu seçtiğini görün." },
+        { title: "9. İzole Sandbox & Açık Onay", body: "Buradaki hiçbir değişiklik aktif diyaloğa otomatik aktarılmaz; aktarım yalnızca açık onay kutusu ile yapılır." }
+      ];
+
+      const LAB_TOOLTIPS_TR = {
+        mu: "Üyelik derecesi (μ ∈ [0,1]): Bir örneğin bulanık kavrama ne ölçüde ait olduğunu gösterir; olasılık değildir.",
+        alpha: "Kural aktivasyon derecesi (α): Bulanık kuralın öncül koşullarının birlikte sağlanma derecesidir.",
+        centroid: "Centroid (Ağırlık Merkezi): Bulanık çıktı eğrisini deterministik tek bir sayısal değere özetleyen durulaştırma yöntemidir.",
+        tnorm: "t-norm (VE operatörü): Min-Max, Product veya Łukasiewicz kurallarıyla iki üyelik derecesini birleştirir.",
+        provenance: "Kaynak etiketi (Provenance): Örnek veri ile kullanıcının açıkça onayladığı inancı birbirinden ayırır."
       };
+
+      function pushConceptLabUndo() {
+        conceptLabPrevState = JSON.parse(JSON.stringify(conceptLabState));
+        conceptLabUndoStack.push(conceptLabPrevState);
+        if (conceptLabUndoStack.length > 25) conceptLabUndoStack.shift();
+      }
+
+      function renderAccessibleTooltip(id, label) {
+        const text = LAB_TOOLTIPS_TR[id] || "";
+        const isOpen = conceptLabState.openTooltipId === id;
+        return `<span class="inline-flex items-center gap-1 relative">
+          <button type="button" data-lab-tooltip="${escapeHtml(id)}" aria-expanded="${isOpen ? "true" : "false"}" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer" style="border-color: var(--border); background: var(--gold-soft); color: var(--ink);" title="${escapeHtml(text)}">${escapeHtml(label)} ?</button>
+          ${isOpen ? `<span role="note" class="block mt-1 p-2 rounded-lg border text-[11px]" style="border-color: var(--gold); background: var(--surface); color: var(--ink);">${escapeHtml(text)}</span>` : ""}
+        </span>`;
+      }
 
       function buildMembershipSvg(samples, markerX = null, domainMin = 0, domainMax = 10) {
         if (!Array.isArray(samples) || samples.length < 2) return "";
@@ -5741,7 +5855,49 @@
         </svg>`;
       }
 
+      function buildLabFreedomBundle(tpl, stateSnap) {
+        const mp = stateSnap.mfParams || { a: 5, b: 7.5, c: 10, d: 10 };
+        const sets = tpl.exampleSets.map((s, idx) => {
+          if (idx === 0) {
+            return createFuzzySet({
+              ...s,
+              parameters: { a: mp.a, b: mp.b, c: mp.c, d: mp.d },
+              provenance: "hypothetical_model",
+              userConfirmed: false
+            });
+          }
+          return createFuzzySet({ ...s, provenance: "hypothetical_model", userConfirmed: false });
+        });
+        const rules = tpl.exampleRules.map(r => createFuzzyRule({
+          ...r,
+          operatorFamily: stateSnap.operatorFamily,
+          provenance: "hypothetical_model",
+          userConfirmed: false
+        }));
+        const observations = [
+          createFuzzyObservation({
+            observationId: "lab_auto",
+            conceptId: "özerklik",
+            observationValue: stateSnap.autonomyVal,
+            provenance: "hypothetical_model",
+            userConfirmed: false
+          }),
+          createFuzzyObservation({
+            observationId: "lab_coerc",
+            conceptId: "baskı",
+            observationValue: stateSnap.coercionVal,
+            provenance: "hypothetical_model",
+            userConfirmed: false
+          })
+        ];
+        return { concepts: [tpl.concept], sets, rules, observations };
+      }
+
       function renderConceptLab() {
+        if (!state.devMode) {
+          closeConceptLab();
+          return;
+        }
         const templates = getConceptLabTemplates();
         const tabsEl = document.getElementById("conceptLabScenarioTabs");
         const bodyEl = document.getElementById("conceptLabBody");
@@ -5755,24 +5911,64 @@
         }).join("");
         tabsEl.querySelectorAll("button[data-lab-scenario]").forEach(btn => {
           btn.addEventListener("click", () => {
+            pushConceptLabUndo();
             conceptLabState.activeScenario = btn.dataset.labScenario;
             renderConceptLab();
           });
         });
 
         const tpl = templates[conceptLabState.activeScenario] || templates["özgürlük"];
-        let mainHtml = `<div class="p-3.5 rounded-xl border" style="border-color: var(--border);">
+        const stepObj = WALKTHROUGH_STEPS_TR[conceptLabState.walkthroughStep] || WALKTHROUGH_STEPS_TR[0];
+
+        // §6.1 Introduction Panel + §6.10 Top Controls
+        let mainHtml = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button type="button" id="conceptLabIntroToggleBtn" class="px-2.5 py-1 rounded-lg border font-medium" style="border-color: var(--olive); background: var(--gold-soft);">
+            ${conceptLabState.introOpen ? "Tanıtım Panelini Gizle" : "Tanıtım Panelini Göster"}
+          </button>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="labUndoBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);" ${conceptLabUndoStack.length ? "" : "disabled"}>Geri Al (${conceptLabUndoStack.length})</button>
+            <button type="button" id="labSnapshotBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Anlık Karşılaştır</button>
+            <button type="button" id="labResetBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Varsayılana Sıfırla</button>
+            <button type="button" id="labClearBtn" class="px-2.5 py-1 rounded-lg border" style="border-color: var(--border);">Temizle</button>
+          </div>
+        </div>
+
+        ${conceptLabState.introOpen ? `
+          <section data-lab-intro-panel="true" class="p-3.5 rounded-xl border space-y-2 text-xs" style="border-color: var(--olive); background: var(--gold-soft);">
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <div><strong>Kavram Laboratuvarı Nedir?</strong><p class="opacity-85 mt-0.5">Felsefi kavramların dereceli ve bağlamsal sınırlarını incelemek için geliştirici moduna özel, deterministik ve izole bir deney alanıdır.</p></div>
+              <div><strong>Neyi Modeller?</strong><p class="opacity-85 mt-0.5">Özgürlük, adalet, cesaret, doğruluk ve Sorites kavramlarının üyelik derecelerini (μ ∈ [0,1]), operatör etkisini ve strateji önizlemesini modeller.</p></div>
+              <div><strong>Ne Değildir?</strong><p class="opacity-85 mt-0.5">Olasılık hesabı, ahlaki puanlama, kişilik/zekâ testi veya otomatik inanç çıkarımı değildir; sürgü hareketleri aktif diyaloğu değiştirmez.</p></div>
+              <div><strong>Nasıl Kullanılır?</strong><p class="opacity-85 mt-0.5">Bir kavram seçin, rehberli adımları izleyin, sürgüleri ve MF sınırlarını değiştirerek neden-sonuç ve duyarlılık analizini gözlemleyin.</p></div>
+            </div>
+          </section>
+        ` : ""}
+
+        <section data-lab-walkthrough="true" class="p-3 rounded-xl border space-y-2 text-xs" style="border-color: var(--border);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold" style="color: var(--olive);">Rehberli Tur (${conceptLabState.walkthroughStep + 1} / ${WALKTHROUGH_STEPS_TR.length}): ${escapeHtml(stepObj.title)}</span>
+            <div class="flex gap-1">
+              <button type="button" id="labStepPrevBtn" class="px-2 py-0.5 rounded border" style="border-color: var(--border);" ${conceptLabState.walkthroughStep === 0 ? "disabled" : ""}>Önceki</button>
+              <button type="button" id="labStepNextBtn" class="px-2 py-0.5 rounded border" style="border-color: var(--border);" ${conceptLabState.walkthroughStep >= WALKTHROUGH_STEPS_TR.length - 1 ? "disabled" : ""}>Sonraki</button>
+            </div>
+          </div>
+          <p class="opacity-85">${escapeHtml(stepObj.body)}</p>
+        </section>
+
+        <div class="p-3.5 rounded-xl border" style="border-color: var(--border);">
           <div class="text-sm font-semibold">${escapeHtml(tpl.titleTr)}</div>
           <p class="text-xs opacity-80 mt-1">${escapeHtml(tpl.descriptionTr)}</p>
           <p class="text-[11px] mt-1.5 italic opacity-75">Örnek ifade: "${escapeHtml(tpl.promptExampleTr)}"</p>
         </div>`;
 
+        let activeInference = null;
         if (conceptLabState.activeScenario === "sorites") {
           const cmp = compareSoritesModels(conceptLabState.soritesGrains);
           const curve = sampleMembershipCurve(tpl.exampleSets[0], 40);
           mainHtml += `<div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
             <div class="flex items-center justify-between text-xs">
-              <label for="soritesRange" class="font-medium">Kum tanesi sayısı: <strong>${conceptLabState.soritesGrains}</strong></label>
+              <label for="soritesRange" class="font-medium">Kum tanesi sayısı: <strong>${conceptLabState.soritesGrains}</strong> ${renderAccessibleTooltip("mu", "μ")}</label>
               <span class="opacity-70">0 – 250 aralığı</span>
             </div>
             <input id="soritesRange" type="range" min="0" max="250" step="1" value="${conceptLabState.soritesGrains}" class="w-full" />
@@ -5787,7 +5983,6 @@
             <p class="text-[11px] opacity-80">${escapeHtml(cmp.epistemicNoteTr)}</p>
           </div>`;
         } else {
-          // Multi-dimensional user-defined criteria sliders + optional Mamdani inference for freedom
           const dims = tpl.concept.dimensions || [];
           const obsList = dims.map(d => {
             const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
@@ -5796,32 +5991,67 @@
               conceptId: tpl.concept.conceptId,
               subject: d.label,
               membershipDegree: v,
-              userConfirmed: true,
+              provenance: "hypothetical_model",
+              userConfirmed: false,
               context: { contextId: "genel", label: "Genel" }
             });
           });
 
           let inferenceHtml = "";
-          let activeInference = null;
           if (conceptLabState.activeScenario === "özgürlük") {
-            const confirmedSets = tpl.exampleSets.map(s => createFuzzySet({ ...s, userConfirmed: true }));
-            const confirmedRules = tpl.exampleRules.map(r => createFuzzyRule({ ...r, operatorFamily: conceptLabState.operatorFamily, userConfirmed: true }));
-            const infObs = [
-              createFuzzyObservation({ observationId: "lab_auto", conceptId: "özerklik", observationValue: conceptLabState.autonomyVal, userConfirmed: true }),
-              createFuzzyObservation({ observationId: "lab_coerc", conceptId: "baskı", observationValue: conceptLabState.coercionVal, userConfirmed: true })
-            ];
+            const bundle = buildLabFreedomBundle(tpl, conceptLabState);
             activeInference = runFuzzyInference({
-              concepts: [tpl.concept],
-              sets: confirmedSets,
-              rules: confirmedRules,
-              observations: infObs,
+              ...bundle,
               operatorFamily: conceptLabState.operatorFamily,
               defuzzificationMethod: conceptLabState.defuzzificationMethod,
-              requireUserConfirmation: true
+              requireUserConfirmation: false,
+              allowIllustrativeExamples: true
             });
-            inferenceHtml = `<div class="p-3.5 rounded-xl border space-y-2.5" style="border-color: var(--border);">
+            const prevBundle = conceptLabPrevState ? buildLabFreedomBundle(tpl, conceptLabPrevState) : null;
+            const prevInf = prevBundle ? runFuzzyInference({
+              ...prevBundle,
+              operatorFamily: conceptLabPrevState.operatorFamily,
+              defuzzificationMethod: conceptLabPrevState.defuzzificationMethod,
+              requireUserConfirmation: false,
+              allowIllustrativeExamples: true
+            }) : null;
+
+            const valA = conceptLabState.autonomyVal / 10;
+            const valB = 1 - (conceptLabState.coercionVal / 10);
+            const prevValA = conceptLabPrevState ? (conceptLabPrevState.autonomyVal / 10) : valA;
+            const prevValB = conceptLabPrevState ? (1 - (conceptLabPrevState.coercionVal / 10)) : valB;
+            const causeEffect = computeDynamicCauseEffect(
+              { valueA: prevValA, valueB: prevValB, labelA: "Özerklik", labelB: "Baskısızlık", operatorFamily: conceptLabPrevState?.operatorFamily || conceptLabState.operatorFamily },
+              { valueA: valA, valueB: valB, labelA: "Özerklik", labelB: "Baskısızlık", operatorFamily: conceptLabState.operatorFamily }
+            );
+
+            const opComparison = compareOperatorFamilies(valA, valB, "Özerklik", "Baskısızlık");
+
+            const sensitivity = runSensitivityAnalysis({
+              valueA: valA,
+              valueB: valB,
+              labelA: "Özerklik",
+              labelB: "Baskısızlık",
+              operatorFamily: conceptLabState.operatorFamily,
+              delta: 0.1
+            });
+
+            const decisionPreview = computeDecisionImpactPreview({
+              conceptId: tpl.concept.conceptId,
+              valueA: conceptLabState.dimensionRatings["düşünsel_özgürlük"] ?? valA,
+              valueB: conceptLabState.dimensionRatings["ekonomik_özgürlük"] ?? valB,
+              labelA: "Düşünsel Özgürlük",
+              labelB: "Ekonomik Özgürlük",
+              operatorFamily: conceptLabState.operatorFamily
+            });
+
+            const mfCurve = sampleMembershipCurve(bundle.sets[0], 40);
+            const mp = conceptLabState.mfParams;
+
+            inferenceHtml = `
+            <div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold">Örnek Mamdani Kuralı: Özerklik YÜKSEK VE Baskı DÜŞÜK ⇒ Özgürlük YÜKSEK</span>
+                <span class="text-xs font-semibold">Örnek Mamdani Kuralı: Özerklik YÜKSEK VE Baskı DÜŞÜK ⇒ Özgürlük YÜKSEK ${renderAccessibleTooltip("alpha", "α")}</span>
                 <select id="labOpFamilySelect" class="text-xs px-2 py-1 rounded border" style="background: var(--surface); border-color: var(--border);">
                   <option value="min_max" ${conceptLabState.operatorFamily === "min_max" ? "selected" : ""}>Min-Max (Zadeh)</option>
                   <option value="product" ${conceptLabState.operatorFamily === "product" ? "selected" : ""}>Product</option>
@@ -5838,10 +6068,57 @@
                   <input id="labCoercionRange" type="range" min="0" max="10" step="0.5" value="${conceptLabState.coercionVal}" class="w-full" />
                 </div>
               </div>
-              <div class="text-xs flex flex-wrap gap-3">
+              <div class="text-xs flex flex-wrap gap-3 items-center">
                 <span>Kural aktivasyonu (α): <strong>${activeInference.ruleActivationDegrees?.fr_ozgurluk_ornek_1 ?? "—"}</strong></span>
-                <span>Durulaştırılmış çıktı (Centroid): <strong>${activeInference.outputValue !== null ? activeInference.outputValue : "Etkin kural yok"}</strong></span>
+                <span>Durulaştırılmış çıktı ${renderAccessibleTooltip("centroid", "Centroid")}: <strong>${activeInference.outputValue !== null ? activeInference.outputValue : "Etkin kural yok"}</strong></span>
                 <span>İz doğrulama: <strong>${activeInference.traceVerified ? "Doğrulandı" : "Bekliyor"}</strong></span>
+              </div>
+
+              <div data-lab-cause-effect="true" class="p-2.5 rounded-lg border text-xs" style="border-color: var(--olive); background: var(--gold-soft);">
+                <div class="font-semibold">Dinamik Neden-Sonuç Açıklaması</div>
+                <p class="mt-0.5">${escapeHtml(causeEffect.mathematicalExplanationTr)}</p><p class="mt-0.5 opacity-85">${escapeHtml(causeEffect.philosophicalInterpretationTr)}</p>
+              </div>
+
+              <div data-lab-mf-editor="true" class="p-2.5 rounded-lg border space-y-2 text-xs" style="border-color: var(--border);">
+                <div class="font-semibold">Üyelik Fonksiyonu Eğitimi &amp; Düzenlenebilir Sınırlar (Trapezoid: a ≤ b ≤ c ≤ d)</div>
+                ${buildMembershipSvg(mfCurve.samples, conceptLabState.autonomyVal, 0, 10)}
+                <div class="grid grid-cols-4 gap-2">
+                  <label>a: <input id="labMfA" type="number" min="0" max="10" step="0.5" value="${mp.a}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+                  <label>b: <input id="labMfB" type="number" min="0" max="10" step="0.5" value="${mp.b}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+                  <label>c: <input id="labMfC" type="number" min="0" max="10" step="0.5" value="${mp.c}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+                  <label>d: <input id="labMfD" type="number" min="0" max="10" step="0.5" value="${mp.d}" class="w-full px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border);" /></label>
+                </div>
+              </div>
+
+              <div data-lab-operator-compare="true" class="p-2.5 rounded-lg border space-y-1.5 text-xs" style="border-color: var(--border);">
+                <div class="font-semibold">3 Operatör Ailesi Karşılaştırması ${renderAccessibleTooltip("tnorm", "t-norm")}</div>
+                <div class="grid sm:grid-cols-3 gap-2">
+                  ${(opComparison.comparisons || []).map(row => `<div class="p-2 rounded border" style="border-color: var(--border);">
+                    <div class="font-semibold">${escapeHtml(row.nameTr || row.familyId)}</div>
+                    <div class="font-mono text-[10px]">${escapeHtml(row.formula)}</div>
+                    <div>Birleşik derece = <strong>${row.result ?? "—"}</strong></div>
+                    <div class="text-[10px] opacity-80">${escapeHtml(row.explanationTr)}</div>
+                  </div>`).join("")}
+                </div>
+              </div>
+
+              <div data-lab-sensitivity="true" class="p-2.5 rounded-lg border space-y-1 text-xs" style="border-color: var(--border);">
+                <div class="font-semibold">Duyarlılık Analizi (Tek Parametre +0.10)</div>
+                <div>Taban sonuç: <strong>${sensitivity.baseline?.result ?? "—"}</strong> · Sınırlayıcı ölçüt: <strong>${escapeHtml(sensitivity.limitingCriterion || "—")}</strong></div>
+                <div class="grid sm:grid-cols-2 gap-1.5">
+                  ${(sensitivity.variations || []).map(v => `<div class="p-1.5 rounded border" style="border-color: var(--border);">${escapeHtml(v.parameter)} (${v.before} → ${v.after}): <strong>${v.beforeResult} → ${v.afterResult}</strong> (yerel duyarlılık: ${v.localSensitivity})</div>`).join("")}
+                </div>
+                <p class="text-[11px] opacity-80">${escapeHtml(sensitivity.caveatTr || "")}</p>
+              </div>
+
+              <div data-lab-decision-preview="true" class="p-2.5 rounded-lg border space-y-1 text-xs" style="border-color: var(--gold); background: var(--gold-soft);">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">Sokratik Karar Etkisi Önizlemesi (Gerçek Strateji Motoru)</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded border" style="border-color: var(--olive);">İzole Sandbox</span>
+                </div>
+                <div><strong>Seçilen Strateji:</strong> ${escapeHtml(decisionPreview.selectedStrategyLabelTr || decisionPreview.selectedStrategy || "—")}</div>
+                <div><strong>Gerilim Durumu:</strong> ${escapeHtml(decisionPreview.tensionLabelTr || "—")}</div><div><strong>Önizleme Sorusu:</strong> ${escapeHtml(decisionPreview.candidateQuestionTr || "—")}</div>
+                <div class="text-[10px] opacity-80">${escapeHtml(RANKING_SCORE_DISCLAIMER_TR)}</div>
               </div>
             </div>`;
           }
@@ -5854,7 +6131,7 @@
           });
 
           mainHtml += `<div class="p-3.5 rounded-xl border space-y-3" style="border-color: var(--border);">
-            <div class="text-xs font-semibold">Kavram Boyutları (Kendi Değerlendirmeniz — İsteğe Bağlı)</div>
+            <div class="text-xs font-semibold">Kavram Boyutları (İzole Deney — Aktif İnanç Değildir) ${renderAccessibleTooltip("provenance", "Provenance")}</div>
             <div class="space-y-2.5">
               ${dims.map(d => {
                 const v = conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5;
@@ -5875,30 +6152,119 @@
               <p class="text-xs">${escapeHtml(followups[0].promptTr)}</p>
             </div>`;
           }
+        }
 
-          if (conceptLabState.advancedView) {
-            const fam = OPERATOR_FAMILIES[conceptLabState.operatorFamily];
-            mainHtml += `<div class="p-3.5 rounded-xl border space-y-2 text-xs font-mono" style="border-color: var(--border);">
-              <div class="font-sans font-semibold text-xs">Gelişmiş Bulanık Mantık Görünümü</div>
-              <div>Operatör Ailesi: ${escapeHtml(fam.nameTr)} | AND: ${escapeHtml(fam.andFormula)} | OR: ${escapeHtml(fam.orFormula)} | NOT: ${escapeHtml(fam.notFormula)}</div>
-              <div>Üyelik Fonksiyonu: ${escapeHtml(MEMBERSHIP_FUNCTION_DOCS.trapezoidal.formula)}</div>
-              ${activeInference?.trace ? `<pre class="text-[11px] overflow-x-auto max-h-40 p-2 rounded border" style="border-color: var(--border);">${escapeHtml(JSON.stringify({
-                inferenceId: activeInference.trace.inferenceId,
-                operatorFamily: activeInference.trace.operatorFamily,
-                membershipDegrees: activeInference.trace.membershipDegrees,
-                ruleActivationDegrees: activeInference.trace.ruleActivationDegrees,
-                outputValue: activeInference.trace.outputValue,
-                status: activeInference.trace.status
-              }, null, 2))}</pre>` : ""}
-            </div>`;
-          }
+        // Snapshot comparison block if saved
+        if (conceptLabState.compareSnapshot) {
+          mainHtml += `<div class="p-3 rounded-xl border text-xs space-y-1" style="border-color: var(--border);">
+            <div class="font-semibold">Kayıtlı Anlık Durum Karşılaştırması</div>
+            <div>Kayıtlı: Özerklik=${conceptLabState.compareSnapshot.autonomyVal}, Baskı=${conceptLabState.compareSnapshot.coercionVal}, Operatör=${escapeHtml(conceptLabState.compareSnapshot.operatorFamily)}</div>
+            <div>Güncel: Özerklik=${conceptLabState.autonomyVal}, Baskı=${conceptLabState.coercionVal}, Operatör=${escapeHtml(conceptLabState.operatorFamily)}</div>
+          </div>`;
+        }
+
+        // §6.10 Explicit Confirmation Import to Active Dialogue
+        mainHtml += `<div data-lab-explicit-import="true" class="p-3 rounded-xl border space-y-2 text-xs" style="border-color: var(--border);">
+          <div class="font-semibold">Aktif Diyaloğa Aktarım (Yalnızca Açık Onay İle)</div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="conceptLabConfirmImportCheck" type="checkbox" ${conceptLabState.confirmImportChecked ? "checked" : ""} />
+            <span>Bu kavram modelini kendi değerlendirmem olarak aktif diyaloğa aktarmayı onaylıyorum.</span>
+          </label>
+          <button type="button" id="conceptLabImportBtn" class="px-3 py-1.5 rounded-lg border font-medium" style="border-color: var(--olive); background: var(--gold-soft);" ${conceptLabState.confirmImportChecked ? "" : "disabled"}>Aktif Diyaloğa Aktar</button>
+        </div>`;
+
+        // §6.9 Technical Glossary (21 terms)
+        const q = (conceptLabState.glossaryFilter || "").toLocaleLowerCase("tr-TR").trim();
+        const filteredGlossary = (CONCEPT_LAB_GLOSSARY || []).filter(item =>
+          !q || (item.term || "").toLocaleLowerCase("tr-TR").includes(q) || (item.descTr || "").toLocaleLowerCase("tr-TR").includes(q)
+        );
+        mainHtml += `<details data-lab-glossary="true" class="p-3 rounded-xl border text-xs" style="border-color: var(--border);">
+          <summary class="cursor-pointer font-semibold select-none">Teknik Sözlük (${(CONCEPT_LAB_GLOSSARY || []).length} Terim)</summary>
+          <div class="mt-2 space-y-2">
+            <input id="labGlossarySearch" type="text" value="${escapeHtml(conceptLabState.glossaryFilter)}" placeholder="Terim ara..." class="w-full px-2.5 py-1 rounded border text-xs" style="background: var(--surface); border-color: var(--border);" />
+            <div class="grid sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+              ${filteredGlossary.map(g => `<div class="p-2 rounded border" style="border-color: var(--border);">
+                <div class="font-semibold">${escapeHtml(g.term)}</div>
+                <div class="text-[11px] opacity-80 mt-0.5">${escapeHtml(g.descTr)}</div>
+                ${g.exampleTr ? `<div class="text-[10px] italic opacity-70 mt-0.5">Örnek: ${escapeHtml(g.exampleTr)}</div>` : ""}
+              </div>`).join("")}
+            </div>
+          </div>
+        </details>`;
+
+        if (conceptLabState.advancedView) {
+          const fam = OPERATOR_FAMILIES[conceptLabState.operatorFamily];
+          mainHtml += `<div class="p-3.5 rounded-xl border space-y-2 text-xs font-mono" style="border-color: var(--border);">
+            <div class="font-sans font-semibold text-xs">Gelişmiş Bulanık Mantık Görünümü</div>
+            <div>Operatör Ailesi: ${escapeHtml(fam.nameTr)} | AND: ${escapeHtml(fam.andFormula)} | OR: ${escapeHtml(fam.orFormula)} | NOT: ${escapeHtml(fam.notFormula)}</div>
+            <div>Üyelik Fonksiyonu: ${escapeHtml(MEMBERSHIP_FUNCTION_DOCS.trapezoidal.formula)}</div>
+            <div class="font-sans text-[11px] opacity-80">${escapeHtml(FUZZY_REPLAY_CAVEAT_TR)}</div>
+            ${activeInference?.trace ? `<pre class="text-[11px] overflow-x-auto max-h-40 p-2 rounded border" style="border-color: var(--border);">${escapeHtml(JSON.stringify(activeInference.trace, null, 2))}</pre>` : ""}
+          </div>`;
         }
 
         bodyEl.innerHTML = mainHtml;
 
+        // Wire controls
+        const introBtn = document.getElementById("conceptLabIntroToggleBtn");
+        if (introBtn) introBtn.addEventListener("click", () => {
+          conceptLabState.introOpen = !conceptLabState.introOpen;
+          renderConceptLab();
+        });
+        const undoBtn = document.getElementById("labUndoBtn");
+        if (undoBtn) undoBtn.addEventListener("click", () => {
+          const prev = conceptLabUndoStack.pop();
+          if (prev) {
+            Object.assign(conceptLabState, prev);
+            renderConceptLab();
+          }
+        });
+        const snapBtn = document.getElementById("labSnapshotBtn");
+        if (snapBtn) snapBtn.addEventListener("click", () => {
+          conceptLabState.compareSnapshot = {
+            autonomyVal: conceptLabState.autonomyVal,
+            coercionVal: conceptLabState.coercionVal,
+            operatorFamily: conceptLabState.operatorFamily
+          };
+          renderConceptLab();
+        });
+        const resetBtn = document.getElementById("labResetBtn");
+        if (resetBtn) resetBtn.addEventListener("click", () => {
+          pushConceptLabUndo();
+          Object.assign(conceptLabState, DEFAULT_CONCEPT_LAB_STATE());
+          renderConceptLab();
+        });
+        const clearBtn = document.getElementById("labClearBtn");
+        if (clearBtn) clearBtn.addEventListener("click", () => {
+          pushConceptLabUndo();
+          conceptLabState.compareSnapshot = null;
+          conceptLabState.confirmImportChecked = false;
+          conceptLabState.glossaryFilter = "";
+          conceptLabState.openTooltipId = null;
+          renderConceptLab();
+        });
+        const prevStepBtn = document.getElementById("labStepPrevBtn");
+        if (prevStepBtn) prevStepBtn.addEventListener("click", () => {
+          conceptLabState.walkthroughStep = Math.max(0, conceptLabState.walkthroughStep - 1);
+          renderConceptLab();
+        });
+        const nextStepBtn = document.getElementById("labStepNextBtn");
+        if (nextStepBtn) nextStepBtn.addEventListener("click", () => {
+          conceptLabState.walkthroughStep = Math.min(WALKTHROUGH_STEPS_TR.length - 1, conceptLabState.walkthroughStep + 1);
+          renderConceptLab();
+        });
+        bodyEl.querySelectorAll("button[data-lab-tooltip]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.labTooltip;
+            conceptLabState.openTooltipId = conceptLabState.openTooltipId === id ? null : id;
+            renderConceptLab();
+          });
+        });
+
         const soritesRange = document.getElementById("soritesRange");
         if (soritesRange) {
           soritesRange.addEventListener("input", (e) => {
+            pushConceptLabUndo();
             conceptLabState.soritesGrains = Number(e.target.value);
             renderConceptLab();
           });
@@ -5906,6 +6272,7 @@
         const opSelect = document.getElementById("labOpFamilySelect");
         if (opSelect) {
           opSelect.addEventListener("change", (e) => {
+            pushConceptLabUndo();
             conceptLabState.operatorFamily = e.target.value;
             renderConceptLab();
           });
@@ -5913,6 +6280,7 @@
         const autoRange = document.getElementById("labAutonomyRange");
         if (autoRange) {
           autoRange.addEventListener("input", (e) => {
+            pushConceptLabUndo();
             conceptLabState.autonomyVal = Number(e.target.value);
             renderConceptLab();
           });
@@ -5920,19 +6288,81 @@
         const coercRange = document.getElementById("labCoercionRange");
         if (coercRange) {
           coercRange.addEventListener("input", (e) => {
+            pushConceptLabUndo();
             conceptLabState.coercionVal = Number(e.target.value);
             renderConceptLab();
           });
         }
+        ["A", "B", "C", "D"].forEach(letter => {
+          const inp = document.getElementById(`labMf${letter}`);
+          if (inp) {
+            inp.addEventListener("change", (e) => {
+              const val = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+              const next = { ...conceptLabState.mfParams, [letter.toLowerCase()]: val };
+              if (next.a <= next.b && next.b <= next.c && next.c <= next.d) {
+                pushConceptLabUndo();
+                conceptLabState.mfParams = next;
+              } else {
+                showToast("Üyelik fonksiyonu sınırları a ≤ b ≤ c ≤ d koşulunu sağlamalıdır.");
+              }
+              renderConceptLab();
+            });
+          }
+        });
         bodyEl.querySelectorAll("input[data-lab-dim]").forEach(inp => {
           inp.addEventListener("input", (e) => {
+            pushConceptLabUndo();
             conceptLabState.dimensionRatings[e.target.dataset.labDim] = Number(e.target.value);
             renderConceptLab();
           });
         });
+        const glossaryInput = document.getElementById("labGlossarySearch");
+        if (glossaryInput) {
+          glossaryInput.addEventListener("input", (e) => {
+            conceptLabState.glossaryFilter = e.target.value;
+            renderConceptLab();
+          });
+        }
+        const confirmCheck = document.getElementById("conceptLabConfirmImportCheck");
+        if (confirmCheck) {
+          confirmCheck.addEventListener("change", (e) => {
+            conceptLabState.confirmImportChecked = Boolean(e.target.checked);
+            renderConceptLab();
+          });
+        }
+        const importBtn = document.getElementById("conceptLabImportBtn");
+        if (importBtn) {
+          importBtn.addEventListener("click", () => {
+            if (!conceptLabState.confirmImportChecked) return;
+            const tplNow = templates[conceptLabState.activeScenario] || templates["özgürlük"];
+            const fw = sade.session?.fuzzy;
+            if (fw && typeof fw.importModelFromLab === "function") {
+              fw.importModelFromLab({
+                concept: tplNow.concept,
+                observations: (tplNow.concept.dimensions || []).map(d => createFuzzyObservation({
+                  observationId: `imported_${d.dimensionId}_${Date.now()}`,
+                  conceptId: tplNow.concept.conceptId,
+                  subject: d.label,
+                  membershipDegree: conceptLabState.dimensionRatings[d.dimensionId] ?? 0.5,
+                  provenance: "user_confirmed",
+                  userConfirmed: true
+                }))
+              }, { explicitUserConfirmation: true });
+              syncSadeState();
+              renderReasoningDrawer();
+              conceptLabState.confirmImportChecked = false;
+              showToast("Kavram modeli açık onayınızla aktif diyaloğa aktarıldı.");
+              renderConceptLab();
+            }
+          });
+        }
       }
 
       function openConceptLab() {
+        if (!state.devMode) {
+          showToast("Kavram Laboratuvarı yalnızca Geliştirici Modunda kullanılabilir.");
+          return;
+        }
         const modal = document.getElementById("conceptLabModal");
         if (!modal) return;
         modal.classList.remove("hidden");
@@ -5945,6 +6375,8 @@
         modal.classList.add("hidden");
         modal.classList.remove("flex");
       }
+      window.__socratestOpenConceptLab = openConceptLab;
+      window.__socratestCloseConceptLab = closeConceptLab;
       const openLabBtn = document.getElementById("openConceptLabBtn");
       if (openLabBtn) openLabBtn.addEventListener("click", openConceptLab);
       const closeLabBtn = document.getElementById("closeConceptLabBtn");
@@ -5960,6 +6392,7 @@
           renderConceptLab();
         });
       }
+      syncDevModeUi();
 
       document.getElementById("closePhilosopherBtn").addEventListener("click", closePhilosopherModal);
       document.getElementById("philosopherBackdrop").addEventListener("click", closePhilosopherModal);

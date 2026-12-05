@@ -48,6 +48,40 @@ export const MEMBERSHIP_FUNCTION_TYPES = Object.freeze([
   "piecewise_linear"
 ]);
 
+
+export const FUZZY_PROVENANCE_TYPES = Object.freeze([
+  "illustrative_example",
+  "hypothetical_model",
+  "system_suggestion",
+  "user_provided",
+  "user_confirmed"
+]);
+
+export const NON_BELIEF_PROVENANCE = Object.freeze([
+  "illustrative_example",
+  "hypothetical_model",
+  "system_suggestion",
+  "example_model",
+  "template_draft",
+  "draft_rule"
+]);
+
+export function normalizeFuzzyProvenance(raw, userConfirmed = false) {
+  const val = normalizeWhitespace(raw || "");
+  if (FUZZY_PROVENANCE_TYPES.includes(val)) return val;
+  if (val === "example_model" || val === "template_draft") return userConfirmed ? "user_confirmed" : "illustrative_example";
+  if (val === "draft_rule") return userConfirmed ? "user_confirmed" : "system_suggestion";
+  if (val === "user_defined" || val === "user_confirmed_rule") return userConfirmed ? "user_confirmed" : "user_provided";
+  if (val === "user_input") return userConfirmed ? "user_confirmed" : "user_provided";
+  return userConfirmed ? "user_confirmed" : "illustrative_example";
+}
+
+export function isActiveUserFuzzyBelief(item) {
+  if (!item || typeof item !== "object") return false;
+  if (!item.userConfirmed) return false;
+  return !NON_BELIEF_PROVENANCE.includes(item.provenance);
+}
+
 export const FUZZY_CONFLICT_TYPES = Object.freeze([
   "graded_tension",
   "membership_disagreement",
@@ -168,7 +202,8 @@ export function createFuzzyConcept(input) {
       : createFuzzyContext({ label: String(input.context || "genel") }),
     userConfirmed: Boolean(input.userConfirmed),
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
-    provenance: normalizeWhitespace(input.provenance || (input.userConfirmed ? "user_defined" : "template_draft")),
+    provenance: normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed)),
+    isActiveUserBelief: Boolean(input.userConfirmed) && !NON_BELIEF_PROVENANCE.includes(normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed))),
     assumptions: Array.isArray(input.assumptions)
       ? input.assumptions.map(a => normalizeWhitespace(a)).filter(Boolean).slice(0, 8)
       : []
@@ -203,7 +238,8 @@ export function createFuzzySet(input) {
       : createFuzzyContext({ label: String(input.context || "genel") }),
     userConfirmed: Boolean(input.userConfirmed),
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
-    provenance: normalizeWhitespace(input.provenance || (input.userConfirmed ? "user_defined" : "example_model")),
+    provenance: normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed)),
+    isActiveUserBelief: Boolean(input.userConfirmed) && !NON_BELIEF_PROVENANCE.includes(normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed))),
     assumptions: Array.isArray(input.assumptions)
       ? input.assumptions.map(a => normalizeWhitespace(a)).filter(Boolean).slice(0, 8)
       : []
@@ -286,7 +322,8 @@ export function createFuzzyObservation(input) {
       : createFuzzyContext({ label: String(input.context || "genel") }),
     userConfirmed: Boolean(input.userConfirmed),
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
-    provenance: normalizeWhitespace(input.provenance || "user_input"),
+    provenance: normalizeFuzzyProvenance(input.provenance || "user_input", Boolean(input.userConfirmed)),
+    isActiveUserBelief: Boolean(input.userConfirmed) && !NON_BELIEF_PROVENANCE.includes(normalizeFuzzyProvenance(input.provenance || "user_input", Boolean(input.userConfirmed))),
     assumptions: Array.isArray(input.assumptions)
       ? input.assumptions.map(a => normalizeWhitespace(a)).filter(Boolean).slice(0, 8)
       : []
@@ -326,7 +363,8 @@ export function createFuzzyProposition(input) {
       : createFuzzyContext({ label: String(input.context || "genel") }),
     userConfirmed: Boolean(input.userConfirmed),
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
-    provenance: normalizeWhitespace(input.provenance || "user_input"),
+    provenance: normalizeFuzzyProvenance(input.provenance || "user_input", Boolean(input.userConfirmed)),
+    isActiveUserBelief: Boolean(input.userConfirmed) && !NON_BELIEF_PROVENANCE.includes(normalizeFuzzyProvenance(input.provenance || "user_input", Boolean(input.userConfirmed))),
     assumptions: Array.isArray(input.assumptions)
       ? input.assumptions.map(a => normalizeWhitespace(a)).filter(Boolean).slice(0, 8)
       : []
@@ -367,7 +405,8 @@ export function createFuzzyRule(input) {
       : createFuzzyContext({ label: String(input.context || "genel") }),
     userConfirmed: Boolean(input.userConfirmed),
     revision: Number.isInteger(input.revision) && input.revision >= 1 ? input.revision : 1,
-    provenance: normalizeWhitespace(input.provenance || (input.userConfirmed ? "user_confirmed_rule" : "draft_rule")),
+    provenance: normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed)),
+    isActiveUserBelief: Boolean(input.userConfirmed) && !NON_BELIEF_PROVENANCE.includes(normalizeFuzzyProvenance(input.provenance, Boolean(input.userConfirmed))),
     assumptions: Array.isArray(input.assumptions)
       ? input.assumptions.map(a => normalizeWhitespace(a)).filter(Boolean).slice(0, 8)
       : []

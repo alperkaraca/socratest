@@ -12,3 +12,4 @@ export * from "./linguistic-terms.js";
 export * from "./vagueness.js";
 export * from "./followups.js";
 export * from "./router-adapter.js";
+export * from "./lab-analytics.js";

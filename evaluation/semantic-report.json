@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T18:50:17.565Z",
+  "generatedAt": "2026-12-05T20:27:09.169Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -126,8 +126,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.4815,
-        "totalDurationMs": 39,
+        "avgLatencyMs": 0.5062,
+        "totalDurationMs": 41,
         "confusionMatrix": {
           "tp": 6,
           "fp": 0,
@@ -5190,8 +5190,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.4815,
-            "totalDurationMs": 39,
+            "avgLatencyMs": 0.5062,
+            "totalDurationMs": 41,
             "confusionMatrix": {
               "tp": 6,
               "fp": 0,

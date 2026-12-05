@@ -283,9 +283,9 @@ test("S03.5-29..30. End-to-End Chain (NL -> fuzzy candidate -> confirmation -> i
 
   const session = createSession();
   const tpl = getConceptLabTemplates()["özgürlük"];
-  session.fuzzy.addConcept({ ...tpl.concept, userConfirmed: true });
-  for (const s of tpl.exampleSets) session.fuzzy.addSet({ ...s, userConfirmed: true });
-  for (const r of tpl.exampleRules) session.fuzzy.addRule({ ...r, userConfirmed: true });
+  session.fuzzy.addConcept({ ...tpl.concept, userConfirmed: true, provenance: "user_confirmed" });
+  for (const s of tpl.exampleSets) session.fuzzy.addSet({ ...s, userConfirmed: true, provenance: "user_confirmed" });
+  for (const r of tpl.exampleRules) session.fuzzy.addRule({ ...r, userConfirmed: true, provenance: "user_confirmed" });
   session.fuzzy.addObservation({ observationId: "obs_auto", conceptId: "özerklik", observationValue: 8, userConfirmed: true });
   session.fuzzy.addObservation({ observationId: "obs_coerc", conceptId: "baskı", observationValue: 2, userConfirmed: true });
   session.fuzzy.addObservation({ observationId: "obs_free_dim1", conceptId: "özgürlük", membershipDegree: 0.85, userConfirmed: true });

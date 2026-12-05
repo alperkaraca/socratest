@@ -17,7 +17,7 @@
  * - Auto-deriving crisp classical propositions (e.g., μ=0.4 NEVER yields ¬Fair)
  * - Conflating probability, preference_weight, or epistemic_confidence with membership
  */
-import { FUZZY_LIMITS, NUMERICAL_TOLERANCE, roundFuzzy } from "./model.js";
+import { FUZZY_LIMITS, NUMERICAL_TOLERANCE, NON_BELIEF_PROVENANCE, roundFuzzy } from "./model.js";
 import { validateFuzzyModel, validateMembershipDegree } from "./validation.js";
 import { evaluateMembership, sampleMembershipCurve } from "./membership.js";
 import { getOperatorFamily, foldOperator, assertOperatorFamilyConsistency } from "./operators.js";
@@ -172,23 +172,26 @@ export function runFuzzyInference(input = {}) {
 
   // Filter by explicit userConfirmed & contextId isolation
   const skippedUnconfirmed = [];
+  const allowIllustrative = Boolean(input.allowIllustrativeExamples);
+  const isBlockedProvenance = (item) =>
+    requireConfirmation && !allowIllustrative && NON_BELIEF_PROVENANCE.includes(item.provenance);
   const eligibleSets = sets.filter(s => {
-    if (requireConfirmation && !s.userConfirmed) {
-      skippedUnconfirmed.push({ type: "set", id: s.setId });
+    if ((requireConfirmation && !s.userConfirmed) || isBlockedProvenance(s)) {
+      skippedUnconfirmed.push({ type: "set", id: s.setId, provenance: s.provenance });
       return false;
     }
     return (s.context?.contextId || "genel") === contextId;
   });
   const eligibleRules = rules.filter(r => {
-    if (requireConfirmation && !r.userConfirmed) {
-      skippedUnconfirmed.push({ type: "rule", id: r.ruleId });
+    if ((requireConfirmation && !r.userConfirmed) || isBlockedProvenance(r)) {
+      skippedUnconfirmed.push({ type: "rule", id: r.ruleId, provenance: r.provenance });
       return false;
     }
     return (r.context?.contextId || "genel") === contextId;
   });
   const eligibleObservations = observations.filter(o => {
-    if (requireConfirmation && !o.userConfirmed) {
-      skippedUnconfirmed.push({ type: "observation", id: o.observationId });
+    if ((requireConfirmation && !o.userConfirmed) || isBlockedProvenance(o)) {
+      skippedUnconfirmed.push({ type: "observation", id: o.observationId, provenance: o.provenance });
       return false;
     }
     return (o.context?.contextId || "genel") === contextId;
@@ -398,16 +401,22 @@ export function runFuzzyInference(input = {}) {
       type: s.membershipFunctionType,
       parameters: s.membershipFunctionParameters,
       domainMin: s.domainMin,
-      domainMax: s.domainMax
+      domainMax: s.domainMax,
+      revision: s.revision ?? 1,
+      provenance: s.provenance || "user_confirmed",
+      userConfirmed: Boolean(s.userConfirmed)
     })),
     membershipFunctionRevisions: mfRevisions,
     membershipDegrees,
     operatorFamily: fam.id,
     ruleIds: eligibleRules.map(r => r.ruleId),
+    ruleRevisions: Object.fromEntries(eligibleRules.map(r => [r.ruleId, r.revision ?? 1])),
+    ruleProvenance: eligibleRules.map(r => ({ id: r.ruleId, provenance: r.provenance || "user_confirmed", userConfirmed: Boolean(r.userConfirmed) })),
     ruleActivationDegrees,
     aggregationMethod: "max",
     defuzzificationMethod,
     outputMembershipFunction: outputDomain ? { ...outputDomain, sampleCount: aggregatedCurve.length } : null,
+    outputMembershipCurve: aggregatedCurve,
     outputValue: defuzzification.value,
     assumptions: [
       ...(input.assumptions || []),
@@ -427,6 +436,7 @@ export function runFuzzyInference(input = {}) {
       defuzzificationMethod,
       samplingResolution,
       requireUserConfirmation: requireConfirmation,
+      allowIllustrativeExamples: allowIllustrative,
       strictDomain: input.strictDomain !== false,
       assumptions: input.assumptions || []
     }
@@ -481,9 +491,11 @@ function runFuzzyInferenceNoVerify(input = {}) {
   const observations = Array.isArray(input.observations) ? input.observations : [];
 
   const fam = getOperatorFamily(operatorFamilyId);
-  const eligibleSets = sets.filter(s => (!requireConfirmation || s.userConfirmed) && (s.context?.contextId || "genel") === contextId);
-  const eligibleRules = rules.filter(r => (!requireConfirmation || r.userConfirmed) && (r.context?.contextId || "genel") === contextId);
-  const eligibleObservations = observations.filter(o => (!requireConfirmation || o.userConfirmed) && (o.context?.contextId || "genel") === contextId);
+  const allowIllustrative = Boolean(input.allowIllustrativeExamples);
+  const okProv = (x) => !requireConfirmation || allowIllustrative || !NON_BELIEF_PROVENANCE.includes(x.provenance);
+  const eligibleSets = sets.filter(s => (!requireConfirmation || s.userConfirmed) && okProv(s) && (s.context?.contextId || "genel") === contextId);
+  const eligibleRules = rules.filter(r => (!requireConfirmation || r.userConfirmed) && okProv(r) && (r.context?.contextId || "genel") === contextId);
+  const eligibleObservations = observations.filter(o => (!requireConfirmation || o.userConfirmed) && okProv(o) && (o.context?.contextId || "genel") === contextId);
 
   const setById = new Map(eligibleSets.map(s => [s.setId, s]));
   const obsByConcept = new Map(eligibleObservations.map(o => [o.conceptId, o]));
@@ -536,11 +548,11 @@ function runFuzzyInferenceNoVerify(input = {}) {
 
   let outputValue = null;
   let status = "no_activated_rule";
+  let curve = [];
   if (consequentSets.length > 0) {
     const domainMin = Math.min(...consequentSets.map(c => c.set.domainMin));
     const domainMax = Math.max(...consequentSets.map(c => c.set.domainMax));
     const stepSize = (domainMax - domainMin) / samplingResolution;
-    const curve = [];
     for (let i = 0; i <= samplingResolution; i++) {
       const y = i === samplingResolution ? domainMax : domainMin + i * stepSize;
       let aggMu = 0;
@@ -561,13 +573,49 @@ function runFuzzyInferenceNoVerify(input = {}) {
     }
   }
 
+  const mfMeta = eligibleSets.map(s => ({
+    setId: s.setId,
+    parameters: s.membershipFunctionParameters,
+    revision: s.revision ?? 1,
+    provenance: s.provenance || "user_confirmed",
+    userConfirmed: Boolean(s.userConfirmed)
+  }));
   return {
     trace: {
+      contextId,
+      inputObservationIds: eligibleObservations.map(o => o.observationId),
+      inputObservationRevisions: Object.fromEntries(eligibleObservations.map(o => [o.observationId, o.revision ?? 1])),
+      membershipFunctionIds: mfMeta.map(m => m.setId),
+      membershipFunctionParameters: Object.fromEntries(mfMeta.map(m => [m.setId, structuredClone(m.parameters)])),
+      membershipFunctionRevisions: Object.fromEntries(mfMeta.map(m => [m.setId, m.revision])),
       operatorFamily: fam.id,
       status,
+      ruleIds: eligibleRules.map(r => r.ruleId),
+      ruleRevisions: Object.fromEntries(eligibleRules.map(r => [r.ruleId, r.revision ?? 1])),
       membershipDegrees,
       ruleActivationDegrees,
-      outputValue
+      aggregationMethod: "max",
+      defuzzificationMethod,
+      outputMembershipCurve: curve,
+      outputValue,
+      userConfirmationProvenance: {
+        requireUserConfirmation: Boolean(requireConfirmation),
+        observations: eligibleObservations.map(o => ({
+          id: o.observationId,
+          provenance: o.provenance || "user_provided",
+          userConfirmed: Boolean(o.userConfirmed)
+        })),
+        sets: mfMeta.map(m => ({
+          id: m.setId,
+          provenance: m.provenance,
+          userConfirmed: m.userConfirmed
+        })),
+        rules: eligibleRules.map(r => ({
+          id: r.ruleId,
+          provenance: r.provenance || "user_confirmed",
+          userConfirmed: Boolean(r.userConfirmed)
+        }))
+      }
     }
   };
 }

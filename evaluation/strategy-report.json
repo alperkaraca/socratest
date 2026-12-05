@@ -1,0 +1,188 @@
+{
+  "benchmark": "tr-argumentation-v1",
+  "version": "1.0.0",
+  "mode": "strategy_only",
+  "syntheticDisclaimer": "Bu veri seti kontrollü sentetik Türkçe argümantasyon ve Sokratik strateji test vakalarından oluşur; gerçek dünya serbest diyalog performansı olarak yorumlanmamalıdır.",
+  "timestamp": "2026-12-05T20:27:09.734Z",
+  "eval": {
+    "passed": 38,
+    "total": 40,
+    "overallAccuracy": {
+      "numerator": 38,
+      "denominator": 40,
+      "rate": 0.95,
+      "status": "evaluated"
+    },
+    "metrics": {
+      "argumentMiningAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "toulminStructureAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "relationClassificationAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "groundedSemanticsAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "schemeRecognitionAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "fallacyAnalysisAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "fallacyFalsePositiveRate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "counterexampleAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "strategySelectionAccuracy": {
+        "numerator": 18,
+        "denominator": 20,
+        "rate": 0.9,
+        "status": "evaluated"
+      },
+      "dialogueQualityAccuracy": {
+        "numerator": 20,
+        "denominator": 20,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "strategyTraceReplayRate": {
+        "numerator": 40,
+        "denominator": 40,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "accusatoryQuestionViolations": 0,
+      "unconfirmedImplicitAdoptedCount": 0
+    },
+    "latency": {
+      "avgMs": 0.2298,
+      "maxMs": 1.7504
+    },
+    "failures": [
+      {
+        "id": "ST-14",
+        "category": "strategy_selection",
+        "detail": "selected=premise_clarification acceptable=[definition_refinement,concept_clarification,counterexample_exploration] replay=true acc=false"
+      },
+      {
+        "id": "ST-16",
+        "category": "strategy_selection",
+        "detail": "selected=premise_clarification acceptable=[value_conflict_exploration,perspective_comparison,concept_clarification] replay=true acc=false"
+      }
+    ]
+  },
+  "dev": {
+    "passed": 6,
+    "total": 6,
+    "overallAccuracy": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1,
+      "status": "evaluated"
+    },
+    "metrics": {
+      "argumentMiningAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "toulminStructureAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "relationClassificationAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "groundedSemanticsAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "schemeRecognitionAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "fallacyAnalysisAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "fallacyFalsePositiveRate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "counterexampleAccuracy": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null,
+        "status": "not_evaluated"
+      },
+      "strategySelectionAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "dialogueQualityAccuracy": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "strategyTraceReplayRate": {
+        "numerator": 6,
+        "denominator": 6,
+        "rate": 1,
+        "status": "evaluated"
+      },
+      "accusatoryQuestionViolations": 0,
+      "unconfirmedImplicitAdoptedCount": 0
+    },
+    "latency": {
+      "avgMs": 0.1151,
+      "maxMs": 0.1694
+    },
+    "failures": []
+  }
+}

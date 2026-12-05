@@ -86,8 +86,43 @@ import {
   compareSoritesModels,
   getConceptLabTemplates,
   generateFuzzyFollowups,
-  createFuzzyWorkspace
+  createFuzzyWorkspace,
+  FUZZY_PROVENANCE_TYPES,
+  FUZZY_REPLAY_CAVEAT_TR,
+  compareOperatorFamilies,
+  computeDynamicCauseEffect,
+  runSensitivityAnalysis,
+  computeDecisionImpactPreview,
+  CONCEPT_LAB_GLOSSARY
 } from "../reasoning/fuzzy/index.js";
+import {
+  ARGUMENTATION_SCHEMA_VERSION,
+  ARGUMENTATION_LIMITS,
+  ARGUMENT_COMPONENT_TYPES,
+  ARGUMENT_RELATION_TYPES,
+  PLAIN_COMPONENT_LABELS_TR,
+  mineArgumentsFromText,
+  buildToulminAnalysis,
+  classifyArgumentRelation,
+  computeGroundedExtension,
+  detectArgumentationSchemes,
+  analyzeFallacyRisks,
+  findPropositionalCountermodels,
+  generateHypotheticalCounterexamples,
+  projectArgumentationToGraph,
+  analyzeArgumentation
+} from "../argumentation/index.js";
+import {
+  STRATEGY_SCHEMA_VERSION,
+  STRATEGY_POLICY_VERSION,
+  DIALECTICAL_STRATEGIES,
+  STRATEGY_LABELS_TR,
+  PRIORITY_WEIGHTS,
+  RANKING_SCORE_DISCLAIMER_TR,
+  createDialogueStrategyState,
+  selectSocraticStrategy,
+  verifyStrategyTraceReplay
+} from "../strategy/index.js";
 
 export {
   MODALITIES,
@@ -163,7 +198,38 @@ export {
   compareSoritesModels,
   getConceptLabTemplates,
   generateFuzzyFollowups,
-  createFuzzyWorkspace
+  createFuzzyWorkspace,
+  FUZZY_PROVENANCE_TYPES,
+  FUZZY_REPLAY_CAVEAT_TR,
+  compareOperatorFamilies,
+  computeDynamicCauseEffect,
+  runSensitivityAnalysis,
+  computeDecisionImpactPreview,
+  CONCEPT_LAB_GLOSSARY,
+  ARGUMENTATION_SCHEMA_VERSION,
+  ARGUMENTATION_LIMITS,
+  ARGUMENT_COMPONENT_TYPES,
+  ARGUMENT_RELATION_TYPES,
+  PLAIN_COMPONENT_LABELS_TR,
+  mineArgumentsFromText,
+  buildToulminAnalysis,
+  classifyArgumentRelation,
+  computeGroundedExtension,
+  detectArgumentationSchemes,
+  analyzeFallacyRisks,
+  findPropositionalCountermodels,
+  generateHypotheticalCounterexamples,
+  projectArgumentationToGraph,
+  analyzeArgumentation,
+  STRATEGY_SCHEMA_VERSION,
+  STRATEGY_POLICY_VERSION,
+  DIALECTICAL_STRATEGIES,
+  STRATEGY_LABELS_TR,
+  PRIORITY_WEIGHTS,
+  RANKING_SCORE_DISCLAIMER_TR,
+  createDialogueStrategyState,
+  selectSocraticStrategy,
+  verifyStrategyTraceReplay
 };
 
 export function escapeHtml(value) {
@@ -230,7 +296,9 @@ export function createBrowserSadeAdapter(options = {}) {
     const reasoning = session.reason();
     const multiLogicHints = buildMultiLogicFollowUpHints(reasoning);
     const fuzzyHints = reasoning.fuzzy?.followups || [];
-    return { graph, hints, propositions, derived, reasoning, multiLogicHints, fuzzyHints };
+    const argumentation = session.analyzeArguments();
+    const strategy = session.selectStrategy({ argumentation });
+    return { graph, hints, propositions, derived, reasoning, multiLogicHints, fuzzyHints, argumentation, strategy };
   }
 
   return {
