@@ -8,5 +8,8 @@
     "eval": "node evaluation/run-socratest-eval.mjs --out evaluation/baseline-report.json",
     "eval:symbolic": "node evaluation/run-socratest-eval.mjs --mode symbolic --out evaluation/symbolic-report.json",
     "eval:live": "node evaluation/run-socratest-eval.mjs --live --out evaluation/live-report.json"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }
