@@ -25,6 +25,7 @@ import {
   isFinalStage,
   getOptionCount
 } from "../../src/core/dialogue-config.js";
+import { runGeminiSemanticExtract } from "./semantic-extract.js";
 
 const ALLOWED_AXIOMS = [
   "universal_moral_law",
@@ -497,6 +498,51 @@ export async function onRequestPost(context) {
   const model = (context.env && context.env.GEMINI_MODEL) || DEFAULT_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
+  // Special mode: Sprint 02 Dedicated Semantic Extraction (separated from dialogue generation)
+  if (payload.mode === "semantic_extract") {
+    const fetchFn = typeof context._fetch === "function" ? context._fetch : fetch;
+    const waitFn = typeof context._wait === "function" ? context._wait : undefined;
+    const result = await runGeminiSemanticExtract({
+      apiKey,
+      model,
+      text: typeof payload.text === "string" ? payload.text : "",
+      context: payload.context && typeof payload.context === "object" ? payload.context : {},
+      fetchFn,
+      waitFn,
+      signal: context.request?.signal || null
+    });
+
+    if (!result.ok) {
+      const f = result.failure;
+      return jsonResponse({
+        ok: false,
+        fallback: true,
+        code: f?.code || "gemini_semantic_error",
+        quotaKind: f?.quotaKind || null,
+        retryAfterMs: f?.retryMs || null,
+        diagnostics: result.diagnostics || null,
+        telemetry: { latencyMs: result.latencyMs || 0, tokenUsage: null, model },
+        error: f?.message || "Semantik ayrıştırma tamamlanamadı."
+      }, f?.status || 502, rlHeaders);
+    }
+
+    return jsonResponse({
+      ok: true,
+      source: "gemini",
+      model: result.model,
+      schemaVersion: result.schemaVersion,
+      rateLimit: { limit: rl.limit, remaining: rl.remaining },
+      drafts: result.drafts,
+      rawDrafts: result.rawDrafts,
+      rejectedCount: result.rejectedCount,
+      rejectionReasons: result.rejectionReasons,
+      summary: result.summary,
+      summaryTr: result.summaryTr,
+      telemetry: result.telemetry,
+      diagnostics: result.diagnostics
+    }, 200, rlHeaders);
+  }
+
   // Special mode: Dynamic AI Philosopher Matching (classical + modern/contemporary thinkers)
   if (payload.mode === "match_philosophers") {
     const archetypeName = String(payload.archetypeName || "").trim().slice(0, 80);
@@ -877,4 +923,29 @@ export async function onRequestPost(context) {
     diagnostics: outcome.diagnostics,
     node: outcome.value
   }, 200, rlHeaders);
+}
+
+export async function onSemanticRequestPost(context) {
+  let raw = "";
+  try {
+    raw = await context.request.text();
+  } catch (_) {
+    return jsonResponse({ ok: false, fallback: true, error: "İstek gövdesi okunamadı." }, 400);
+  }
+  let parsed = {};
+  try {
+    parsed = JSON.parse(raw || "{}");
+  } catch (_) {
+    return jsonResponse({ ok: false, fallback: true, error: "Geçersiz JSON isteği." }, 400);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return jsonResponse({ ok: false, fallback: true, error: "İstek gövdesi geçerli bir JSON nesnesi olmalıdır." }, 400);
+  }
+  parsed.mode = "semantic_extract";
+  const rewritten = new Request(context.request.url, {
+    method: "POST",
+    headers: context.request.headers,
+    body: JSON.stringify(parsed)
+  });
+  return onRequestPost({ ...context, request: rewritten });
 }

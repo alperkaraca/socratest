@@ -1,20 +1,30 @@
+# Backend & Wrangler config
 worker.js
 wrangler.jsonc
+wrangler.toml
 functions/
-README.md
-.gitignore
+
+# Secrets, environment & VCS metadata
 .git/
+.github/
+.wrangler/
 .dev.vars
-.dev.vars*
+.dev.vars.*
 .env
-.env*
-.assetsignore
-tests/
+.env.*
+.gitignore
+.DS_Store
+
+# Tests, datasets, evaluation & docs
 datasets/
 evaluation/
 learning/
-.github/
+tests/
+docs/
+node_modules/
 package.json
 package-lock.json
-node_modules/
-.wrangler/
+README.md
+*.md
+*.py
+*.mjs

@@ -429,6 +429,8 @@
       safeUrl,
       splitIntoClaims,
       getRelationLabelTr,
+      summarizeSemanticDraftsTr,
+      SEMANTIC_CATEGORY_LABELS_TR,
       DIALOGUE_MODES as CORE_DIALOGUE_MODES,
       getMaxStages as coreGetMaxStages,
       getStageMeta as coreGetStageMeta,
@@ -440,7 +442,16 @@
        SOCRATEST — SADE CORE ENTEGRASYONLU HİBRİT SOKRATİK DİYALEKTİK MOTORU
        Single Source of Truth: src/core/* + /api/socratest
        ========================================================================= */
-    const sade = createBrowserSadeAdapter();
+    const sade = createBrowserSadeAdapter({
+      semanticEndpoint: "/api/socratest",
+      getTurnstileToken: async () => {
+        try {
+          return typeof acquireFreshTurnstileToken === "function" ? (await acquireFreshTurnstileToken()) : "";
+        } catch (_) {
+          return "";
+        }
+      }
+    });
 
     const SOCRATEST_IMG = "assets/socratest-bust.jpg";
     const API_ENDPOINT = "/api/socratest";
@@ -1871,6 +1882,9 @@
       fallaciesDetected: [],
       lastFallacyNote: null,
       pendingOmegaDraft: null,
+      semanticRequestSeq: 0,
+      sessionEpoch: 0,
+      semanticLocalOnly: false,
       confirmedPropositions: [],
       derivedInferences: [],
       sadeGraph: { version: 1, nodes: [], edges: [], truncated: false },
@@ -2211,7 +2225,61 @@
       };
     }
 
-    function openOmegaDraftPreview(overrideText = null) {
+    async function enrichOmegaDraftWithGemini(text, reqSeq, epoch) {
+      try {
+        const res = await sade.extractSemanticDrafts(text, {
+          localOnly: Boolean(state.semanticLocalOnly),
+          context: {
+            stage: state.stage,
+            question: state.currentNode?.question || ""
+          }
+        });
+        // Stale async response guard: discard if text changed, Undo ran, session reset, or newer request superseded
+        if (
+          reqSeq !== state.semanticRequestSeq ||
+          epoch !== state.sessionEpoch ||
+          !state.pendingOmegaDraft ||
+          state.pendingOmegaDraft.rawText !== text ||
+          state.pendingOmegaDraft.stale ||
+          state.pendingOmegaDraft.cleared
+        ) {
+          return { applied: false, stale: true };
+        }
+        if (res && res.ok && Array.isArray(res.drafts) && res.drafts.length > 0) {
+          const isGemini = res.provider === "gemini";
+          state.pendingOmegaDraft = {
+            ...state.pendingOmegaDraft,
+            claims: isGemini ? res.drafts.map((d, idx) => ({ ...d, draftIndex: idx, included: true })) : state.pendingOmegaDraft.claims,
+            provider: res.provider,
+            sourceLabel: res.sourceLabel || (isGemini ? "Gemini Semantik Analiz" : "Yerel Semantik Yedek"),
+            isFallback: Boolean(res.isFallback),
+            fallbackReason: res.fallbackReason || null,
+            fallbackDetail: res.fallbackDetail || "",
+            summaryTr: res.summaryTr || summarizeSemanticDraftsTr(isGemini ? res.drafts : state.pendingOmegaDraft.claims),
+            isLoadingSemantic: false,
+            telemetry: res.telemetry || null
+          };
+          render();
+          return { applied: true, provider: res.provider };
+        }
+      } catch (_) {
+        // Silent transparent fallback to already-rendered local draft
+      }
+      if (
+        reqSeq === state.semanticRequestSeq &&
+        epoch === state.sessionEpoch &&
+        state.pendingOmegaDraft &&
+        state.pendingOmegaDraft.rawText === text
+      ) {
+        state.pendingOmegaDraft.isLoadingSemantic = false;
+        state.pendingOmegaDraft.isFallback = true;
+        state.pendingOmegaDraft.sourceLabel = "Yerel Semantik Yedek";
+        render();
+      }
+      return { applied: false, stale: false };
+    }
+
+    function openOmegaDraftPreview(overrideText = null, options = {}) {
       const input = document.getElementById("customAnswerInput");
       const text = (typeof overrideText === "string" && overrideText.trim())
         ? overrideText.trim()
@@ -2221,12 +2289,32 @@
         if (input && typeof input.focus === "function") input.focus();
         return false;
       }
+      state.semanticRequestSeq += 1;
+      const reqSeq = state.semanticRequestSeq;
+      const epoch = state.sessionEpoch;
+      const localClaims = buildOmegaClaimDrafts(text).map((c, idx) => ({ ...c, draftIndex: idx, included: true }));
+      const canRemote = Boolean(options.forceRemote) || (!state.semanticLocalOnly && typeof window !== "undefined" && window.location && window.location.protocol !== "file:");
+
       state.pendingOmegaDraft = {
         rawText: text,
         stale: false,
-        claims: buildOmegaClaimDrafts(text)
+        cleared: false,
+        requestSeq: reqSeq,
+        sessionEpoch: epoch,
+        provider: "local",
+        sourceLabel: "Yerel Semantik Yedek",
+        isFallback: !canRemote,
+        fallbackReason: state.semanticLocalOnly ? "local_only_preference" : null,
+        fallbackDetail: state.semanticLocalOnly ? "Yalnızca yerel çözümleme etkin; metin sunucuya gönderilmedi." : "",
+        isLoadingSemantic: canRemote,
+        summaryTr: summarizeSemanticDraftsTr(localClaims),
+        claims: localClaims,
+        telemetry: null
       };
       render();
+      if (canRemote) {
+        enrichOmegaDraftWithGemini(text, reqSeq, epoch);
+      }
       return true;
     }
 
@@ -2250,6 +2338,7 @@
     }
 
     function cancelOmegaDraft() {
+      state.semanticRequestSeq += 1;
       if (state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims)) {
         state.pendingOmegaDraft.claims.forEach(c => sade.reject(c, "user_cancelled"));
       }
@@ -2259,6 +2348,7 @@
 
     function submitCustomWithoutFormal() {
       if (!state.pendingOmegaDraft) return;
+      state.semanticRequestSeq += 1;
       const input = document.getElementById("customAnswerInput");
       const liveText = input ? input.value.trim() : "";
       const rawSource = (liveText.length >= 4) ? liveText : state.pendingOmegaDraft.rawText;
@@ -2271,6 +2361,7 @@
 
     function confirmOmegaDraftAndSubmit() {
       if (!state.pendingOmegaDraft || !Array.isArray(state.pendingOmegaDraft.claims)) return;
+      state.semanticRequestSeq += 1;
       const input = document.getElementById("customAnswerInput");
       const hasLiveInput = Boolean(input && (input.id === "customAnswerInput" || input.tagName === "TEXTAREA"));
       const liveText = hasLiveInput ? String(input.value || "").trim() : "";
@@ -2291,25 +2382,29 @@
       }
       if (hasLiveInput && liveText !== state.pendingOmegaDraft.rawText) {
         // Stale draft guard: text changed after draft generation — refresh instead of confirming outdated claims
-        state.pendingOmegaDraft = {
-          rawText: liveText,
-          stale: false,
-          cleared: false,
-          claims: buildOmegaClaimDrafts(liveText)
-        };
+        openOmegaDraftPreview(liveText);
         showToast("Metnin değiştiği için önerme taslağı güncellendi. Lütfen tekrar onayla.");
-        render();
         return;
       }
 
       const currentStageInfo = getStageMeta(state.stage);
       const stageLabel = `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`;
       const rawSource = state.pendingOmegaDraft.rawText;
+      const draftOrigin = state.pendingOmegaDraft.provider === "gemini" ? "gemini" : "local";
 
       // Capture snapshot BEFORE accepting this step's propositions so Undo restores pre-confirmation SADE state
       const preSubmitSnapshot = captureHistorySnapshot();
 
-      const batchItems = state.pendingOmegaDraft.claims.map((claim, idx) => {
+      const batchItems = [];
+      state.pendingOmegaDraft.claims.forEach((claim, idx) => {
+        const includeEl = document.getElementById(`draftIncludeCheckbox_${idx}`);
+        const isIncluded = includeEl && typeof includeEl.checked === "boolean"
+          ? includeEl.checked
+          : (claim.included !== false);
+        if (!isIncluded) {
+          sade.reject(claim, "user_unselected");
+          return;
+        }
         const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
         const modEl = document.getElementById(`draftModalitySelect_${idx}`);
         const polEl = document.getElementById(`draftPolaritySelect_${idx}`);
@@ -2333,7 +2428,7 @@
           stage: state.stage,
           stageLabel
         };
-        return { draft: draftPayload, source: rawSource, origin: "local" };
+        batchItems.push({ draft: draftPayload, source: rawSource, origin: draftOrigin });
       });
 
       let newlyConfirmed = [];
@@ -2822,6 +2917,8 @@
       state.openRelationId = null;
       state.fallaciesDetected = [];
       state.lastFallacyNote = null;
+      state.sessionEpoch += 1;
+      state.semanticRequestSeq += 1;
       state.pendingOmegaDraft = null;
       sade.clear();
       syncSadeState();
@@ -3318,6 +3415,8 @@
 
     function handleStepBack() {
       if (state.isLoading || !state.historySnapshots.length) return;
+      state.sessionEpoch += 1;
+      state.semanticRequestSeq += 1;
       const prev = state.historySnapshots.pop();
       state.stage = prev.stage;
       state.currentNode = prev.currentNode;
@@ -4041,24 +4140,52 @@
             </div>
             ${state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims) ? `
               <div id="omegaDraftReviewCard" class="mt-3 p-4 sm:p-5 rounded-2xl border space-y-3.5 animate-stage" style="background: var(--bg); border-color: var(--gold);">
-                <div>
-                  <div class="text-xs font-semibold flex items-center gap-1.5 mb-1" style="color: var(--gold);">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Sözünü doğru anladığımdan emin olalım (${state.pendingOmegaDraft.claims.length} ${state.pendingOmegaDraft.claims.length > 1 ? 'ayrı iddia' : 'iddia'})</span>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-semibold flex items-center gap-1.5 mb-1" style="color: var(--gold);">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                      <span>Seni doğru anladığımdan emin olalım (${state.pendingOmegaDraft.claims.length} ${state.pendingOmegaDraft.claims.length > 1 ? 'ayrı iddia' : 'iddia'})</span>
+                    </div>
+                    <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
+                      ${escapeHtml(state.pendingOmegaDraft.summaryTr || summarizeSemanticDraftsTr(state.pendingOmegaDraft.claims))}
+                    </p>
                   </div>
-                  <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
-                    ${state.pendingOmegaDraft.claims.length > 1
-                      ? 'Cümlendeki her ayrı iddiayı kendi kapsamıyla netleştirebilirsin; böylece aralarındaki ayrım sonuç ekranına kadar korunur.'
-                      : 'Aşağıdaki 3 kısa soruyu kontrol et; böylece Socrates cümleni yanlış bağlamda çelişki sanmadan değerlendirir.'}
-                  </p>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="semanticSourceBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border" style="${state.pendingOmegaDraft.provider === 'gemini' ? 'background: var(--olive-soft); border-color: var(--olive); color: var(--olive);' : 'background: var(--surface); border-color: var(--border-strong); color: var(--ink-secondary);'}">
+                      ${state.pendingOmegaDraft.isLoadingSemantic ? 'Gemini Semantik Analiz bekleniyor…' : escapeHtml(state.pendingOmegaDraft.sourceLabel || 'Yerel Semantik Yedek')}
+                    </span>
+                  </div>
                 </div>
+                ${state.pendingOmegaDraft.isFallback && state.pendingOmegaDraft.fallbackDetail ? `
+                  <div class="text-[11px] px-3 py-1.5 rounded-lg border" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+                    ${escapeHtml(state.pendingOmegaDraft.fallbackDetail)}
+                  </div>
+                ` : ''}
                 <div class="space-y-3">
                   ${state.pendingOmegaDraft.claims.map((claim, idx) => `
                     <div class="p-3 rounded-xl border space-y-2.5" style="background: var(--surface); border-color: var(--border);">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] uppercase tracking-[0.14em] font-bold" style="color: var(--terracotta);">İddia ${idx + 1}</span>
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer text-[11px] font-semibold" style="color: var(--terracotta);">
+                          <input id="draftIncludeCheckbox_${idx}" type="checkbox" class="draft-include-checkbox rounded" data-claim-idx="${idx}" ${claim.included !== false ? "checked" : ""} />
+                          <span class="uppercase tracking-[0.12em] text-[10px] font-bold">İddia ${idx + 1}</span>
+                        </label>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+                            ${escapeHtml(SEMANTIC_CATEGORY_LABELS_TR[claim.semanticCategory] || "Önerme")}
+                          </span>
+                          ${claim.kind === "unformalized" ? `
+                            <span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
+                              Biçimsel çıkarıma katılmaz
+                            </span>
+                          ` : ''}
+                        </div>
                       </div>
                       <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${escapeHtml(claim.quote)}”</p>
+                      ${claim.kind === "unformalized" && claim.formalizationReason ? `
+                        <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
+                          ${escapeHtml(claim.formalizationReason)}
+                        </p>
+                      ` : ''}
                       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                         <div class="space-y-1">
                           <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
@@ -4084,8 +4211,28 @@
                           </select>
                         </div>
                       </div>
+                      <details class="text-[11px] pt-1" style="color: var(--ink-muted);">
+                        <summary class="cursor-pointer select-none font-medium" style="color: var(--ink-secondary);">Teknik semantik ayrıntılar (isteğe bağlı)</summary>
+                        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2 rounded-lg border text-[10px]" style="background: var(--bg); border-color: var(--border);">
+                          <div><strong>Tür:</strong> ${escapeHtml(claim.kind || "unformalized")}</div>
+                          <div><strong>Durum:</strong> ${escapeHtml(claim.formalizationStatus || "formalized")}</div>
+                          <div><strong>Konuşmacı:</strong> ${escapeHtml(claim.speaker || "user")}${claim.attribution ? ` (${escapeHtml(claim.attribution)})` : ""}</div>
+                          <div><strong>Niceleyici:</strong> ${escapeHtml(claim.quantifier || "unspecified")}</div>
+                          <div><strong>Olumsuzlama:</strong> ${escapeHtml(claim.negationScope || "none")}</div>
+                          <div><strong>Epistemik:</strong> ${escapeHtml(claim.epistemicStatus || "certain")}</div>
+                          <div><strong>Zaman:</strong> ${escapeHtml(claim.temporalContext || "genel")}</div>
+                          <div><strong>Durum Bağlamı:</strong> ${escapeHtml(claim.situationalContext || "genel")}</div>
+                          <div><strong>Atom:</strong> <code>${escapeHtml(claim.atom || "—")}</code></div>
+                        </div>
+                      </details>
                     </div>
                   `).join("")}
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]" style="color: var(--ink-muted);">
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input id="semanticLocalOnlyToggle" type="checkbox" ${state.semanticLocalOnly ? "checked" : ""} />
+                    <span>Yalnızca yerel çözümleme kullan (metni sunucuya gönderme)</span>
+                  </label>
                 </div>
                 ${state.pendingOmegaDraft.stale ? `
                   <div class="text-[11px] px-3 py-1.5 rounded-lg border" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
@@ -4096,7 +4243,7 @@
                   <button id="cancelDraftBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Vazgeç</button>
                   <button id="skipFormalSendBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium" style="border-color: var(--border-strong); color: var(--ink-secondary);">Biçimsel Analiz Olmadan Gönder</button>
                   <button id="confirmDraftSendBtn" type="button" class="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                    <span>Doğru, Onayla ve Gönder</span>
+                    <span>Seçilenleri Onayla ve Gönder</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -5023,6 +5170,7 @@
         if (customInput) {
           customInput.addEventListener("input", () => {
             if (charCount) charCount.textContent = `${customInput.value.length} / 280`;
+            state.semanticRequestSeq += 1;
             if (state.pendingOmegaDraft) {
               const trimmed = customInput.value.trim();
               if (!trimmed) {
@@ -5058,6 +5206,23 @@
             const idx = btn.getAttribute("data-claim-idx") || "0";
             const scopeEl = document.getElementById(`draftScopeInput_${idx}`);
             if (scopeEl) scopeEl.value = btn.getAttribute("data-scope-preset") || "genel";
+          });
+        });
+        const localOnlyToggle = document.getElementById("semanticLocalOnlyToggle");
+        if (localOnlyToggle) {
+          localOnlyToggle.addEventListener("change", () => {
+            state.semanticLocalOnly = Boolean(localOnlyToggle.checked);
+            if (sade.semanticProvider && typeof sade.semanticProvider.setLocalOnly === "function") {
+              sade.semanticProvider.setLocalOnly(state.semanticLocalOnly);
+            }
+          });
+        }
+        main.querySelectorAll(".draft-include-checkbox").forEach(cb => {
+          cb.addEventListener("change", () => {
+            const idx = parseInt(cb.getAttribute("data-claim-idx"), 10);
+            if (state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims) && state.pendingOmegaDraft.claims[idx]) {
+              state.pendingOmegaDraft.claims[idx].included = Boolean(cb.checked);
+            }
           });
         });
       } else if (state.view === "result") {
