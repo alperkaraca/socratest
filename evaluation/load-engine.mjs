@@ -99,7 +99,7 @@ export function loadSocratestBrowserEngine(repoRoot) {
   vm.runInContext(
     `${mainScript}
     globalThis.__socratestExports = {
-      sade, syncSadeState, escapeHtml, safeUrl,
+      sade, syncSadeState, escapeHtml, safeUrl, handleCustomAnswerIntent, submitCustomWithoutFormal, confirmOmegaDraftAndSubmit, cancelOmegaDraft, openOmegaDraftPreview, probeBackendSecurityConfig, getTurnstileTokenPayload, acquireFreshTurnstileToken, ensureTurnstileWidget, requestHybridNode,
       AXES, AXIOM_LABELS, CONTRADICTION_RULES, TAXONOMY_META, DIALOGUE_MODES,
       OPENING_DILEMMAS, PHILOSOPHERS_POOL, PHILOSOPHICAL_CORPUS, ARCHETYPES, state,
       createEmptyPoleWeights, getAxisProfile, detectLocalFallacy, analyzeLocalCustomAnswer,
@@ -114,5 +114,5 @@ export function loadSocratestBrowserEngine(repoRoot) {
     sandbox
   );
 
-  return { exports: sandbox.__socratestExports, storage, sessStorage };
+  return { exports: sandbox.__socratestExports, storage, sessStorage, document: sandbox.document, window: sandbox.window };
 }

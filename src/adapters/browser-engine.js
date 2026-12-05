@@ -12,6 +12,8 @@ import {
   RELATIONS,
   SCHEMA_VERSION,
   term,
+  normalizeWhitespace,
+  MAX_ACCEPTED,
   validateDraft,
   normalizeLegacyProposition
 } from "../core/model.js";
@@ -114,7 +116,7 @@ function cleanClauseForAtom(text) {
     .filter(w => !stopWords.has(w))
     .map((w, idx, arr) => (idx === arr.length - 1 ? stemTurkishPredicate(w) : w))
     .filter(w => w.length >= 2);
-  return tokens.slice(0, 4).join("_");
+  return tokens.slice(0, 4).join("_").slice(0, 84);
 }
 
 /**
@@ -129,8 +131,28 @@ function cleanClauseForAtom(text) {
  *   them as unformalized / belirsiz instead of naively collapsing to P / ¬P.
  * - Recognizes explicit conditional ("Eğer X ise Y" / "X ise Y") for Horn rules.
  */
+function makeUnformalizedDraft(quote, modality, scope, concept = "", unformalizedReason = "") {
+  const safeScope = term(scope || "belirsiz").slice(0, 84) || "belirsiz";
+  const safeConcept = term(concept || "").slice(0, 84);
+  return {
+    quote,
+    statement: quote,
+    concept: safeConcept,
+    modality,
+    scope: safeScope,
+    kind: "unformalized",
+    atom: "",
+    negated: false,
+    conditions: [],
+    exceptions: [],
+    reasons: [],
+    values: [],
+    ...(unformalizedReason ? { unformalizedReason } : {})
+  };
+}
+
 export function buildPropositionDraft(rawText) {
-  const quote = String(rawText || "").trim();
+  const quote = normalizeWhitespace(rawText).slice(0, 1180);
   const lower = term(quote);
 
   const modality = /(meli|malı|gerekir|zorunlu|olmalıdır|yasak|korunmalıdır|haklıdır)(?=$|[\s.,!?;:])/.test(lower)
@@ -139,7 +161,35 @@ export function buildPropositionDraft(rawText) {
       ? "evaluative"
       : "descriptive";
 
-  const hasQuantifier = /(^|\s)(bütün|tüm|herkes|her\s+[a-zçğıöşü]+|bazı|kimi|hiçbir)(?=$|[\s.,!?;:])/.test(lower);
+  // Conservative semantic guards: never force unreliable surface forms into formal atoms/rules
+  const isQuestion = quote.includes("?") || /(^|\s)(mı|mi|mu|mü|mısın|misin|musun|müsün|mıdır|midir|mudur|müdür|neden|niçin|niye|acaba|hangi|kim|kimin|ne zaman)(?=$|[\s.,!?;:])/.test(lower);
+  if (isQuestion) {
+    return makeUnformalizedDraft(quote, modality, "belirsiz", "", "question");
+  }
+
+  const isQuotation = /["“”«»]/.test(quote) || /(^|\s)(dedi ki|diyor ki|söyledi|iddia ediyor|iddia etti|ona göre|filozofa göre|socrates'e göre|kant'a göre|platon'a göre)(?=$|[\s.,!?;:])/.test(lower);
+  if (isQuotation) {
+    return makeUnformalizedDraft(quote, modality, "belirsiz", "", "quotation");
+  }
+
+  const isHypothetical = /(^|\s)(varsayalım|diyelim ki|farz edelim|keşke|olsaydı|olmasaydı|yapsaydı|etseydi|gelseydi)(?=$|[\s.,!?;:])/.test(lower) ||
+    /[a-zçğıöşü]{3,}(?:saydı|seydi|saydım|seydim|saydık|seydik|saydın|seydin)(?=$|[\s.,!?;:])/.test(lower);
+  if (isHypothetical) {
+    return makeUnformalizedDraft(quote, modality, "belirsiz", "", "hypothetical");
+  }
+
+  const isEpistemicUncertain = /(^|\s)(sanırım|sanıyorum|galiba|belki|muhtemelen|olasılıkla|olabilir|olamaz mı|emin değilim|bilmiyorum|şüpheliyim|kuşkuluyum|görünüyor|gibi geliyor|büyük ihtimalle)(?=$|[\s.,!?;:])/.test(lower);
+  if (isEpistemicUncertain) {
+    return makeUnformalizedDraft(quote, modality, "belirsiz", "", "epistemic_uncertainty");
+  }
+
+  const isFutureOrPossibility = /(^|\s)(gelecekte|ileride|muhtemel)(?=$|[\s.,!?;:])/.test(lower) ||
+    /[a-zçğıöşü]{3,}(?:ebilir|abilir|ebilecek|abilecek|ecektir|acaktır|ecek|acak)(?=$|[\s.,!?;:])/.test(lower);
+  if (isFutureOrPossibility) {
+    return makeUnformalizedDraft(quote, modality, "belirsiz", "", "future_or_possibility");
+  }
+
+  const hasQuantifier = /(^|\s)(bütün|tüm|hepsi|herkes|her\s+[a-zçğıöşü]+|bazı|kimi|çoğu|birçok|hiçbir|hiç kimse|kimse)(?=$|[\s.,!?;:])/.test(lower);
   const temporalTokens = [];
   if (/(^|\s)(dün|geçen|önceki)(?=$|[\s.,!?;:])/.test(lower)) temporalTokens.push("dün");
   if (/(^|\s)(bugün|şimdi|şu an)(?=$|[\s.,!?;:])/.test(lower)) temporalTokens.push("bugün");
@@ -185,8 +235,25 @@ export function buildPropositionDraft(rawText) {
   }
 
   // Check explicit conditional rule: "Eğer A ise B" or "A ise B"
+  const NEGATIVE_COND_RE = /(^|\s)(değil|değildir|değilse|yok|yoksa|olmaz|olmazsa|olmasa|etmezse|yapmazsa)(?=$|[\s.,!?;:])|[a-zçğıöşü]{3,}(?:mazsa|mezse|masa|mese|madıkça|medikçe|mıyorsa|miyorsa|muyorsa|müyorsa|madıysa|mediyse|maz|mez|mıyor|miyor|madı|medi)(?=$|[\s.,!?;:])/;
+
+  // Guard standalone negative conditional clauses like "Eğer yağmur yağmazsa..." or "Özgür değilse..."
+  if (/(^|\s)eğer(?=$|[\s.,!?;:])/.test(lower) || /[a-zçğıöşü]{3,}(?:mazsa|mezse|masa|mese|madıkça|medikçe|madıysa|mediyse)(?=$|[\s.,!?;:])/.test(lower) || /(^|\s)(değilse|yoksa|olmazsa|olmasa)(?=$|[\s.,!?;:])/.test(lower)) {
+    const ruleMatch = workingText.match(/^(?:eğer\s+)?(.{3,90}?)\s+ise\s+(.{3,120})$/);
+    if (!ruleMatch) {
+      // Negative or complex conditional without safe positive Horn form
+      return makeUnformalizedDraft(quote, modality, "belirsiz", "", "negative_or_complex_condition");
+    }
+    if (NEGATIVE_COND_RE.test(ruleMatch[1])) {
+      return makeUnformalizedDraft(quote, modality, "belirsiz", "", "negative_condition");
+    }
+  }
+
   const ruleMatch = workingText.match(/^(?:eğer\s+)?(.{3,90}?)\s+ise\s+(.{3,120})$/);
   if (ruleMatch && !hasQuantifier) {
+    if (NEGATIVE_COND_RE.test(ruleMatch[1])) {
+      return makeUnformalizedDraft(quote, modality, "belirsiz", "", "negative_condition");
+    }
     const condAtom = cleanClauseForAtom(ruleMatch[1]);
     const consClause = ruleMatch[2];
     const consNeg = /(değil|değildir|yoktur|olmaz|etmez|yapmaz|verilmez|yasaktır|redded|[a-zçğıöşü]+(?:mamalı|memeli|mamış|memiş|madı|medi|mıyor|miyor|muyor|müyor|maz|mez)(?:tır|tir|tur|tür|dır|dir|dur|dür)?(?=$|[\s.,!?;:]))/.test(consClause);
@@ -195,13 +262,13 @@ export function buildPropositionDraft(rawText) {
       return {
         quote,
         statement: quote,
-        concept: condAtom.split("_")[0] || "",
+        concept: (condAtom.split("_")[0] || "").slice(0, 84),
         modality,
-        scope,
+        scope: term(scope).slice(0, 84) || "genel",
         kind: "rule",
-        atom: consAtom,
+        atom: consAtom.slice(0, 84),
         negated: consNeg,
-        conditions: [condAtom],
+        conditions: [condAtom.slice(0, 84)],
         exceptions: [],
         reasons: [],
         values: []
@@ -249,11 +316,11 @@ export function buildPropositionDraft(rawText) {
   return {
     quote,
     statement: quote,
-    concept: atom.split("_")[0] || "",
+    concept: (atom.split("_")[0] || "").slice(0, 84),
     modality,
-    scope,
+    scope: term(scope).slice(0, 84) || "genel",
     kind: "literal",
-    atom,
+    atom: atom.slice(0, 84),
     negated,
     conditions: [],
     exceptions: [],
@@ -287,6 +354,10 @@ export function createBrowserSadeAdapter() {
     accept(draft, source, origin = "local", replaceId) {
       const record = session.accept(draft, source, origin, replaceId);
       return { record, ...getAnalysis() };
+    },
+    acceptMany(items) {
+      const records = session.acceptMany(items);
+      return { records, ...getAnalysis() };
     },
     revise(id, patch) {
       const record = session.revise(id, patch);
