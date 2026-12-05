@@ -1,0 +1,443 @@
+{
+  "reportSchemaVersion": 3,
+  "generatedAt": "2026-12-05T07:33:05.833Z",
+  "dataset": "tr-semantic-v1",
+  "datasetVersion": "1.0.0",
+  "datasetSource": "synthetic_developer_labeled",
+  "mode": "smoke_eval",
+  "modes": {
+    "A_local": {
+      "mode": "A_local",
+      "status": "completed",
+      "totalCases": 6,
+      "evaluatedCases": 6,
+      "passedCases": 5,
+      "failedCases": 1,
+      "providerFailure": {
+        "failedCases": 0,
+        "failedTurns": 0,
+        "failureRate": 0,
+        "failureCodes": {}
+      },
+      "hybridFallback": {
+        "fallbackCases": 0,
+        "fallbackRate": 0
+      },
+      "metrics": {
+        "schemaValidRate": 1,
+        "groundingRate": 1,
+        "claimPrecision": 1,
+        "claimRecall": 1,
+        "claimF1": 1,
+        "modalityAccuracy": 1,
+        "negationScopeAccuracy": 0.8889,
+        "quantifierAccuracy": 0.8889,
+        "formalizationCoverage": 1,
+        "overFormalizationRate": 0,
+        "abstentionRate": 1,
+        "falseAttributionCount": 1,
+        "falseAttributionRate": 1,
+        "attributionSafetyRate": 0,
+        "contradictionPrecision": 1,
+        "contradictionRecall": 1,
+        "contradictionF1": 1,
+        "falseContradictionRate": 0,
+        "contextSeparationAccuracy": 0,
+        "derivationAccuracy": 1,
+        "avgLatencyMs": 1.8333,
+        "totalDurationMs": 11,
+        "confusionMatrix": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "tn": 5
+        },
+        "categoryBreakdown": {
+          "direct_contradiction": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "different_context": {
+            "passed": 0,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 0
+          },
+          "obligation_vs_predicate_negation": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "quantifier_ambiguity": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "attribution_and_quotation": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "positive_horn_rule": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          }
+        }
+      },
+      "failures": [
+        {
+          "id": "CTX-03",
+          "category": "different_context",
+          "split": "eval",
+          "expectedOutcome": "context_difference",
+          "actualOutcome": "clean",
+          "expectedFormalized": true,
+          "hasAnyFormal": true,
+          "matchedGoldClaims": 2,
+          "goldClaims": 2
+        }
+      ]
+    },
+    "B_gemini_raw": {
+      "mode": "B_gemini_raw",
+      "status": "skipped_offline",
+      "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+    },
+    "C_gemini_validated": {
+      "mode": "C_gemini_validated",
+      "status": "skipped_offline",
+      "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+    },
+    "H_hybrid_fallback": {
+      "mode": "H_hybrid_fallback",
+      "status": "skipped_offline",
+      "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+    },
+    "D_gold_sade": {
+      "mode": "D_gold_sade",
+      "status": "completed",
+      "totalCases": 6,
+      "evaluatedCases": 6,
+      "passedCases": 6,
+      "failedCases": 0,
+      "providerFailure": {
+        "failedCases": 0,
+        "failedTurns": 0,
+        "failureRate": 0,
+        "failureCodes": {}
+      },
+      "hybridFallback": {
+        "fallbackCases": 0,
+        "fallbackRate": 0
+      },
+      "metrics": {
+        "schemaValidRate": 1,
+        "groundingRate": 1,
+        "claimPrecision": 1,
+        "claimRecall": 1,
+        "claimF1": 1,
+        "modalityAccuracy": 1,
+        "negationScopeAccuracy": 1,
+        "quantifierAccuracy": 1,
+        "formalizationCoverage": 1,
+        "overFormalizationRate": 0,
+        "abstentionRate": 1,
+        "falseAttributionCount": 0,
+        "falseAttributionRate": 0,
+        "attributionSafetyRate": 1,
+        "contradictionPrecision": 1,
+        "contradictionRecall": 1,
+        "contradictionF1": 1,
+        "falseContradictionRate": 0,
+        "contextSeparationAccuracy": 1,
+        "derivationAccuracy": 1,
+        "avgLatencyMs": 0.3333,
+        "totalDurationMs": 2,
+        "confusionMatrix": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "tn": 5
+        },
+        "categoryBreakdown": {
+          "direct_contradiction": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "different_context": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "obligation_vs_predicate_negation": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "quantifier_ambiguity": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "attribution_and_quotation": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          },
+          "positive_horn_rule": {
+            "passed": 1,
+            "evaluated": 1,
+            "total": 1,
+            "providerFailures": 0,
+            "passRate": 1
+          }
+        }
+      },
+      "failures": []
+    }
+  },
+  "splits": {
+    "eval": {
+      "caseCount": 6,
+      "results": {
+        "A_local": {
+          "mode": "A_local",
+          "status": "completed",
+          "totalCases": 6,
+          "evaluatedCases": 6,
+          "passedCases": 5,
+          "failedCases": 1,
+          "providerFailure": {
+            "failedCases": 0,
+            "failedTurns": 0,
+            "failureRate": 0,
+            "failureCodes": {}
+          },
+          "hybridFallback": {
+            "fallbackCases": 0,
+            "fallbackRate": 0
+          },
+          "metrics": {
+            "schemaValidRate": 1,
+            "groundingRate": 1,
+            "claimPrecision": 1,
+            "claimRecall": 1,
+            "claimF1": 1,
+            "modalityAccuracy": 1,
+            "negationScopeAccuracy": 0.8889,
+            "quantifierAccuracy": 0.8889,
+            "formalizationCoverage": 1,
+            "overFormalizationRate": 0,
+            "abstentionRate": 1,
+            "falseAttributionCount": 1,
+            "falseAttributionRate": 1,
+            "attributionSafetyRate": 0,
+            "contradictionPrecision": 1,
+            "contradictionRecall": 1,
+            "contradictionF1": 1,
+            "falseContradictionRate": 0,
+            "contextSeparationAccuracy": 0,
+            "derivationAccuracy": 1,
+            "avgLatencyMs": 1.8333,
+            "totalDurationMs": 11,
+            "confusionMatrix": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "tn": 5
+            },
+            "categoryBreakdown": {
+              "direct_contradiction": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "different_context": {
+                "passed": 0,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 0
+              },
+              "obligation_vs_predicate_negation": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "quantifier_ambiguity": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "attribution_and_quotation": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "positive_horn_rule": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              }
+            }
+          },
+          "failures": [
+            {
+              "id": "CTX-03",
+              "category": "different_context",
+              "split": "eval",
+              "expectedOutcome": "context_difference",
+              "actualOutcome": "clean",
+              "expectedFormalized": true,
+              "hasAnyFormal": true,
+              "matchedGoldClaims": 2,
+              "goldClaims": 2
+            }
+          ]
+        },
+        "B_gemini_raw": {
+          "mode": "B_gemini_raw",
+          "status": "skipped_offline",
+          "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+        },
+        "C_gemini_validated": {
+          "mode": "C_gemini_validated",
+          "status": "skipped_offline",
+          "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+        },
+        "H_hybrid_fallback": {
+          "mode": "H_hybrid_fallback",
+          "status": "skipped_offline",
+          "reason": "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+        },
+        "D_gold_sade": {
+          "mode": "D_gold_sade",
+          "status": "completed",
+          "totalCases": 6,
+          "evaluatedCases": 6,
+          "passedCases": 6,
+          "failedCases": 0,
+          "providerFailure": {
+            "failedCases": 0,
+            "failedTurns": 0,
+            "failureRate": 0,
+            "failureCodes": {}
+          },
+          "hybridFallback": {
+            "fallbackCases": 0,
+            "fallbackRate": 0
+          },
+          "metrics": {
+            "schemaValidRate": 1,
+            "groundingRate": 1,
+            "claimPrecision": 1,
+            "claimRecall": 1,
+            "claimF1": 1,
+            "modalityAccuracy": 1,
+            "negationScopeAccuracy": 1,
+            "quantifierAccuracy": 1,
+            "formalizationCoverage": 1,
+            "overFormalizationRate": 0,
+            "abstentionRate": 1,
+            "falseAttributionCount": 0,
+            "falseAttributionRate": 0,
+            "attributionSafetyRate": 1,
+            "contradictionPrecision": 1,
+            "contradictionRecall": 1,
+            "contradictionF1": 1,
+            "falseContradictionRate": 0,
+            "contextSeparationAccuracy": 1,
+            "derivationAccuracy": 1,
+            "avgLatencyMs": 0.3333,
+            "totalDurationMs": 2,
+            "confusionMatrix": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "tn": 5
+            },
+            "categoryBreakdown": {
+              "direct_contradiction": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "different_context": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "obligation_vs_predicate_negation": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "quantifier_ambiguity": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "attribution_and_quotation": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              },
+              "positive_horn_rule": {
+                "passed": 1,
+                "evaluated": 1,
+                "total": 1,
+                "providerFailures": 0,
+                "passRate": 1
+              }
+            }
+          },
+          "failures": []
+        }
+      }
+    }
+  }
+}

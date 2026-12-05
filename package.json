@@ -1,14 +1,19 @@
 {
   "name": "socratest",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "deploy": "wrangler deploy",
     "eval": "node evaluation/run-socratest-eval.mjs --out evaluation/baseline-report.json",
     "eval:symbolic": "node evaluation/run-socratest-eval.mjs --mode symbolic --out evaluation/symbolic-report.json",
     "eval:live": "node evaluation/run-socratest-eval.mjs --live --out evaluation/live-report.json",
     "eval:semantic": "node evaluation/run-semantic-eval.mjs --out evaluation/semantic-report.json",
-    "eval:semantic:live": "node evaluation/run-semantic-eval.mjs --live --out evaluation/semantic-live-report.json"
+    "eval:semantic:smoke": "node evaluation/run-semantic-eval.mjs --live --smoke --budget 12 --out evaluation/semantic-smoke-report.json",
+    "eval:semantic:live": "node evaluation/run-semantic-eval.mjs --live --budget 130 --out evaluation/semantic-live-report.json"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }

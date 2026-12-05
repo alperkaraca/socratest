@@ -99,7 +99,57 @@ export function summarizeSemanticDraftsTr(drafts) {
   return `Bu düşüncende ${joined} tespit ettim.`;
 }
 
-function coerceCandidateDraft(raw, source) {
+function foldTrAscii(str) {
+  return String(str || "")
+    .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i")
+    .replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u");
+}
+
+function tokenizeForAlignment(text) {
+  return foldTrAscii(term(String(text || "")))
+    .replace(/[^a-z0-9\s_]/g, " ")
+    .split(/[\s_]+/)
+    .filter(w => w.length >= 2);
+}
+
+function isAtomSemanticallyConsistent(atom, draft) {
+  if (!atom) return true;
+  const atomTokens = tokenizeForAlignment(atom);
+  if (!atomTokens.length) return false;
+  const refTokens = new Set([
+    ...tokenizeForAlignment(draft.subject),
+    ...tokenizeForAlignment(draft.predicate),
+    ...tokenizeForAlignment(draft.object),
+    ...tokenizeForAlignment(draft.quote),
+    ...tokenizeForAlignment(draft.statement)
+  ]);
+  if (!refTokens.size) return false;
+  // Require at least one stem overlap (>=3 char prefix) between atom and quote/subject/predicate/object
+  const hasOverlap = atomTokens.some(at => {
+    const aPrefix = at.slice(0, Math.min(4, at.length));
+    for (const rt of refTokens) {
+      const rPrefix = rt.slice(0, Math.min(4, rt.length));
+      if (at === rt || (aPrefix.length >= 3 && (rt.startsWith(aPrefix) || at.startsWith(rPrefix)))) {
+        return true;
+      }
+    }
+    return false;
+  });
+  if (!hasOverlap) return false;
+
+  // If explicit subject is provided and not generic ("genel"), verify atom doesn't silently substitute a different subject
+  const subjTokens = tokenizeForAlignment(draft.subject).filter(t => t.length >= 3);
+  if (subjTokens.length > 0 && draft.kind === "literal") {
+    const subjPresent = subjTokens.some(st => {
+      const sp = st.slice(0, Math.min(4, st.length));
+      return atomTokens.some(at => at === st || at.startsWith(sp) || st.startsWith(at.slice(0, Math.min(4, at.length))));
+    });
+    if (!subjPresent) return false;
+  }
+  return true;
+}
+
+function coerceCandidateDraft(raw, source, providerName = "local") {
   if (!raw || typeof raw !== "object") return { error: "Geçersiz taslak nesnesi." };
   const quote = cleanSafeString(raw.quote, MAX_SOURCE);
   if (!quote) return { error: "Alıntı (quote) alanı boş." };
@@ -113,13 +163,29 @@ function coerceCandidateDraft(raw, source) {
   const semanticCategory = SEMANTIC_CATEGORIES.includes(raw.semanticCategory)
     ? raw.semanticCategory
     : (modality === "normative" ? "normative_obligation" : (modality === "evaluative" ? "evaluative_judgment" : "descriptive_assertion"));
-  const polarity = POLARITIES.includes(raw.polarity) ? raw.polarity : (raw.negated ? "negative" : "affirmative");
-  const negationScope = NEGATION_SCOPES.includes(raw.negationScope) ? raw.negationScope : (raw.negated ? "predicate" : "none");
-  const quantifier = QUANTIFIERS.includes(raw.quantifier) ? raw.quantifier : "unspecified";
-  const speaker = SPEAKERS.includes(raw.speaker) ? raw.speaker : "user";
+  const isExternal = providerName !== "local";
+  const polarity = POLARITIES.includes(raw.polarity)
+    ? raw.polarity
+    : (isExternal ? "uncertain" : (raw.negated ? "negative" : "affirmative"));
+  const negationScope = NEGATION_SCOPES.includes(raw.negationScope)
+    ? raw.negationScope
+    : (isExternal ? "ambiguous" : (raw.negated ? "predicate" : "none"));
+  const quantifier = QUANTIFIERS.includes(raw.quantifier)
+    ? raw.quantifier
+    : (raw.quantifier !== undefined ? "ambiguous" : "unspecified");
+  // Fail-safe security rule: missing/invalid speaker on external LLM output NEVER defaults to "user"
+  const speaker = SPEAKERS.includes(raw.speaker)
+    ? raw.speaker
+    : (isExternal || raw.speaker !== undefined ? "unspecified" : "user");
   const attribution = cleanSafeString(raw.attribution, 90);
-  const epistemicStatus = EPISTEMIC_STATUSES.includes(raw.epistemicStatus) ? raw.epistemicStatus : "certain";
-  const speechAct = SPEECH_ACTS.includes(raw.speechAct) ? raw.speechAct : "assertion";
+  // Fail-safe security rule: missing/invalid epistemicStatus on external LLM output NEVER defaults to "certain"
+  const epistemicStatus = EPISTEMIC_STATUSES.includes(raw.epistemicStatus)
+    ? raw.epistemicStatus
+    : (isExternal || raw.epistemicStatus !== undefined ? "uncertain" : "certain");
+  // Fail-safe security rule: missing/invalid speechAct on external LLM output NEVER defaults to "assertion"
+  const speechAct = SPEECH_ACTS.includes(raw.speechAct)
+    ? raw.speechAct
+    : (isExternal || raw.speechAct !== undefined ? "concern" : "assertion");
 
   const conditions = Array.isArray(raw.conditions)
     ? raw.conditions.map(c => cleanSafeString(c, 90)).filter(Boolean).slice(0, 4)
@@ -181,6 +247,16 @@ function coerceCandidateDraft(raw, source) {
     relationCandidates: Array.isArray(raw.relationCandidates) ? raw.relationCandidates.slice(0, 4) : []
   };
 
+  // Valid quote alone is not proof of semantic correctness: verify canonical atom aligns with subject/predicate/object/quote
+  if (candidate.kind !== "unformalized" && !isAtomSemanticallyConsistent(candidate.atom, candidate)) {
+    candidate.kind = "unformalized";
+    candidate.atom = "";
+    candidate.negated = false;
+    candidate.conditions = [];
+    candidate.formalizationStatus = "unformalized_ambiguous";
+    candidate.formalizationReason = "Kanonik atom özne/yüklem/kaynak metinle tutarlı olmadığı için güvenli biçimde unformalized tutuldu.";
+  }
+
   try {
     const validated = validateDraft(candidate, source);
     return { draft: validated };
@@ -204,7 +280,7 @@ export function validateAndGroundSemanticOutput(rawOutput, sourceText, providerN
   const seenQuotes = new Set();
 
   for (const item of rawList) {
-    const res = coerceCandidateDraft(item, normSource);
+    const res = coerceCandidateDraft(item, normSource, providerName);
     if (res.error) {
       rejectionReasons.push(res.error);
       continue;

@@ -25,7 +25,8 @@ export const NEGATION_SCOPES = [
   "obligation",
   "quantifier",
   "conditional_antecedent",
-  "clause"
+  "clause",
+  "ambiguous"
 ];
 export const QUANTIFIERS = ["universal", "existential", "none", "unspecified", "ambiguous"];
 export const SPEAKERS = ["user", "other", "unspecified"];
@@ -229,7 +230,7 @@ const NON_ASSERTIVE_SPEECH_ACTS = new Set([
 ]);
 
 const UNSUPPORTED_QUANTIFIERS = new Set(["universal", "existential", "none", "ambiguous"]);
-const UNSUPPORTED_NEGATION_SCOPES = new Set(["obligation", "quantifier", "conditional_antecedent"]);
+const UNSUPPORTED_NEGATION_SCOPES = new Set(["obligation", "quantifier", "conditional_antecedent", "ambiguous"]);
 
 /**
  * Controlled transformation boundary between the Semantic Representation Layer
@@ -240,33 +241,39 @@ const UNSUPPORTED_NEGATION_SCOPES = new Set(["obligation", "quantifier", "condit
  * negative conditional antecedents) are NEVER forced into formal SADE atoms/rules.
  */
 export function enforceFormalizationBoundary(draft) {
-  const speaker = SPEAKERS.includes(draft.speaker) ? draft.speaker : "user";
+  const speaker = draft.speaker === undefined
+    ? "user"
+    : (SPEAKERS.includes(draft.speaker) ? draft.speaker : "unspecified");
   const attribution = optionalText(draft.attribution, 90);
   const semanticCategory = SEMANTIC_CATEGORIES.includes(draft.semanticCategory)
     ? draft.semanticCategory
     : (draft.modality === "normative"
       ? "normative_obligation"
       : (draft.modality === "evaluative" ? "evaluative_judgment" : "descriptive_assertion"));
-  const epistemicStatus = EPISTEMIC_STATUSES.includes(draft.epistemicStatus)
-    ? draft.epistemicStatus
-    : "certain";
-  const speechAct = SPEECH_ACTS.includes(draft.speechAct)
-    ? draft.speechAct
-    : (draft.modality === "normative" ? "norm" : (draft.modality === "evaluative" ? "evaluation" : "assertion"));
-  const quantifier = QUANTIFIERS.includes(draft.quantifier) ? draft.quantifier : "unspecified";
-  const negationScope = NEGATION_SCOPES.includes(draft.negationScope)
-    ? draft.negationScope
-    : (draft.negated ? "predicate" : "none");
+  const epistemicStatus = draft.epistemicStatus === undefined
+    ? "certain"
+    : (EPISTEMIC_STATUSES.includes(draft.epistemicStatus) ? draft.epistemicStatus : "uncertain");
+  const speechAct = draft.speechAct === undefined
+    ? (draft.modality === "normative" ? "norm" : (draft.modality === "evaluative" ? "evaluation" : "assertion"))
+    : (SPEECH_ACTS.includes(draft.speechAct) ? draft.speechAct : "concern");
+  const quantifier = draft.quantifier === undefined
+    ? "unspecified"
+    : (QUANTIFIERS.includes(draft.quantifier) ? draft.quantifier : "ambiguous");
+  const negationScope = draft.negationScope === undefined
+    ? (draft.negated ? "predicate" : "none")
+    : (NEGATION_SCOPES.includes(draft.negationScope) ? draft.negationScope : "ambiguous");
 
   let forcedReason = "";
   let formalizationStatus = "formalized";
 
-  // 1. Attribution / other speaker guard
-  if (speaker === "other" || (attribution && speechAct !== "disagreement")) {
+  // 1. Attribution / other or unspecified speaker guard (never attribute unknown speaker to user)
+  if (speaker === "other" || speaker === "unspecified" || (attribution && speechAct !== "disagreement")) {
     formalizationStatus = "unformalized_attributed";
-    forcedReason = attribution
-      ? `Başka bir kaynağa (${attribution}) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.`
-      : "Başka bir konuşmacıya atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.";
+    forcedReason = speaker === "unspecified"
+      ? "Konuşmacı belirsiz olduğu için ifade kullanıcı inancı olarak biçimselleştirilmez."
+      : (attribution
+        ? `Başka bir kaynağa (${attribution}) atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.`
+        : "Başka bir konuşmacıya atfedilen görüş kullanıcı inancı olarak biçimselleştirilmez.");
   } else if (NON_ASSERTIVE_SPEECH_ACTS.has(speechAct) || ["question", "quotation", "wish", "hypothesis"].includes(semanticCategory) || ["question", "wish", "hypothetical", "counterfactual", "attributed"].includes(epistemicStatus)) {
     formalizationStatus = "unformalized_non_assertive";
     forcedReason = "Soru, varsayım, dilek, alıntı veya endişe ifadesi kesin olgu olarak biçimselleştirilmez.";
