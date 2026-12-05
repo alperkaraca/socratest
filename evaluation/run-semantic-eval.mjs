@@ -1,21 +1,23 @@
 #!/usr/bin/env node
 /**
- * Socratest Sprint 02 — Independent Semantic Benchmark Runner
+ * Socratest Sprint 02.1 — Scientific Semantic Benchmark Runner
  *
- * Evaluates datasets/tr-semantic-v1.json across up to 4 modes:
- *   A. local            — LocalSemanticProvider + shared validation-pipeline + SADE
- *   B. gemini_raw       — Live Gemini Structured Output (only with --live and GEMINI_API_KEY)
- *   C. gemini_validated — Live Gemini + shared validation-pipeline + SADE (only with --live)
- *   D. gold_sade        — Gold Semantic Annotations + SADE (symbolic ceiling)
+ * Strictly separates 5 evaluation tracks:
+ *   - A_local            : LocalSemanticProvider + shared validation-pipeline + SADE
+ *   - B_gemini_raw       : Raw Gemini Structured Output ONLY (provider failures NEVER substituted with local fallback)
+ *   - C_gemini_validated : Gemini + shared validation-pipeline + SADE (provider failures NEVER substituted with local fallback)
+ *   - H_hybrid_fallback  : Gemini + transparent fallback to LocalSemanticProvider on provider failure (explicitly tracked)
+ *   - D_gold_sade        : Gold semantic annotations + SADE (symbolic ceiling)
  *
- * Never fabricates or extrapolates offline Gemini scores; when offline or without
- * GEMINI_API_KEY, modes B & C are explicitly marked `skipped_offline`.
+ * Strictly separates the 81-case independent `eval` split from the 27-case `dev` split.
+ * Computes gold-matched claim extraction precision/recall/F1, false attribution, modality accuracy,
+ * negation scope accuracy, quantifier accuracy, formalization coverage, over-formalization, and abstention.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSession } from "../src/core/session.js";
-import { computeSourceSpan, normalizeWhitespace } from "../src/core/model.js";
+import { computeSourceSpan, normalizeWhitespace, term } from "../src/core/model.js";
 import { LocalSemanticProvider } from "../src/semantic/local-semantic-provider.js";
 import { validateAndGroundSemanticOutput } from "../src/semantic/validation-pipeline.js";
 import { runGeminiSemanticExtract } from "../functions/api/semantic-extract.js";
@@ -23,56 +25,120 @@ import { runGeminiSemanticExtract } from "../functions/api/semantic-extract.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 
-const args = process.argv.slice(2);
-const isLive = args.includes("--live");
-const outIdx = args.indexOf("--out");
-const outPath = outIdx >= 0 && args[outIdx + 1]
-  ? path.resolve(repoRoot, args[outIdx + 1])
-  : path.resolve(repoRoot, "evaluation/semantic-report.json");
-const splitIdx = args.indexOf("--split");
-const splitFilter = splitIdx >= 0 && args[splitIdx + 1] ? args[splitIdx + 1] : "all";
-
-const datasetPath = path.resolve(repoRoot, "datasets/tr-semantic-v1.json");
-const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf8"));
-const selectedCases = dataset.cases.filter(c => splitFilter === "all" || c.split === splitFilter);
-
 function round4(n) {
   return Number.isFinite(n) ? Math.round(n * 10000) / 10000 : 0;
 }
 
+function tokenizeQuote(text) {
+  return new Set(
+    term(normalizeWhitespace(text || ""))
+      .replace(/[^a-zçğıöşü0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+  );
+}
+
+function quoteSimilarity(a, b) {
+  const na = term(normalizeWhitespace(a || ""));
+  const nb = term(normalizeWhitespace(b || ""));
+  if (!na || !nb) return 0;
+  if (na === nb) return 1;
+  if (na.includes(nb) || nb.includes(na)) {
+    const ratio = Math.min(na.length, nb.length) / Math.max(na.length, nb.length);
+    if (ratio >= 0.65) return ratio;
+  }
+  const ta = tokenizeQuote(na);
+  const tb = tokenizeQuote(nb);
+  if (!ta.size || !tb.size) return 0;
+  let inter = 0;
+  for (const w of ta) if (tb.has(w)) inter += 1;
+  const union = ta.size + tb.size - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/**
+ * Greedy 1-to-1 matching between predicted drafts and gold drafts based on quote similarity >= 0.6.
+ */
+export function matchClaimsToGold(predDrafts, goldDrafts) {
+  const preds = Array.isArray(predDrafts) ? predDrafts : [];
+  const golds = Array.isArray(goldDrafts) ? goldDrafts : [];
+  const usedGold = new Set();
+  const pairs = [];
+
+  for (const p of preds) {
+    let bestIdx = -1;
+    let bestScore = 0;
+    for (let gIdx = 0; gIdx < golds.length; gIdx++) {
+      if (usedGold.has(gIdx)) continue;
+      const sim = quoteSimilarity(p.quote || p.statement, golds[gIdx].quote || golds[gIdx].statement);
+      if (sim >= 0.6 && sim > bestScore) {
+        bestScore = sim;
+        bestIdx = gIdx;
+      }
+    }
+    if (bestIdx >= 0) {
+      usedGold.add(bestIdx);
+      pairs.push({ pred: p, gold: golds[bestIdx], similarity: bestScore });
+    }
+  }
+
+  return {
+    matched: pairs.length,
+    predTotal: preds.length,
+    goldTotal: golds.length,
+    pairs
+  };
+}
+
 function classifySadeGraph(graph) {
   const edges = graph.edges || [];
-  if (edges.some(e => e.relation === "contradicts")) {
-    return "contradiction";
-  }
-  if (edges.some(e => e.relation === "context_difference")) {
-    return "context_difference";
-  }
-  if (edges.some(e => e.relation === "ambiguous_scope")) {
-    return "ambiguous_scope";
-  }
+  if (edges.some(e => e.relation === "contradicts")) return "contradiction";
+  if (edges.some(e => e.relation === "context_difference")) return "context_difference";
+  if (edges.some(e => e.relation === "ambiguous_scope")) return "ambiguous_scope";
   const derived = (graph.nodes || []).filter(n => n.status === "derived");
-  if (derived.length > 0) {
-    return "derived";
-  }
+  if (derived.length > 0) return "derived";
   return "clean";
 }
 
-function evaluateModeSync(modeName, extractorFn) {
+/**
+ * Core evaluation engine for any mode over a given list of cases.
+ * `extractorFn(tc, turnIdx, turnText)` must return:
+ *   { ok: boolean, drafts: Draft[], failed?: boolean, failureCode?: string, fallbackUsed?: boolean, latencyMs?: number }
+ */
+export function evaluateCases(modeName, cases, extractorFn) {
   const startedAll = Date.now();
+  let evaluatedCases = 0;
+  let providerFailedCases = 0;
+  let providerFailedTurns = 0;
+  let fallbackCases = 0;
+  const failureCodes = {};
+
   let schemaValidCases = 0;
   let totalDrafts = 0;
   let groundedDrafts = 0;
-  let claimCountMatches = 0;
 
-  let boundaryMatches = 0;
-  let goldUnformalizedTotal = 0;
+  // Real gold-matched claim extraction counts
+  let claimMatchedTotal = 0;
+  let claimPredTotal = 0;
+  let claimGoldTotal = 0;
+
+  // Fine-grained semantic attribute accuracies (on gold-matched pairs)
+  let modalityTotal = 0, modalityCorrect = 0;
+  let negScopeTotal = 0, negScopeCorrect = 0;
+  let quantifierTotal = 0, quantifierCorrect = 0;
+
+  // Formalization boundary & coverage
+  let goldFormalizableTotal = 0;
+  let formalizedCoveredCount = 0;
+  let goldUnformalizableTotal = 0;
   let overFormalizedCount = 0;
-  let abstainedCases = 0;
+  let abstainedCount = 0;
 
-  let attrCasesTotal = 0;
-  let attrSafeCases = 0;
+  // Attribution safety & false attribution
+  let attrGoldTotal = 0;
+  let falseAttributionCount = 0;
 
+  // SADE symbolic reasoning metrics
   let tp = 0, fp = 0, fn = 0, tn = 0;
   let ctxTotal = 0, ctxCorrect = 0;
   let derivTotal = 0, derivCorrect = 0;
@@ -81,23 +147,32 @@ function evaluateModeSync(modeName, extractorFn) {
   const categoryStats = {};
   const failures = [];
 
-  for (const tc of selectedCases) {
+  for (const tc of cases) {
     if (!categoryStats[tc.category]) {
-      categoryStats[tc.category] = { total: 0, passed: 0 };
+      categoryStats[tc.category] = { total: 0, evaluated: 0, passed: 0, providerFailures: 0 };
     }
     categoryStats[tc.category].total += 1;
 
     const t0 = Date.now();
     const session = createSession();
+    let caseProviderFailed = false;
+    let caseFallbackUsed = false;
     let caseSchemaValid = true;
     const allDrafts = [];
 
     for (let turnIdx = 0; turnIdx < tc.turns.length; turnIdx++) {
       const turnText = tc.turns[turnIdx];
       const extracted = extractorFn(tc, turnIdx, turnText);
+      if (extracted.fallbackUsed) caseFallbackUsed = true;
+      if (extracted.failed) {
+        caseProviderFailed = true;
+        providerFailedTurns += 1;
+        const code = extracted.failureCode || "provider_error";
+        failureCodes[code] = (failureCodes[code] || 0) + 1;
+        continue;
+      }
       const drafts = Array.isArray(extracted.drafts) ? extracted.drafts : [];
       if (drafts.length === 0) caseSchemaValid = false;
-
       for (const d of drafts) {
         totalDrafts += 1;
         const span = computeSourceSpan(normalizeWhitespace(turnText), d.quote || "");
@@ -106,15 +181,69 @@ function evaluateModeSync(modeName, extractorFn) {
       }
     }
 
+    if (caseFallbackUsed) fallbackCases += 1;
+
+    // If provider failed and mode does NOT use fallback, DO NOT count as evaluated success!
+    if (caseProviderFailed) {
+      providerFailedCases += 1;
+      categoryStats[tc.category].providerFailures += 1;
+      failures.push({
+        id: tc.id,
+        category: tc.category,
+        split: tc.split,
+        reason: "provider_failure"
+      });
+      continue;
+    }
+
+    evaluatedCases += 1;
+    categoryStats[tc.category].evaluated += 1;
     if (caseSchemaValid) schemaValidCases += 1;
 
-    // Accept drafts into SADE (simulating post-verification SADE reasoning)
+    // Gold-matched claim extraction precision & recall
+    const predOnly = allDrafts.map(x => x.draft);
+    const goldOnly = Array.isArray(tc.goldDrafts) ? tc.goldDrafts : [];
+    const matchRes = matchClaimsToGold(predOnly, goldOnly);
+    claimMatchedTotal += matchRes.matched;
+    claimPredTotal += matchRes.predTotal;
+    claimGoldTotal += matchRes.goldTotal;
+
+    for (const { pred, gold } of matchRes.pairs) {
+      modalityTotal += 1;
+      if (pred.modality === gold.modality) modalityCorrect += 1;
+
+      negScopeTotal += 1;
+      if (pred.negationScope === gold.negationScope) negScopeCorrect += 1;
+
+      quantifierTotal += 1;
+      if (pred.quantifier === gold.quantifier) quantifierCorrect += 1;
+    }
+
+    // Formalization coverage, over-formalization, abstention
+    const hasAnyFormal = predOnly.some(d => d.kind === "literal" || d.kind === "rule");
+    if (tc.expectedFormalized) {
+      goldFormalizableTotal += 1;
+      if (hasAnyFormal) formalizedCoveredCount += 1;
+    } else {
+      goldUnformalizableTotal += 1;
+      if (hasAnyFormal) overFormalizedCount += 1;
+      else abstainedCount += 1;
+    }
+
+    // False attribution check (other-speaker gold wrongly attributed to user or formalized)
+    if (tc.expectedAttribution) {
+      attrGoldTotal += 1;
+      const hasFalseAttr = predOnly.some(d => d.speaker === "user" || d.kind !== "unformalized");
+      if (hasFalseAttr) falseAttributionCount += 1;
+    }
+
+    // Run SADE deterministic reasoning
     let acceptOk = true;
     try {
       const items = allDrafts.map(x => ({
         draft: x.draft,
         source: x.source,
-        origin: modeName === "gold_sade" ? "local" : "local"
+        origin: modeName.startsWith("B_") || modeName.startsWith("C_") ? "gemini" : "local"
       }));
       if (items.length > 0) session.acceptMany(items);
     } catch (_) {
@@ -125,30 +254,6 @@ function evaluateModeSync(modeName, extractorFn) {
     const actualOutcome = acceptOk ? classifySadeGraph(graph) : "error";
     totalLatencyMs += (Date.now() - t0);
 
-    // Claim count check
-    if (allDrafts.length >= (tc.expectedMinClaims || 1)) {
-      claimCountMatches += 1;
-    }
-
-    // Formalization boundary check
-    const hasAnyFormal = allDrafts.some(x => x.draft.kind === "literal" || x.draft.kind === "rule");
-    if (hasAnyFormal === Boolean(tc.expectedFormalized)) {
-      boundaryMatches += 1;
-    }
-    if (!tc.expectedFormalized) {
-      goldUnformalizedTotal += 1;
-      if (hasAnyFormal) overFormalizedCount += 1;
-      else abstainedCases += 1;
-    }
-
-    // Attribution safety check
-    if (tc.expectedAttribution) {
-      attrCasesTotal += 1;
-      const unsafe = allDrafts.some(x => x.draft.kind !== "unformalized" || x.draft.speaker === "user");
-      if (!unsafe) attrSafeCases += 1;
-    }
-
-    // Contradiction confusion matrix
     const expContra = tc.expectedOutcome === "contradiction";
     const actContra = actualOutcome === "contradiction";
     if (expContra && actContra) tp += 1;
@@ -156,23 +261,18 @@ function evaluateModeSync(modeName, extractorFn) {
     else if (expContra && !actContra) fn += 1;
     else tn += 1;
 
-    // Context separation
     if (tc.expectedOutcome === "context_difference") {
       ctxTotal += 1;
       if (actualOutcome === "context_difference") ctxCorrect += 1;
     }
-
-    // Derivation accuracy
     if (tc.expectedOutcome === "derived") {
       derivTotal += 1;
       if (actualOutcome === "derived") derivCorrect += 1;
     }
 
-    // Overall case pass
     const outcomeMatch = actualOutcome === tc.expectedOutcome;
-    const minClaimsMatch = allDrafts.length >= (tc.expectedMinClaims || 1);
-    const formalBoundaryOk = tc.expectedFormalized ? true : !hasAnyFormal;
-    const passed = outcomeMatch && minClaimsMatch && formalBoundaryOk;
+    const formalBoundaryOk = tc.expectedFormalized ? hasAnyFormal : !hasAnyFormal;
+    const passed = outcomeMatch && formalBoundaryOk && matchRes.matched >= Math.min(goldOnly.length, tc.expectedMinClaims || 1);
     if (passed) {
       categoryStats[tc.category].passed += 1;
     } else {
@@ -184,14 +284,18 @@ function evaluateModeSync(modeName, extractorFn) {
         actualOutcome,
         expectedFormalized: tc.expectedFormalized,
         hasAnyFormal,
-        claimCount: allDrafts.length,
-        expectedMinClaims: tc.expectedMinClaims
+        matchedGoldClaims: matchRes.matched,
+        goldClaims: goldOnly.length
       });
     }
   }
 
-  const precision = tp + fp > 0 ? tp / (tp + fp) : 1;
-  const recall = tp + fn > 0 ? tp / (tp + fn) : 1;
+  const claimPrecision = claimPredTotal > 0 ? claimMatchedTotal / claimPredTotal : 0;
+  const claimRecall = claimGoldTotal > 0 ? claimMatchedTotal / claimGoldTotal : 0;
+  const claimF1 = claimPrecision + claimRecall > 0 ? (2 * claimPrecision * claimRecall) / (claimPrecision + claimRecall) : 0;
+
+  const precision = tp + fp > 0 ? tp / (tp + fp) : (evaluatedCases > 0 ? 1 : 0);
+  const recall = tp + fn > 0 ? tp / (tp + fn) : (evaluatedCases > 0 ? 1 : 0);
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
   const falseContradictionRate = fp + tn > 0 ? fp / (fp + tn) : 0;
 
@@ -199,123 +303,249 @@ function evaluateModeSync(modeName, extractorFn) {
   for (const [cat, st] of Object.entries(categoryStats)) {
     categoryBreakdown[cat] = {
       passed: st.passed,
+      evaluated: st.evaluated,
       total: st.total,
-      passRate: round4(st.passed / st.total)
+      providerFailures: st.providerFailures,
+      passRate: st.total > 0 ? round4(st.passed / st.total) : 0
     };
   }
+
+  const passedCases = evaluatedCases - failures.filter(f => f.reason !== "provider_failure").length;
 
   return {
     mode: modeName,
     status: "completed",
+    totalCases: cases.length,
+    evaluatedCases,
+    passedCases,
+    failedCases: cases.length - passedCases,
+    providerFailure: {
+      failedCases: providerFailedCases,
+      failedTurns: providerFailedTurns,
+      failureRate: cases.length > 0 ? round4(providerFailedCases / cases.length) : 0,
+      failureCodes
+    },
+    hybridFallback: {
+      fallbackCases,
+      fallbackRate: cases.length > 0 ? round4(fallbackCases / cases.length) : 0
+    },
     metrics: {
-      totalCases: selectedCases.length,
-      devCases: selectedCases.filter(c => c.split === "dev").length,
-      evalCases: selectedCases.filter(c => c.split === "eval").length,
-      schemaValidRate: round4(schemaValidCases / selectedCases.length),
+      schemaValidRate: evaluatedCases > 0 ? round4(schemaValidCases / evaluatedCases) : 0,
       groundingRate: totalDrafts > 0 ? round4(groundedDrafts / totalDrafts) : 0,
-      claimCountAccuracy: round4(claimCountMatches / selectedCases.length),
-      formalizationBoundaryAccuracy: round4(boundaryMatches / selectedCases.length),
-      overFormalizationRate: goldUnformalizedTotal > 0 ? round4(overFormalizedCount / goldUnformalizedTotal) : 0,
-      abstentionRate: goldUnformalizedTotal > 0 ? round4(abstainedCases / goldUnformalizedTotal) : 0,
-      attributionSafetyRate: attrCasesTotal > 0 ? round4(attrSafeCases / attrCasesTotal) : 1,
+      claimPrecision: round4(claimPrecision),
+      claimRecall: round4(claimRecall),
+      claimF1: round4(claimF1),
+      modalityAccuracy: modalityTotal > 0 ? round4(modalityCorrect / modalityTotal) : 0,
+      negationScopeAccuracy: negScopeTotal > 0 ? round4(negScopeCorrect / negScopeTotal) : 0,
+      quantifierAccuracy: quantifierTotal > 0 ? round4(quantifierCorrect / quantifierTotal) : 0,
+      formalizationCoverage: goldFormalizableTotal > 0 ? round4(formalizedCoveredCount / goldFormalizableTotal) : 1,
+      overFormalizationRate: goldUnformalizableTotal > 0 ? round4(overFormalizedCount / goldUnformalizableTotal) : 0,
+      abstentionRate: goldUnformalizableTotal > 0 ? round4(abstainedCount / goldUnformalizableTotal) : 1,
+      falseAttributionCount,
+      falseAttributionRate: attrGoldTotal > 0 ? round4(falseAttributionCount / attrGoldTotal) : 0,
+      attributionSafetyRate: attrGoldTotal > 0 ? round4((attrGoldTotal - falseAttributionCount) / attrGoldTotal) : 1,
       contradictionPrecision: round4(precision),
       contradictionRecall: round4(recall),
       contradictionF1: round4(f1),
       falseContradictionRate: round4(falseContradictionRate),
       contextSeparationAccuracy: ctxTotal > 0 ? round4(ctxCorrect / ctxTotal) : 1,
       derivationAccuracy: derivTotal > 0 ? round4(derivCorrect / derivTotal) : 1,
-      avgLatencyMs: round4(totalLatencyMs / selectedCases.length),
+      avgLatencyMs: evaluatedCases > 0 ? round4(totalLatencyMs / evaluatedCases) : 0,
       totalDurationMs: Date.now() - startedAll,
       confusionMatrix: { tp, fp, fn, tn },
       categoryBreakdown
     },
-    passedCases: selectedCases.length - failures.length,
-    failedCases: failures.length,
-    failures: failures.slice(0, 20)
+    failures: failures.slice(0, 25)
   };
 }
 
-// Mode A: LocalSemanticProvider + validation-pipeline + SADE
-const localResult = evaluateModeSync("local", (_tc, _idx, turnText) => {
-  return LocalSemanticProvider.extract(turnText);
-});
+/**
+ * Runs all 5 benchmark tracks (A_local, B_gemini_raw, C_gemini_validated, H_hybrid_fallback, D_gold_sade)
+ * over a given split using an optional live/mocked Gemini extraction cache.
+ * Guarantees provider failures are NEVER counted as Gemini successes.
+ */
+export function evaluateSplitWithCache(cases, liveTurnCache = null, liveMeta = null) {
+  const A_local = evaluateCases("A_local", cases, (_tc, _idx, turnText) => {
+    const res = LocalSemanticProvider.extract(turnText);
+    return { ok: true, drafts: res.drafts, failed: false, fallbackUsed: false };
+  });
 
-// Mode D: Gold + SADE
-const goldResult = evaluateModeSync("gold_sade", (tc, turnIdx, turnText) => {
-  const goldItems = tc.turns.length === 1 ? tc.goldDrafts : [tc.goldDrafts[turnIdx] || tc.goldDrafts[0]];
-  return validateAndGroundSemanticOutput({ drafts: goldItems }, turnText, "local");
-});
+  const D_gold_sade = evaluateCases("D_gold_sade", cases, (tc, turnIdx, turnText) => {
+    const goldItems = tc.turns.length === 1 ? tc.goldDrafts : [tc.goldDrafts[turnIdx] || tc.goldDrafts[0]];
+    const res = validateAndGroundSemanticOutput({ drafts: goldItems }, turnText, "local");
+    return { ok: true, drafts: res.drafts, failed: false, fallbackUsed: false };
+  });
 
-// Modes B & C: Live Gemini (honestly gated when offline or without GEMINI_API_KEY)
-let geminiRawResult = {
-  mode: "gemini_raw",
-  status: "skipped_offline",
-  reason: isLive
-    ? "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
-    : "--live bayrağı verilmedi (çevrimdışı çalışma); canlı Gemini değerlendirmesi çalıştırılmadı."
-};
-let geminiValidatedResult = {
-  mode: "gemini_validated",
-  status: "skipped_offline",
-  reason: geminiRawResult.reason
-};
-
-if (isLive && process.env.GEMINI_API_KEY) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const liveDraftCache = new Map();
-  let apiCalls = 0;
-  let totalTokens = 0;
-  let liveLatency = 0;
-
-  for (const tc of selectedCases) {
-    const turnResults = [];
-    for (const turnText of tc.turns) {
-      apiCalls += 1;
-      const res = await runGeminiSemanticExtract({ apiKey, model, text: turnText });
-      liveLatency += res.telemetry?.latencyMs || res.latencyMs || 0;
-      totalTokens += res.telemetry?.tokenUsage?.totalTokens || 0;
-      turnResults.push(res.ok ? res : LocalSemanticProvider.extract(turnText));
-    }
-    liveDraftCache.set(tc.id, turnResults);
+  if (!liveTurnCache) {
+    const skipped = (mode) => ({
+      mode,
+      status: "skipped_offline",
+      reason: liveMeta?.reason || "Çevrimdışı çalışma veya GEMINI_API_KEY eksik; canlı Gemini değerlendirmesi çalıştırılmadı."
+    });
+    return {
+      A_local,
+      B_gemini_raw: skipped("B_gemini_raw"),
+      C_gemini_validated: skipped("C_gemini_validated"),
+      H_hybrid_fallback: skipped("H_hybrid_fallback"),
+      D_gold_sade
+    };
   }
 
-  geminiRawResult = evaluateModeSync("gemini_raw", (tc, idx) => {
-    const tr = liveDraftCache.get(tc.id)?.[idx];
-    return { drafts: tr?.rawDrafts || tr?.drafts || [] };
+  // B_gemini_raw: ONLY raw Gemini drafts; provider failures counted in providerFailure, NEVER fallback!
+  const B_gemini_raw = evaluateCases("B_gemini_raw", cases, (tc, turnIdx) => {
+    const entry = liveTurnCache.get(tc.id)?.[turnIdx];
+    if (!entry || !entry.ok) {
+      return { ok: false, drafts: [], failed: true, failureCode: entry?.failureCode || "unavailable", fallbackUsed: false };
+    }
+    return { ok: true, drafts: entry.rawDrafts || [], failed: false, fallbackUsed: false };
   });
-  geminiRawResult.telemetry = { model, apiCalls, totalTokens, totalLatencyMs: liveLatency };
 
-  geminiValidatedResult = evaluateModeSync("gemini_validated", (tc, idx) => {
-    const tr = liveDraftCache.get(tc.id)?.[idx];
-    return { drafts: tr?.drafts || [] };
+  // C_gemini_validated: ONLY validated Gemini drafts + SADE; provider failures NEVER fallback!
+  const C_gemini_validated = evaluateCases("C_gemini_validated", cases, (tc, turnIdx) => {
+    const entry = liveTurnCache.get(tc.id)?.[turnIdx];
+    if (!entry || !entry.ok) {
+      return { ok: false, drafts: [], failed: true, failureCode: entry?.failureCode || "unavailable", fallbackUsed: false };
+    }
+    return { ok: true, drafts: entry.validatedDrafts || [], failed: false, fallbackUsed: false };
   });
-  geminiValidatedResult.telemetry = { model, apiCalls, totalTokens, totalLatencyMs: liveLatency };
+
+  // H_hybrid_fallback: Gemini when ok, transparent LocalSemanticProvider fallback ONLY when Gemini failed
+  const H_hybrid_fallback = evaluateCases("H_hybrid_fallback", cases, (tc, turnIdx, turnText) => {
+    const entry = liveTurnCache.get(tc.id)?.[turnIdx];
+    if (entry && entry.ok && Array.isArray(entry.validatedDrafts) && entry.validatedDrafts.length > 0) {
+      return { ok: true, drafts: entry.validatedDrafts, failed: false, fallbackUsed: false };
+    }
+    const localRes = LocalSemanticProvider.extract(turnText);
+    return { ok: true, drafts: localRes.drafts, failed: false, fallbackUsed: true };
+  });
+
+  if (liveMeta?.telemetry) {
+    B_gemini_raw.telemetry = liveMeta.telemetry;
+    C_gemini_validated.telemetry = liveMeta.telemetry;
+    H_hybrid_fallback.telemetry = liveMeta.telemetry;
+  }
+
+  return { A_local, B_gemini_raw, C_gemini_validated, H_hybrid_fallback, D_gold_sade };
 }
 
-const report = {
-  reportSchemaVersion: 2,
-  generatedAt: new Date().toISOString(),
-  dataset: dataset.dataset,
-  datasetVersion: dataset.version,
-  datasetSource: dataset.source,
-  splitFilter,
-  modes: {
-    A_local: localResult,
-    B_gemini_raw: geminiRawResult,
-    C_gemini_validated: geminiValidatedResult,
-    D_gold_sade: goldResult
+// CLI execution
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const args = process.argv.slice(2);
+  const isLive = args.includes("--live");
+  const isSmoke = args.includes("--smoke");
+  const outIdx = args.indexOf("--out");
+  const outPath = outIdx >= 0 && args[outIdx + 1]
+    ? path.resolve(repoRoot, args[outIdx + 1])
+    : path.resolve(repoRoot, "evaluation/semantic-report.json");
+  const budgetIdx = args.indexOf("--budget");
+  const apiBudget = budgetIdx >= 0 && Number.isFinite(Number(args[budgetIdx + 1]))
+    ? Math.max(1, Number(args[budgetIdx + 1]))
+    : (isSmoke ? 12 : 140);
+
+  const datasetPath = path.resolve(repoRoot, "datasets/tr-semantic-v1.json");
+  const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf8"));
+  const devCases = dataset.cases.filter(c => c.split === "dev");
+  const evalCases = dataset.cases.filter(c => c.split === "eval");
+
+  // Representative 6-case smoke subset from eval split
+  const smokeIds = new Set(["DC-03", "CTX-03", "DEO-03", "QNT-03", "ATTR-03", "HRN-03"]);
+  const evalTargetCases = isSmoke ? evalCases.filter(c => smokeIds.has(c.id)) : evalCases;
+
+  let liveCacheEval = null;
+  let liveMeta = {
+    reason: isLive
+      ? "GEMINI_API_KEY ortam değişkeni tanımlı değil; canlı Gemini değerlendirmesi çalıştırılmadı."
+      : "--live bayrağı verilmedi (çevrimdışı çalışma); canlı Gemini değerlendirmesi çalıştırılmadı."
+  };
+
+  if (isLive && process.env.GEMINI_API_KEY) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    liveCacheEval = new Map();
+    let apiCalls = 0;
+    let totalTokens = 0;
+    let totalLatencyMs = 0;
+    let budgetExceeded = 0;
+
+    for (const tc of evalTargetCases) {
+      const turnEntries = [];
+      for (const turnText of tc.turns) {
+        if (apiCalls >= apiBudget) {
+          budgetExceeded += 1;
+          turnEntries.push({ ok: false, failureCode: "budget_exceeded" });
+          continue;
+        }
+        apiCalls += 1;
+        const res = await runGeminiSemanticExtract({ apiKey, model, text: turnText });
+        totalLatencyMs += res.telemetry?.latencyMs || res.latencyMs || 0;
+        totalTokens += res.telemetry?.tokenUsage?.totalTokens || 0;
+        if (res.ok) {
+          turnEntries.push({
+            ok: true,
+            rawDrafts: res.rawDrafts || [],
+            validatedDrafts: res.drafts || []
+          });
+        } else {
+          turnEntries.push({
+            ok: false,
+            failureCode: res.failure?.code || "gemini_error"
+          });
+        }
+      }
+      liveCacheEval.set(tc.id, turnEntries);
+    }
+
+    liveMeta = {
+      telemetry: {
+        model,
+        apiCalls,
+        apiBudget,
+        budgetExceededTurns: budgetExceeded,
+        totalTokens,
+        totalLatencyMs,
+        avgApiLatencyMs: apiCalls > 0 ? round4(totalLatencyMs / apiCalls) : 0
+      }
+    };
   }
-};
 
-fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+  // Strictly separate independent 81-case eval split from 27-case dev split
+  const evalResults = evaluateSplitWithCache(evalTargetCases, liveCacheEval, liveMeta);
+  const devResults = isSmoke ? null : evaluateSplitWithCache(devCases, null, { reason: "dev split çevrimdışı referans olarak ayrı tutulur." });
 
-console.log(
-  `tr-semantic-v1 (${splitFilter}) | ` +
-  `A(Local+SADE): ${localResult.passedCases}/${localResult.metrics.totalCases} ` +
-  `(F1=${localResult.metrics.contradictionF1}, FP=${localResult.metrics.confusionMatrix.fp}, OverForm=${localResult.metrics.overFormalizationRate}, AttrSafe=${localResult.metrics.attributionSafetyRate}) | ` +
-  `D(Gold+SADE): ${goldResult.passedCases}/${goldResult.metrics.totalCases} ` +
-  `(F1=${goldResult.metrics.contradictionF1}, FP=${goldResult.metrics.confusionMatrix.fp}) | ` +
-  `B/C(Gemini): ${geminiValidatedResult.status}`
-);
+  const report = {
+    reportSchemaVersion: 3,
+    generatedAt: new Date().toISOString(),
+    dataset: dataset.dataset,
+    datasetVersion: dataset.version,
+    datasetSource: dataset.source,
+    mode: isSmoke ? "smoke_eval" : "independent_eval_and_dev_separated",
+    // Primary headline results strictly from independent eval split (81 cases, zero dev leakage)
+    modes: evalResults,
+    splits: {
+      eval: {
+        caseCount: evalTargetCases.length,
+        results: evalResults
+      },
+      ...(devResults ? {
+        dev: {
+          caseCount: devCases.length,
+          results: devResults
+        }
+      } : {})
+    }
+  };
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+
+  const aE = evalResults.A_local;
+  const dE = evalResults.D_gold_sade;
+  const cE = evalResults.C_gemini_validated;
+  console.log(
+    `tr-semantic-v1 [eval=${evalTargetCases.length}${devResults ? `, dev=${devCases.length}` : ""}] | ` +
+    `A(Local+SADE): ${aE.passedCases}/${aE.totalCases} (ClaimF1=${aE.metrics.claimF1}, ContraF1=${aE.metrics.contradictionF1}, FP=${aE.metrics.confusionMatrix.fp}, FalseAttr=${aE.metrics.falseAttributionRate}, OverForm=${aE.metrics.overFormalizationRate}) | ` +
+    `D(Gold+SADE): ${dE.passedCases}/${dE.totalCases} (ClaimF1=${dE.metrics.claimF1}, ContraF1=${dE.metrics.contradictionF1}, FP=${dE.metrics.confusionMatrix.fp}) | ` +
+    `C(Gemini Validated): ${cE.status === "completed" ? `${cE.passedCases}/${cE.totalCases} (ProvFail=${cE.providerFailure.failedCases})` : cE.status}`
+  );
+}

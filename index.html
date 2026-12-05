@@ -1884,7 +1884,9 @@
       pendingOmegaDraft: null,
       semanticRequestSeq: 0,
       sessionEpoch: 0,
+      privacyMode: "hybrid", // "hybrid" | "semantic_local" | "full_local"
       semanticLocalOnly: false,
+      _activeSemanticAbort: null,
       confirmedPropositions: [],
       derivedInferences: [],
       sadeGraph: { version: 1, nodes: [], edges: [], truncated: false },
@@ -1917,12 +1919,47 @@
     };
 
     function canReachBackend() {
+      if (state.privacyMode === "full_local") return false;
       return (
         state.engineMode === "hybrid" &&
         (window.location.protocol === "https:" || window.location.protocol === "http:") &&
         Boolean(window.location.origin) &&
         window.location.origin !== "null"
       );
+    }
+
+    function cancelActiveSemanticRequest() {
+      if (state._activeSemanticAbort) {
+        try { state._activeSemanticAbort.abort(new Error("privacy_or_superseded")); } catch (_) {}
+        state._activeSemanticAbort = null;
+      }
+    }
+
+    function setPrivacyMode(mode) {
+      const normalized = (mode === "full_local" || mode === "semantic_local") ? mode : "hybrid";
+      state.privacyMode = normalized;
+      state.semanticLocalOnly = normalized !== "hybrid";
+      if (sade.semanticProvider && typeof sade.semanticProvider.setLocalOnly === "function") {
+        sade.semanticProvider.setLocalOnly(state.semanticLocalOnly);
+      }
+      if (state.semanticLocalOnly) {
+        // Immediately abort any in-flight Gemini semantic request and invalidate late responses
+        cancelActiveSemanticRequest();
+        state.semanticRequestSeq += 1;
+        if (state.pendingOmegaDraft) {
+          state.pendingOmegaDraft.isLoadingSemantic = false;
+          state.pendingOmegaDraft.isFallback = true;
+          state.pendingOmegaDraft.fallbackReason = normalized === "full_local" ? "full_local_privacy" : "local_only_preference";
+          state.pendingOmegaDraft.fallbackDetail = normalized === "full_local"
+            ? "Tamamen yerel mod etkin; hiçbir metin veya diyalog sunucuya gönderilmez."
+            : "Semantik analiz yalnızca yerel modda; önerme metni sunucuya gönderilmedi.";
+          if (state.pendingOmegaDraft.provider !== "gemini") {
+            state.pendingOmegaDraft.provider = "local";
+            state.pendingOmegaDraft.sourceLabel = "Yerel Semantik Yedek";
+          }
+        }
+      }
+      render();
     }
 
     function loadStorage() {
@@ -2226,22 +2263,32 @@
     }
 
     async function enrichOmegaDraftWithGemini(text, reqSeq, epoch) {
+      if (state.semanticLocalOnly || state.privacyMode === "full_local") {
+        return { applied: false, stale: true, reason: "local_only" };
+      }
+      cancelActiveSemanticRequest();
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      state._activeSemanticAbort = controller;
       try {
         const res = await sade.extractSemanticDrafts(text, {
-          localOnly: Boolean(state.semanticLocalOnly),
+          localOnly: Boolean(state.semanticLocalOnly || state.privacyMode === "full_local"),
+          signal: controller ? controller.signal : undefined,
           context: {
             stage: state.stage,
             question: state.currentNode?.question || ""
           }
         });
-        // Stale async response guard: discard if text changed, Undo ran, session reset, or newer request superseded
+        // Stale / Privacy / User-Edit guard: NEVER overwrite user edits, rejections, local mode switch, Undo, or new session
         if (
           reqSeq !== state.semanticRequestSeq ||
           epoch !== state.sessionEpoch ||
+          state.semanticLocalOnly ||
+          state.privacyMode === "full_local" ||
           !state.pendingOmegaDraft ||
           state.pendingOmegaDraft.rawText !== text ||
           state.pendingOmegaDraft.stale ||
-          state.pendingOmegaDraft.cleared
+          state.pendingOmegaDraft.cleared ||
+          state.pendingOmegaDraft.userEdited
         ) {
           return { applied: false, stale: true };
         }
@@ -2264,12 +2311,17 @@
         }
       } catch (_) {
         // Silent transparent fallback to already-rendered local draft
+      } finally {
+        if (state._activeSemanticAbort === controller) {
+          state._activeSemanticAbort = null;
+        }
       }
       if (
         reqSeq === state.semanticRequestSeq &&
         epoch === state.sessionEpoch &&
         state.pendingOmegaDraft &&
-        state.pendingOmegaDraft.rawText === text
+        state.pendingOmegaDraft.rawText === text &&
+        !state.pendingOmegaDraft.userEdited
       ) {
         state.pendingOmegaDraft.isLoadingSemantic = false;
         state.pendingOmegaDraft.isFallback = true;
@@ -2293,12 +2345,14 @@
       const reqSeq = state.semanticRequestSeq;
       const epoch = state.sessionEpoch;
       const localClaims = buildOmegaClaimDrafts(text).map((c, idx) => ({ ...c, draftIndex: idx, included: true }));
-      const canRemote = Boolean(options.forceRemote) || (!state.semanticLocalOnly && typeof window !== "undefined" && window.location && window.location.protocol !== "file:");
+      const isLocalBlocked = Boolean(state.semanticLocalOnly || state.privacyMode === "full_local");
+      const canRemote = !isLocalBlocked && (Boolean(options.forceRemote) || (typeof window !== "undefined" && window.location && window.location.protocol !== "file:"));
 
       state.pendingOmegaDraft = {
         rawText: text,
         stale: false,
         cleared: false,
+        userEdited: false,
         requestSeq: reqSeq,
         sessionEpoch: epoch,
         provider: "local",
@@ -4125,6 +4179,17 @@
               </div>
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
+              <label for="privacyModeSelect" class="font-medium flex items-center gap-1.5" style="color: var(--ink-secondary);">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--olive);"></i>
+                <span>Gizlilik & Çalışma Modu:</span>
+              </label>
+              <select id="privacyModeSelect" class="rounded-lg border px-2 py-1 text-[11px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
+                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Gemini Semantik + Diyalog)</option>
+                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme sunucuya gitmez)</option>
+                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel / Çevrimdışı (Hiçbir veri sunucuya gitmez)</option>
+              </select>
+            </div>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
@@ -5208,13 +5273,16 @@
             if (scopeEl) scopeEl.value = btn.getAttribute("data-scope-preset") || "genel";
           });
         });
+        const privacyModeSelect = document.getElementById("privacyModeSelect");
+        if (privacyModeSelect) {
+          privacyModeSelect.addEventListener("change", () => {
+            setPrivacyMode(privacyModeSelect.value);
+          });
+        }
         const localOnlyToggle = document.getElementById("semanticLocalOnlyToggle");
         if (localOnlyToggle) {
           localOnlyToggle.addEventListener("change", () => {
-            state.semanticLocalOnly = Boolean(localOnlyToggle.checked);
-            if (sade.semanticProvider && typeof sade.semanticProvider.setLocalOnly === "function") {
-              sade.semanticProvider.setLocalOnly(state.semanticLocalOnly);
-            }
+            setPrivacyMode(localOnlyToggle.checked ? (state.privacyMode === "full_local" ? "full_local" : "semantic_local") : "hybrid");
           });
         }
         main.querySelectorAll(".draft-include-checkbox").forEach(cb => {
@@ -5222,9 +5290,21 @@
             const idx = parseInt(cb.getAttribute("data-claim-idx"), 10);
             if (state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims) && state.pendingOmegaDraft.claims[idx]) {
               state.pendingOmegaDraft.claims[idx].included = Boolean(cb.checked);
+              state.pendingOmegaDraft.userEdited = true;
             }
           });
         });
+        if (state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims)) {
+          state.pendingOmegaDraft.claims.forEach((_, idx) => {
+            ["draftScopeInput_", "draftModalitySelect_", "draftPolaritySelect_"].forEach(prefix => {
+              const el = document.getElementById(`${prefix}${idx}`);
+              if (el) {
+                el.addEventListener("input", () => { if (state.pendingOmegaDraft) state.pendingOmegaDraft.userEdited = true; });
+                el.addEventListener("change", () => { if (state.pendingOmegaDraft) state.pendingOmegaDraft.userEdited = true; });
+              }
+            });
+          });
+        }
       } else if (state.view === "result") {
         main.innerHTML = renderResult();
         if (!state.resultRevealDone) {

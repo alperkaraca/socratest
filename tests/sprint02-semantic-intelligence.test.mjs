@@ -363,7 +363,8 @@ test("S02-23, 24 & 25. Geriye dönük v1 uyumluluğu, 108 vakalık benchmark bü
   const reportPath = path.join(repoRoot, "evaluation/semantic-report.json");
   assert.ok(fs.existsSync(reportPath), "evaluation/semantic-report.json mevcut olmalıdır");
   const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-  assert.equal(report.modes.D_gold_sade.passedCases, 108);
+  assert.equal(report.splits.eval.results.D_gold_sade.passedCases, 81);
+  assert.equal(report.splits.dev.results.D_gold_sade.passedCases, 27);
   assert.equal(report.modes.D_gold_sade.metrics.confusionMatrix.fp, 0);
   assert.equal(report.modes.A_local.metrics.confusionMatrix.fp, 0);
   assert.equal(report.modes.C_gemini_validated.status, "skipped_offline");

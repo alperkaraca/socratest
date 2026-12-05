@@ -1,4 +1,4 @@
-import { acceptDraft, MAX_ACCEPTED, RELATIONS, SCHEMA_VERSION } from "./model.js";
+import { acceptDraft, MAX_ACCEPTED, RELATIONS, SCHEMA_VERSION, normalizeWhitespace } from "./model.js";
 export { MAX_ACCEPTED };
 import { buildGraph } from "./graph.js";
 
@@ -17,6 +17,7 @@ export function createSession() {
       const id = previous?.id || `p${sequence + 1}`;
       const nextRevision = previous ? previous.revision + 1 : 1;
       const record = acceptDraft(draft, source, id, origin, nextRevision);
+      record.sourceText = normalizeWhitespace(source || draft?.sourceText || record.quote);
       if (draft && typeof draft.stage === "number") record.stage = draft.stage;
       if (draft && typeof draft.stageLabel === "string") record.stageLabel = draft.stageLabel;
       if (!previous) sequence++;
@@ -48,23 +49,77 @@ export function createSession() {
     revise(id, patch = {}) {
       const previous = records.get(id);
       if (!previous) throw new Error("Revize edilecek önerme oturumda bulunamadı.");
+
+      const nextModality = patch.modality !== undefined ? patch.modality : previous.modality;
+      const nextNegated = patch.negated !== undefined ? Boolean(patch.negated) : previous.negated;
+      const nextKind = patch.kind !== undefined ? patch.kind : previous.kind;
+
+      // Keep semanticCategory & speechAct consistent when modality changes
+      const basicModalityCategories = new Set(["descriptive_assertion", "normative_obligation", "evaluative_judgment"]);
+      const basicSpeechActs = new Set(["assertion", "norm", "evaluation"]);
+      let nextSemanticCategory = patch.semanticCategory !== undefined ? patch.semanticCategory : previous.semanticCategory;
+      let nextSpeechAct = patch.speechAct !== undefined ? patch.speechAct : previous.speechAct;
+      if (patch.modality !== undefined && patch.modality !== previous.modality) {
+        if (patch.semanticCategory === undefined && basicModalityCategories.has(previous.semanticCategory)) {
+          nextSemanticCategory = nextModality === "normative"
+            ? "normative_obligation"
+            : (nextModality === "evaluative" ? "evaluative_judgment" : "descriptive_assertion");
+        }
+        if (patch.speechAct === undefined && basicSpeechActs.has(previous.speechAct)) {
+          nextSpeechAct = nextModality === "normative"
+            ? "norm"
+            : (nextModality === "evaluative" ? "evaluation" : "assertion");
+        }
+      }
+
+      // Keep polarity & negationScope consistent when negated changes
+      let nextPolarity = patch.polarity !== undefined ? patch.polarity : previous.polarity;
+      let nextNegationScope = patch.negationScope !== undefined ? patch.negationScope : previous.negationScope;
+      if (patch.negated !== undefined && Boolean(patch.negated) !== Boolean(previous.negated)) {
+        if (patch.polarity === undefined && nextKind !== "unformalized") {
+          nextPolarity = nextNegated ? "negative" : "affirmative";
+        }
+        if (patch.negationScope === undefined && (previous.negationScope === "none" || previous.negationScope === "predicate")) {
+          nextNegationScope = nextNegated ? "predicate" : "none";
+        }
+      }
+
       const merged = {
         quote: previous.quote,
+        sourceText: previous.sourceText || previous.quote,
         statement: patch.statement !== undefined ? patch.statement : previous.statement,
+        subject: patch.subject !== undefined ? patch.subject : previous.subject,
+        predicate: patch.predicate !== undefined ? patch.predicate : previous.predicate,
+        object: patch.object !== undefined ? patch.object : previous.object,
+        arguments: patch.arguments !== undefined ? patch.arguments : previous.arguments,
         concept: patch.concept !== undefined ? patch.concept : previous.concept,
-        modality: patch.modality !== undefined ? patch.modality : previous.modality,
+        modality: nextModality,
+        semanticCategory: nextSemanticCategory,
+        polarity: nextPolarity,
+        negationScope: nextNegationScope,
+        quantifier: patch.quantifier !== undefined ? patch.quantifier : previous.quantifier,
+        temporalContext: patch.temporalContext !== undefined ? patch.temporalContext : previous.temporalContext,
+        situationalContext: patch.situationalContext !== undefined ? patch.situationalContext : previous.situationalContext,
         scope: patch.scope !== undefined ? patch.scope : previous.scope,
-        kind: patch.kind !== undefined ? patch.kind : previous.kind,
+        speaker: patch.speaker !== undefined ? patch.speaker : previous.speaker,
+        attribution: patch.attribution !== undefined ? patch.attribution : previous.attribution,
+        epistemicStatus: patch.epistemicStatus !== undefined ? patch.epistemicStatus : previous.epistemicStatus,
+        speechAct: nextSpeechAct,
+        kind: nextKind,
         atom: patch.atom !== undefined ? patch.atom : previous.atom,
-        negated: patch.negated !== undefined ? Boolean(patch.negated) : previous.negated,
+        negated: nextNegated,
         conditions: patch.conditions !== undefined ? patch.conditions : previous.conditions,
         exceptions: patch.exceptions !== undefined ? patch.exceptions : previous.exceptions,
         reasons: patch.reasons !== undefined ? patch.reasons : previous.reasons,
         values: patch.values !== undefined ? patch.values : previous.values,
+        formalizationStatus: patch.formalizationStatus !== undefined ? patch.formalizationStatus : previous.formalizationStatus,
+        formalizationReason: patch.formalizationReason !== undefined ? patch.formalizationReason : previous.formalizationReason,
+        relationCandidates: patch.relationCandidates !== undefined ? patch.relationCandidates : previous.relationCandidates,
         stage: previous.stage,
         stageLabel: previous.stageLabel
       };
-      return this.accept(merged, previous.quote, previous.origin, id);
+      // Ground against original full sourceText so sourceSpan is preserved accurately across revisions
+      return this.accept(merged, previous.sourceText || previous.quote, previous.origin, id);
     },
     reject(draft, reason = "user_rejected") {
       if (rejected.length >= 48) rejected.shift();
