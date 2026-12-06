@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,12 @@
     "eval:argumentation": "node evaluation/run-argumentation-eval.mjs --out evaluation/argumentation-report.json",
     "eval:strategy": "node evaluation/run-argumentation-eval.mjs --strategy-only --out evaluation/strategy-report.json",
     "eval:argumentation:gen": "node evaluation/run-argumentation-eval.mjs --dataset datasets/tr-argumentation-generalization-v1.json --out evaluation/argumentation-generalization-report.json",
+    "eval:scientific": "node evaluation/scientific/experiment-runner.mjs --out evaluation/scientific-report.json",
+    "eval:ablation": "node evaluation/scientific/ablation-runner.mjs --out evaluation/ablation-report.json",
+    "eval:dialogue": "node evaluation/scientific/dialogue-runner.mjs --out evaluation/dialogue-report.json",
+    "eval:adversarial": "node evaluation/scientific/adversarial-runner.mjs --out evaluation/adversarial-report.json",
+    "eval:scientific:pilot": "node evaluation/scientific/experiment-runner.mjs --live --pilot --budget 30 --out evaluation/scientific-pilot-report.json",
+    "eval:research:report": "node evaluation/scientific/report-generator.mjs",
     "test:e2e": "node tests/e2e-browser-s041.mjs"
   },
   "devDependencies": {

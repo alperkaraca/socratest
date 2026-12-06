@@ -194,6 +194,7 @@ export function createFuzzyWorkspace() {
         conceptId,
         conceptLabel,
         sourcePropositionId: meta.propositionId || null,
+        sourcePropositionRevision: Number.isInteger(meta.propositionRevision) ? meta.propositionRevision : 1,
         sourceText: meta.sourceText || candidate.sourceText || "",
         matchedModifiers: Array.isArray(candidate.matchedModifiers) ? [...candidate.matchedModifiers] : [],
         contextId: canonicalUnicodeIdentity(candidate.contextHint || meta.contextId || "genel"),
@@ -212,13 +213,91 @@ export function createFuzzyWorkspace() {
     confirmFuzzyCandidate(candidateId, confirmation = {}) {
       const prev = candidates.get(candidateId);
       if (!prev) throw new Error(`Bulanık aday bulunamadı: ${candidateId}`);
+      const qual = confirmation.qualitativeDegree || confirmation.decision || null;
+      const contextId = confirmation.contextId ? canonicalUnicodeIdentity(confirmation.contextId) : prev.contextId;
+      const binding = {
+        candidateId: prev.candidateId,
+        sourcePropositionId: confirmation.sourcePropositionId ?? prev.sourcePropositionId ?? null,
+        sourcePropositionRevision: confirmation.sourcePropositionRevision ?? prev.sourcePropositionRevision ?? 1,
+        contextId,
+        confirmationEventId: confirmation.confirmationEventId || `evt_${prev.candidateId}_r${prev.revision + 1}`
+      };
+
+      // §3.1 Distinct semantic consequences for uncertainty / custom explanation / binary / declined
+      if (qual === "unsure") {
+        const next = {
+          ...prev,
+          status: "uncertain_unconfirmed",
+          provenance: "user_uncertain",
+          userConfirmed: false,
+          qualitativeDegree: "unsure",
+          contextId,
+          confirmationBinding: binding,
+          revision: prev.revision + 1
+        };
+        candidates.set(candidateId, next);
+        observations.delete(`obs_${candidateId}`);
+        bumpRevision();
+        return structuredClone(next);
+      }
+      if (qual === "own_explanation" && confirmation.explanationVerified !== true) {
+        const next = {
+          ...prev,
+          status: "awaiting_explanation_verification",
+          provenance: "pending_user_explanation",
+          userConfirmed: false,
+          qualitativeDegree: "own_explanation",
+          customExplanationText: String(confirmation.customExplanationText || "").trim(),
+          contextId,
+          confirmationBinding: binding,
+          revision: prev.revision + 1
+        };
+        candidates.set(candidateId, next);
+        observations.delete(`obs_${candidateId}`);
+        bumpRevision();
+        return structuredClone(next);
+      }
+      if (qual === "binary_view" || qual === "binary_interpretation") {
+        const next = {
+          ...prev,
+          status: "rejected_binary",
+          provenance: "user_rejected",
+          userConfirmed: false,
+          qualitativeDegree: "binary_view",
+          contextId,
+          confirmationBinding: binding,
+          revision: prev.revision + 1
+        };
+        candidates.set(candidateId, next);
+        observations.delete(`obs_${candidateId}`);
+        bumpRevision();
+        return structuredClone(next);
+      }
+      if (qual === "declined") {
+        const next = {
+          ...prev,
+          status: "declined",
+          provenance: "user_declined",
+          userConfirmed: false,
+          qualitativeDegree: "declined",
+          contextId,
+          confirmationBinding: binding,
+          revision: prev.revision + 1
+        };
+        candidates.set(candidateId, next);
+        observations.delete(`obs_${candidateId}`);
+        bumpRevision();
+        return structuredClone(next);
+      }
+
       const next = {
         ...prev,
         status: "confirmed",
         provenance: "user_confirmed",
         userConfirmed: true,
-        qualitativeDegree: confirmation.qualitativeDegree || null,
-        contextId: confirmation.contextId ? canonicalUnicodeIdentity(confirmation.contextId) : prev.contextId,
+        qualitativeDegree: qual || "degrees_exist",
+        contextId,
+        confirmationBinding: binding,
         revision: prev.revision + 1
       };
       candidates.set(candidateId, next);
@@ -241,6 +320,9 @@ export function createFuzzyWorkspace() {
           userConfirmed: true,
           provenance: "user_confirmed"
         });
+        obs.sourcePropositionId = binding.sourcePropositionId;
+        obs.sourcePropositionRevision = binding.sourcePropositionRevision;
+        obs.sourceCandidateId = next.candidateId;
         observations.set(obs.observationId, obs);
       }
       bumpRevision();
@@ -291,6 +373,12 @@ export function createFuzzyWorkspace() {
             });
           }
           if (observations.delete(`obs_${cid}`)) affected += 1;
+          affected += 1;
+        }
+      }
+      for (const [oid, obs] of observations.entries()) {
+        if (obs.sourcePropositionId === propositionId) {
+          observations.delete(oid);
           affected += 1;
         }
       }
@@ -360,18 +448,77 @@ export function createFuzzyWorkspace() {
             isLaboratoryAssumption: Boolean(options.asMathematicalAssumption)
           });
         }
+        if (scope === "full_model") {
+          // Register any additional input/output concepts provided
+          for (const extraC of Array.isArray(labExport.concepts) ? labExport.concepts : []) {
+            if (extraC && extraC.conceptId && !concepts.has(extraC.conceptId)) {
+              this.addConcept({
+                ...extraC,
+                userConfirmed: !options.asMathematicalAssumption,
+                provenance: obsProvenance,
+                importedFromLab: true
+              });
+            }
+          }
+          // §3.2 Validate every referenced antecedent & consequent set exists before accepting transfer
+          for (const r of Array.isArray(labExport.rules) ? labExport.rules : []) {
+            for (const ant of Array.isArray(r.antecedents) ? r.antecedents : []) {
+              const sid = canonicalUnicodeIdentity(ant.setId || "");
+              if (!sets.has(ant.setId) && !sets.has(sid)) {
+                throw new Error(`missing_antecedent_set:${ant.setId}`);
+              }
+            }
+            if (r.consequent?.setId) {
+              const csid = canonicalUnicodeIdentity(r.consequent.setId);
+              if (!sets.has(r.consequent.setId) && !sets.has(csid)) {
+                throw new Error(`missing_consequent_set:${r.consequent.setId}`);
+              }
+            }
+          }
+          // §3.2 Verify numerical reproduction within declared tolerance when expectedOutputValue is provided
+          if (typeof labExport.expectedOutputValue === "number") {
+            const tol = typeof labExport.reproductionTolerance === "number" ? labExport.reproductionTolerance : 0.02;
+            const verifyCtx = labExport.contextId || "genel";
+            const checkEval = runFuzzyInference({
+              concepts: [...concepts.values()],
+              sets: [...sets.values()],
+              rules: [...rules.values()],
+              observations: [...observations.values()],
+              contextId: verifyCtx,
+              operatorFamily,
+              defuzzificationMethod,
+              samplingResolution: 100,
+              requireUserConfirmation: false,
+              strictDomain: true
+            });
+            const actualOut = typeof checkEval.outputValue === "number" ? checkEval.outputValue : null;
+            if (actualOut === null || Math.abs(actualOut - labExport.expectedOutputValue) > tol) {
+              throw new Error(`reproduction_mismatch:expected=${labExport.expectedOutputValue},actual=${actualOut},tol=${tol}`);
+            }
+          }
+        }
         lastImportRollbackSnapshot = beforeSnap;
+        const excludedModelDefinitions = scope === "observations_only"
+          ? ["membership_functions", "rules", "operator_family", "aggregation_policy", "defuzzification_method"]
+          : [];
         return {
           imported: true,
           importScope: scope,
           workspaceRevision: revisionCounter,
           provenance: obsProvenance,
+          isHypotheticalModel: Boolean(options.asMathematicalAssumption),
+          isRealWorldPhilosophicalBelief: !options.asMathematicalAssumption,
           operatorFamilyChanged: prevOperatorFamily !== operatorFamily,
           previousOperatorFamily: prevOperatorFamily,
           currentOperatorFamily: operatorFamily,
           canRollback: true,
+          excludedModelDefinitions,
+          exclusionNoteTr: scope === "observations_only"
+            ? "Yalnızca gözlemler aktarıldı; üyelik fonksiyonları, kurallar, operatör ailesi ve durulaştırma politikası aktif oturuma aktarılmadı."
+            : "",
           summary: {
             conceptId: labExport.concept?.conceptId || null,
+            conceptsCount: concepts.size,
             setsCount: scope === "full_model" ? (labExport.sets || []).length : 0,
             rulesCount: scope === "full_model" ? (labExport.rules || []).length : 0,
             observationsCount: (labExport.observations || []).length,
@@ -437,6 +584,7 @@ export function createFuzzyWorkspace() {
     },
     addObservation(input) {
       const obs = createFuzzyObservation(input);
+      if (input && input.sourcePropositionId) obs.sourcePropositionId = input.sourcePropositionId;
       observations.set(obs.observationId, obs);
       bumpRevision();
       return structuredClone(obs);

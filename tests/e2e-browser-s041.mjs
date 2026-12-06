@@ -470,6 +470,141 @@ async function runE2E() {
     assert.ok(dialogueRes.stageAfterUndo < dialogueRes.stageBeforeUndo, "Geri Al (Undo) önceki aşamaya dönmeli");
     console.log("✔ E2E-09: Normal diyalog akışı (dereceli ifade + canlı SADE akışı + Geri Al + sıfır otomatik sayısal atama) doğrulandı");
 
+    // 10. §3.4 Actual Strategy Delivery Verification: DOM text == SADE committed question, delivery record, single-recording, Undo restores history, hybrid mismatch & API failure fallback
+    const deliveryRes = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Adalet ve eşitlik");
+      await new Promise(r => setTimeout(r, 200));
+
+      const histBefore = api.sade.session.strategyState.getState().previouslyAskedQuestions.length;
+      await api.openOmegaDraftPreview("Adalet yalnızca eşitliktir.");
+      await new Promise(r => setTimeout(r, 200));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 250));
+
+      const st = api.getState();
+      const node = st.currentNode;
+      const renderedText = (document.querySelector("#questionHeading, [data-question-text], main h2")?.innerText || "").trim();
+      const sadeStrat = node?.sadeStrategy || null;
+      const delivery = node?.sadeDelivery || null;
+      const histAfter = api.sade.session.strategyState.getState().previouslyAskedQuestions;
+      const histCountDelta = histAfter.length - histBefore;
+      const lastRecorded = histAfter[histAfter.length - 1] || null;
+
+      // Undo must restore BOTH reasoning propositions AND delivered-question history
+      api.handleStepBack();
+      await new Promise(r => setTimeout(r, 200));
+      const histAfterUndo = api.sade.session.strategyState.getState().previouslyAskedQuestions.length;
+
+      // Hybrid Gemini mismatch & API failure fallback check
+      api.setEngineMode("hybrid");
+      const origFetch = window.fetch;
+      let mockMode = "mismatch";
+      window.fetch = async (url, opts) => {
+        if (String(url).includes("/api/socratest")) {
+          if (mockMode === "fail") return new Response("Server Error", { status: 503 });
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              question: "Uydurma alakasız Gemini sorusu?",
+              context: "Gemini geçiş metni.",
+              options: [
+                { label: "Seçenek A", intent: "a", delta: {} },
+                { label: "Seçenek B", intent: "b", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+      let hybridMismatchOk = false;
+      let apiFailureFallbackOk = false;
+      try {
+        await api.openOmegaDraftPreview("Adalet yalnızca eşitliktir.");
+        await new Promise(r => setTimeout(r, 150));
+        await api.confirmOmegaDraftAndSubmit();
+        await new Promise(r => setTimeout(r, 250));
+        const stM = api.getState();
+        hybridMismatchOk = Boolean(stM.currentNode?.question) && stM.currentNode.question !== "Uydurma alakasız Gemini sorusu?";
+
+        api.handleStepBack();
+        await new Promise(r => setTimeout(r, 150));
+        mockMode = "fail";
+        await api.openOmegaDraftPreview("Adalet yalnızca eşitliktir.");
+        await new Promise(r => setTimeout(r, 150));
+        await api.confirmOmegaDraftAndSubmit();
+        await new Promise(r => setTimeout(r, 250));
+        const stF = api.getState();
+        apiFailureFallbackOk = Boolean(stF.currentNode?.question && stF.currentNode.question.length > 10);
+      } finally {
+        window.fetch = origFetch;
+        api.setEngineMode("local");
+      }
+
+      return {
+        nodeQuestion: node?.question || "",
+        renderedText,
+        sadeSelectedQuestion: sadeStrat?.selected?.questionText || null,
+        sadeSelectedStrategy: sadeStrat?.selected?.strategyType || null,
+        deliveryStrategy: delivery?.selectedStrategy || null,
+        deliveryQuestion: delivery?.deliveredQuestionText || null,
+        groundingCount: Array.isArray(delivery?.groundingRefs) ? delivery.groundingRefs.length : (sadeStrat?.selected?.groundingReferences?.length || 0),
+        histBefore,
+        histCountDelta,
+        lastRecordedText: lastRecorded?.questionText || null,
+        histAfterUndo,
+        hybridMismatchOk,
+        apiFailureFallbackOk
+      };
+    })()`);
+
+    if (deliveryRes.sadeSelectedQuestion) {
+      assert.equal(deliveryRes.nodeQuestion, deliveryRes.sadeSelectedQuestion, "Düğüm sorusu seçilen SADE sorusuyla birebir eşleşmeli");
+      if (deliveryRes.renderedText) {
+        assert.ok(deliveryRes.renderedText.includes(deliveryRes.sadeSelectedQuestion.slice(0, 24)), "DOM'daki soru metni SADE sorusunu göstermeli");
+      }
+      if (deliveryRes.deliveryStrategy) {
+        assert.equal(deliveryRes.deliveryStrategy, deliveryRes.sadeSelectedStrategy, "Teslim kaydı strateji kimliği seçilen stratejiyle eşleşmeli");
+      }
+      assert.equal(deliveryRes.histCountDelta, 1, "Teslim edilen soru tur başına tam 1 kez kaydedilmeli");
+      assert.equal(deliveryRes.lastRecordedText, deliveryRes.sadeSelectedQuestion, "Geçmiş kaydı ekrandaki soruyla eşleşmeli");
+    }
+    assert.equal(deliveryRes.histAfterUndo, deliveryRes.histBefore, "Geri Al (Undo) teslim geçmişini de önceki tura geri yüklemeli");
+    assert.equal(deliveryRes.hybridMismatchOk, true, "Hibrit modda Gemini farklı soru döndürürse SADE sorusu korunmalı");
+    assert.equal(deliveryRes.apiFailureFallbackOk, true, "API hatasında yerel yedekle SADE sorusu sunulmalı");
+    console.log("✔ E2E-10: §3.4 Canlı strateji DOM eşleşmesi, tekil kayıt, Undo geçmiş geri yüklemesi, hibrit uyumsuzluk ve API hata yedeği doğrulandı");
+
+    // 11. Sprint 05: Developer-Only Scientific Evaluation Laboratory isolation & read-only interaction
+    const sciLabCheck = await evalJs(`(() => {
+      const btnBefore = document.getElementById("openScientificLabBtn");
+      const hiddenInNormal = btnBefore ? btnBefore.classList.contains("hidden") : false;
+      window.__socratestTestApi.enableDevMode();
+      const visibleInDev = btnBefore ? !btnBefore.classList.contains("hidden") : false;
+      btnBefore.click();
+      const modal = document.getElementById("scientificLabModal");
+      const modalOpened = modal ? !modal.classList.contains("hidden") : false;
+      const bodyText = document.getElementById("scientificLabBody")?.innerText || "";
+      const hasSkippedOffline = bodyText.includes("Skipped (Offline)");
+      const hasPendingHuman = bodyText.includes("Pending / Bekliyor");
+      const firstCaseBtn = document.querySelector(".sci-case-btn");
+      if (firstCaseBtn) firstCaseBtn.click();
+      const inspectorOpen = !document.getElementById("sciCaseInspectorDetail")?.classList.contains("hidden");
+      window.__socratestTestApi.disableDevMode();
+      const closedOnExit = modal ? modal.classList.contains("hidden") : false;
+      const hiddenOnExit = btnBefore ? btnBefore.classList.contains("hidden") : false;
+      return { hiddenInNormal, visibleInDev, modalOpened, hasSkippedOffline, hasPendingHuman, inspectorOpen, closedOnExit, hiddenOnExit };
+    })()`);
+    assert.equal(sciLabCheck.hiddenInNormal, true, "Bilimsel Lab düğmesi normal modda gizli olmalı");
+    assert.equal(sciLabCheck.visibleInDev, true, "Bilimsel Lab düğmesi Geliştirici Modunda görünür olmalı");
+    assert.equal(sciLabCheck.modalOpened, true, "Bilimsel Lab modalı açılmalı");
+    assert.equal(sciLabCheck.hasSkippedOffline, true, "Canlı LLM grupları açıkça Skipped (Offline) gösterilmeli");
+    assert.equal(sciLabCheck.hasPendingHuman, true, "İnsan değerlendirmesi açıkça Pending / Bekliyor gösterilmeli");
+    assert.equal(sciLabCheck.inspectorOpen, true, "Etkileşimli vaka incelemesi açılmalı");
+    assert.equal(sciLabCheck.closedOnExit, true, "Geliştirici Modundan çıkınca Bilimsel Lab kapanmalı");
+    assert.equal(sciLabCheck.hiddenOnExit, true, "Geliştirici Modundan çıkınca Bilimsel Lab düğmesi gizlenmeli");
+    console.log("✔ E2E-11: Sprint 05 Bilimsel Değerlendirme Laboratuvarı geliştirici modu izolasyonu ve vaka incelemesi doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

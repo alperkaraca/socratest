@@ -101,6 +101,7 @@ export function createSession() {
         if (draft.fuzzyCandidate.isFuzzyCandidate && !previous) {
           fuzzyWorkspace.registerNaturalLanguageFuzzyCandidate(draft.fuzzyCandidate, {
             propositionId: id,
+            propositionRevision: nextRevision,
             sourceText: record.quote || draft.quote || "",
             contextId: record.situationalContext || record.scope || "genel"
           });

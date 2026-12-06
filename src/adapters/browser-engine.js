@@ -1,3 +1,4 @@
+export { SCIENTIFIC_DASHBOARD_SNAPSHOT } from "./scientific-dashboard-data.js";
 /**
  * Thin Browser Adapter between index.html UI, Sprint 02 Semantic Layer (src/semantic/*),
  * and SADE Core (src/core/*).

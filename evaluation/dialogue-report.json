@@ -1,0 +1,1106 @@
+{
+  "reportType": "socratest_multiturn_dialogue_evaluation_v1",
+  "generatedAt": "2026-12-06T00:06:00.559Z",
+  "datasetId": "tr-dialogue-v1",
+  "dialogueCount": 30,
+  "totalTurns": 150,
+  "fullPassDialogues": 24,
+  "dialogueFullPassRate": {
+    "value": 0.8,
+    "status": "evaluated",
+    "numerator": 24,
+    "denominator": 30
+  },
+  "dialogueFullPassWilson95": {
+    "status": "evaluated",
+    "successes": 24,
+    "n": 30,
+    "proportion": 0.8,
+    "lower": 0.6269,
+    "upper": 0.9049,
+    "method": "wilson_95"
+  },
+  "clusteredDialogueBootstrap95": {
+    "status": "evaluated",
+    "n": 30,
+    "seed": 202605,
+    "iterations": 1000,
+    "mean": 0.9667,
+    "lower": 0.9389,
+    "upper": 0.9889,
+    "resamplingUnit": "dialogue_cluster"
+  },
+  "turnLevelPassRate": {
+    "value": 0.96,
+    "status": "evaluated",
+    "numerator": 144,
+    "denominator": 150
+  },
+  "staleContextViolationRate": {
+    "value": 0,
+    "status": "evaluated",
+    "numerator": 0,
+    "denominator": 24
+  },
+  "terminationComplianceRate": {
+    "value": 0,
+    "status": "evaluated",
+    "numerator": 0,
+    "denominator": 6
+  },
+  "falseAttributionCount": 0,
+  "unauthorizedNumericCount": 0,
+  "clusteringNoteTr": "Aynı diyalog içindeki turlar bağımsız gözlem kabul edilmez; güven aralığı diyalog düzeyinde kümelenmiş (clustered) bootstrap ile hesaplanmıştır.",
+  "dialogueResults": [
+    {
+      "dialogueId": "DLG-01",
+      "domain": "ethics",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-02",
+      "domain": "epistemology",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-03",
+      "domain": "metaphysics",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-04",
+      "domain": "political_philosophy",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-05",
+      "domain": "philosophy_of_mind",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-06",
+      "domain": "philosophy_of_science",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-07",
+      "domain": "free_will",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-08",
+      "domain": "justice",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-09",
+      "domain": "identity",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-10",
+      "domain": "responsibility",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-11",
+      "domain": "meaning_and_value",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-12",
+      "domain": "ethics",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-13",
+      "domain": "epistemology",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-14",
+      "domain": "metaphysics",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-15",
+      "domain": "political_philosophy",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-16",
+      "domain": "philosophy_of_mind",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-17",
+      "domain": "philosophy_of_science",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-18",
+      "domain": "free_will",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-19",
+      "domain": "justice",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-20",
+      "domain": "identity",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-21",
+      "domain": "responsibility",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-22",
+      "domain": "meaning_and_value",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-23",
+      "domain": "ethics",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-24",
+      "domain": "epistemology",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-25",
+      "domain": "metaphysics",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-26",
+      "domain": "political_philosophy",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "normative_qualification",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-27",
+      "domain": "philosophy_of_mind",
+      "turnCount": 6,
+      "passedTurns": 5,
+      "dialogueScore": 0.8333,
+      "allTurnsPassed": false,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "counterexample_discussion",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 6,
+          "role": "termination",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-28",
+      "domain": "philosophy_of_science",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "explicit_revision",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "topic_change",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "graded_endorsement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-29",
+      "domain": "free_will",
+      "turnCount": 4,
+      "passedTurns": 4,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "third_party_view",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "rejected_interpretation",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-30",
+      "domain": "justice",
+      "turnCount": 5,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
+      "turnLogs": [
+        {
+          "turn": 1,
+          "role": "initial_claim",
+          "passed": true
+        },
+        {
+          "turn": 2,
+          "role": "graded_endorsement",
+          "passed": true
+        },
+        {
+          "turn": 3,
+          "role": "context_distinction",
+          "passed": true
+        },
+        {
+          "turn": 4,
+          "role": "belief_retraction",
+          "passed": true
+        },
+        {
+          "turn": 5,
+          "role": "concept_refinement",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

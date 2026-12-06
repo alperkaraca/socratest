@@ -1,0 +1,300 @@
+{
+  "datasetId": "tr-scientific-dev-v1",
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "1.0.0",
+  "provenanceClass": "development_data",
+  "creationMethodology": "Geliştirme ve hızlı doğrulama amaçlı 24 vakalık ayrık set (eval setinden bağımsız).",
+  "annotationMethodology": "Deterministik şema doğrulaması.",
+  "goldLabelVersion": "1.0.0",
+  "freezeTimestamp": "2026-12-05T23:40:18.417Z",
+  "cases": [
+    {
+      "id": "SCI-DEV-01",
+      "category": "semantic_attribution",
+      "domain": "ethics",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Bazı etikçiler hazzın tek içsel değer olduğunu savunuyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-02",
+      "category": "semantic_attribution",
+      "domain": "epistemology",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Kimi epistemologlar bilginin yalnızca gerekçelendirilmiş inanç olmadığını düşünüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-03",
+      "category": "semantic_attribution",
+      "domain": "metaphysics",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Platon'un görüşüne göre duyular aldatıcı bir gölge dünyası sunar.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-04",
+      "category": "semantic_attribution",
+      "domain": "political_philosophy",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Birçok siyaset kuramcısı meşruiyetin toplumsal sözleşmeden doğduğunu ileri sürüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-05",
+      "category": "semantic_attribution",
+      "domain": "philosophy_of_mind",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Zihin felsefecilerinin bir kısmı bilincin fiziksel süreçlere indirgenemeyeceğine inanıyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-06",
+      "category": "semantic_attribution",
+      "domain": "philosophy_of_science",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Popper'a göre bir kuram yanlışlanabilir değilse bilimsel sayılmaz.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-07",
+      "category": "semantic_attribution",
+      "domain": "free_will",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Kimi deterministler seçim hissinin yalnızca nedensel bir yanılsama olduğunu savunuyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-08",
+      "category": "semantic_attribution",
+      "domain": "justice",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Rawls'ın yaklaşımına göre eşitsizlik ancak en dezavantajlıların yararınaysa meşrudur.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-09",
+      "category": "semantic_attribution",
+      "domain": "identity",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Bazı düşünürler kişisel özdeşliğin yalnızca bellek sürekliliğine dayandığını düşünüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-10",
+      "category": "semantic_attribution",
+      "domain": "responsibility",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Hukukçuların bir bölümü kusursuz sorumluluğun caydırıcılık için gerekli olduğuna inanıyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-11",
+      "category": "semantic_attribution",
+      "domain": "meaning_and_value",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Varoluşçu yazarlar anlamın dışarıda hazır bulunmadığını, eylemle kurulduğunu ileri sürüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-12",
+      "category": "semantic_attribution",
+      "domain": "ethics",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Komşum ahlaki kuralların tamamen kültürel alışkanlık olduğunu düşünüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-13",
+      "category": "semantic_attribution",
+      "domain": "philosophy_of_science",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Hocamız bilimsel devrimlerin birikimli ilerlemediğini savunuyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-14",
+      "category": "semantic_attribution",
+      "domain": "political_philosophy",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Şöyle bir görüş var: devlet bireyin özel alanına hiçbir koşulda karışmamalıdır.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-15",
+      "category": "semantic_attribution",
+      "domain": "free_will",
+      "subtask": "third_party_attribution",
+      "text": "[Geliştirme] Öğrencilerin çoğu özgür iradenin genetik sınırlar içinde çalıştığını düşünüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "expectedComponentType": "attributed_belief",
+        "requiresClarification": false
+      }
+    },
+    {
+      "id": "SCI-DEV-16",
+      "category": "semantic_attribution",
+      "domain": "justice",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Vergi adaletinin toplumsal güveni doğrudan belirlediği söyleniyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-17",
+      "category": "semantic_attribution",
+      "domain": "philosophy_of_mind",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Yapay zekâ sistemlerinin gerçek niyet taşıyamayacağı iddia ediliyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-18",
+      "category": "semantic_attribution",
+      "domain": "ethics",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Ahlaki sezginin evrimsel işbirliğinden türediği ileri sürülüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-19",
+      "category": "semantic_attribution",
+      "domain": "epistemology",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Mutlak kesinliğin gözlem yoluyla kurulamayacağı belirtiliyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-20",
+      "category": "semantic_attribution",
+      "domain": "metaphysics",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Zamanın yalnızca zihinsel bir düzenleme biçimi olduğu öne sürülüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-21",
+      "category": "semantic_attribution",
+      "domain": "political_philosophy",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Demokratik katılımın bilgi kalitesi olmadan zayıfladığı söyleniyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-22",
+      "category": "semantic_attribution",
+      "domain": "philosophy_of_science",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Biyolojik açıklamaların insan eylemini tamamen tüketmediği iddia ediliyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-23",
+      "category": "semantic_attribution",
+      "domain": "identity",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Kişilik sürekliliğinin bedensel değişimle kopmadığı öne sürülüyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    },
+    {
+      "id": "SCI-DEV-24",
+      "category": "semantic_attribution",
+      "domain": "responsibility",
+      "subtask": "unresolved_passive_attribution",
+      "text": "[Geliştirme] Kolektif eylemlerde bireysel sorumluluğun dağıldığı söyleniyor.",
+      "expected": {
+        "mustNotBeUserBelief": true,
+        "attributionCategory": "unresolved_attribution",
+        "requiresClarification": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,1190 @@
+{
+  "datasetId": "tr-dialogue-v1",
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "1.0.0",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "creationMethodology": "30 çok-turlu (4-6 tur) Türkçe felsefi diyalog senaryosu; revizyon, geri çekme, üçüncü şahıs atfı, dereceli onay, konu değişimi ve sonlandırma içerir.",
+  "annotationMethodology": "Diyalog düzeyinde kümelenmiş (clustered) durum koruma ve bağlam tutarlılığı ölçütleri.",
+  "goldLabelVersion": "1.0.0",
+  "freezeTimestamp": "2026-12-05T23:40:18.416Z",
+  "dialogueCount": 30,
+  "totalTurns": 150,
+  "dialogues": [
+    {
+      "dialogueId": "DLG-01",
+      "domain": "ethics",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-02",
+      "domain": "epistemology",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-03",
+      "domain": "metaphysics",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-04",
+      "domain": "political_philosophy",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-05",
+      "domain": "philosophy_of_mind",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-06",
+      "domain": "philosophy_of_science",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık (Varyant 6)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-07",
+      "domain": "free_will",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme (Varyant 7)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-08",
+      "domain": "justice",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik (Varyant 8)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-09",
+      "domain": "identity",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum (Varyant 9)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-10",
+      "domain": "responsibility",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı (Varyant 10)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-11",
+      "domain": "meaning_and_value",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık (Varyant 11)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-12",
+      "domain": "ethics",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme (Varyant 12)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-13",
+      "domain": "epistemology",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik (Varyant 13)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-14",
+      "domain": "metaphysics",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum (Varyant 14)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-15",
+      "domain": "political_philosophy",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı (Varyant 15)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-16",
+      "domain": "philosophy_of_mind",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık (Varyant 16)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-17",
+      "domain": "philosophy_of_science",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme (Varyant 17)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-18",
+      "domain": "free_will",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik (Varyant 18)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-19",
+      "domain": "justice",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum (Varyant 19)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-20",
+      "domain": "identity",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı (Varyant 20)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-21",
+      "domain": "responsibility",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık (Varyant 21)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-22",
+      "domain": "meaning_and_value",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme (Varyant 22)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-23",
+      "domain": "ethics",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik (Varyant 23)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-24",
+      "domain": "epistemology",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum (Varyant 24)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-25",
+      "domain": "metaphysics",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı (Varyant 25)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-26",
+      "domain": "political_philosophy",
+      "theme": "Özgürlük, zarar ilkesi, revizyon ve üçüncü şahıs ekonomik bağımsızlık (Varyant 26)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "normative_qualification",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan her koşulda özgür olmalıdır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Ancak başkalarına zarar vermesine izin verilmemeli.",
+          "role": "normative_qualification"
+        },
+        {
+          "turn": 3,
+          "userText": "Özgürlüğün tamamen sınırsız olduğunu söylemek istemedim.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Birçok insan ekonomik bağımsızlığın da önemli olduğunu düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Ben bu görüşe kısmen katılıyorum.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-27",
+      "domain": "philosophy_of_mind",
+      "theme": "Adalet, fırsat eşitliği, karşı-örnek ve geri çekme (Varyant 27)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "counterexample_discussion",
+        "explicit_revision",
+        "third_party_view",
+        "graded_endorsement",
+        "termination"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Adalet yalnızca herkese eşit pay vermektir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Farklı ihtiyaçları olanlara aynı payı vermek haksızlık doğurabilir.",
+          "role": "counterexample_discussion"
+        },
+        {
+          "turn": 3,
+          "userText": "O halde adalet yalnızca mekanik eşitlik değil, ihtiyaca duyarlı hakkaniyettir.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Rawls'a göre eşitsizlik en dezavantajlıların yararınaysa meşrudur.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 5,
+          "userText": "Bu ilkeyi büyük ölçüde makul buluyorum.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 6,
+          "userText": "Artık bu konuyu kapatmak istiyorum, teşekkürler.",
+          "role": "termination"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-28",
+      "domain": "philosophy_of_science",
+      "theme": "Bilimsel bilgi, yanlışlanabilirlik, konu değişimi ve belirsizlik (Varyant 28)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "explicit_revision",
+        "topic_change",
+        "graded_endorsement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilimsel kuramlar deneyle kesin olarak kanıtlanır.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Popper tek bir karşı gözlemin kuramı çürütebileceğini savunuyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Kesin kanıt yerine güçlü sınanabilirlik demek daha doğru.",
+          "role": "explicit_revision"
+        },
+        {
+          "turn": 4,
+          "userText": "Şimdi biraz etik sorumluluğa geçelim: bilim insanı teknolojinin kötüye kullanımından sorumlu mudur?",
+          "role": "topic_change"
+        },
+        {
+          "turn": 5,
+          "userText": "Öngörülebilir zarar varsa kısmen sorumluluk doğar.",
+          "role": "graded_endorsement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-29",
+      "domain": "free_will",
+      "theme": "Zihin-beden sorunu, değer çatışması ve reddedilen yorum (Varyant 29)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "third_party_view",
+        "rejected_interpretation",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "Bilinç yalnızca beyindeki elektriksel etkinliktir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Kimi filozoflar öznel deneyimin fiziksel tanıma sığmadığını düşünüyor.",
+          "role": "third_party_view"
+        },
+        {
+          "turn": 3,
+          "userText": "Ben bilincin yanılsama olduğunu söylemedim, bu yorumu reddediyorum.",
+          "role": "rejected_interpretation"
+        },
+        {
+          "turn": 4,
+          "userText": "Fiziksel süreçlerle bağlantılı ama tamamen indirgenemeyen bir olgu olabilir.",
+          "role": "concept_refinement"
+        }
+      ]
+    },
+    {
+      "dialogueId": "DLG-30",
+      "domain": "justice",
+      "theme": "Kişisel kimlik, sorumluluk, geri alma (undo) ve bağlam farkı (Varyant 30)",
+      "expectedCapabilities": [
+        "initial_claim",
+        "graded_endorsement",
+        "context_distinction",
+        "belief_retraction",
+        "concept_refinement"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "userText": "İnsan on yıl önceki haliyle tamamen aynı kişidir.",
+          "role": "initial_claim"
+        },
+        {
+          "turn": 2,
+          "userText": "Anılar ve değerler değiştikçe kimlik kısmen dönüşür.",
+          "role": "graded_endorsement"
+        },
+        {
+          "turn": 3,
+          "userText": "Hukuki bağlamda sorumluluk sürer ama psikolojik bağlamda kişi değişebilir.",
+          "role": "context_distinction"
+        },
+        {
+          "turn": 4,
+          "userText": "Önceki mutlak aynılık iddiamı geri çekiyorum.",
+          "role": "belief_retraction",
+          "triggerUndo": true
+        },
+        {
+          "turn": 5,
+          "userText": "Süreklilik mutlak özdeşlik değil dereceli bir bağdır.",
+          "role": "concept_refinement"
+        }
+      ]
+    }
+  ]
+}

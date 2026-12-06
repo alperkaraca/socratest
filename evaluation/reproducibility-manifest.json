@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "5.0.0",
+  "generatedAt": "2026-12-06T00:06:00.265Z",
+  "project": "Socratest — SADE v5.0.0",
+  "gitCommit": "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
+  "nodeVersion": "v23.7.0",
+  "platform": "darwin arm64",
+  "metricRegistryVersion": "1.0.0",
+  "randomSeeds": {
+    "experimentBootstrapSeed": 20260501,
+    "dialogueClusteredBootstrapSeed": 20260501,
+    "humanEvalBlindingSeed": 20260501
+  },
+  "datasetHashes": {
+    "datasets/tr-scientific-v1.json": "4cebb34afcbeea5855c1e927fe81108df28da9920d0bc1159ba813b64f2ab275",
+    "datasets/tr-dialogue-v1.json": "39a29cd411e4ef45a23e5e998c4fbfb24fd073a5010829ab228e05dd4466952b",
+    "datasets/tr-scientific-dev-v1.json": "f34dfa09dd8b135d64a49b9efba226855ed91ba498064544893383145b04075c",
+    "datasets/tr-scientific-rubric-v1.json": "f4cec5c9f5aec0f061871454863091e540041e8bc7c9055217804f11e65e9814",
+    "datasets/tr-scientific-dataset-card.md": "e0bab149b7ebc9af76f91f64afba7b45d942871f5319d910a3cd889979d4fc23"
+  },
+  "liveApiExecuted": false,
+  "liveApiPolicy": "offline_sandbox_no_fabricated_live_results",
+  "humanEvaluationStatus": "pending",
+  "cognitiveEnhancementStatus": "not_yet_empirically_established",
+  "reproductionCommands": [
+    "npm test",
+    "npm run eval:scientific",
+    "npm run eval:ablation",
+    "npm run eval:dialogue",
+    "npm run eval:adversarial",
+    "npm run eval:research:report",
+    "npm run test:e2e"
+  ]
+}
