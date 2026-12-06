@@ -25,7 +25,8 @@
     "eval:adversarial": "node evaluation/scientific/adversarial-runner.mjs --out evaluation/adversarial-report.json",
     "eval:scientific:pilot": "node evaluation/scientific/experiment-runner.mjs --live --pilot --budget 30 --out evaluation/scientific-pilot-report.json",
     "eval:research:report": "node evaluation/scientific/report-generator.mjs",
-    "test:e2e": "node tests/e2e-browser-s041.mjs"
+    "test:e2e": "node tests/e2e-browser-s041.mjs",
+    "eval:experience": "node evaluation/scientific/experience-runner.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

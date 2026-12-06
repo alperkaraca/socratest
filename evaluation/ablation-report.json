@@ -1,6 +1,6 @@
 {
   "reportType": "socratest_ablation_study_v1",
-  "generatedAt": "2026-12-06T00:06:00.473Z",
+  "generatedAt": "2026-12-06T22:06:37.019Z",
   "datasetId": "tr-scientific-v1",
   "researchOnlyNotice": "Bu ablasyon varyantları yalnızca araştırma amaçlıdır ve üretim paketine (.assetsignore ile) dahil edilmez.",
   "interactionCaveatTr": "Bileşen kaldırma sonuçları tamamen bağımsız katkılar olarak yorumlanmamalıdır; bir bileşenin kaldırılması başka bir metrikte ikincil etki doğurabilir.",
@@ -31,7 +31,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 3.608
+      "elapsedMs": 3.556
     },
     {
       "variantId": "no_semantic_grounding",
@@ -59,7 +59,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.02
+      "elapsedMs": 0.021
     },
     {
       "variantId": "no_attribution_protection",
@@ -87,7 +87,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 2.594
+      "elapsedMs": 2.514
     },
     {
       "variantId": "no_formal_reasoning",
@@ -143,7 +143,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 15,
       "repetitionCount": 0,
-      "elapsedMs": 0.013
+      "elapsedMs": 0.014
     },
     {
       "variantId": "no_argument_analysis",
@@ -199,7 +199,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.018
+      "elapsedMs": 0.017
     },
     {
       "variantId": "no_repetition_control",
@@ -227,7 +227,7 @@
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 40,
-      "elapsedMs": 5.294
+      "elapsedMs": 5.644
     },
     {
       "variantId": "no_proof_gating",
@@ -255,7 +255,7 @@
       "unsupportedInferenceCount": 10,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.03
+      "elapsedMs": 0.04
     },
     {
       "variantId": "no_delivery_enforcement",

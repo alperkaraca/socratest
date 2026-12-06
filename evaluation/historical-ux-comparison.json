@@ -1,0 +1,112 @@
+{
+  "reportType": "socratest_historical_ux_comparison_v1",
+  "generatedAt": "2026-12-06T22:06:37.118Z",
+  "comparedVersions": {
+    "originalCommit": "31fde595e0ab4e3ebca5ba43c4cced1282021b10",
+    "v410BaselineCommit": "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
+    "currentTargetVersion": "v5.0.0"
+  },
+  "fairnessNoticeTr": "Tarihsel sürüm kasıtlı olarak zayıflatılmamıştır; doğal dil üslubu ve jargonsuz sadeliği korunmuş, yalnızca deterministik SADE mekanizmaları (atıf koruması, bağlam/istisna/değer çatışması ayrımı, revizyon takibi, dayanaklı strateji izi) açısından mimari farklar ölçülmüştür.",
+  "liveModelControlledComparisonStatus": "skipped_offline",
+  "humanBlindedPreferenceStatus": "pending",
+  "metricsComparison": {
+    "attributionSafety": {
+      "original": {
+        "value": 0.8667,
+        "status": "evaluated",
+        "numerator": 26,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "exceptionAndValueConflictSafety": {
+      "original": {
+        "value": 0.4,
+        "status": "evaluated",
+        "numerator": 12,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "revisionStateTracking": {
+      "original": {
+        "value": 0.9,
+        "status": "evaluated",
+        "numerator": 27,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "nonLeadingNeutrality": {
+      "original": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "cognitiveAccessibilityJargonFree": {
+      "original": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "groundedQuestionTargeting": {
+      "original": {
+        "value": 0,
+        "status": "evaluated",
+        "numerator": 0,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    },
+    "overallCompositePass": {
+      "original": {
+        "value": 0,
+        "status": "evaluated",
+        "numerator": 0,
+        "denominator": 30
+      },
+      "currentSade": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 30,
+        "denominator": 30
+      }
+    }
+  }
+}

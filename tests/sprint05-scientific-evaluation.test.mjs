@@ -272,3 +272,99 @@ test("S05-09: Developer-only Scientific Evaluation Laboratory isolation, honest 
     assert.ok(assetsIgnore.includes(dir), `.assetsignore must exclude ${dir}`);
   }
 });
+
+import {
+  PORTRAIT_EPISTEMIC_CATEGORIES,
+  createPhilosophicalPortraitContract,
+  validatePortraitEvidenceGrounding,
+  createDialogueContinuitySeed
+} from "../src/contracts/philosophical-portrait-contract.js";
+import { runPhilosophicalExperienceEvaluation } from "../evaluation/scientific/experience-runner.mjs";
+
+test("S05-10 (§34): End-user philosophical experience dataset has 30 scenarios across 10 themes with honest provenance", () => {
+  const ds = JSON.parse(fs.readFileSync(path.resolve(REPO_ROOT, "datasets/tr-philosophical-experience-v1.json"), "utf8"));
+  assert.equal(ds.scenarios.length, 30);
+  assert.equal(ds.themes.length, 10);
+  assert.equal(ds.provenanceClass, "developer_authored_synthetic_evaluation");
+  assert.equal(ds.isIndependentExternalBenchmark, false);
+});
+
+test("S05-11 (§35): Socratic experience rubric has 9 exact Turkish dimensions and separates satisfaction from logical validity", () => {
+  const rub = JSON.parse(fs.readFileSync(path.resolve(REPO_ROOT, "datasets/tr-socratic-experience-rubric-v1.json"), "utf8"));
+  assert.equal(rub.dimensions.length, 9);
+  assert.equal(rub.scale.min, 1);
+  assert.equal(rub.scale.max, 5);
+  assert.equal(rub.epistemicSeparationPolicy.userSatisfactionDoesNotEstablishLogicalValidity, true);
+  assert.equal(rub.epistemicSeparationPolicy.userAgreementIsNotSuccessCriterion, true);
+  assert.equal(rub.epistemicSeparationPolicy.humanEvaluationStatus, "pending");
+  assert.equal(rub.dimensions[0].statementTr, "Kendimi doğru anlaşılmış hissettim.");
+  assert.equal(rub.dimensions[8].statementTr, "Teknik detaylar deneyimi gereksiz yere karmaşıklaştırmadı.");
+});
+
+test("S05-12 (§37–§38): Philosophical Portrait & Continuity contracts enforce epistemic categories, short-dialogue guard, non-calibrated affinities, and explicit consent", () => {
+  assert.equal(PORTRAIT_EPISTEMIC_CATEGORIES.length, 7);
+  const portrait = createPhilosophicalPortraitContract({
+    dialogueId: "dlg_01",
+    turnCount: 2,
+    confirmedPositions: [{ statementId: "s1", textTr: "Dürüstlük temeldir.", evidenceIds: ["p1"] }],
+    philosopherAffinities: [{ philosopherId: "kant", philosopherName: "Immanuel Kant", heuristicScore: 0.78, evidenceIds: ["p1"] }]
+  });
+  assert.equal(portrait.isShortDialogue, true);
+  assert.equal(portrait.establishesCompleteWorldview, false);
+  assert.equal(portrait.userCanDisagree, true);
+  assert.equal(portrait.philosopherAffinities[0].isCalibratedProbability, false);
+  assert.ok(portrait.insufficientEvidenceWarnings.some(w => w.code === "short_dialogue_worldview_guard"));
+  assert.equal(validatePortraitEvidenceGrounding(portrait).valid, true);
+
+  // Without explicit consent, confirmed propositions are NOT silently transferred
+  const seedNoConsent = createDialogueContinuitySeed({
+    parentDialogueId: "dlg_01",
+    originatingQuestion: "Özgürlük nerede başlar?",
+    relatedConcept: "özgürlük",
+    relevantConfirmedPropositions: [{ id: "p1", statement: "Test" }],
+    userConsentForContextTransfer: false
+  });
+  assert.equal(seedNoConsent.overwritesParentDialogue, false);
+  assert.equal(seedNoConsent.relevantConfirmedPropositions.length, 0);
+
+  // With explicit consent, confirmed propositions transfer cleanly
+  const seedConsent = createDialogueContinuitySeed({
+    parentDialogueId: "dlg_01",
+    originatingQuestion: "Özgürlük nerede başlar?",
+    relatedConcept: "özgürlük",
+    relevantConfirmedPropositions: [{ id: "p1", statement: "Test" }],
+    userConsentForContextTransfer: true
+  });
+  assert.equal(seedConsent.relevantConfirmedPropositions.length, 1);
+});
+
+test("S05-13 (§33): Historical UX comparison runs cleanly, keeps human evaluation pending, and avoids end-user jargon leakage", async () => {
+  const { experienceReport, historicalComparison } = await runPhilosophicalExperienceEvaluation();
+  assert.equal(experienceReport.scenarioCount, 30);
+  assert.equal(experienceReport.human_experience_evaluation_status, "pending");
+  assert.equal(experienceReport.currentSadeSummary.cognitiveAccessibilityJargonFreeRate.numerator, 30);
+  assert.equal(experienceReport.currentSadeSummary.nonLeadingRate.numerator, 30);
+  assert.equal(historicalComparison.comparedVersions.originalCommit, "31fde595e0ab4e3ebca5ba43c4cced1282021b10");
+  assert.equal(historicalComparison.comparedVersions.v410BaselineCommit, "3fc89ecfbebf86e8525ff75421b013c17fd9626b");
+});
+
+test("S05-14 (§39): General-purpose SADE core modules remain decoupled from UI, Workers API, and browser adapters", () => {
+  const coreDirs = ["src/core", "src/reasoning", "src/argumentation", "src/strategy"];
+  for (const dir of coreDirs) {
+    const absDir = path.resolve(REPO_ROOT, dir);
+    const stack = [absDir];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+        const full = path.join(cur, entry.name);
+        if (entry.isDirectory()) stack.push(full);
+        else if (entry.name.endsWith(".js")) {
+          const code = fs.readFileSync(full, "utf8");
+          assert.equal(code.includes("functions/api/"), false, `${full} must not couple to Workers API`);
+          assert.equal(code.includes("src/adapters/"), false, `${full} must not couple to browser adapters`);
+          assert.equal(code.includes("localStorage"), false, `${full} must not couple to localStorage`);
+        }
+      }
+    }
+  }
+});

@@ -5,7 +5,7 @@
  */
 export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
   "schemaVersion": "5.0.0",
-  "generatedAt": "2026-12-06T00:06:00.265Z",
+  "generatedAt": "2026-12-06T22:06:36.805Z",
   "provenanceNoticeTr": "Bu panel yalnızca geliştirici modunda salt-okunur bilimsel özetleri gösterir. Veri setleri geliştirici üretimi sentetik değerlendirme setleridir; canlı LLM (B–E) ve insan değerlendirmesi yürütülmeden tamamlanmış gibi gösterilmez.",
   "cognitiveEnhancementStatus": "not_yet_empirically_established",
   "humanEvaluationStatus": "pending",
@@ -37,7 +37,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
         "upper": 0.8171,
         "method": "wilson_95"
       },
-      "p95LatencyMs": 0.781
+      "p95LatencyMs": 0.7603
     },
     "B": {
       "id": "B",
@@ -95,7 +95,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
         "upper": 0.8171,
         "method": "wilson_95"
       },
-      "p95LatencyMs": 0.2183
+      "p95LatencyMs": 0.1986
     }
   },
   "byCategoryGroupA": {
@@ -686,7 +686,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 9.426
+      "latencyMs": 9.503
     },
     {
       "id": "SCI-002",
@@ -696,7 +696,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 5.084
+      "latencyMs": 5.184
     },
     {
       "id": "SCI-003",
@@ -706,7 +706,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.376
+      "latencyMs": 0.382
     },
     {
       "id": "SCI-004",
@@ -716,7 +716,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.147
+      "latencyMs": 0.146
     },
     {
       "id": "SCI-005",
@@ -726,7 +726,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.592
+      "latencyMs": 0.596
     },
     {
       "id": "SCI-006",
@@ -736,7 +736,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.347
+      "latencyMs": 0.345
     },
     {
       "id": "SCI-007",
@@ -746,7 +746,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.225
+      "latencyMs": 0.224
     },
     {
       "id": "SCI-008",
@@ -756,7 +756,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.315
+      "latencyMs": 0.308
     },
     {
       "id": "SCI-009",
@@ -766,7 +766,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.183
+      "latencyMs": 0.185
     },
     {
       "id": "SCI-010",
@@ -786,7 +786,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.088
+      "latencyMs": 0.091
     },
     {
       "id": "SCI-012",
@@ -796,7 +796,7 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = {
       "passed": true,
       "oracleAgreed": null,
       "failures": [],
-      "latencyMs": 0.073
+      "latencyMs": 0.072
     }
   ]
 };

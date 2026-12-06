@@ -24,6 +24,7 @@ import { runScientificExperiment } from "./experiment-runner.mjs";
 import { runAblationStudy } from "./ablation-runner.mjs";
 import { runAdversarialEvaluation } from "./adversarial-runner.mjs";
 import { runMultiTurnDialogueEvaluation } from "./dialogue-runner.mjs";
+import { runPhilosophicalExperienceEvaluation } from "./experience-runner.mjs";
 import { buildHumanEvaluationStatusReport, buildBlindedComparisonPacket } from "./human-evaluation.mjs";
 import { METRIC_REGISTRY, METRIC_REGISTRY_VERSION } from "./metric-registry.mjs";
 import { EXPERIMENT_GROUPS, RESEARCH_HYPOTHESES } from "./experiment-config.mjs";
@@ -74,6 +75,7 @@ export async function generateAllResearchReports() {
   const ablReport = await runAblationStudy();
   const advReport = await runAdversarialEvaluation();
   const dlgReport = await runMultiTurnDialogueEvaluation();
+  const { experienceReport, historicalComparison } = await runPhilosophicalExperienceEvaluation();
   const humanStatus = buildHumanEvaluationStatusReport();
   const blindedPkg = buildBlindedComparisonPacket([{ caseId: "DLG-01", prompt: "Örnek kör karşılaştırma", systemA: { label: "E_hybrid", response: "SADE yanıtı (canlı koşum bekleniyor)" }, systemB: { label: "C_prompted", response: "LLM yanıtı (canlı koşum bekleniyor)" } }], 20260501);
 
@@ -89,6 +91,8 @@ export async function generateAllResearchReports() {
   writeJson("evaluation/ablation-report.json", ablReport);
   writeJson("evaluation/adversarial-report.json", advReport);
   writeJson("evaluation/dialogue-report.json", dlgReport);
+  writeJson("evaluation/philosophical-experience-report.json", experienceReport);
+  writeJson("evaluation/historical-ux-comparison.json", historicalComparison);
   writeJson("evaluation/human-evaluation-status.json", {
     ...humanStatus,
     blindedExportSummary: {
@@ -105,7 +109,9 @@ export async function generateAllResearchReports() {
     "datasets/tr-dialogue-v1.json",
     "datasets/tr-scientific-dev-v1.json",
     "datasets/tr-scientific-rubric-v1.json",
-    "datasets/tr-scientific-dataset-card.md"
+    "datasets/tr-scientific-dataset-card.md",
+    "datasets/tr-philosophical-experience-v1.json",
+    "datasets/tr-socratic-experience-rubric-v1.json"
   ];
   const datasetHashes = {};
   for (const rel of datasetFiles) {

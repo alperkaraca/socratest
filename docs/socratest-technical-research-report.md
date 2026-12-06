@@ -39,7 +39,7 @@ SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yö
 `evaluation/scientific/oracles.mjs`, SADE'den bağımsız 5 matematiksel oracle uygular. Grup A'da genel oracle uyumu **49/64** (76.56%) olarak ölçülmüştür.
 
 ## 8. Çevrimdışı Deney Sonuçları (Grup A ve Grup F)
-- **Grup A (Local+SADE)**: 232/300 (77.33%), Wilson %95 GA: [72.27%, 81.71%], p95 gecikme: 0.781 ms.
+- **Grup A (Local+SADE)**: 232/300 (77.33%), Wilson %95 GA: [72.27%, 81.71%], p95 gecikme: 0.7603 ms.
 - **Grup F (Structured/Gold+SADE — Teşhis)**: 232/300 (77.33%), Wilson %95 GA: [72.27%, 81.71%].
 
 ## 9. Canlı LLM Deney Grupları Durumu (B–E)
@@ -71,7 +71,7 @@ Durum: `pending`. 13 boyutlu 1–5 sıralı rubrik (`datasets/tr-scientific-rubr
 Tüm oranlar Wilson %95 GA ile, çok turlu diyaloglar kümeli bootstrap GA ile, eşli ikili kıyaslamalar McNemar testi ile ve çoklu karşılaştırmalar Holm düzeltmesi ile hesaplanır.
 
 ## 15. Operasyonel Maliyet ve Gecikme Analizi
-Grup A deterministik çevrimdışı akıl yürütme p50=0.073 ms, p95=0.781 ms, max=9.426 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
+Grup A deterministik çevrimdışı akıl yürütme p50=0.072 ms, p95=0.7603 ms, max=9.503 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
 
 ## 16. Hata Taksonomisi ve Nitel Analiz
 Grup A hata dağılımı: `attribution_failure`: 5, `formal_reasoning_failure`: 5, `fuzzy_modeling_failure`: 3, `argument_classification_failure`: 31, `strategy_selection_failure`: 24. En belirgin gerçek sınırlamalar üçüncü-taraf kanıt ayrımı, örtük safsata geri çağırması, sonlu-alan/defeasible formal eşleşme ve sonlandırma stratejisi kataloğu olarak gözlenmiştir.

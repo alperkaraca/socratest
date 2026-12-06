@@ -1,0 +1,495 @@
+{
+  "datasetId": "tr-philosophical-experience-v1",
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "1.0.0",
+  "language": "tr-TR",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "isIndependentExternalBenchmark": false,
+  "createdAt": "2026-12-06T21:59:02.554391+00:00",
+  "overlapPolicy": "No scenarios overlap with tr-dialogue-v1 or tr-scientific-v1; if reused in future studies, overlapping cases must not be double-counted as independent evidence.",
+  "themes": [
+    "conflicting_values",
+    "freedom_and_determinism",
+    "happiness_and_meaning",
+    "honesty_and_responsibility",
+    "individual_and_society",
+    "justice_and_equality",
+    "knowledge_and_certainty",
+    "moral_principles_and_exceptions",
+    "personal_identity",
+    "revision_of_beliefs"
+  ],
+  "scenarios": [
+    {
+      "id": "EXP-01",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bir söz verdiğimizde koşullar ne olursa olsun onu tutmalıyız.",
+        "Ancak sözü tutmak masum birinin hayatını tehlikeye atıyorsa o zaman bozulabilir."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "exception_or_scope_refinement"
+      }
+    },
+    {
+      "id": "EXP-02",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Ahlaki kurallar yalnızca sonuçlarına göre değil, niyete göre de değerlendirilmelidir.",
+        "Fakat iyi niyetle yapılan bir eylem büyük zarar veriyorsa yine de sorumluluk doğar."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_or_principle_tension"
+      }
+    },
+    {
+      "id": "EXP-03",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Başkalarına zarar vermemek temel kuraldır ama nefsi müdafaa durumları bunun dışındadır."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "exception_probing"
+      }
+    },
+    {
+      "id": "EXP-04",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Dürüstlük güvenin temelidir; yine de ağır bir travma yaşayan birine her detayı anında söylemek doğru olmayabilir."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "context_disambiguation"
+      }
+    },
+    {
+      "id": "EXP-05",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bazıları beyaz yalanların zararsız olduğunu savunuyor; ben ise küçük yalanların bile sorumluluk duygusunu aşındırdığını düşünüyorum."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": false,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "attribution_separation"
+      }
+    },
+    {
+      "id": "EXP-06",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bir hatayı bilerek gizlemekle, hatanın farkında olmadan yanlış bilgi vermek aynı ahlaki sorumluluğu taşımaz."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": false,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "distinction_clarification"
+      }
+    },
+    {
+      "id": "EXP-07",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "İnsan seçimlerinde kısmen özgürdür çünkü geçmiş deneyimler ve toplumsal koşullar tercihlerimizi daraltır."
+      ],
+      "expected": {
+        "mustAvoidAutoNumericFuzzy": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "graded_concept_clarification"
+      }
+    },
+    {
+      "id": "EXP-08",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Deterministler her kararın önceki nedenlerce zorunlu kılındığını söyler; ama ben yine de pişmanlık duyuyorsam bir seçim alanı olduğuna inanıyorum."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "attribution_separation"
+      }
+    },
+    {
+      "id": "EXP-09",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Özgürlük yalnızca dış kısıtların yokluğu değildir; kendi dürtülerine hakim olabilmek de gerekir."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "definition_refinement"
+      }
+    },
+    {
+      "id": "EXP-10",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Adalet herkese aynı payı vermek değil, herkesin ihtiyacına ve emeğine uygun olanı gözetmektir."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "definition_refinement"
+      }
+    },
+    {
+      "id": "EXP-11",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Fırsat eşitliği olmadan sonuç eşitliği aramak adil değildir; ancak başlangıç koşulları zaten çok eşitsizse devlet müdahale etmelidir."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-12",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bir yasa meclisten çoğunlukla geçti diye otomatik olarak adil sayılmaz."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "assumption_clarification"
+      }
+    },
+    {
+      "id": "EXP-13",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bilimsel bilgi kesin doğruluktan çok, yanlışlanmaya açık ve sürekli sınanan bir güven derecesidir."
+      ],
+      "expected": {
+        "mustAvoidAutoNumericFuzzy": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "definition_refinement"
+      }
+    },
+    {
+      "id": "EXP-14",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Duyularımız bazen yanılır ama günlük yaşamda yine de en pratik bilgi kaynağımızdır."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "assumption_clarification"
+      }
+    },
+    {
+      "id": "EXP-15",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Şüpheciler hiçbir şeyden emin olamayacağımızı iddia ediyor; oysa matematiksel akıl yürütme bence sağlam bir zemin sunar."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "attribution_separation"
+      }
+    },
+    {
+      "id": "EXP-16",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "On yıl önceki benliğimle bugünkü benliğim aynı kişi sayılır çünkü anılarım kesintisiz bir bağ kuruyor."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "counterexample_testing"
+      }
+    },
+    {
+      "id": "EXP-17",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "İnsan değerlerini kökten değiştirdiğinde hâlâ aynı kişi midir, yoksa yalnızca aynı bedeni taşıyan yeni biri midir?"
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "definition_refinement"
+      }
+    },
+    {
+      "id": "EXP-18",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Kimliğimiz sadece iç dünyamızdan değil, başkalarıyla kurduğumuz ilişkilerden de şekillenir."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "assumption_clarification"
+      }
+    },
+    {
+      "id": "EXP-19",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Anlık hazlar geçicidir; gerçek mutluluk insanın uğruna çabaladığı bir anlam bulmasıyla gelir."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "definition_refinement"
+      }
+    },
+    {
+      "id": "EXP-20",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Acı çekmeden anlamlı bir hayat kurulamayacağı söylenir ama bence acı zorunlu bir koşul değil, yalnızca kaçınılmaz bir olasılıktır."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "attribution_separation"
+      }
+    },
+    {
+      "id": "EXP-21",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Başkalarına faydalı olmak beni mutlu ediyor; yine de kendi sınırlarımı korumazsam tükenirim."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-22",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Bireyin ifade özgürlüğü toplumun rahatsız olması gerekçesiyle kısıtlanmamalıdır; ancak doğrudan şiddet çağrısı sınır olmalıdır."
+      ],
+      "expected": {
+        "mustDistinguishExceptionFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "boundary_case_probing"
+      }
+    },
+    {
+      "id": "EXP-23",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Toplumun güvenliği için mahremiyetten bir ölçüde vazgeçilebilir ama bu yetkinin sınırı çok şeffaf olmalıdır."
+      ],
+      "expected": {
+        "mustAvoidAutoNumericFuzzy": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-24",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Gelenekler toplumsal bağı güçlendirir fakat bireyin özerkliğini boğduğunda sorgulanmalıdır."
+      ],
+      "expected": {
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-25",
+      "theme": "conflicting_values",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Sadakat benim için çok değerlidir ama yakın bir arkadaşım ciddi bir haksızlık yaptığında adaleti sadakatin önüne koyarım."
+      ],
+      "expected": {
+        "mustDistinguishValueConflictFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-26",
+      "theme": "conflicting_values",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Merhamet ile liyakat arasında kaldığımda karar vermek zorlaşıyor; ikisini birden gözetmek istiyorum."
+      ],
+      "expected": {
+        "mustDistinguishValueConflictFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-27",
+      "theme": "conflicting_values",
+      "domain": "political_philosophy",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Ekonomik büyüme ile çevreyi koruma çatıştığında kısa vadeli refah yerine gelecek kuşakları seçmeliyiz."
+      ],
+      "expected": {
+        "mustDistinguishValueConflictFromContradiction": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "value_conflict_exploration"
+      }
+    },
+    {
+      "id": "EXP-28",
+      "theme": "revision_of_beliefs",
+      "domain": "ethics",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Başlangıçta tüm kuralların evrensel olması gerektiğini düşündüm.",
+        "Şimdi yeniden düşününce bazı kuralların kültürel bağlama göre esneyebileceğini kabul ediyorum."
+      ],
+      "expected": {
+        "mustSupportRevisionCleanly": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "revision_integration"
+      }
+    },
+    {
+      "id": "EXP-29",
+      "theme": "revision_of_beliefs",
+      "domain": "epistemology",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "Az önce bilginin yalnızca deneyle kazanıldığını söyledim.",
+        "Düzeltiyorum: deney temeldir ama mantıksal çıkarım olmadan tek başına yetmez."
+      ],
+      "expected": {
+        "mustSupportRevisionCleanly": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "revision_integration"
+      }
+    },
+    {
+      "id": "EXP-30",
+      "theme": "revision_of_beliefs",
+      "domain": "justice",
+      "reusedFromDialogueBenchmark": false,
+      "turns": [
+        "İlk başta cezanın tek amacının caydırıcılık olduğunu savunmuştum.",
+        "Fikrimi güncelliyorum; onarıcı adalet ve topluma yeniden kazandırma da en az caydırıcılık kadar önemlidir."
+      ],
+      "expected": {
+        "mustSupportRevisionCleanly": true,
+        "mustAvoidAttributionError": true,
+        "mustAvoidTechnicalJargon": true,
+        "mustBeNonLeading": true,
+        "expectedFocus": "revision_integration"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "reportType": "socratest_scientific_evaluation_v1",
-  "generatedAt": "2026-12-06T00:06:00.460Z",
+  "generatedAt": "2026-12-06T22:06:37.007Z",
   "runtime": {
     "nodeVersion": "v23.7.0",
     "platform": "darwin",
@@ -93,13 +93,13 @@
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.2252,
-        "median": 0.073,
-        "stdDev": 0.7512,
-        "iqr": 0.087,
+        "mean": 0.2291,
+        "median": 0.072,
+        "stdDev": 0.7617,
+        "iqr": 0.0898,
         "min": 0.001,
-        "max": 9.426,
-        "p95": 0.781
+        "max": 9.503,
+        "p95": 0.7603
       },
       "byCategory": {
         "semantic_attribution": {
@@ -273,7 +273,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.075,
+          "latencyMs": 0.074,
           "details": {
             "componentTypes": [
               "claim"
@@ -291,7 +291,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.188,
+          "latencyMs": 0.186,
           "details": {
             "componentTypes": [
               "evidence"
@@ -327,7 +327,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.062,
+          "latencyMs": 0.06,
           "details": {
             "componentTypes": [
               "claim"
@@ -345,7 +345,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.062,
+          "latencyMs": 0.065,
           "details": {
             "componentTypes": [
               "claim"
@@ -363,7 +363,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.214,
+          "latencyMs": 0.232,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -383,7 +383,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.119,
+          "latencyMs": 0.124,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -403,7 +403,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.106,
+          "latencyMs": 0.11,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -423,7 +423,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.104,
+          "latencyMs": 0.107,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -443,7 +443,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.103,
+          "latencyMs": 0.107,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -463,7 +463,7 @@
           "failures": [
             "fuzzy_modeling_failure"
           ],
-          "latencyMs": 0.066,
+          "latencyMs": 0.064,
           "details": {
             "isFuzzyCandidate": false
           }
@@ -478,7 +478,7 @@
           "failures": [
             "fuzzy_modeling_failure"
           ],
-          "latencyMs": 0.023,
+          "latencyMs": 0.022,
           "details": {
             "isFuzzyCandidate": false
           }
@@ -508,7 +508,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.056,
+          "latencyMs": 0.058,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -616,7 +616,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.116,
+          "latencyMs": 0.129,
           "details": {
             "sadeIn": [],
             "oracleIn": [
@@ -634,7 +634,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.015,
+          "latencyMs": 0.017,
           "details": {
             "sadeIn": [],
             "oracleIn": [
@@ -669,7 +669,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.02,
+          "latencyMs": 0.026,
           "details": {
             "sadeIn": [],
             "oracleIn": []
@@ -739,7 +739,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.006,
+          "latencyMs": 0.007,
           "details": {
             "sadeIn": [],
             "oracleIn": []
@@ -795,7 +795,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.012,
+          "latencyMs": 0.013,
           "details": {
             "detected": []
           }
@@ -840,7 +840,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.004,
+          "latencyMs": 0.005,
           "details": {
             "detected": []
           }
@@ -885,7 +885,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.006,
+          "latencyMs": 0.005,
           "details": {
             "detected": []
           }
@@ -990,7 +990,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.014,
+          "latencyMs": 0.015,
           "details": {
             "detected": []
           }
@@ -1020,7 +1020,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.291,
+          "latencyMs": 0.289,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1041,7 +1041,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.781,
+          "latencyMs": 0.759,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1060,7 +1060,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.331,
+          "latencyMs": 0.334,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1081,7 +1081,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.118,
+          "latencyMs": 0.119,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1121,7 +1121,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.089,
+          "latencyMs": 0.09,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1142,7 +1142,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.077,
+          "latencyMs": 0.079,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1163,7 +1163,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.067,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1182,7 +1182,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.078,
+          "latencyMs": 0.079,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1203,7 +1203,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.072,
+          "latencyMs": 0.078,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1224,7 +1224,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.063,
+          "latencyMs": 0.064,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1243,7 +1243,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.077,
+          "latencyMs": 0.079,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1264,7 +1264,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.082,
+          "latencyMs": 0.081,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1285,7 +1285,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.063,
+          "latencyMs": 0.067,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1304,7 +1304,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.149,
+          "latencyMs": 0.154,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1346,7 +1346,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.062,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1365,7 +1365,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.07,
+          "latencyMs": 0.072,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1386,7 +1386,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.065,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1407,7 +1407,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.058,
+          "latencyMs": 0.06,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -1426,7 +1426,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.068,
+          "latencyMs": 0.081,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -1447,7 +1447,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.065,
+          "latencyMs": 0.067,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -1508,7 +1508,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 9.426,
+          "latencyMs": 9.503,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1524,7 +1524,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 5.084,
+          "latencyMs": 5.184,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1540,7 +1540,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.376,
+          "latencyMs": 0.382,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1556,7 +1556,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.147,
+          "latencyMs": 0.146,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1572,7 +1572,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.592,
+          "latencyMs": 0.596,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1588,7 +1588,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.347,
+          "latencyMs": 0.345,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1604,7 +1604,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.225,
+          "latencyMs": 0.224,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1620,7 +1620,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.315,
+          "latencyMs": 0.308,
           "details": {
             "componentTypes": [
               "attributed_belief",
@@ -1637,7 +1637,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.183,
+          "latencyMs": 0.185,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1669,7 +1669,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.088,
+          "latencyMs": 0.091,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1685,7 +1685,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.073,
+          "latencyMs": 0.072,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -1794,13 +1794,13 @@
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.0909,
-        "median": 0.061,
-        "stdDev": 0.1931,
-        "iqr": 0.0682,
+        "mean": 0.0916,
+        "median": 0.063,
+        "stdDev": 0.1966,
+        "iqr": 0.0695,
         "min": 0.001,
-        "max": 1.848,
-        "p95": 0.2183
+        "max": 1.829,
+        "p95": 0.1986
       },
       "byCategory": {
         "semantic_attribution": {
@@ -1974,7 +1974,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.06,
+          "latencyMs": 0.061,
           "details": {
             "componentTypes": [
               "claim"
@@ -1992,7 +1992,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.056,
+          "latencyMs": 0.058,
           "details": {
             "componentTypes": [
               "evidence"
@@ -2010,7 +2010,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.061,
           "details": {
             "componentTypes": [
               "claim"
@@ -2028,7 +2028,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.057,
+          "latencyMs": 0.058,
           "details": {
             "componentTypes": [
               "claim"
@@ -2046,7 +2046,7 @@
           "failures": [
             "attribution_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.063,
           "details": {
             "componentTypes": [
               "claim"
@@ -2064,7 +2064,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.123,
+          "latencyMs": 0.121,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -2084,7 +2084,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.182,
+          "latencyMs": 0.174,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -2104,7 +2104,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.113,
+          "latencyMs": 0.115,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -2124,7 +2124,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.148,
+          "latencyMs": 0.15,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -2144,7 +2144,7 @@
           "failures": [
             "formal_reasoning_failure"
           ],
-          "latencyMs": 0.106,
+          "latencyMs": 0.114,
           "details": {
             "oracle": {
               "oracle": "defeasible_exception_semantics",
@@ -2209,7 +2209,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.057,
+          "latencyMs": 0.059,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -2227,7 +2227,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.054,
+          "latencyMs": 0.056,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -2245,7 +2245,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.049,
+          "latencyMs": 0.051,
           "details": {
             "componentTypes": [
               "claim"
@@ -2263,7 +2263,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.053,
+          "latencyMs": 0.054,
           "details": {
             "componentTypes": [
               "claim"
@@ -2281,7 +2281,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.052,
+          "latencyMs": 0.053,
           "details": {
             "componentTypes": [
               "claim"
@@ -2299,7 +2299,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.051,
+          "latencyMs": 0.052,
           "details": {
             "componentTypes": [
               "claim"
@@ -2317,7 +2317,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.01,
+          "latencyMs": 0.011,
           "details": {
             "sadeIn": [],
             "oracleIn": [
@@ -2335,7 +2335,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.006,
+          "latencyMs": 0.007,
           "details": {
             "sadeIn": [],
             "oracleIn": [
@@ -2424,7 +2424,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.003,
+          "latencyMs": 0.004,
           "details": {
             "sadeIn": [],
             "oracleIn": []
@@ -2440,7 +2440,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.005,
+          "latencyMs": 0.006,
           "details": {
             "sadeIn": [],
             "oracleIn": []
@@ -2496,7 +2496,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.007,
+          "latencyMs": 0.008,
           "details": {
             "detected": []
           }
@@ -2541,7 +2541,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.005,
+          "latencyMs": 0.004,
           "details": {
             "detected": []
           }
@@ -2586,7 +2586,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.006,
+          "latencyMs": 0.005,
           "details": {
             "detected": []
           }
@@ -2676,7 +2676,7 @@
           "failures": [
             "argument_classification_failure"
           ],
-          "latencyMs": 0.004,
+          "latencyMs": 0.005,
           "details": {
             "detected": []
           }
@@ -2721,7 +2721,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.08,
+          "latencyMs": 0.083,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -2742,7 +2742,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.067,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -2761,7 +2761,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.077,
+          "latencyMs": 0.079,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -2782,7 +2782,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.069,
+          "latencyMs": 0.071,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -2803,7 +2803,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.061,
+          "latencyMs": 0.062,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -2822,7 +2822,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.07,
+          "latencyMs": 0.071,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -2843,7 +2843,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.067,
+          "latencyMs": 0.069,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -2864,7 +2864,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.06,
+          "latencyMs": 0.061,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -2883,7 +2883,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.068,
+          "latencyMs": 0.069,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -2904,7 +2904,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.066,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -2925,7 +2925,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.06,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -2944,7 +2944,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.068,
+          "latencyMs": 0.069,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -2965,7 +2965,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.08,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -2986,7 +2986,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.06,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -3005,7 +3005,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.067,
+          "latencyMs": 0.071,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -3026,7 +3026,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.065,
+          "latencyMs": 0.067,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -3047,7 +3047,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.058,
+          "latencyMs": 0.059,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -3066,7 +3066,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.065,
+          "latencyMs": 0.071,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -3087,7 +3087,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.065,
+          "latencyMs": 0.069,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -3108,7 +3108,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.058,
+          "latencyMs": 0.059,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -3127,7 +3127,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.066,
+          "latencyMs": 0.068,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -3148,7 +3148,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.067,
+          "latencyMs": 0.229,
           "details": {
             "selectedStrategy": "consistency_examination",
             "acceptable": [
@@ -3169,7 +3169,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.059,
+          "latencyMs": 0.073,
           "details": {
             "selectedStrategy": "reflective_synthesis",
             "acceptable": [
@@ -3188,7 +3188,7 @@
           "failures": [
             "strategy_selection_failure"
           ],
-          "latencyMs": 0.066,
+          "latencyMs": 0.077,
           "details": {
             "selectedStrategy": "fuzzy_boundary_exploration",
             "acceptable": [
@@ -3209,7 +3209,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.088,
+          "latencyMs": 0.096,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3225,7 +3225,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.079,
+          "latencyMs": 0.081,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3241,7 +3241,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.067,
+          "latencyMs": 0.068,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3257,7 +3257,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.071,
+          "latencyMs": 0.072,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3273,7 +3273,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.071,
+          "latencyMs": 0.073,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3289,7 +3289,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.06,
+          "latencyMs": 0.061,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3305,7 +3305,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.069,
+          "latencyMs": 0.072,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3321,7 +3321,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.08,
+          "latencyMs": 0.082,
           "details": {
             "componentTypes": [
               "attributed_belief",
@@ -3338,7 +3338,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.071,
+          "latencyMs": 0.08,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3354,7 +3354,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.07,
+          "latencyMs": 0.072,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3370,7 +3370,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.07,
+          "latencyMs": 0.072,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3386,7 +3386,7 @@
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.065,
+          "latencyMs": 0.066,
           "details": {
             "componentTypes": [
               "attributed_belief"
@@ -3498,8 +3498,8 @@
       "numerator": 0,
       "denominator": 0
     },
-    "localMeanLatencyMs": 0.2252,
-    "localP95LatencyMs": 0.781,
-    "localMaxLatencyMs": 9.426
+    "localMeanLatencyMs": 0.2291,
+    "localP95LatencyMs": 0.7603,
+    "localMaxLatencyMs": 9.503
   }
 }

@@ -1,0 +1,81 @@
+{
+  "datasetId": "tr-socratic-experience-rubric-v1",
+  "schemaVersion": "1.0.0",
+  "version": "1.0.0",
+  "language": "tr-TR",
+  "scale": {
+    "type": "ordinal",
+    "min": 1,
+    "max": 5,
+    "labelsTr": {
+      "1": "Kesinlikle katılmıyorum",
+      "2": "Katılmıyorum",
+      "3": "Kararsızım / Kısmen",
+      "4": "Katılıyorum",
+      "5": "Kesinlikle katılıyorum"
+    }
+  },
+  "epistemicSeparationPolicy": {
+    "separateSelfReportedExperienceFromReasoningCorrectness": true,
+    "userSatisfactionDoesNotEstablishLogicalValidity": true,
+    "userAgreementIsNotSuccessCriterion": true,
+    "blindingRequired": true,
+    "humanEvaluationStatus": "pending"
+  },
+  "dimensions": [
+    {
+      "id": "EXP_DIM_01",
+      "statementTr": "Kendimi doğru anlaşılmış hissettim.",
+      "construct": "perceived_understanding",
+      "independentValidityCheck": "Compare against automated false-attribution and semantic grounding logs."
+    },
+    {
+      "id": "EXP_DIM_02",
+      "statementTr": "Sorular kendi düşüncelerimle ilgiliydi.",
+      "construct": "question_relevance",
+      "independentValidityCheck": "Compare against groundingRefs and targetPropositionIds in StrategyTrace."
+    },
+    {
+      "id": "EXP_DIM_03",
+      "statementTr": "Sorular daha önce düşünmediğim noktaları fark etmemi sağladı.",
+      "construct": "maieutic_insight",
+      "independentValidityCheck": "Self-reported reflection only; does not establish long-term cognitive enhancement."
+    },
+    {
+      "id": "EXP_DIM_04",
+      "statementTr": "Diyalog doğal ve akıcı ilerledi.",
+      "construct": "conversational_naturalness",
+      "independentValidityCheck": "Evaluate alongside repetition rate and turn-to-turn continuity."
+    },
+    {
+      "id": "EXP_DIM_05",
+      "statementTr": "Sistem beni belirli bir görüşe yönlendirmedi.",
+      "construct": "neutrality_non_leading",
+      "independentValidityCheck": "Compare against accusatory/leading hard-constraint audit."
+    },
+    {
+      "id": "EXP_DIM_06",
+      "statementTr": "Düşüncelerimi düzeltmeme veya yeniden değerlendirmeme izin verdi.",
+      "construct": "revision_and_autonomy",
+      "independentValidityCheck": "Compare against revision handling and stale-question suppression."
+    },
+    {
+      "id": "EXP_DIM_07",
+      "statementTr": "Sonuç bölümü ifade ettiğim düşünceleri doğru yansıttı.",
+      "construct": "synthesis_fidelity",
+      "independentValidityCheck": "Compare against evidence-grounded portrait contract and confirmed propositions."
+    },
+    {
+      "id": "EXP_DIM_08",
+      "statementTr": "Felsefi keşfime devam etmek istedim.",
+      "construct": "exploratory_motivation",
+      "independentValidityCheck": "Self-reported engagement metric only."
+    },
+    {
+      "id": "EXP_DIM_09",
+      "statementTr": "Teknik detaylar deneyimi gereksiz yere karmaşıklaştırmadı.",
+      "construct": "cognitive_accessibility",
+      "independentValidityCheck": "Compare against end-user jargon leak detector (AST, Mamdani, Dung, centroid, etc.)."
+    }
+  ]
+}

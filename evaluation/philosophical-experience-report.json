@@ -1,0 +1,374 @@
+{
+  "reportType": "socratest_philosophical_experience_evaluation_v1",
+  "generatedAt": "2026-12-06T22:06:37.118Z",
+  "datasetId": "tr-philosophical-experience-v1",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "scenarioCount": 30,
+  "themesCount": 10,
+  "rubricId": "tr-socratic-experience-rubric-v1",
+  "rubricDimensionsCount": 9,
+  "liveLlmExperienceComparisonStatus": "skipped_offline",
+  "human_experience_evaluation_status": "pending",
+  "epistemicNoticeTr": "Otomatik mimari deneyimler, insan kullanıcıların felsefi derinlik ve doğallık algısının yerine geçmez. İnsan deneyimi 9 boyutlu 1–5 rubrik ile kör olarak ayrıca ölçülmelidir.",
+  "currentSadeSummary": {
+    "overallAutomatedPass": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "overallWilson95": {
+      "status": "evaluated",
+      "successes": 30,
+      "n": 30,
+      "proportion": 1,
+      "lower": 0.8865,
+      "upper": 1,
+      "method": "wilson_95"
+    },
+    "attributionSafety": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "exceptionAndValueConflictSafety": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "revisionIntegrity": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "nonLeadingRate": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "cognitiveAccessibilityJargonFreeRate": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "componentGroundedQuestionRate": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    },
+    "traceVerificationRate": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 30,
+      "denominator": 30
+    }
+  },
+  "scenarioResults": [
+    {
+      "id": "EXP-01",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-02",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-03",
+      "theme": "moral_principles_and_exceptions",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-04",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-05",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-06",
+      "theme": "honesty_and_responsibility",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-07",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "implicit_assumption_verification",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-08",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-09",
+      "theme": "freedom_and_determinism",
+      "domain": "free_will",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-10",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-11",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-12",
+      "theme": "justice_and_equality",
+      "domain": "justice",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-13",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-14",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-15",
+      "theme": "knowledge_and_certainty",
+      "domain": "epistemology",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-16",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "implicit_assumption_verification",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-17",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-18",
+      "theme": "personal_identity",
+      "domain": "identity",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-19",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-20",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-21",
+      "theme": "happiness_and_meaning",
+      "domain": "meaning",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-22",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-23",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-24",
+      "theme": "individual_and_society",
+      "domain": "political_philosophy",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-25",
+      "theme": "conflicting_values",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-26",
+      "theme": "conflicting_values",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-27",
+      "theme": "conflicting_values",
+      "domain": "political_philosophy",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-28",
+      "theme": "revision_of_beliefs",
+      "domain": "ethics",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-29",
+      "theme": "revision_of_beliefs",
+      "domain": "epistemology",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "value_conflict_exploration",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    },
+    {
+      "id": "EXP-30",
+      "theme": "revision_of_beliefs",
+      "domain": "justice",
+      "originalAllPassed": false,
+      "currentSadeAllPassed": true,
+      "currentStrategy": "evidence_request",
+      "currentJargonFree": true,
+      "currentNonLeading": true
+    }
+  ]
+}

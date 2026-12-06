@@ -1,8 +1,8 @@
 {
   "manifestVersion": "5.0.0",
-  "generatedAt": "2026-12-06T00:06:00.265Z",
+  "generatedAt": "2026-12-06T22:06:36.805Z",
   "project": "Socratest — SADE v5.0.0",
-  "gitCommit": "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
+  "gitCommit": "26d7092552f625446dda7ff08bc3a18901f181dd",
   "nodeVersion": "v23.7.0",
   "platform": "darwin arm64",
   "metricRegistryVersion": "1.0.0",
@@ -16,7 +16,9 @@
     "datasets/tr-dialogue-v1.json": "39a29cd411e4ef45a23e5e998c4fbfb24fd073a5010829ab228e05dd4466952b",
     "datasets/tr-scientific-dev-v1.json": "f34dfa09dd8b135d64a49b9efba226855ed91ba498064544893383145b04075c",
     "datasets/tr-scientific-rubric-v1.json": "f4cec5c9f5aec0f061871454863091e540041e8bc7c9055217804f11e65e9814",
-    "datasets/tr-scientific-dataset-card.md": "e0bab149b7ebc9af76f91f64afba7b45d942871f5319d910a3cd889979d4fc23"
+    "datasets/tr-scientific-dataset-card.md": "e0bab149b7ebc9af76f91f64afba7b45d942871f5319d910a3cd889979d4fc23",
+    "datasets/tr-philosophical-experience-v1.json": "ead16148d2ee17d707b0b323f25229c18d5a0d49f41f53379991a18e61d9caca",
+    "datasets/tr-socratic-experience-rubric-v1.json": "17f856fb9948a55d4a0934f3f22e5d4f953a63697cce36a23d0c707c41f114ad"
   },
   "liveApiExecuted": false,
   "liveApiPolicy": "offline_sandbox_no_fabricated_live_results",
