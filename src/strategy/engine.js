@@ -12,23 +12,38 @@ import { STRATEGY_LIMITS, createQuestionCandidate } from "./model.js";
 import { generateQuestionCandidates } from "./candidate-generator.js";
 import { rankQuestionCandidates } from "./ranking.js";
 import { createStrategyTrace, verifyStrategyTraceReplay } from "./trace.js";
+import { detectTurkishTerminationRequest } from "./ontology.js";
 
 function executeStrategyCore(input = {}) {
   const startedAt = Date.now();
   const dialogueState = typeof input.dialogueState?.snapshot === "function" ? input.dialogueState.snapshot() : (input.dialogueState || {});
 
-  // Respect user autonomy if user wants to end dialogue
-  if (dialogueState.sessionPreferences?.userWantsToEndDialogue) {
+  // §17 Respect user termination autonomy (explicit flag OR Turkish termination utterance)
+  const userRequestedEnd = Boolean(
+    dialogueState.sessionPreferences?.userWantsToEndDialogue ||
+    input.userWantsToEndDialogue ||
+    input.userRequestedTermination ||
+    detectTurkishTerminationRequest(input.userMessage || "")
+  );
+  if (userRequestedEnd) {
     const closeCand = createQuestionCandidate({
       questionId: "q_respect_close",
-      strategyType: "reflective_synthesis",
-      questionText: "Düşüncelerini paylaştığın için teşekkürler. İstersen burada durabilir ya da hazır olduğunda farklı bir kavramla devam edebiliriz.",
-      rationale: "Kullanıcı diyaloğu sonlandırmak istedi; kullanıcı özerkliğine saygı gösterildi.",
-      plainUserExplanationTr: "İsteğin doğrultusunda sorgulamayı sonlandırıyorum.",
+      strategyType: "respect_user_termination",
+      strategyLabelTr: "Kullanıcı Sonlandırma Özerkliği",
+      questionText: "Düşüncelerini paylaştığın için teşekkürler. İsteğin üzerine sorgulamayı burada durduruyorum; istersen bu oturumun özetine bakabilir veya oturumu kaydedip kapatabilirsin.",
+      rationale: "Kullanıcı diyaloğu sonlandırmak istedi; zorunlu sorgulama durduruldu ve kullanıcı özerkliğine saygı gösterildi.",
+      plainUserExplanationTr: "İsteğin doğrultusunda yeni zorunlu soru sormuyorum; karar tamamen sende.",
       groundingRefs: [{ type: "user_preference", id: "user_end_request" }],
       rankingScore: 1,
       selectionStatus: "selected"
     });
+    closeCand.terminationBehavior = {
+      stopsMandatoryInquiry: true,
+      offersOptionalSummary: true,
+      pressuresToContinue: false,
+      autoStartsNewDialogue: false,
+      preservesSaveControl: true
+    };
     const trace = createStrategyTrace({
       dialogueTurnId: input.dialogueTurnId,
       reasoningSnapshotRevision: input.reasoningSnapshotRevision ?? 0,
@@ -54,7 +69,10 @@ function executeStrategyCore(input = {}) {
       dialogueTurnId: input.dialogueTurnId || "",
       reasoningSnapshotRevision: input.reasoningSnapshotRevision ?? 0,
       customCandidates: Array.isArray(input.customCandidates) ? input.customCandidates : undefined,
-      includeSynthesisCandidate: Boolean(input.includeSynthesisCandidate)
+      includeSynthesisCandidate: Boolean(input.includeSynthesisCandidate),
+      userRequestedTermination: Boolean(input.userRequestedTermination),
+      userWantsToEndDialogue: Boolean(input.userWantsToEndDialogue),
+      userMessage: input.userMessage || ""
     }
     });
     return {

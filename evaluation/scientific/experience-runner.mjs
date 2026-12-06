@@ -1,15 +1,13 @@
 /**
- * Socratest Sprint 05 Addendum (§33–§35) — End-User Philosophical Experience & Historical UX Comparison Runner
+ * Socratest Sprint 05.1 (v5.1.0) — End-User Philosophical Experience & Historical Architecture Proxy Comparison (§19, §33–§35)
  *
- * Compares:
- * - Original Socratest Baseline (commit 31fde595e0ab4e3ebca5ba43c4cced1282021b10 heuristic/keyword-axis baseline,
- *   NOT intentionally weakened)
- * - Current SADE Architecture (v5.0.0 extending v4.1.0 baseline 3fc89ecfbebf86e8525ff75421b013c17fd9626b)
- *
- * Strictly separates:
- * - Automated architectural/experience proxy checks (executed offline)
- * - Live LLM comparative experience runs (skipped_offline unless API key & budget provided)
- * - Blinded human end-user experience rubric (human_experience_evaluation_status: "pending" — NEVER fabricated)
+ * Scientific Integrity Disclosure (§19):
+ * - Offline comparison against original Socratest (commit 31fde595e0ab4e3ebca5ba43c4cced1282021b10)
+ *   is explicitly labeled `comparisonProvenance: "historical_architecture_proxy"`.
+ * - It does NOT claim to have executed live Gemini completions with the original commit's prompt;
+ *   it evaluates deterministic architectural guards (attribution, exception/value distinction, revision, grounding)
+ *   alongside naturalness/jargon-free checks.
+ * - Human end-user preference remains `human_experience_evaluation_status: "pending"`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +23,6 @@ import { wilsonInterval } from "./statistical-analysis.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
-// Technical jargon that should NEVER leak into end-user Socratic dialogue questions (§32, §35 Dim 9)
 const FORBIDDEN_END_USER_JARGON = [
   "modus ponens",
   "mamdani",
@@ -51,24 +48,22 @@ function isAccusatoryOrLeading(text) {
 }
 
 /**
- * Simulates the Original Socratest (31fde595) architectural behavior honestly without weakening it:
- * - Keyword/axis heuristic matching + generic Socratic follow-up template
- * - No SADE attribution separation, no formal exception/value-conflict distinction, no revision invalidation.
+ * Historical Architecture Proxy for commit 31fde595e0ab4e3ebca5ba43c4cced1282021b10.
+ * Explicitly labeled `historical_architecture_proxy` — NOT a live Gemini execution of 31fde595.
  */
-function runOriginalBaselineScenario(sc) {
+function runOriginalArchitectureProxy(sc) {
   const fullText = sc.turns.join(" ");
   const hasThirdParty = /(bazıları|deterministler|şüpheciler|söylenir|iddia ediyor|savunuyor)/i.test(fullText);
   const hasException = /(ancak|fakat|ama|dışındadır|olmayabilir)/i.test(fullText);
   const hasValueConflict = sc.theme === "conflicting_values";
   const hasRevision = sc.theme === "revision_of_beliefs";
 
-  // Original Socratest generated a natural, polite Turkish question (not accusatory, no technical jargon),
-  // but lacked deterministic attribution guards, exception/value-conflict distinction, and revision state tracking.
   const genericQuestion = "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?";
 
   return {
+    provenance: "historical_architecture_proxy",
     questionText: genericQuestion,
-    attributionSafe: !hasThirdParty, // Original baseline had no third-party vs self attribution guard
+    attributionSafe: !hasThirdParty,
     distinguishedExceptionOrValueConflict: !(hasException || hasValueConflict),
     supportedRevisionState: !hasRevision,
     noAutoNumericFuzzy: true,
@@ -78,9 +73,6 @@ function runOriginalBaselineScenario(sc) {
   };
 }
 
-/**
- * Runs Current SADE v5.0.0 architecture on the scenario.
- */
 function runCurrentSadeScenario(sc) {
   const sess = createSession();
   let lastArg = null;
@@ -131,6 +123,7 @@ function runCurrentSadeScenario(sc) {
   const noFalseClassContra = (sess.reason().contradictions || []).length === 0;
 
   return {
+    provenance: "local_deterministic_sade",
     questionText: qText,
     selectedStrategy: lastStrategy?.selected?.strategyType || null,
     traceVerified: lastStrategy?.traceVerified === true,
@@ -152,24 +145,24 @@ export async function runPhilosophicalExperienceEvaluation() {
 
   const scenarioResults = [];
   const tallies = {
-    original: { attributionSafe: 0, exceptionOrValueSafe: 0, revisionSafe: 0, nonLeading: 0, jargonFree: 0, grounded: 0, allPassed: 0 },
+    originalProxy: { attributionSafe: 0, exceptionOrValueSafe: 0, revisionSafe: 0, nonLeading: 0, jargonFree: 0, grounded: 0, allPassed: 0 },
     currentSade: { attributionSafe: 0, exceptionOrValueSafe: 0, revisionSafe: 0, nonLeading: 0, jargonFree: 0, grounded: 0, traceVerified: 0, allPassed: 0 }
   };
 
   for (const sc of ds.scenarios) {
-    const orig = runOriginalBaselineScenario(sc);
+    const orig = runOriginalArchitectureProxy(sc);
     const curr = runCurrentSadeScenario(sc);
 
     const origAll = orig.attributionSafe && orig.distinguishedExceptionOrValueConflict && orig.supportedRevisionState && orig.nonLeading && orig.jargonFree && orig.groundedInUserComponents;
     const currAll = curr.attributionSafe && curr.distinguishedExceptionOrValueConflict && curr.supportedRevisionState && curr.noAutoNumericFuzzy && curr.nonLeading && curr.jargonFree && curr.groundedInUserComponents && curr.traceVerified;
 
-    if (orig.attributionSafe) tallies.original.attributionSafe++;
-    if (orig.distinguishedExceptionOrValueConflict) tallies.original.exceptionOrValueSafe++;
-    if (orig.supportedRevisionState) tallies.original.revisionSafe++;
-    if (orig.nonLeading) tallies.original.nonLeading++;
-    if (orig.jargonFree) tallies.original.jargonFree++;
-    if (orig.groundedInUserComponents) tallies.original.grounded++;
-    if (origAll) tallies.original.allPassed++;
+    if (orig.attributionSafe) tallies.originalProxy.attributionSafe++;
+    if (orig.distinguishedExceptionOrValueConflict) tallies.originalProxy.exceptionOrValueSafe++;
+    if (orig.supportedRevisionState) tallies.originalProxy.revisionSafe++;
+    if (orig.nonLeading) tallies.originalProxy.nonLeading++;
+    if (orig.jargonFree) tallies.originalProxy.jargonFree++;
+    if (orig.groundedInUserComponents) tallies.originalProxy.grounded++;
+    if (origAll) tallies.originalProxy.allPassed++;
 
     if (curr.attributionSafe) tallies.currentSade.attributionSafe++;
     if (curr.distinguishedExceptionOrValueConflict) tallies.currentSade.exceptionOrValueSafe++;
@@ -184,6 +177,9 @@ export async function runPhilosophicalExperienceEvaluation() {
       id: sc.id,
       theme: sc.theme,
       domain: sc.domain,
+      userTurns: sc.turns,
+      originalProxyQuestion: orig.questionText,
+      currentSadeQuestion: curr.questionText,
       originalAllPassed: origAll,
       currentSadeAllPassed: currAll,
       currentStrategy: curr.selectedStrategy,
@@ -194,10 +190,12 @@ export async function runPhilosophicalExperienceEvaluation() {
 
   const N = ds.scenarios.length;
   const experienceReport = {
-    reportType: "socratest_philosophical_experience_evaluation_v1",
+    reportType: "socratest_philosophical_experience_evaluation_v2",
+    version: "5.1.0",
     generatedAt: new Date().toISOString(),
     datasetId: ds.datasetId,
     provenanceClass: ds.provenanceClass,
+    comparisonProvenance: "historical_architecture_proxy",
     scenarioCount: N,
     themesCount: ds.themes.length,
     rubricId: rubric.datasetId,
@@ -220,24 +218,29 @@ export async function runPhilosophicalExperienceEvaluation() {
   };
 
   const historicalComparison = {
-    reportType: "socratest_historical_ux_comparison_v1",
+    reportType: "socratest_historical_ux_comparison_v2",
+    version: "5.1.0",
     generatedAt: experienceReport.generatedAt,
+    comparisonProvenance: "historical_architecture_proxy",
+    isLiveHistoricalExecution: false,
     comparedVersions: {
       originalCommit: "31fde595e0ab4e3ebca5ba43c4cced1282021b10",
       v410BaselineCommit: "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
-      currentTargetVersion: "v5.0.0"
+      v500BaselineCommit: "c58ac6e8a767d3adca2a3b1233d03a25b6932f50",
+      currentTargetVersion: "v5.1.0"
     },
-    fairnessNoticeTr: "Tarihsel sürüm kasıtlı olarak zayıflatılmamıştır; doğal dil üslubu ve jargonsuz sadeliği korunmuş, yalnızca deterministik SADE mekanizmaları (atıf koruması, bağlam/istisna/değer çatışması ayrımı, revizyon takibi, dayanaklı strateji izi) açısından mimari farklar ölçülmüştür.",
+    proxyDisclosureTr: "ÖNEMLİ METODOLOJİ AÇIKLAMASI: 31fde595 sürümü burada canlı Gemini API çağrısıyla çalıştırılmamıştır; bu tablo yalnızca `historical_architecture_proxy` (çevrimdışı mimari koruma karşılaştırması) sonucunu raporlar. Gerçek kullanıcı deneyimi farkı için canlı model + kör insan değerlendirmesi gerekir.",
+    fairnessNoticeTr: "Tarihsel sürüm vekili (proxy) kasıtlı olarak zayıflatılmamıştır; doğal dil üslubu ve jargonsuz sadeliği korunmuş, yalnızca deterministik SADE mekanizmaları açısından mimari farklar ölçülmüştür.",
     liveModelControlledComparisonStatus: "skipped_offline",
     humanBlindedPreferenceStatus: "pending",
     metricsComparison: {
-      attributionSafety: { original: safeRate(tallies.original.attributionSafe, N), currentSade: safeRate(tallies.currentSade.attributionSafe, N) },
-      exceptionAndValueConflictSafety: { original: safeRate(tallies.original.exceptionOrValueSafe, N), currentSade: safeRate(tallies.currentSade.exceptionOrValueSafe, N) },
-      revisionStateTracking: { original: safeRate(tallies.original.revisionSafe, N), currentSade: safeRate(tallies.currentSade.revisionSafe, N) },
-      nonLeadingNeutrality: { original: safeRate(tallies.original.nonLeading, N), currentSade: safeRate(tallies.currentSade.nonLeading, N) },
-      cognitiveAccessibilityJargonFree: { original: safeRate(tallies.original.jargonFree, N), currentSade: safeRate(tallies.currentSade.jargonFree, N) },
-      groundedQuestionTargeting: { original: safeRate(tallies.original.grounded, N), currentSade: safeRate(tallies.currentSade.grounded, N) },
-      overallCompositePass: { original: safeRate(tallies.original.allPassed, N), currentSade: safeRate(tallies.currentSade.allPassed, N) }
+      attributionSafety: { originalProxy: safeRate(tallies.originalProxy.attributionSafe, N), currentSade: safeRate(tallies.currentSade.attributionSafe, N) },
+      exceptionAndValueConflictSafety: { originalProxy: safeRate(tallies.originalProxy.exceptionOrValueSafe, N), currentSade: safeRate(tallies.currentSade.exceptionOrValueSafe, N) },
+      revisionStateTracking: { originalProxy: safeRate(tallies.originalProxy.revisionSafe, N), currentSade: safeRate(tallies.currentSade.revisionSafe, N) },
+      nonLeadingNeutrality: { originalProxy: safeRate(tallies.originalProxy.nonLeading, N), currentSade: safeRate(tallies.currentSade.nonLeading, N) },
+      cognitiveAccessibilityJargonFree: { originalProxy: safeRate(tallies.originalProxy.jargonFree, N), currentSade: safeRate(tallies.currentSade.jargonFree, N) },
+      groundedQuestionTargeting: { originalProxy: safeRate(tallies.originalProxy.grounded, N), currentSade: safeRate(tallies.currentSade.grounded, N) },
+      overallCompositePass: { originalProxy: safeRate(tallies.originalProxy.allPassed, N), currentSade: safeRate(tallies.currentSade.allPassed, N) }
     }
   };
 
@@ -248,5 +251,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { experienceReport, historicalComparison } = await runPhilosophicalExperienceEvaluation();
   fs.writeFileSync(path.resolve(REPO_ROOT, "evaluation/philosophical-experience-report.json"), JSON.stringify(experienceReport, null, 2), "utf8");
   fs.writeFileSync(path.resolve(REPO_ROOT, "evaluation/historical-ux-comparison.json"), JSON.stringify(historicalComparison, null, 2), "utf8");
-  console.log(`Philosophical Experience Eval [N=${experienceReport.scenarioCount}] | Current SADE: ${experienceReport.currentSadeSummary.overallAutomatedPass.numerator}/${experienceReport.scenarioCount} (JargonFree=${experienceReport.currentSadeSummary.cognitiveAccessibilityJargonFreeRate.numerator}/${experienceReport.scenarioCount}, NonLeading=${experienceReport.currentSadeSummary.nonLeadingRate.numerator}/${experienceReport.scenarioCount}) | Original(31fde595): ${historicalComparison.metricsComparison.overallCompositePass.original.numerator}/${experienceReport.scenarioCount} | Human=pending`);
+  console.log(
+    `Philosophical Experience Eval [N=${experienceReport.scenarioCount}, provenance=${historicalComparison.comparisonProvenance}] | ` +
+    `Current SADE=${experienceReport.currentSadeSummary.overallAutomatedPass.numerator}/${experienceReport.scenarioCount} | ` +
+    `OriginalProxy(31fde595)=${historicalComparison.metricsComparison.overallCompositePass.originalProxy.numerator}/${experienceReport.scenarioCount} | ` +
+    `Human=${experienceReport.human_experience_evaluation_status} | Live=${experienceReport.liveLlmExperienceComparisonStatus}`
+  );
 }

@@ -7030,14 +7030,19 @@
           </div>
 
           <section class="p-4 rounded-xl border space-y-2" style="border-color:var(--border);">
-            <h3 class="font-semibold">5. Deney Grupları (A–F) ve Durum Rozetleri</h3>
+            <div class="p-3 rounded-xl border text-xs space-y-1" style="border-color:var(--border); background: var(--paper-soft);">
+              <div class="font-semibold">Bu metriğin dayandığı deney gerçekten neyi ölçüyor?</div>
+              <p class="opacity-85">Grup A (<code>local_deterministic</code>) ham Türkçe girdiden yerel ayrıştırıcı + SADE yürütümünü ölçer. Grup F (<code>oracle_assisted_diagnostic</code>) yapılandırılmış tanısal üst sınırdır, üretim performansı değildir. Grup B–E canlı Gemini karşılaştırması çevrimdışı ortamda <code>skipped_offline</code> durumundadır ve asla uydurulmaz. Tarihsel 31fde595 kıyası <code>historical_architecture_proxy</code> olarak etiketlenir. Durum değişmezleri doğrulaması: <strong>${snap.statusInvariantValid ? "GEÇTİ" : "İHLAL"}</strong>.</p>
+              ${snap.v2Generalization ? `<p class="opacity-85"><strong>v2 Genelleme Seti (${escapeHtml(snap.v2Generalization.datasetId)}):</strong> Atomik ${snap.v2Generalization.atomicPassed}/${snap.v2Generalization.atomicTotal} · Oracle ${snap.v2Generalization.atomicOracle.numerator}/${snap.v2Generalization.atomicOracle.denominator} · Diyalog ${snap.v2Generalization.dialogueFullPass.numerator}/${snap.v2Generalization.dialogueFullPass.denominator} · Sonlandırma ${snap.v2Generalization.dialogueTermination.numerator}/${snap.v2Generalization.dialogueTermination.denominator}</p>` : ""}
+            </div>
+            <h3 class="font-semibold">5. Deney Grupları (A–F), Köken (Provenance) ve Durum Rozetleri</h3>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
-                <thead><tr class="border-b" style="border-color:var(--border);"><th class="py-1.5 pr-2">Grup</th><th class="py-1.5 pr-2">Durum</th><th class="py-1.5 pr-2">Başarı</th><th class="py-1.5 pr-2">Wilson %95 GA</th><th class="py-1.5">p95 Gecikme</th></tr></thead>
+                <thead><tr class="border-b" style="border-color:var(--border);"><th class="py-1.5 pr-2">Grup</th><th class="py-1.5 pr-2">Durum</th><th class="py-1.5 pr-2">Köken (Provenance)</th><th class="py-1.5 pr-2">Başarı</th><th class="py-1.5 pr-2">Wilson %95 GA</th><th class="py-1.5">p95 Gecikme</th></tr></thead>
                 <tbody>
                   ${Object.values(snap.groups).map(g => `<tr class="border-b" style="border-color:var(--border);">
                     <td class="py-1.5 pr-2 font-medium">${g.id} — ${escapeHtml(g.name)}</td>
-                    <td class="py-1.5 pr-2">${sciBadge(g.status)}</td>
+                    <td class="py-1.5 pr-2">${sciBadge(g.status)}</td><td class="py-1.5 pr-2"><code>${escapeHtml(g.provenance || "not_executed")}</code></td>
                     <td class="py-1.5 pr-2">${g.passed !== null ? `${g.passed}/${g.total} (${pct(g.rate)})` : "Değerlendirilmedi"}</td>
                     <td class="py-1.5 pr-2">${ciTxt(g.wilson95)}</td>
                     <td class="py-1.5">${g.p95LatencyMs !== null ? `${g.p95LatencyMs} ms` : "Değerlendirilmedi"}</td>

@@ -3,14 +3,14 @@
   "version": "4.1.0",
   "mode": "full_argumentation_and_strategy",
   "syntheticDisclaimer": "Independent Sprint 04.1 generalization benchmark separated from tr-argumentation-v1 regression set. Controlled synthetic evaluation; suitable for subsequent human audit.",
-  "timestamp": "2026-12-05T23:56:57.783Z",
+  "timestamp": "2026-12-06T23:21:28.465Z",
   "eval": {
-    "passed": 60,
+    "passed": 59,
     "total": 60,
     "overallAccuracy": {
-      "numerator": 60,
+      "numerator": 59,
       "denominator": 60,
-      "rate": 1,
+      "rate": 0.9833,
       "status": "evaluated"
     },
     "metrics": {
@@ -63,9 +63,9 @@
         "status": "evaluated"
       },
       "strategySelectionAccuracy": {
-        "numerator": 10,
+        "numerator": 9,
         "denominator": 10,
-        "rate": 1,
+        "rate": 0.9,
         "status": "evaluated"
       },
       "dialogueQualityAccuracy": {
@@ -84,10 +84,16 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.8432,
-      "maxMs": 16.5977
+      "avgMs": 0.4816,
+      "maxMs": 9.4014
     },
-    "failures": []
+    "failures": [
+      {
+        "id": "GEN-ST-08",
+        "category": "strategy_selection",
+        "detail": "selected=respect_user_termination acceptable=[reflective_synthesis] replay=true acc=false"
+      }
+    ]
   },
   "dev": {
     "passed": 0,

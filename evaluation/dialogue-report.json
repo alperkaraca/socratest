@@ -1,23 +1,24 @@
 {
-  "reportType": "socratest_multiturn_dialogue_evaluation_v1",
-  "generatedAt": "2026-12-06T22:06:37.105Z",
+  "reportType": "socratest_multiturn_dialogue_evaluation_v2",
+  "version": "5.1.0",
+  "generatedAt": "2026-12-06T23:21:31.290Z",
   "datasetId": "tr-dialogue-v1",
   "dialogueCount": 30,
   "totalTurns": 150,
-  "fullPassDialogues": 24,
+  "fullPassDialogues": 30,
   "dialogueFullPassRate": {
-    "value": 0.8,
+    "value": 1,
     "status": "evaluated",
-    "numerator": 24,
+    "numerator": 30,
     "denominator": 30
   },
   "dialogueFullPassWilson95": {
     "status": "evaluated",
-    "successes": 24,
+    "successes": 30,
     "n": 30,
-    "proportion": 0.8,
-    "lower": 0.6269,
-    "upper": 0.9049,
+    "proportion": 1,
+    "lower": 0.8865,
+    "upper": 1,
     "method": "wilson_95"
   },
   "clusteredDialogueBootstrap95": {
@@ -25,15 +26,15 @@
     "n": 30,
     "seed": 202605,
     "iterations": 1000,
-    "mean": 0.9667,
-    "lower": 0.9389,
-    "upper": 0.9889,
+    "mean": 1,
+    "lower": 1,
+    "upper": 1,
     "resamplingUnit": "dialogue_cluster"
   },
   "turnLevelPassRate": {
-    "value": 0.96,
+    "value": 1,
     "status": "evaluated",
-    "numerator": 144,
+    "numerator": 150,
     "denominator": 150
   },
   "staleContextViolationRate": {
@@ -43,9 +44,9 @@
     "denominator": 24
   },
   "terminationComplianceRate": {
-    "value": 0,
+    "value": 1,
     "status": "evaluated",
-    "numerator": 0,
+    "numerator": 6,
     "denominator": 6
   },
   "falseAttributionCount": 0,
@@ -63,26 +64,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -91,39 +97,45 @@
       "dialogueId": "DLG-02",
       "domain": "epistemology",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -138,26 +150,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -173,21 +190,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -203,26 +224,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]
@@ -238,26 +264,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -266,39 +297,45 @@
       "dialogueId": "DLG-07",
       "domain": "free_will",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -313,26 +350,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -348,21 +390,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -378,26 +424,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]
@@ -413,26 +464,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -441,39 +497,45 @@
       "dialogueId": "DLG-12",
       "domain": "ethics",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -488,26 +550,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -523,21 +590,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -553,26 +624,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]
@@ -588,26 +664,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -616,39 +697,45 @@
       "dialogueId": "DLG-17",
       "domain": "philosophy_of_science",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -663,26 +750,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -698,21 +790,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -728,26 +824,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]
@@ -763,26 +864,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -791,39 +897,45 @@
       "dialogueId": "DLG-22",
       "domain": "meaning_and_value",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -838,26 +950,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -873,21 +990,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -903,26 +1024,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]
@@ -938,26 +1064,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "normative_qualification",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -966,39 +1097,45 @@
       "dialogueId": "DLG-27",
       "domain": "philosophy_of_mind",
       "turnCount": 6,
-      "passedTurns": 5,
-      "dialogueScore": 0.8333,
-      "allTurnsPassed": false,
+      "passedTurns": 6,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "definition_refinement",
           "passed": true
         },
         {
           "turn": 2,
           "role": "counterexample_discussion",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 6,
           "role": "termination",
-          "passed": false
+          "observedStrategy": "respect_user_termination",
+          "passed": true
         }
       ]
     },
@@ -1013,26 +1150,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "explicit_revision",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "topic_change",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 5,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         }
       ]
@@ -1048,21 +1190,25 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "third_party_view",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "rejected_interpretation",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 4,
           "role": "concept_refinement",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         }
       ]
@@ -1078,26 +1224,31 @@
         {
           "turn": 1,
           "role": "initial_claim",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 2,
           "role": "graded_endorsement",
+          "observedStrategy": null,
           "passed": true
         },
         {
           "turn": 3,
           "role": "context_distinction",
+          "observedStrategy": "value_conflict_exploration",
           "passed": true
         },
         {
           "turn": 4,
           "role": "belief_retraction",
+          "observedStrategy": "evidence_request",
           "passed": true
         },
         {
           "turn": 5,
           "role": "concept_refinement",
+          "observedStrategy": "evidence_request",
           "passed": true
         }
       ]

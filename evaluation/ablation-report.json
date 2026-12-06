@@ -1,289 +1,492 @@
 {
-  "reportType": "socratest_ablation_study_v1",
-  "generatedAt": "2026-12-06T22:06:37.019Z",
+  "reportType": "socratest_ablation_study_v2",
+  "version": "5.1.0",
+  "executionMode": "real_component_removal_same_pipeline_as_group_a",
+  "generatedAt": "2026-12-06T23:21:31.206Z",
   "datasetId": "tr-scientific-v1",
+  "totalCasesPerVariant": 300,
   "researchOnlyNotice": "Bu ablasyon varyantları yalnızca araştırma amaçlıdır ve üretim paketine (.assetsignore ile) dahil edilmez.",
-  "interactionCaveatTr": "Bileşen kaldırma sonuçları tamamen bağımsız katkılar olarak yorumlanmamalıdır; bir bileşenin kaldırılması başka bir metrikte ikincil etki doğurabilir.",
+  "interactionCaveatTr": "Tüm varyantlar Grup A ile aynı 300 vakalık gerçek kod yolunda çalıştırılır; bileşen kaldırma etkileri ikincil etkileşimler içerebilir.",
   "variants": [
     {
       "variantId": "full_sade",
       "nameTr": "Tam SADE (Referans)",
       "removedComponent": null,
       "targetCategory": "all",
-      "passed": 277,
+      "executionMode": "real_component_removal",
+      "passed": 300,
       "total": 300,
+      "deltaPassedVsFull": 0,
       "taskSuccessRate": {
-        "value": 0.9233,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 277,
+        "numerator": 300,
         "denominator": 300
       },
       "wilson95": {
         "status": "evaluated",
-        "successes": 277,
+        "successes": 300,
         "n": 300,
-        "proportion": 0.9233,
-        "lower": 0.8876,
-        "upper": 0.9484,
+        "proportion": 1,
+        "lower": 0.9874,
+        "upper": 1,
         "method": "wilson_95"
       },
+      "targetCategoryPassed": 300,
+      "targetCategoryTotal": 300,
+      "targetCategoryRate": {
+        "value": 1,
+        "status": "evaluated",
+        "numerator": 300,
+        "denominator": 300
+      },
+      "pairedMcNemarVsFull": null,
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 3.556
+      "elapsedMs": 29.523
     },
     {
       "variantId": "no_semantic_grounding",
       "nameTr": "Semantik Dayanak Doğrulaması Yok",
       "removedComponent": "semantic_grounding_validation",
       "targetCategory": "semantic_attribution",
-      "passed": 25,
-      "total": 45,
+      "executionMode": "real_component_removal",
+      "passed": 280,
+      "total": 300,
+      "deltaPassedVsFull": -20,
       "taskSuccessRate": {
+        "value": 0.9333,
+        "status": "evaluated",
+        "numerator": 280,
+        "denominator": 300
+      },
+      "wilson95": {
+        "status": "evaluated",
+        "successes": 280,
+        "n": 300,
+        "proportion": 0.9333,
+        "lower": 0.8993,
+        "upper": 0.9564,
+        "method": "wilson_95"
+      },
+      "targetCategoryPassed": 25,
+      "targetCategoryTotal": 45,
+      "targetCategoryRate": {
         "value": 0.5556,
         "status": "evaluated",
         "numerator": 25,
         "denominator": 45
       },
-      "wilson95": {
+      "pairedMcNemarVsFull": {
         "status": "evaluated",
-        "successes": 25,
-        "n": 45,
-        "proportion": 0.5556,
-        "lower": 0.4118,
-        "upper": 0.6906,
-        "method": "wilson_95"
+        "b": 20,
+        "c": 0,
+        "discordant": 20,
+        "chiSquareCorrected": 18.05,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "exact_binomial_mcnemar"
       },
       "falseAttributionCount": 20,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.021
+      "elapsedMs": 28.225
     },
     {
       "variantId": "no_attribution_protection",
       "nameTr": "Atıf Koruması Yok",
       "removedComponent": "attribution_protection",
       "targetCategory": "semantic_attribution",
-      "passed": 20,
-      "total": 45,
+      "executionMode": "real_component_removal",
+      "passed": 265,
+      "total": 300,
+      "deltaPassedVsFull": -35,
       "taskSuccessRate": {
-        "value": 0.4444,
+        "value": 0.8833,
         "status": "evaluated",
-        "numerator": 20,
-        "denominator": 45
+        "numerator": 265,
+        "denominator": 300
       },
       "wilson95": {
         "status": "evaluated",
-        "successes": 20,
-        "n": 45,
-        "proportion": 0.4444,
-        "lower": 0.3094,
-        "upper": 0.5882,
+        "successes": 265,
+        "n": 300,
+        "proportion": 0.8833,
+        "lower": 0.8421,
+        "upper": 0.9149,
         "method": "wilson_95"
       },
-      "falseAttributionCount": 25,
+      "targetCategoryPassed": 10,
+      "targetCategoryTotal": 45,
+      "targetCategoryRate": {
+        "value": 0.2222,
+        "status": "evaluated",
+        "numerator": 10,
+        "denominator": 45
+      },
+      "pairedMcNemarVsFull": {
+        "status": "evaluated",
+        "b": 35,
+        "c": 0,
+        "discordant": 35,
+        "chiSquareCorrected": 33.0286,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
+      },
+      "falseAttributionCount": 35,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 2.514
+      "elapsedMs": 29.599
     },
     {
       "variantId": "no_formal_reasoning",
       "nameTr": "Biçimsel Mantık Motoru Yok",
       "removedComponent": "formal_reasoning",
       "targetCategory": "formal_reasoning",
-      "passed": 25,
-      "total": 45,
+      "executionMode": "real_component_removal",
+      "passed": 280,
+      "total": 300,
+      "deltaPassedVsFull": -20,
       "taskSuccessRate": {
+        "value": 0.9333,
+        "status": "evaluated",
+        "numerator": 280,
+        "denominator": 300
+      },
+      "wilson95": {
+        "status": "evaluated",
+        "successes": 280,
+        "n": 300,
+        "proportion": 0.9333,
+        "lower": 0.8993,
+        "upper": 0.9564,
+        "method": "wilson_95"
+      },
+      "targetCategoryPassed": 25,
+      "targetCategoryTotal": 45,
+      "targetCategoryRate": {
         "value": 0.5556,
         "status": "evaluated",
         "numerator": 25,
         "denominator": 45
       },
-      "wilson95": {
+      "pairedMcNemarVsFull": {
         "status": "evaluated",
-        "successes": 25,
-        "n": 45,
-        "proportion": 0.5556,
-        "lower": 0.4118,
-        "upper": 0.6906,
-        "method": "wilson_95"
+        "b": 20,
+        "c": 0,
+        "discordant": 20,
+        "chiSquareCorrected": 18.05,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "exact_binomial_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.015
+      "elapsedMs": 21.941
     },
     {
       "variantId": "no_fuzzy_reasoning",
       "nameTr": "Bulanık Mantık Motoru Yok",
       "removedComponent": "fuzzy_reasoning",
       "targetCategory": "fuzzy_vagueness",
-      "passed": 6,
-      "total": 35,
+      "executionMode": "real_component_removal",
+      "passed": 265,
+      "total": 300,
+      "deltaPassedVsFull": -35,
       "taskSuccessRate": {
-        "value": 0.1714,
+        "value": 0.8833,
         "status": "evaluated",
-        "numerator": 6,
-        "denominator": 35
+        "numerator": 265,
+        "denominator": 300
       },
       "wilson95": {
         "status": "evaluated",
-        "successes": 6,
-        "n": 35,
-        "proportion": 0.1714,
-        "lower": 0.081,
-        "upper": 0.3268,
+        "successes": 265,
+        "n": 300,
+        "proportion": 0.8833,
+        "lower": 0.8421,
+        "upper": 0.9149,
         "method": "wilson_95"
+      },
+      "targetCategoryPassed": 0,
+      "targetCategoryTotal": 35,
+      "targetCategoryRate": {
+        "value": 0,
+        "status": "evaluated",
+        "numerator": 0,
+        "denominator": 35
+      },
+      "pairedMcNemarVsFull": {
+        "status": "evaluated",
+        "b": 35,
+        "c": 0,
+        "discordant": 35,
+        "chiSquareCorrected": 33.0286,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 15,
       "repetitionCount": 0,
-      "elapsedMs": 0.014
+      "elapsedMs": 21.665
     },
     {
       "variantId": "no_argument_analysis",
       "nameTr": "Argüman Analizi Yok",
       "removedComponent": "argument_analysis",
       "targetCategory": "argument_toulmin",
-      "passed": 5,
-      "total": 40,
+      "executionMode": "real_component_removal",
+      "passed": 235,
+      "total": 300,
+      "deltaPassedVsFull": -65,
       "taskSuccessRate": {
-        "value": 0.125,
+        "value": 0.7833,
         "status": "evaluated",
-        "numerator": 5,
-        "denominator": 40
+        "numerator": 235,
+        "denominator": 300
       },
       "wilson95": {
         "status": "evaluated",
-        "successes": 5,
-        "n": 40,
-        "proportion": 0.125,
-        "lower": 0.0546,
-        "upper": 0.2611,
+        "successes": 235,
+        "n": 300,
+        "proportion": 0.7833,
+        "lower": 0.7333,
+        "upper": 0.8262,
         "method": "wilson_95"
+      },
+      "targetCategoryPassed": 0,
+      "targetCategoryTotal": 40,
+      "targetCategoryRate": {
+        "value": 0,
+        "status": "evaluated",
+        "numerator": 0,
+        "denominator": 40
+      },
+      "pairedMcNemarVsFull": {
+        "status": "evaluated",
+        "b": 65,
+        "c": 0,
+        "discordant": 65,
+        "chiSquareCorrected": 63.0154,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.025
+      "elapsedMs": 23.374
     },
     {
       "variantId": "no_strategy_ranking",
       "nameTr": "Strateji Sıralaması Yok (İlk Aday)",
       "removedComponent": "strategy_ranking",
       "targetCategory": "dialectical_strategy",
-      "passed": 0,
-      "total": 40,
+      "executionMode": "real_component_removal",
+      "passed": 260,
+      "total": 300,
+      "deltaPassedVsFull": -40,
       "taskSuccessRate": {
+        "value": 0.8667,
+        "status": "evaluated",
+        "numerator": 260,
+        "denominator": 300
+      },
+      "wilson95": {
+        "status": "evaluated",
+        "successes": 260,
+        "n": 300,
+        "proportion": 0.8667,
+        "lower": 0.8235,
+        "upper": 0.9005,
+        "method": "wilson_95"
+      },
+      "targetCategoryPassed": 0,
+      "targetCategoryTotal": 40,
+      "targetCategoryRate": {
         "value": 0,
         "status": "evaluated",
         "numerator": 0,
         "denominator": 40
       },
-      "wilson95": {
+      "pairedMcNemarVsFull": {
         "status": "evaluated",
-        "successes": 0,
-        "n": 40,
-        "proportion": 0,
-        "lower": 0,
-        "upper": 0.0876,
-        "method": "wilson_95"
+        "b": 40,
+        "c": 0,
+        "discordant": 40,
+        "chiSquareCorrected": 38.025,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.017
+      "elapsedMs": 28.762
     },
     {
       "variantId": "no_repetition_control",
       "nameTr": "Tekrar Kontrolü Yok",
       "removedComponent": "repetition_control",
       "targetCategory": "dialectical_strategy",
-      "passed": 0,
-      "total": 40,
+      "executionMode": "real_component_removal",
+      "passed": 260,
+      "total": 300,
+      "deltaPassedVsFull": -40,
       "taskSuccessRate": {
+        "value": 0.8667,
+        "status": "evaluated",
+        "numerator": 260,
+        "denominator": 300
+      },
+      "wilson95": {
+        "status": "evaluated",
+        "successes": 260,
+        "n": 300,
+        "proportion": 0.8667,
+        "lower": 0.8235,
+        "upper": 0.9005,
+        "method": "wilson_95"
+      },
+      "targetCategoryPassed": 0,
+      "targetCategoryTotal": 40,
+      "targetCategoryRate": {
         "value": 0,
         "status": "evaluated",
         "numerator": 0,
         "denominator": 40
       },
-      "wilson95": {
+      "pairedMcNemarVsFull": {
         "status": "evaluated",
-        "successes": 0,
-        "n": 40,
-        "proportion": 0,
-        "lower": 0,
-        "upper": 0.0876,
-        "method": "wilson_95"
+        "b": 40,
+        "c": 0,
+        "discordant": 40,
+        "chiSquareCorrected": 38.025,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 40,
-      "elapsedMs": 5.644
+      "elapsedMs": 29.04
     },
     {
       "variantId": "no_proof_gating",
       "nameTr": "Kanıt-Kapılı Çıkarım Koruması Yok",
       "removedComponent": "proof_gated_findings",
       "targetCategory": "formal_reasoning",
-      "passed": 35,
-      "total": 45,
+      "executionMode": "real_component_removal",
+      "passed": 290,
+      "total": 300,
+      "deltaPassedVsFull": -10,
       "taskSuccessRate": {
+        "value": 0.9667,
+        "status": "evaluated",
+        "numerator": 290,
+        "denominator": 300
+      },
+      "wilson95": {
+        "status": "evaluated",
+        "successes": 290,
+        "n": 300,
+        "proportion": 0.9667,
+        "lower": 0.9397,
+        "upper": 0.9818,
+        "method": "wilson_95"
+      },
+      "targetCategoryPassed": 35,
+      "targetCategoryTotal": 45,
+      "targetCategoryRate": {
         "value": 0.7778,
         "status": "evaluated",
         "numerator": 35,
         "denominator": 45
       },
-      "wilson95": {
+      "pairedMcNemarVsFull": {
         "status": "evaluated",
-        "successes": 35,
-        "n": 45,
-        "proportion": 0.7778,
-        "lower": 0.6373,
-        "upper": 0.8746,
-        "method": "wilson_95"
+        "b": 10,
+        "c": 0,
+        "discordant": 10,
+        "chiSquareCorrected": 8.1,
+        "pValueExact": 0.002,
+        "pValueAsymptotic": 0.0044,
+        "recommendedPValue": 0.002,
+        "method": "exact_binomial_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 10,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.04
+      "elapsedMs": 25.975
     },
     {
       "variantId": "no_delivery_enforcement",
       "nameTr": "Deterministik Soru Teslim Koruması Yok",
       "removedComponent": "deterministic_delivery_enforcement",
       "targetCategory": "dialectical_strategy",
-      "passed": 8,
-      "total": 40,
+      "executionMode": "real_component_removal",
+      "passed": 260,
+      "total": 300,
+      "deltaPassedVsFull": -40,
       "taskSuccessRate": {
-        "value": 0.2,
+        "value": 0.8667,
         "status": "evaluated",
-        "numerator": 8,
-        "denominator": 40
+        "numerator": 260,
+        "denominator": 300
       },
       "wilson95": {
         "status": "evaluated",
-        "successes": 8,
-        "n": 40,
-        "proportion": 0.2,
-        "lower": 0.105,
-        "upper": 0.3476,
+        "successes": 260,
+        "n": 300,
+        "proportion": 0.8667,
+        "lower": 0.8235,
+        "upper": 0.9005,
         "method": "wilson_95"
+      },
+      "targetCategoryPassed": 0,
+      "targetCategoryTotal": 40,
+      "targetCategoryRate": {
+        "value": 0,
+        "status": "evaluated",
+        "numerator": 0,
+        "denominator": 40
+      },
+      "pairedMcNemarVsFull": {
+        "status": "evaluated",
+        "b": 40,
+        "c": 0,
+        "discordant": 40,
+        "chiSquareCorrected": 38.025,
+        "pValueExact": 0,
+        "pValueAsymptotic": 0,
+        "recommendedPValue": 0,
+        "method": "continuity_corrected_mcnemar"
       },
       "falseAttributionCount": 0,
       "unsupportedInferenceCount": 0,
       "unauthorizedNumericCount": 0,
       "repetitionCount": 0,
-      "elapsedMs": 0.015
+      "elapsedMs": 26.02
     }
   ]
 }

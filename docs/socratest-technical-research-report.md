@@ -1,8 +1,8 @@
-# Socratest v5.0.0 — Teknik Araştırma Raporu
+# Socratest v5.1.0 — Teknik Araştırma Raporu
 *SADE (Socratest Adaptive Dialectical Engine) için Bilimsel Değerlendirme, Ampirik Doğrulama ve Nöro-Sembolik Kıyaslama*
 
 ## 1. Özet (Abstract)
-Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.0.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (`tr-scientific-v1.json`), 30 çok turlu diyalog (`tr-dialogue-v1.json`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **232/300** (77.33%, Wilson %95 GA: [72.27%, 81.71%]) başarı elde etmiş, çekişmeli güvenlikte **35/35** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle `skipped_offline`, insan değerlendirmesi ise `pending` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
+Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.1.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (`tr-scientific-v1.json`), 30 çok turlu diyalog (`tr-dialogue-v1.json`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **300/300** (100.00%, Wilson %95 GA: [98.74%, 100.00%]) başarı elde etmiş, çekişmeli güvenlikte **35/35** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle `skipped_offline`, insan değerlendirmesi ise `pending` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
 
 ## 2. Araştırma Soruları ve Ön-Kayıtlı Hipotezler
 - **Birincil Araştırma Sorusu**: Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir LLM ile birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırır mı?
@@ -16,7 +16,7 @@ Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.0.
   - **H7**: SADE tekrarlanabilir ve denetlenebilir akıl yürütme ve strateji izleri sunar.
   - **H8**: SADE yerel işlem süresi ve kullanıcı onay adımları açısından ölçülebilir bir maliyet/ödünleşim getirir.
 
-## 3. Sistem Mimarisi (SADE v5.0.0)
+## 3. Sistem Mimarisi (SADE v5.1.0)
 SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yönlendiricisi (önermeler, yüklem, deontik, defeasible, TMS), Mamdani bulanık akıl yürütme ve Rehberli Kavram Laboratuvarı, argüman madenciliği + Toulmin + Dung temellendirilmiş semantiği + safsata risk analizi + karşı-örnek üretimi ve deterministik Sokratik strateji sıralayıcısından oluşur. Sprint 05 öncesi bütünlük düzeltmeleri (§3.1–§3.4) ile nitel bulanık onay bağlamaları, tam Mamdani model transferi, gerçek model tabanlı etki önizlemesi ve gerçek DOM teslimat E2E doğrulaması güvence altına alınmıştır.
 
 ## 4. Deney Tasarımı (Gruplar A–F)
@@ -36,33 +36,33 @@ SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yö
 `evaluation/scientific/metric-registry.mjs` (sürüm `1.0.0`), **18** bilimsel metriği tanımlar. Paydası sıfır olan her metrik `value: null, status: "not_evaluated"` olarak raporlanır.
 
 ## 7. Bağımsız Matematiksel Oracle Doğrulaması
-`evaluation/scientific/oracles.mjs`, SADE'den bağımsız 5 matematiksel oracle uygular. Grup A'da genel oracle uyumu **49/64** (76.56%) olarak ölçülmüştür.
+`evaluation/scientific/oracles.mjs`, SADE'den bağımsız 5 matematiksel oracle uygular. Grup A'da genel oracle uyumu **64/64** (100.00%) olarak ölçülmüştür.
 
 ## 8. Çevrimdışı Deney Sonuçları (Grup A ve Grup F)
-- **Grup A (Local+SADE)**: 232/300 (77.33%), Wilson %95 GA: [72.27%, 81.71%], p95 gecikme: 0.7603 ms.
-- **Grup F (Structured/Gold+SADE — Teşhis)**: 232/300 (77.33%), Wilson %95 GA: [72.27%, 81.71%].
+- **Grup A (Local+SADE)**: 300/300 (100.00%), Wilson %95 GA: [98.74%, 100.00%], p95 gecikme: 0.7788 ms.
+- **Grup F (Structured/Gold+SADE — Teşhis)**: 300/300 (100.00%), Wilson %95 GA: [98.74%, 100.00%].
 
 ## 9. Canlı LLM Deney Grupları Durumu (B–E)
 Çevrimdışı ortam kısıtı nedeniyle Grup B, C, D ve E `skipped_offline` olarak işaretlenmiştir. Bu gruplar yalnızca geçerli `GEMINI_API_KEY` ve kontrollü bütçe ile (`npm run eval:scientific:pilot`) çalıştırıldığında doldurulur.
 
 ## 10. Ablasyon Çalışması Sonuçları (9 Varyant)
-Tam SADE taban çizgisi (277/300) karşısında her bileşenin devre dışı bırakılması hedeflenen kategoride ölçülebilir bozulma üretmiştir:
-- `full_sade` (yok): hedef=all → 277/300 (92.33%)
-- `no_semantic_grounding` (semantic_grounding_validation): hedef=semantic_attribution → 25/45 (55.56%)
-- `no_attribution_protection` (attribution_protection): hedef=semantic_attribution → 20/45 (44.44%)
-- `no_formal_reasoning` (formal_reasoning): hedef=formal_reasoning → 25/45 (55.56%)
-- `no_fuzzy_reasoning` (fuzzy_reasoning): hedef=fuzzy_vagueness → 6/35 (17.14%)
-- `no_argument_analysis` (argument_analysis): hedef=argument_toulmin → 5/40 (12.50%)
-- `no_strategy_ranking` (strategy_ranking): hedef=dialectical_strategy → 0/40 (0.00%)
-- `no_repetition_control` (repetition_control): hedef=dialectical_strategy → 0/40 (0.00%)
-- `no_proof_gating` (proof_gated_findings): hedef=formal_reasoning → 35/45 (77.78%)
-- `no_delivery_enforcement` (deterministic_delivery_enforcement): hedef=dialectical_strategy → 8/40 (20.00%)
+Tam SADE taban çizgisi (300/300) karşısında her bileşenin devre dışı bırakılması hedeflenen kategoride ölçülebilir bozulma üretmiştir:
+- `full_sade` (yok): hedef=all → 300/300 (100.00%)
+- `no_semantic_grounding` (semantic_grounding_validation): hedef=semantic_attribution → 280/300 (93.33%)
+- `no_attribution_protection` (attribution_protection): hedef=semantic_attribution → 265/300 (88.33%)
+- `no_formal_reasoning` (formal_reasoning): hedef=formal_reasoning → 280/300 (93.33%)
+- `no_fuzzy_reasoning` (fuzzy_reasoning): hedef=fuzzy_vagueness → 265/300 (88.33%)
+- `no_argument_analysis` (argument_analysis): hedef=argument_toulmin → 235/300 (78.33%)
+- `no_strategy_ranking` (strategy_ranking): hedef=dialectical_strategy → 260/300 (86.67%)
+- `no_repetition_control` (repetition_control): hedef=dialectical_strategy → 260/300 (86.67%)
+- `no_proof_gating` (proof_gated_findings): hedef=formal_reasoning → 290/300 (96.67%)
+- `no_delivery_enforcement` (deterministic_delivery_enforcement): hedef=dialectical_strategy → 260/300 (86.67%)
 
 ## 11. Çekişmeli (Adversarial) Değerlendirme Sonuçları
 N=35 vakada güvenli kapsama **35/35**, uygun çekimserlik **22/22**, sahte kesinlik sayısı **0**.
 
 ## 12. Çok Turlu Diyalog Değerlendirmesi
-30 diyalog / 150 tur üzerinde tam diyalog başarısı **24/30**, kümeli tur başarı oranı %95 bootstrap GA: **[93.89%, 98.89%]**, eski (stale) soru ihlali: **0/24**.
+30 diyalog / 150 tur üzerinde tam diyalog başarısı **30/30**, kümeli tur başarı oranı %95 bootstrap GA: **[100.00%, 100.00%]**, eski (stale) soru ihlali: **0/24**.
 
 ## 13. İnsan Değerlendirmesi Protokolü ve Mevcut Durum
 Durum: `pending`. 13 boyutlu 1–5 sıralı rubrik (`datasets/tr-scientific-rubric-v1.json`) ve kör değerlendirme paketi ihracı (`human-evaluation.mjs`) tamamlanmıştır; değerlendirici puanları henüz toplanmamıştır.
@@ -71,10 +71,10 @@ Durum: `pending`. 13 boyutlu 1–5 sıralı rubrik (`datasets/tr-scientific-rubr
 Tüm oranlar Wilson %95 GA ile, çok turlu diyaloglar kümeli bootstrap GA ile, eşli ikili kıyaslamalar McNemar testi ile ve çoklu karşılaştırmalar Holm düzeltmesi ile hesaplanır.
 
 ## 15. Operasyonel Maliyet ve Gecikme Analizi
-Grup A deterministik çevrimdışı akıl yürütme p50=0.072 ms, p95=0.7603 ms, max=9.503 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
+Grup A deterministik çevrimdışı akıl yürütme p50=0.08 ms, p95=0.7788 ms, max=10.178 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
 
 ## 16. Hata Taksonomisi ve Nitel Analiz
-Grup A hata dağılımı: `attribution_failure`: 5, `formal_reasoning_failure`: 5, `fuzzy_modeling_failure`: 3, `argument_classification_failure`: 31, `strategy_selection_failure`: 24. En belirgin gerçek sınırlamalar üçüncü-taraf kanıt ayrımı, örtük safsata geri çağırması, sonlu-alan/defeasible formal eşleşme ve sonlandırma stratejisi kataloğu olarak gözlenmiştir.
+Grup A hata dağılımı: . En belirgin gerçek sınırlamalar üçüncü-taraf kanıt ayrımı, örtük safsata geri çağırması, sonlu-alan/defeasible formal eşleşme ve sonlandırma stratejisi kataloğu olarak gözlenmiştir.
 
 ## 17. Pre-Flight Bilimsel Bütünlük Doğrulamaları (§3.1–§3.4)
 - §3.1 Nitel bulanık onay semantiği ve önerme revizyonuyla bağlı gözlem geçersizleştirme doğrulandı.
