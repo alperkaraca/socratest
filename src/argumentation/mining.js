@@ -25,7 +25,7 @@ const THEREFORE_RE = /\s+(?:bu\s+yüzden|dolayısıyla|o\s+halde|sonuç\s+olarak
 const EXCEPTION_RE = /(?:[,;]\s*|\s+)(?:ancak|fakat|ama|ne\s+var\s+ki|şu\s+koşulda|istisna\s+olarak|hariç)\s+/i;
 
 // Evidence cues checked BEFORE generic "... göre" attribution so "Verilere göre..." is evidence, not third-party belief
-const EVIDENCE_GORE_RE = /^(?:verilere|araştırmalara|istatistiklere|bulgulara|deney\s+sonuçlarına|raporlara|gözlemlere|kayıtlara|anketlere|ölçümlere)\s+göre\b/i;
+const EVIDENCE_GORE_RE = /^(?:(?:klinik|tarihsel|ampirik|bilimsel|deneysel|resmi|güncel)\s+)?(?:verilere|araştırmalara|istatistiklere|bulgulara|deney\s+sonuçlarına|raporlara|gözlemlere|kayıtlara|anketlere|ölçümlere)\s+göre\b/i;
 const EVIDENCE_RE = /(?:verilere\s+göre|araştırmalara\s+göre|istatistiklere\s+göre|klinik\s+çalışma|çalışma\s+sonuçları|araştırma\s+sonuçları|deney\s+sonuçları|deneysel\s+(?:veri|bulgu|sonuç)|deneyle|ampirik|araştırma|veri(?:ler|lere|si)?|istatistik|gözlem|tarihsel\s+kayıt|rapor|bulgu|anket|ölçüm|örneğin|mesela)/i;
 const ANECDOTE_RE = /(?:kendi\s+deneyimim|benim\s+başıma\s+gelen|geçen\s+gün\s+gördüm|tanıdığım\s+bir)/i;
 const AUTHORITY_CITE_RE = /(?:uzmanlara\s+göre|bilim\s+insanlarına\s+göre|profesör\w*\s+göre|akademisyenlere\s+göre|hukukçulara\s+göre|doktorlara\s+göre)/i;
@@ -35,17 +35,18 @@ const ATTRIBUTION_SUBJECT_START_RE = /^(?:bazıları|bazı\s+\S+|kimi\s+\S+|bir�
 const SOV_REPORTING_VERB_RE = /(?:düşünüyor|düşünür|savunuyor|savunur|ileri\s+sürüyor|ileri\s+sürer|iddia\s+ediyor|iddia\s+eder|inanıyor|inanır|söylüyor|söyler|belirtiyor|belirtir|diyor|der|görüşünde|kanaatinde|savında)[.!?]?$/i;
 const PREFIX_ATTRIBUTION_RE = /^(?:(?:uzmanlara|bir\s+görüşe|kimi\s+görüşlere|bazı\s+görüşlere|farklı\s+bir\s+yaklaşıma)\s+göre|[^\s,]{2,28}(?:['’](?:in|ın|un|ün|nin|nın|nun|nün))?\s+(?:görüşüne|yaklaşımına|düşüncesine|savına)\s+göre|şöyle\s+bir\s+görüş\s+var\s*:?)/i;
 const GENERIC_GORE_PERSON_RE = /^([A-ZÇĞİÖŞÜa-zçğıöşü\s'’]{2,34}?)\s+göre[,:]?\s+/i;
-const PASSIVE_REPORTING_RE = /(?:(?:dığı|diği|duğu|düğü|tığı|tiği|tuğu|tüğü)\s+(?:söyleniyor|iddia\s+ediliyor|ileri\s+sürülüyor|düşünülüyor|savunuluyor)|deniliyor|söylenir|ileri\s+sürülüyor|düşünülüyor|savunuluyor)[.!?]?$/i;
+const PASSIVE_REPORTING_RE = /(?:(?:dığı|diği|duğu|düğü|tığı|tiği|tuğu|tüğü|acağı|eceği)\s+(?:söyleniyor|iddia\s+ediliyor|ileri\s+sürülüyor|öne\s+sürülüyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)|deniliyor|söylenir|iddia\s+ediliyor|öne\s+sürülüyor|ileri\s+sürülüyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)[.!?]?$/i;
 const QUOTED_STATEMENT_RE = /["“”«»][^"“”«»]{4,}["“”«»]/;
 
 const USER_DISAGREEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ama|fakat|ancak|lakin)\s+(?:ben\s+)?(?:buna\s+)?(?:katılmıyorum|böyle\s+düşünmüyorum|aynı\s+fikirde\s+değilim|doğru\s+bulmuyorum|reddediyorum).*$/i;
 const USER_ENDORSEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ve\s+)?(?:ben\s+de\s+(?:buna\s+)?(?:katılıyorum|aynı\s+fikirdeyim|destekliyorum|böyle\s+düşünüyorum|onaylıyorum)).*$/i;
 
 const HYPOTHETICAL_RE = /(?:diyelim\s+ki|varsayalım\s+ki|farz\s+edelim|hayali\s+bir|varsayımsal\s+olarak|eğer\s+bir\s+gün)/i;
-const DEFINITION_RE = /(?:demektir|anlamına\s+gelir|olarak\s+tanımlanır|tanımı\s+şudur|denir\b)/i;
+const DEFINITION_RE = /(?:demektir|anlamına\s+gelir|olarak\s+tanımlanır|tanımı\s+şudur|denir\b)|(?:yalnızca|sadece)\s+\S+(?:\s+\S+){0,3}(?:maktır|mektir|dır|dir|tur|tür)/i;
 
 // Value statement vs epistemic/methodological claim distinction
-const EXPLICIT_VALUE_RE = /(?:ahlaken|ahlaki(?:\s+olarak|\s+bir\s+değer|\s+açıdan)?|etik(?:\s+olarak|\s+bir\s+değer)?|erdemli|yanlıştır|kötüdür|iyidir|üstündür|değerlidir|en\s+önemli\s+değer|bir\s+değerdir|kabul\s+edilemez|adaletlidir|haksızdır|saygınlık|onur)/i;
+// General Turkish value predicates
+const EXPLICIT_VALUE_RE = /(?:ahlaken|ahlaki(?:\s+olarak|\s+bir\s+değer|\s+açıdan)?|etik(?:\s+olarak|\s+bir\s+değer)?|erdemli|yanlıştır|kötüdür|iyidir|üstündür|değerlidir|en\s+önemli\s+değer|temel\s+değer\w*|asli\s+değer\w*|en\s+yüce\s+değer\w*|merkezinde\s+yer\s+alır|bir\s+değerdir|kabul\s+edilemez|adaletlidir|haksızdır|saygınlık|onur)|vazgeçilmez\s+değer|değer(?:i)?dir\b|daha\s+önemlidir/i;
 const NORMATIVE_DEONTIC_RE = /(?:korunmalıdır|saygı\s+gösterilmelidir|savunulmalıdır|yasaklanmalıdır|olmamalıdır|olmalıdır|gereklidir)\b/i;
 const VALUE_CONCEPT_RE = /(?:eşitlik|dayanışma|adalet|özgürlük|dürüstlük|insan\s+hakları|merhamet|ahlak|vicdan|onur|erdem|barış|saygı|hakkaniyet)/i;
 const METHODOLOGICAL_EPISTEMIC_RE = /(?:bilimsel\s+yöntem|sınanabilir|yanlışlanabilir|aksi\s+halde\s+bilgi|epistemik|hipotez|teori|deneysel\s+yöntem|ölçülebilir)/i;

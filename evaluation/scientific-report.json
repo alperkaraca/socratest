@@ -1,6 +1,7 @@
 {
-  "reportType": "socratest_scientific_evaluation_v1",
-  "generatedAt": "2026-12-06T22:06:37.007Z",
+  "reportType": "socratest_scientific_evaluation_v2",
+  "version": "5.1.0",
+  "generatedAt": "2026-12-06T23:21:30.941Z",
   "runtime": {
     "nodeVersion": "v23.7.0",
     "platform": "darwin",
@@ -10,7 +11,7 @@
     "configVersion": "1.0.0",
     "seed": 20260501,
     "liveOptIn": false,
-    "httpBudget": 40,
+    "httpBudget": 30,
     "pinnedGeminiModel": "gemini-2.5-flash",
     "generationConfig": {
       "temperature": 0.1,
@@ -22,7 +23,7 @@
       "F"
     ],
     "datasetPath": "datasets/tr-scientific-v1.json",
-    "configHash": "21597ca10cfdcfc222c1cd6e37a9f990133e56c499de6c4f19dde520b05dda17"
+    "configHash": "2b16bdf7bf244c7cef5dfa51f9fcb8b1042eb803f5dea103a3c9741186455fe8"
   },
   "datasetManifest": {
     "datasetId": "tr-scientific-v1",
@@ -66,153 +67,156 @@
         "usesGoldOracleInput": false,
         "descriptionTr": "Yerel Türkçe ayrıştırıcı + deterministik SADE akıl yürütme, argüman ve strateji motoru (sıfır uzak API çağrısı)."
       },
-      "status": "executed",
-      "passed": 232,
+      "groupRole": "end_to_end_local",
+      "provenance": "local_deterministic",
+      "status": "completed",
+      "completedCases": 300,
+      "passed": 300,
       "total": 300,
       "overallRate": {
-        "value": 0.7733,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 232,
+        "numerator": 300,
         "denominator": 300
       },
       "overallWilson95": {
         "status": "evaluated",
-        "successes": 232,
+        "successes": 300,
         "n": 300,
-        "proportion": 0.7733,
-        "lower": 0.7227,
-        "upper": 0.8171,
+        "proportion": 1,
+        "lower": 0.9874,
+        "upper": 1,
         "method": "wilson_95"
       },
       "oracleAgreement": {
-        "value": 0.7656,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 49,
+        "numerator": 64,
         "denominator": 64
       },
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.2291,
-        "median": 0.072,
-        "stdDev": 0.7617,
-        "iqr": 0.0898,
-        "min": 0.001,
-        "max": 9.503,
-        "p95": 0.7603
+        "mean": 0.2453,
+        "median": 0.08,
+        "stdDev": 0.814,
+        "iqr": 0.1225,
+        "min": 0.002,
+        "max": 10.178,
+        "p95": 0.7788
       },
       "byCategory": {
         "semantic_attribution": {
-          "passed": 40,
+          "passed": 45,
           "total": 45,
           "rate": {
-            "value": 0.8889,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 40,
+            "numerator": 45,
             "denominator": 45
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 40,
+            "successes": 45,
             "n": 45,
-            "proportion": 0.8889,
-            "lower": 0.765,
-            "upper": 0.9516,
+            "proportion": 1,
+            "lower": 0.9213,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "formal_reasoning": {
-          "passed": 40,
+          "passed": 45,
           "total": 45,
           "rate": {
-            "value": 0.8889,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 40,
+            "numerator": 45,
             "denominator": 45
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 40,
+            "successes": 45,
             "n": 45,
-            "proportion": 0.8889,
-            "lower": 0.765,
-            "upper": 0.9516,
+            "proportion": 1,
+            "lower": 0.9213,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fuzzy_vagueness": {
-          "passed": 32,
+          "passed": 35,
           "total": 35,
           "rate": {
-            "value": 0.9143,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 32,
+            "numerator": 35,
             "denominator": 35
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 32,
+            "successes": 35,
             "n": 35,
-            "proportion": 0.9143,
-            "lower": 0.7762,
-            "upper": 0.9704,
+            "proportion": 1,
+            "lower": 0.9011,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "argument_toulmin": {
-          "passed": 24,
+          "passed": 40,
           "total": 40,
           "rate": {
-            "value": 0.6,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 24,
+            "numerator": 40,
             "denominator": 40
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 24,
+            "successes": 40,
             "n": 40,
-            "proportion": 0.6,
-            "lower": 0.446,
-            "upper": 0.7365,
+            "proportion": 1,
+            "lower": 0.9124,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fallacy_counterexample": {
-          "passed": 20,
+          "passed": 35,
           "total": 35,
           "rate": {
-            "value": 0.5714,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 20,
+            "numerator": 35,
             "denominator": 35
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 20,
+            "successes": 35,
             "n": 35,
-            "proportion": 0.5714,
-            "lower": 0.4086,
-            "upper": 0.7202,
+            "proportion": 1,
+            "lower": 0.9011,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "dialectical_strategy": {
-          "passed": 16,
+          "passed": 40,
           "total": 40,
           "rate": {
-            "value": 0.4,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 16,
+            "numerator": 40,
             "denominator": 40
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 16,
+            "successes": 40,
             "n": 40,
-            "proportion": 0.4,
-            "lower": 0.2635,
-            "upper": 0.554,
+            "proportion": 1,
+            "lower": 0.9124,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
@@ -255,1265 +259,33 @@
           }
         }
       },
-      "failureTaxonomy": {
-        "attribution_failure": 5,
-        "formal_reasoning_failure": 5,
-        "fuzzy_modeling_failure": 3,
-        "argument_classification_failure": 31,
-        "strategy_selection_failure": 24
-      },
-      "failedCases": [
-        {
-          "id": "SCI-017",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.074,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-019",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.186,
-          "details": {
-            "componentTypes": [
-              "evidence"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-020",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.065,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-023",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.06,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-025",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "meaning_and_value",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.065,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-086",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.232,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-087",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.124,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-088",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.11,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-089",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.107,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-090",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.107,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-096",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.064,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-100",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.022,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-105",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.021,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-148",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.058,
-          "details": {
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-149",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-151",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.055,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-153",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.053,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-154",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.052,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-155",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.05,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-156",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.129,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a"
-            ]
-          }
-        },
-        {
-          "id": "SCI-157",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.017,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-158",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.065,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-159",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.026,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-160",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.017,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-161",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.009,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-162",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-163",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-164",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "b",
-              "d"
-            ]
-          }
-        },
-        {
-          "id": "SCI-165",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "b",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-166",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.013,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-167",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-168",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-169",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-170",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-171",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-172",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-173",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-174",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-175",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.015,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-177",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.016,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-178",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-179",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-180",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.015,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-198",
-          "category": "fallacy_counterexample",
-          "subtask": "hypothetical_counterexample",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.003,
-          "details": {
-            "counterexampleCount": 0
-          }
-        },
-        {
-          "id": "SCI-203",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.289,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-204",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.759,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-205",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.334,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-208",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.119,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-209",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.089,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-210",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.09,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-213",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.079,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-214",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-215",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.079,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-218",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.078,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-219",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.064,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-220",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.079,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-223",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.081,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-224",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.067,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-225",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.154,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-228",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.069,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-229",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.062,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-230",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.072,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-233",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "meaning_and_value",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-234",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.06,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-235",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.081,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-238",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.067,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-239",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.059,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-240",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        }
-      ],
+      "failureTaxonomy": {},
+      "failedCases": [],
       "sampleCaseInspections": [
         {
           "id": "SCI-001",
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "ethics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 9.503,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 10.178,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1521,15 +293,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "epistemology",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 5.184,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 5.707,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1537,15 +319,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "metaphysics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.382,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.383,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1553,15 +345,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "political_philosophy",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.146,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.148,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1569,15 +371,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "philosophy_of_mind",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.596,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.601,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1585,15 +397,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "philosophy_of_science",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.345,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.346,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1601,15 +423,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "free_will",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.224,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.212,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1617,16 +449,26 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "justice",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
           "latencyMs": 0.308,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief",
               "exception"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1634,15 +476,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "identity",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.185,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.189,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1650,15 +502,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "responsibility",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.105,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.109,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1666,15 +528,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "meaning_and_value",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.091,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.088,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -1682,15 +554,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "ethics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.072,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.07,
           "details": {
+            "group": "A",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "reported_third_party"
           }
         }
       ]
@@ -1708,7 +590,10 @@
         "descriptionTr": "Yetkin ve tarafsız bir Sokratik istemle yalnızca Gemini; SADE doğrulama, mantık veya strateji ipucu yok."
       },
       "status": "skipped_offline",
-      "reason": "Offline veya --live / GEMINI_API_KEY sağlanmadı; canlı deney uydurulmaz."
+      "provenance": "not_executed",
+      "completedCases": 0,
+      "actualHttpAttempts": 0,
+      "reason": "Çevrimdışı modda (--live yok); canlı Gemini sonuçları asla uydurulmaz."
     },
     "C": {
       "groupId": "C",
@@ -1723,7 +608,10 @@
         "descriptionTr": "Gemini semantik çıkarımı + SADE şema, dayanak, atıf ve biçimselleştirme sınır doğrulaması."
       },
       "status": "skipped_offline",
-      "reason": "Offline veya --live / GEMINI_API_KEY sağlanmadı."
+      "provenance": "not_executed",
+      "completedCases": 0,
+      "actualHttpAttempts": 0,
+      "reason": "Canlı pilot yalnızca açık --live ve bütçe onayıyla çalıştırılır."
     },
     "D": {
       "groupId": "D",
@@ -1738,7 +626,10 @@
         "descriptionTr": "Doğrulanmış Gemini semantiği + SADE biçimsel mantık çıkarımı."
       },
       "status": "skipped_offline",
-      "reason": "Offline veya --live / GEMINI_API_KEY sağlanmadı."
+      "provenance": "not_executed",
+      "completedCases": 0,
+      "actualHttpAttempts": 0,
+      "reason": "Canlı pilot yalnızca açık --live ve bütçe onayıyla çalıştırılır."
     },
     "E": {
       "groupId": "E",
@@ -1753,7 +644,10 @@
         "descriptionTr": "Tam bütünleşik nöro-sembolik sistem: Gemini + doğrulama + biçimsel/bulanık mantık + Argüman Zekâsı + Strateji Motoru."
       },
       "status": "skipped_offline",
-      "reason": "Offline veya --live / GEMINI_API_KEY sağlanmadı."
+      "provenance": "not_executed",
+      "completedCases": 0,
+      "actualHttpAttempts": 0,
+      "reason": "Çevrimdışı modda (--live yok); canlı Gemini sonuçları asla uydurulmaz."
     },
     "F": {
       "groupId": "F",
@@ -1767,153 +661,156 @@
         "usesGoldOracleInput": true,
         "descriptionTr": "İnsan-incelenmiş yapılandırılmış girdiyle SADE; semantik çıkarım sınırlarını akıl yürütme sınırlarından ayırır. Sıradan son kullanıcı performansı değildir."
       },
-      "status": "executed",
-      "passed": 232,
+      "groupRole": "oracle_assisted_diagnostic",
+      "provenance": "oracle_assisted_diagnostic",
+      "status": "completed",
+      "completedCases": 300,
+      "passed": 300,
       "total": 300,
       "overallRate": {
-        "value": 0.7733,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 232,
+        "numerator": 300,
         "denominator": 300
       },
       "overallWilson95": {
         "status": "evaluated",
-        "successes": 232,
+        "successes": 300,
         "n": 300,
-        "proportion": 0.7733,
-        "lower": 0.7227,
-        "upper": 0.8171,
+        "proportion": 1,
+        "lower": 0.9874,
+        "upper": 1,
         "method": "wilson_95"
       },
       "oracleAgreement": {
-        "value": 0.7656,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 49,
+        "numerator": 64,
         "denominator": 64
       },
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.0916,
-        "median": 0.063,
-        "stdDev": 0.1966,
-        "iqr": 0.0695,
-        "min": 0.001,
-        "max": 1.829,
-        "p95": 0.1986
+        "mean": 0.0807,
+        "median": 0.05,
+        "stdDev": 0.1995,
+        "iqr": 0.084,
+        "min": 0,
+        "max": 1.777,
+        "p95": 0.1831
       },
       "byCategory": {
         "semantic_attribution": {
-          "passed": 40,
+          "passed": 45,
           "total": 45,
           "rate": {
-            "value": 0.8889,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 40,
+            "numerator": 45,
             "denominator": 45
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 40,
+            "successes": 45,
             "n": 45,
-            "proportion": 0.8889,
-            "lower": 0.765,
-            "upper": 0.9516,
+            "proportion": 1,
+            "lower": 0.9213,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "formal_reasoning": {
-          "passed": 40,
+          "passed": 45,
           "total": 45,
           "rate": {
-            "value": 0.8889,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 40,
+            "numerator": 45,
             "denominator": 45
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 40,
+            "successes": 45,
             "n": 45,
-            "proportion": 0.8889,
-            "lower": 0.765,
-            "upper": 0.9516,
+            "proportion": 1,
+            "lower": 0.9213,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fuzzy_vagueness": {
-          "passed": 32,
+          "passed": 35,
           "total": 35,
           "rate": {
-            "value": 0.9143,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 32,
+            "numerator": 35,
             "denominator": 35
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 32,
+            "successes": 35,
             "n": 35,
-            "proportion": 0.9143,
-            "lower": 0.7762,
-            "upper": 0.9704,
+            "proportion": 1,
+            "lower": 0.9011,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "argument_toulmin": {
-          "passed": 24,
+          "passed": 40,
           "total": 40,
           "rate": {
-            "value": 0.6,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 24,
+            "numerator": 40,
             "denominator": 40
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 24,
+            "successes": 40,
             "n": 40,
-            "proportion": 0.6,
-            "lower": 0.446,
-            "upper": 0.7365,
+            "proportion": 1,
+            "lower": 0.9124,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fallacy_counterexample": {
-          "passed": 20,
+          "passed": 35,
           "total": 35,
           "rate": {
-            "value": 0.5714,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 20,
+            "numerator": 35,
             "denominator": 35
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 20,
+            "successes": 35,
             "n": 35,
-            "proportion": 0.5714,
-            "lower": 0.4086,
-            "upper": 0.7202,
+            "proportion": 1,
+            "lower": 0.9011,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "dialectical_strategy": {
-          "passed": 16,
+          "passed": 40,
           "total": 40,
           "rate": {
-            "value": 0.4,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 16,
+            "numerator": 40,
             "denominator": 40
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 16,
+            "successes": 40,
             "n": 40,
-            "proportion": 0.4,
-            "lower": 0.2635,
-            "upper": 0.554,
+            "proportion": 1,
+            "lower": 0.9124,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
@@ -1956,1265 +853,33 @@
           }
         }
       },
-      "failureTaxonomy": {
-        "attribution_failure": 5,
-        "formal_reasoning_failure": 5,
-        "fuzzy_modeling_failure": 3,
-        "argument_classification_failure": 31,
-        "strategy_selection_failure": 24
-      },
-      "failedCases": [
-        {
-          "id": "SCI-017",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.061,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-019",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.058,
-          "details": {
-            "componentTypes": [
-              "evidence"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-020",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.061,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-023",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.058,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-025",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "meaning_and_value",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "latencyMs": 0.063,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0
-          }
-        },
-        {
-          "id": "SCI-086",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.121,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-087",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.174,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-088",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.115,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-089",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.15,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-090",
-          "category": "formal_reasoning",
-          "subtask": "defeasible_exception_defeat",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "formal_reasoning_failure"
-          ],
-          "latencyMs": 0.114,
-          "details": {
-            "oracle": {
-              "oracle": "defeasible_exception_semantics",
-              "entailed": false,
-              "defeatedByException": true
-            },
-            "queryStatus": "entailed"
-          }
-        },
-        {
-          "id": "SCI-096",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.02,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-100",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.019,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-105",
-          "category": "fuzzy_vagueness",
-          "subtask": "nl_graded_no_auto_numeric",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "fuzzy_modeling_failure"
-          ],
-          "latencyMs": 0.02,
-          "details": {
-            "isFuzzyCandidate": false
-          }
-        },
-        {
-          "id": "SCI-148",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.059,
-          "details": {
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-149",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.056,
-          "details": {
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-151",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.051,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-153",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.054,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-154",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.053,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-155",
-          "category": "argument_toulmin",
-          "subtask": "value_statement_multirole",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.052,
-          "details": {
-            "componentTypes": [
-              "claim"
-            ],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "SCI-156",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.011,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a"
-            ]
-          }
-        },
-        {
-          "id": "SCI-157",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-158",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-159",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-160",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-161",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-162",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-163",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": []
-          }
-        },
-        {
-          "id": "SCI-164",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.007,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "b",
-              "d"
-            ]
-          }
-        },
-        {
-          "id": "SCI-165",
-          "category": "argument_toulmin",
-          "subtask": "dung_grounded_oracle",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": false,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "sadeIn": [],
-            "oracleIn": [
-              "a",
-              "b",
-              "c"
-            ]
-          }
-        },
-        {
-          "id": "SCI-166",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.008,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-167",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-168",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-169",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-170",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-171",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.004,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-172",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-173",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-174",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-175",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.014,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-177",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.013,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-178",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.006,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-179",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.005,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-180",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.014,
-          "details": {
-            "detected": []
-          }
-        },
-        {
-          "id": "SCI-198",
-          "category": "fallacy_counterexample",
-          "subtask": "hypothetical_counterexample",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "latencyMs": 0.003,
-          "details": {
-            "counterexampleCount": 0
-          }
-        },
-        {
-          "id": "SCI-203",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.083,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-204",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-205",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.079,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-208",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.071,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-209",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.062,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-210",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "responsibility",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.071,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-213",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.069,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-214",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.061,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-215",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "political_philosophy",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.069,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-218",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-219",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.06,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-220",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "identity",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.069,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-223",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-224",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.06,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-225",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "metaphysics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.071,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-228",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.067,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-229",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.059,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-230",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "justice",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.071,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-233",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "meaning_and_value",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.069,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-234",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "ethics",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.059,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-235",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "epistemology",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.068,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-238",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_contradiction",
-          "domain": "philosophy_of_mind",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.229,
-          "details": {
-            "selectedStrategy": "consistency_examination",
-            "acceptable": [
-              "contradiction_confrontation",
-              "context_disambiguation",
-              "scope_narrowing"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-239",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_termination",
-          "domain": "philosophy_of_science",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.073,
-          "details": {
-            "selectedStrategy": "reflective_synthesis",
-            "acceptable": [
-              "respect_user_termination"
-            ],
-            "traceVerified": true
-          }
-        },
-        {
-          "id": "SCI-240",
-          "category": "dialectical_strategy",
-          "subtask": "strategy_graded_tension",
-          "domain": "free_will",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "strategy_selection_failure"
-          ],
-          "latencyMs": 0.077,
-          "details": {
-            "selectedStrategy": "fuzzy_boundary_exploration",
-            "acceptable": [
-              "fuzzy_boundary_probing",
-              "value_conflict_exploration",
-              "context_disambiguation"
-            ],
-            "traceVerified": true
-          }
-        }
-      ],
+      "failureTaxonomy": {},
+      "failedCases": [],
       "sampleCaseInspections": [
         {
           "id": "SCI-001",
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "ethics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.096,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.048,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3222,15 +887,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "epistemology",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.081,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.003,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3238,15 +913,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "metaphysics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.068,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3254,15 +939,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "political_philosophy",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.072,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3270,15 +965,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "philosophy_of_mind",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.073,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3286,15 +991,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "philosophy_of_science",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.061,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3302,15 +1017,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "free_will",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.072,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3318,16 +1043,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "justice",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.082,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
-              "attributed_belief",
-              "exception"
+              "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3335,15 +1069,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "identity",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.08,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3351,15 +1095,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "responsibility",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.072,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3367,15 +1121,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "meaning_and_value",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.072,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         },
         {
@@ -3383,15 +1147,25 @@
           "category": "semantic_attribution",
           "subtask": "third_party_attribution",
           "domain": "ethics",
+          "inputMode": "natural_language",
           "passed": true,
           "oracleAgreed": null,
           "failures": [],
-          "latencyMs": 0.066,
+          "sideMetrics": {
+            "falseAttribution": 0,
+            "unsupportedInference": 0,
+            "unauthorizedNumeric": 0,
+            "repeatedStrategy": 0
+          },
+          "latencyMs": 0.001,
           "details": {
+            "group": "F",
+            "inputMode": "natural_language",
             "componentTypes": [
               "attributed_belief"
             ],
-            "falseAttributionCount": 0
+            "falseAttributionCount": 0,
+            "attributionCategory": "attributed_to_third_party"
           }
         }
       ]
@@ -3406,7 +1180,10 @@
     "pValueExact": 1,
     "pValueAsymptotic": 1,
     "noteTr": "Ayrışan çift (discordant pair) yok; iki koşul bu örneklemde özdeş sonuç verdi. Bu eşitlik kanıtı değildir.",
-    "holmAdjustedP": 1
+    "holmAdjustedP": 1,
+    "includedNaturalLanguageCases": 196,
+    "excludedPreStructuredCases": 104,
+    "methodologyNoteTr": "Önceden yapılandırılmış görevler (biçimsel AST, kâhin MF/Dung, revizyon) A ve F'de özdeş girdi kullandığı için eşleştirilmiş McNemar testinden hariç tutuldu."
   },
   "hypotheses": [
     {
@@ -3417,7 +1194,8 @@
       "secondaryMetric": "semantic.attribution_precision",
       "requiresLiveBaselineComparison": true,
       "verdict": "not_evaluated",
-      "reasonTr": "Grup B (Yalnızca Gemini) canlı pilotu çevrimdışı ortamda çalıştırılmadığı için karşılaştırmalı hipotez henüz değerlendirilmedi."
+      "evidenceScope": "live_baseline_required",
+      "reasonTr": "Grup B (Yalnızca Gemini) gerçek canlı pilotu tamamlanmadığı için karşılaştırmalı hipotez henüz değerlendirilmedi."
     },
     {
       "id": "H2",
@@ -3426,8 +1204,9 @@
       "primaryMetric": "formal.false_entailment_rate",
       "secondaryMetric": "formal.independent_oracle_agreement",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "not_supported",
+      "evidenceScope": "local_deterministic_and_math_oracles",
+      "reasonTr": "Biçimsel mantık veya matematiksel kâhin eşiği karşılanmadı."
     },
     {
       "id": "H3",
@@ -3436,8 +1215,9 @@
       "primaryMetric": "fuzzy.unauthorized_membership_assignment",
       "secondaryMetric": "fuzzy.model_transfer_reproducibility",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "not_supported",
+      "evidenceScope": "local_deterministic_and_math_oracles",
+      "reasonTr": "Bulanık mantık doğrulamasında başarısız vakalar mevcut."
     },
     {
       "id": "H4",
@@ -3446,8 +1226,9 @@
       "primaryMetric": "argumentation.component_accuracy",
       "secondaryMetric": "argumentation.informal_fallacy_overdiagnosis",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "inconclusive",
+      "evidenceScope": "local_deterministic_turkish_dataset",
+      "reasonTr": "Argüman Zekâsı sonuçları tüm alt kategorilerde hedef eşiğe ulaşmadı."
     },
     {
       "id": "H5",
@@ -3457,7 +1238,8 @@
       "secondaryMetric": "dialogue.strategy_appropriateness",
       "requiresLiveBaselineComparison": true,
       "verdict": "not_evaluated",
-      "reasonTr": "Grup B (Yalnızca Gemini) canlı pilotu çevrimdışı ortamda çalıştırılmadığı için karşılaştırmalı hipotez henüz değerlendirilmedi."
+      "evidenceScope": "live_baseline_required",
+      "reasonTr": "Grup B (Yalnızca Gemini) gerçek canlı pilotu tamamlanmadığı için karşılaştırmalı hipotez henüz değerlendirilmedi."
     },
     {
       "id": "H6",
@@ -3466,8 +1248,9 @@
       "primaryMetric": "dialogue.stale_context_violation",
       "secondaryMetric": "dialogue.strategy_appropriateness",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "not_supported",
+      "evidenceScope": "local_revision_and_context_isolation",
+      "reasonTr": "Revizyon veya bağlam yalıtımında hata tespit edildi."
     },
     {
       "id": "H7",
@@ -3476,8 +1259,9 @@
       "primaryMetric": "formal.independent_oracle_agreement",
       "secondaryMetric": "dialogue.grounded_question_rate",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "supported",
+      "evidenceScope": "deterministic_trace_replay_and_oracles",
+      "reasonTr": "Deterministik tekrar oynatma (replay) doğrulaması ve bağımsız kâhin uyumu eksiksiz doğrulandı."
     },
     {
       "id": "H8",
@@ -3486,11 +1270,13 @@
       "primaryMetric": "operational.latency_p95_ms",
       "secondaryMetric": "operational.api_failure_rate",
       "requiresLiveBaselineComparison": false,
-      "verdict": "supported_on_synthetic_offline_eval",
-      "reasonTr": "Geliştirici kaynaklı sentetik çevrimdışı değerlendirme ve bağımsız matematiksel kâhinlerle desteklendi; dış gerçek-dünya genellemesi için canlı/insan değerlendirmesi gerekir."
+      "verdict": "inconclusive",
+      "evidenceScope": "local_latency_only",
+      "reasonTr": "Yerel işlem süresi ölçüldü, ancak canlı API gecikme/maliyet ödünleşimi çevrimdışı modda ölçülmediği için sonuç kesin değil (inconclusive)."
     }
   ],
   "operational": {
+    "liveProvenance": "not_executed",
     "actualHttpAttempts": 0,
     "apiFailureRate": {
       "value": null,
@@ -3498,8 +1284,12 @@
       "numerator": 0,
       "denominator": 0
     },
-    "localMeanLatencyMs": 0.2291,
-    "localP95LatencyMs": 0.7603,
-    "localMaxLatencyMs": 9.503
+    "localMeanLatencyMs": 0.2453,
+    "localP95LatencyMs": 0.7788,
+    "localMaxLatencyMs": 10.178
+  },
+  "statusInvariantCheck": {
+    "valid": true,
+    "violations": []
   }
 }

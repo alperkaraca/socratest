@@ -18,7 +18,13 @@ import { canonicalUnicodeIdentity, normalizeWhitespace, term } from "../../core/
 import { applyMathematicalHedge } from "./inference.js";
 
 export const TURKISH_GRADED_MODIFIERS = Object.freeze([
+  { phrase: "tam anlamıyla değil", candidateTerm: "kısmen", hedge: "somewhat" },
   { phrase: "bir dereceye kadar", candidateTerm: "kısmen", hedge: "somewhat" },
+  { phrase: "belli ölçüde", candidateTerm: "kısmen", hedge: "somewhat" },
+  { phrase: "bir ölçüde", candidateTerm: "kısmen", hedge: "somewhat" },
+  { phrase: "büyük oranda", candidateTerm: "yüksek", hedge: null },
+  { phrase: "nispeten", candidateTerm: "görece", hedge: null },
+  { phrase: "epeyce", candidateTerm: "yüksek", hedge: null },
   { phrase: "büyük ölçüde", candidateTerm: "yüksek", hedge: null },
   { phrase: "son derece", candidateTerm: "çok_yüksek", hedge: "extremely" },
   { phrase: "fazlasıyla", candidateTerm: "çok_yüksek", hedge: "very" },

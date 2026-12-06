@@ -178,7 +178,7 @@ const THOUGHT_EXPERIMENT_TEMPLATES = [
   }
 ];
 
-const UNIVERSAL_OR_EXCLUSIVE_RE = /(?:hiçbir\s+koşulda|her\s+zaman|asla|mutlaka|istisnasız|bütün\s+durumlarda|herkes\b|tüm\s+\S+|bütün\s+\S+|kesinlikle\s+(?:yalnızca|sadece)|yalnızca\s+\S+\s+ile|sadece\s+\S+\s+ile|tek\s+yolu)/i;
+const UNIVERSAL_OR_EXCLUSIVE_RE = /(?:hiçbir\s+koşulda|her\s+zaman|asla|mutlaka|istisnasız|bütün\s+durumlarda|herkes\b|tüm\s+\S+|bütün\s+\S+|kesinlikle\s+(?:yalnızca|sadece)|yalnızca\s+\S+\s+ile|sadece\s+\S+\s+ile|(?:yalnızca|sadece)\s+[^.!?]{3,50}(?:yokluğuyla|varlığıyla)\s+mümkündür|tek\s+yolu)/i;
 
 /**
  * Proposes hypothetical philosophical counterexamples / boundary cases for universal

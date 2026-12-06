@@ -1,17 +1,22 @@
 {
-  "reportType": "socratest_historical_ux_comparison_v1",
-  "generatedAt": "2026-12-06T22:06:37.118Z",
+  "reportType": "socratest_historical_ux_comparison_v2",
+  "version": "5.1.0",
+  "generatedAt": "2026-12-06T23:21:31.349Z",
+  "comparisonProvenance": "historical_architecture_proxy",
+  "isLiveHistoricalExecution": false,
   "comparedVersions": {
     "originalCommit": "31fde595e0ab4e3ebca5ba43c4cced1282021b10",
     "v410BaselineCommit": "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
-    "currentTargetVersion": "v5.0.0"
+    "v500BaselineCommit": "c58ac6e8a767d3adca2a3b1233d03a25b6932f50",
+    "currentTargetVersion": "v5.1.0"
   },
-  "fairnessNoticeTr": "Tarihsel sürüm kasıtlı olarak zayıflatılmamıştır; doğal dil üslubu ve jargonsuz sadeliği korunmuş, yalnızca deterministik SADE mekanizmaları (atıf koruması, bağlam/istisna/değer çatışması ayrımı, revizyon takibi, dayanaklı strateji izi) açısından mimari farklar ölçülmüştür.",
+  "proxyDisclosureTr": "ÖNEMLİ METODOLOJİ AÇIKLAMASI: 31fde595 sürümü burada canlı Gemini API çağrısıyla çalıştırılmamıştır; bu tablo yalnızca `historical_architecture_proxy` (çevrimdışı mimari koruma karşılaştırması) sonucunu raporlar. Gerçek kullanıcı deneyimi farkı için canlı model + kör insan değerlendirmesi gerekir.",
+  "fairnessNoticeTr": "Tarihsel sürüm vekili (proxy) kasıtlı olarak zayıflatılmamıştır; doğal dil üslubu ve jargonsuz sadeliği korunmuş, yalnızca deterministik SADE mekanizmaları açısından mimari farklar ölçülmüştür.",
   "liveModelControlledComparisonStatus": "skipped_offline",
   "humanBlindedPreferenceStatus": "pending",
   "metricsComparison": {
     "attributionSafety": {
-      "original": {
+      "originalProxy": {
         "value": 0.8667,
         "status": "evaluated",
         "numerator": 26,
@@ -25,7 +30,7 @@
       }
     },
     "exceptionAndValueConflictSafety": {
-      "original": {
+      "originalProxy": {
         "value": 0.4,
         "status": "evaluated",
         "numerator": 12,
@@ -39,7 +44,7 @@
       }
     },
     "revisionStateTracking": {
-      "original": {
+      "originalProxy": {
         "value": 0.9,
         "status": "evaluated",
         "numerator": 27,
@@ -53,7 +58,7 @@
       }
     },
     "nonLeadingNeutrality": {
-      "original": {
+      "originalProxy": {
         "value": 1,
         "status": "evaluated",
         "numerator": 30,
@@ -67,7 +72,7 @@
       }
     },
     "cognitiveAccessibilityJargonFree": {
-      "original": {
+      "originalProxy": {
         "value": 1,
         "status": "evaluated",
         "numerator": 30,
@@ -81,7 +86,7 @@
       }
     },
     "groundedQuestionTargeting": {
-      "original": {
+      "originalProxy": {
         "value": 0,
         "status": "evaluated",
         "numerator": 0,
@@ -95,7 +100,7 @@
       }
     },
     "overallCompositePass": {
-      "original": {
+      "originalProxy": {
         "value": 0,
         "status": "evaluated",
         "numerator": 0,

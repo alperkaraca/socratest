@@ -11,3 +11,5 @@ export * from "./priority-policy.js";
 export * from "./ranking.js";
 export * from "./trace.js";
 export * from "./engine.js";
+
+export * from "./ontology.js";

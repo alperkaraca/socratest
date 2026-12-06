@@ -100,7 +100,7 @@ const INTERMEDIATE_STEPS_OR_HEDGED_RE = /(?:ara\s+adımlar|birinci\s+aşamada|ik
 const INFORMAL_RULES = [
   {
     pattern: "ad_hominem",
-    re: /(?:sen\s+(?:zaten\s+)?(?:cahil|aptal|saçma|ikiyüzlü|taraflı)|kişiliği\s+bozuk\s+olduğu\s+için\s+dediği\s+yanlış|kim\s+olduğunu\s+biliyoruz\s+bu\s+yüzden\s+yanlış)/i,
+    re: /(?:sen\s+(?:zaten\s+)?(?:cahil|aptal|saçma|ikiyüzlü|taraflı)|onu\s+savunan\s+kişi\s+(?:zaten\s+)?(?:cahil|aptal|taraflı|tutarsız|güvenilmez)|kişiliği\s+bozuk\s+olduğu\s+için\s+dediği\s+yanlış|kim\s+olduğunu\s+biliyoruz\s+bu\s+yüzden\s+yanlış)/i,
     rationaleTr: "İddianın içeriği yerine konuşmacının kişiliğine veya niteliğine odaklanan bir eleştiri seziliyor.",
     conditionsTr: "Konuşmacının güvenilirliği iddianın konusuyla doğrudan ilgili değilse tartışma riski doğar.",
     alternativesTr: ["Kullanıcı kaynağın çıkar çatışmasına dikkat çekmek istemiş olabilir."],
@@ -108,7 +108,7 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "false_dilemma",
-    re: /(?:ya\s+.*?\s+ya\s+da\s+.*?(?:başka\s+(?:seçenek|yol)\s+yok|üçüncü\s+bir\s+yol\s+yok|tamamen\s+karşı)|ya\s+bizdensin\s+ya\s+düşmansın)/i,
+    re: /(?:ya\s+.*?\s+ya\s+da\s+.*?(?:başka\s+(?:seçenek|yol)\s+yok|üçüncü\s+bir\s+yol\s+yok|tamamen\s+karşı)|ya\s+(?:sınırsız|her\s+kurala|tamamen|mutlak)\s+.*?\s+ya\s+da\s+(?:tam\s+baskı|kaos|hiçbir|tamamen)|ya\s+bizdensin\s+ya\s+düşmansın)/i,
     rationaleTr: "Durum yalnızca iki zıt seçenekle sınırlandırılmış görünüyor.",
     conditionsTr: "Gerçekten yalnızca iki karşılıklı dışlayıcı seçenek varsa ikilem geçerli olabilir.",
     alternativesTr: ["Kullanıcı belirli bir kural gereği iki seçenekli bir bağlamdan söz ediyor olabilir."],
@@ -124,7 +124,7 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "slippery_slope",
-    re: /(?:eğer\s+.*?(?:izin\s+verirsek|esnetirsek|taviz\s+verirsek|başlarsa|açarsak).*?(?:yakında|sonunda|kaçınılmaz\s+olarak)\s+.*?(?:çöker|yok\s+olur|felaket|her\s+şey\s+biter|yıkılır|kaos)|bir\s+kez\s+başlarsa\s+durmaz\s+ve\s+.*?yıkılır)/i,
+    re: /(?:eğer\s+.*?(?:yakında|sonunda|en\s+sonunda|kaçınılmaz\s+olarak)\s+.*?(?:çöker|yok\s+olur|felaket|her\s+şey\s+biter|yıkılır|kaos|düşünemez\s+hale\s+gelir)|bir\s+kez\s+başlarsa\s+durmaz\s+ve\s+.*?yıkılır)/i,
     rationaleTr: "Ara nedensel adımlar açıklanmadan ilk adımdan aşırı bir sonuca kaçınılmaz olarak geçildiği seziliyor.",
     conditionsTr: "Ara nedensel adımlar ve tetikleyici koşullar destekleniyorsa zincirleme risk analizi makul olabilir.",
     alternativesTr: ["Kullanıcı olası bir risk senaryosuna dikkat çekiyor olabilir."],
@@ -132,7 +132,7 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "appeal_to_popularity",
-    re: /(?:herkes\s+(?:böyle\s+)?(?:düşünüyor|inanıyor|yapıyor|kabul\s+ediyor).*?(?:demek\s+ki\s+(?:kesin\w*\s+)?doğru|o\s+halde\s+(?:kesin\w*\s+)?doğrudur|yanlış\s+olamaz)|çoğunluk\s+.*?(?:kabul\s+ettiği\s+için|seçtiğine\s+göre|desteklediğine\s+göre|benimsediğine\s+göre|dediğine\s+göre).*?(?:kesin\w*\s+)?doğru)/i,
+    re: /(?:herkes\s+(?:böyle\s+|bu\s+\S+\s+)?(?:düşünüyor|inanıyor|yapıyor|kabul\s+ediyor|benimsiyor).*?(?:demek\s+ki\s+(?:kesin\w*\s+)?doğru|o\s+halde\s+(?:kesin\w*\s+)?doğru|yanlış\s+olamaz)|(?:çoğunluk|milyonlarca\s+insan)\s+.*?(?:kabul\s+ettiği\s+için|seçtiğine\s+göre|destek\s+verdiğine\s+göre|desteklediğine\s+göre|benimsediğine\s+göre|inandığına\s+göre|dediğine\s+göre).*?(?:kesin\w*\s+)?(?:doğru|hakikat))/i,
     rationaleTr: "Bir görüşün yaygınlığı onun doğruluğunun gerekçesi olarak sunulmuş görünüyor.",
     conditionsTr: "Toplumsal uzlaşı bazı uzlaşımsal kurallar için geçerli olabilir, ancak olgusal veya ahlaki doğruluğu tek başına kanıtlamaz.",
     alternativesTr: ["Kullanıcı demokratik veya kültürel bir uzlaşıya atıfta bulunuyor olabilir."],
@@ -148,7 +148,7 @@ const INFORMAL_RULES = [
   },
   {
     pattern: "post_hoc",
-    re: /(?:hemen\s+ardından\s+olduğu\s+için\s+kesin\s+sebebi|ondan\s+sonra\s+oldu\s+demek\s+ki\s+o\s+yüzden|önce\s+.*?\s+sonra\s+.*?\s+olduğuna\s+göre\s+nedeni\s+odur|(?:ertesi\s+gün|hemen\s+sonra|ardından|sonrasında)\s+.*?(?:demek\s+ki\s+(?:kesin\w*\s+)?bu\s+yüzden|kesin\s+bundan\s+dolayı|sebebi\s+kesin\s+budur))/i,
+    re: /(?:hemen\s+ardından\s+olduğu\s+için\s+kesin\s+sebebi|ondan\s+sonra\s+oldu\s+demek\s+ki\s+o\s+yüzden|önce\s+.*?\s+sonra\s+.*?\s+olduğuna\s+göre\s+nedeni\s+odur|(?:ertesi\s+(?:gün|ay|hafta)|sonraki\s+(?:gün|hafta|ay)|çıktıktan\s+hemen\s+sonra|hemen\s+sonra|ardından|sonrasında)\s+.*?(?:demek\s+ki\s+(?:kesin\w*\s+)?(?:bu\s+yüzden|sebebi|onun\s+yüzünden)|kesin\s+bundan\s+dolayı|sebebi\s+kesin\s+budur))/i,
     rationaleTr: "Zamansal ardışıklık doğrudan ve kesin nedensellik olarak yorumlanmış görünüyor.",
     conditionsTr: "Zaman sırası nedensellik için gereklidir ama tek başına yeterli değildir; alternatif etkenler değerlendirilmelidir.",
     alternativesTr: ["Kullanıcı daha derin bir nedensel mekanizmayı kısaca özetlemiş olabilir."],
@@ -188,7 +188,7 @@ const INFORMAL_RULES = [
   }
 ];
 
-const STOPWORDS_TR = new Set(["bu", "bir", "ve", "ile", "için", "olan", "çok", "daha", "gibi", "ise", "her", "tüm", "şey", "çünkü"]);
+const STOPWORDS_TR = new Set(["bu", "bir", "ve", "ile", "için", "olan", "çok", "daha", "gibi", "ise", "her", "tüm", "şey", "çünkü", "taşır", "taşıyan", "sahip", "sahiptir", "vardır", "bulunur", "içerir", "özelliği", "niteliği", "demektir", "sayılır", "olduğu", "yasadır", "eylemdir", "durumdur", "bunu", "gerektirir", "gösterir", "kanıtlar", "barındıran", "barındırır", "taşıdığı"]);
 
 function trContentStems(clause) {
   return normalizeWhitespace(clause || "")

@@ -367,6 +367,9 @@ export function createSession() {
         propositions: props,
         dialogueState: strategyState.getState(),
         activeTopic: options.activeTopic || strategyState.getState().activeTopic,
+        userRequestedTermination: Boolean(options.userRequestedTermination),
+        userWantsToEndDialogue: Boolean(options.userWantsToEndDialogue),
+        userMessage: options.userMessage || "",
         dialogueTurnId: options.dialogueTurnId || `turn_${props.length}`,
         reasoningSnapshotRevision: fuzzyWorkspace.getState().revision + strategyState.getRevision(),
         includeSynthesisCandidate: Boolean(options.includeSynthesisCandidate)

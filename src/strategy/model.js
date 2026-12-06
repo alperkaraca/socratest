@@ -53,11 +53,14 @@ export const STRATEGY_LABELS_TR = Object.freeze({
   threshold_clarification: "Kavramsal Eşik Netleştirme",
   alternative_hypothesis_exploration: "Alternatif Açıklama Araştırması",
   consequence_examination: "Sonuçların İncelenmesi",
-  reflective_synthesis: "Düşünsel Sentez"
+  reflective_synthesis: "Düşünsel Sentez",
+  respect_user_termination: "Kullanıcı Sonlandırma Özerkliği"
 });
 
+export const TERMINATION_STRATEGY_TYPE = "respect_user_termination";
+
 export function createQuestionCandidate(input = {}) {
-  const strategyType = DIALECTICAL_STRATEGIES.includes(input.strategyType)
+  const strategyType = (DIALECTICAL_STRATEGIES.includes(input.strategyType) || input.strategyType === TERMINATION_STRATEGY_TYPE)
     ? input.strategyType
     : "concept_clarification";
   return {

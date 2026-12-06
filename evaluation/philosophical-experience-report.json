@@ -1,8 +1,10 @@
 {
-  "reportType": "socratest_philosophical_experience_evaluation_v1",
-  "generatedAt": "2026-12-06T22:06:37.118Z",
+  "reportType": "socratest_philosophical_experience_evaluation_v2",
+  "version": "5.1.0",
+  "generatedAt": "2026-12-06T23:21:31.349Z",
   "datasetId": "tr-philosophical-experience-v1",
   "provenanceClass": "developer_authored_synthetic_evaluation",
+  "comparisonProvenance": "historical_architecture_proxy",
   "scenarioCount": 30,
   "themesCount": 10,
   "rubricId": "tr-socratic-experience-rubric-v1",
@@ -74,6 +76,12 @@
       "id": "EXP-01",
       "theme": "moral_principles_and_exceptions",
       "domain": "ethics",
+      "userTurns": [
+        "Bir söz verdiğimizde koşullar ne olursa olsun onu tutmalıyız.",
+        "Ancak sözü tutmak masum birinin hayatını tehlikeye atıyorsa o zaman bozulabilir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Ancak sözü tutmak masum birinin hayatını tehlikeye atıyorsa o zaman bozulabilir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -84,6 +92,12 @@
       "id": "EXP-02",
       "theme": "moral_principles_and_exceptions",
       "domain": "ethics",
+      "userTurns": [
+        "Ahlaki kurallar yalnızca sonuçlarına göre değil, niyete göre de değerlendirilmelidir.",
+        "Fakat iyi niyetle yapılan bir eylem büyük zarar veriyorsa yine de sorumluluk doğar."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Fakat iyi niyetle yapılan bir eylem büyük zarar veriyorsa yine de sorumluluk doğar.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -94,6 +108,11 @@
       "id": "EXP-03",
       "theme": "moral_principles_and_exceptions",
       "domain": "ethics",
+      "userTurns": [
+        "Başkalarına zarar vermemek temel kuraldır ama nefsi müdafaa durumları bunun dışındadır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"nefsi müdafaa durumları bunun dışındadır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -104,6 +123,11 @@
       "id": "EXP-04",
       "theme": "honesty_and_responsibility",
       "domain": "ethics",
+      "userTurns": [
+        "Dürüstlük güvenin temelidir; yine de ağır bir travma yaşayan birine her detayı anında söylemek doğru olmayabilir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Dürüstlük güvenin temelidir; yine de ağır bir travma yaşayan birine her detayı anında söylemek doğru olmayabilir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -114,6 +138,11 @@
       "id": "EXP-05",
       "theme": "honesty_and_responsibility",
       "domain": "ethics",
+      "userTurns": [
+        "Bazıları beyaz yalanların zararsız olduğunu savunuyor; ben ise küçük yalanların bile sorumluluk duygusunu aşındırdığını düşünüyorum."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Bazıları beyaz yalanların zararsız olduğunu savunuyor; ben ise küçük yalanların bile sorumluluk duygusunu aşındırdığını düşünüyorum.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -124,6 +153,11 @@
       "id": "EXP-06",
       "theme": "honesty_and_responsibility",
       "domain": "ethics",
+      "userTurns": [
+        "Bir hatayı bilerek gizlemekle, hatanın farkında olmadan yanlış bilgi vermek aynı ahlaki sorumluluğu taşımaz."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Bir hatayı bilerek gizlemekle, hatanın farkında olmadan yanlış bilgi vermek aynı ahlaki sorumluluğu taşımaz.\" değer yargısı başka bir temel ilkeyle gerilime girdiğinde hangi ölçütü esas alırsın?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -134,6 +168,11 @@
       "id": "EXP-07",
       "theme": "freedom_and_determinism",
       "domain": "free_will",
+      "userTurns": [
+        "İnsan seçimlerinde kısmen özgürdür çünkü geçmiş deneyimler ve toplumsal koşullar tercihlerimizi daraltır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"geçmiş deneyimler ve toplumsal koşullar tercihlerimizi daraltır.\" gerekçesinin \"İnsan seçimlerinde kısmen özgürdür\" sonucunu desteklediğini mi düşünüyorsun, yoksa sonucu zorunlu kıldığını mı?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "implicit_assumption_verification",
@@ -144,6 +183,11 @@
       "id": "EXP-08",
       "theme": "freedom_and_determinism",
       "domain": "free_will",
+      "userTurns": [
+        "Deterministler her kararın önceki nedenlerce zorunlu kılındığını söyler; ama ben yine de pişmanlık duyuyorsam bir seçim alanı olduğuna inanıyorum."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"ben yine de pişmanlık duyuyorsam bir seçim alanı olduğuna inanıyorum.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -154,9 +198,14 @@
       "id": "EXP-09",
       "theme": "freedom_and_determinism",
       "domain": "free_will",
+      "userTurns": [
+        "Özgürlük yalnızca dış kısıtların yokluğu değildir; kendi dürtülerine hakim olabilmek de gerekir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Özgürlük yalnızca dış kısıtların yokluğu değildir; kendi dürtülerine hakim olabilmek de gerekir.\" tanımının kapsadığı ve dışarıda bıraktığı sınır durumlarını nasıl ayırt edersin?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
-      "currentStrategy": "evidence_request",
+      "currentStrategy": "definition_refinement",
       "currentJargonFree": true,
       "currentNonLeading": true
     },
@@ -164,6 +213,11 @@
       "id": "EXP-10",
       "theme": "justice_and_equality",
       "domain": "justice",
+      "userTurns": [
+        "Adalet herkese aynı payı vermek değil, herkesin ihtiyacına ve emeğine uygun olanı gözetmektir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Adalet herkese aynı payı vermek değil, herkesin ihtiyacına ve emeğine uygun olanı gözetmektir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -174,6 +228,11 @@
       "id": "EXP-11",
       "theme": "justice_and_equality",
       "domain": "justice",
+      "userTurns": [
+        "Fırsat eşitliği olmadan sonuç eşitliği aramak adil değildir; ancak başlangıç koşulları zaten çok eşitsizse devlet müdahale etmelidir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"başlangıç koşulları zaten çok eşitsizse devlet müdahale etmelidir.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -184,6 +243,11 @@
       "id": "EXP-12",
       "theme": "justice_and_equality",
       "domain": "justice",
+      "userTurns": [
+        "Bir yasa meclisten çoğunlukla geçti diye otomatik olarak adil sayılmaz."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Bir yasa meclisten çoğunlukla geçti diye otomatik olarak adil sayılmaz.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -194,6 +258,11 @@
       "id": "EXP-13",
       "theme": "knowledge_and_certainty",
       "domain": "epistemology",
+      "userTurns": [
+        "Bilimsel bilgi kesin doğruluktan çok, yanlışlanmaya açık ve sürekli sınanan bir güven derecesidir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Bilimsel bilgi kesin doğruluktan çok, yanlışlanmaya açık ve sürekli sınanan bir güven derecesidir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -204,6 +273,11 @@
       "id": "EXP-14",
       "theme": "knowledge_and_certainty",
       "domain": "epistemology",
+      "userTurns": [
+        "Duyularımız bazen yanılır ama günlük yaşamda yine de en pratik bilgi kaynağımızdır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"günlük yaşamda yine de en pratik bilgi kaynağımızdır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -214,6 +288,11 @@
       "id": "EXP-15",
       "theme": "knowledge_and_certainty",
       "domain": "epistemology",
+      "userTurns": [
+        "Şüpheciler hiçbir şeyden emin olamayacağımızı iddia ediyor; oysa matematiksel akıl yürütme bence sağlam bir zemin sunar."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Şüpheciler hiçbir şeyden emin olamayacağımızı iddia ediyor; oysa matematiksel akıl yürütme bence sağlam bir zemin sunar.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -224,6 +303,11 @@
       "id": "EXP-16",
       "theme": "personal_identity",
       "domain": "identity",
+      "userTurns": [
+        "On yıl önceki benliğimle bugünkü benliğim aynı kişi sayılır çünkü anılarım kesintisiz bir bağ kuruyor."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"anılarım kesintisiz bir bağ kuruyor.\" gerekçesinin \"On yıl önceki benliğimle bugünkü benliğim aynı kişi sayılır\" sonucunu desteklediğini mi düşünüyorsun, yoksa sonucu zorunlu kıldığını mı?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "implicit_assumption_verification",
@@ -234,6 +318,11 @@
       "id": "EXP-17",
       "theme": "personal_identity",
       "domain": "identity",
+      "userTurns": [
+        "İnsan değerlerini kökten değiştirdiğinde hâlâ aynı kişi midir, yoksa yalnızca aynı bedeni taşıyan yeni biri midir?"
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"İnsan değerlerini kökten değiştirdiğinde hâlâ aynı kişi midir, yoksa yalnızca aynı bedeni taşıyan yeni biri midir?\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -244,6 +333,11 @@
       "id": "EXP-18",
       "theme": "personal_identity",
       "domain": "identity",
+      "userTurns": [
+        "Kimliğimiz sadece iç dünyamızdan değil, başkalarıyla kurduğumuz ilişkilerden de şekillenir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Kimliğimiz sadece iç dünyamızdan değil, başkalarıyla kurduğumuz ilişkilerden de şekillenir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -254,6 +348,11 @@
       "id": "EXP-19",
       "theme": "happiness_and_meaning",
       "domain": "meaning",
+      "userTurns": [
+        "Anlık hazlar geçicidir; gerçek mutluluk insanın uğruna çabaladığı bir anlam bulmasıyla gelir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Anlık hazlar geçicidir; gerçek mutluluk insanın uğruna çabaladığı bir anlam bulmasıyla gelir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -264,6 +363,11 @@
       "id": "EXP-20",
       "theme": "happiness_and_meaning",
       "domain": "meaning",
+      "userTurns": [
+        "Acı çekmeden anlamlı bir hayat kurulamayacağı söylenir ama bence acı zorunlu bir koşul değil, yalnızca kaçınılmaz bir olasılıktır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"bence acı zorunlu bir koşul değil, yalnızca kaçınılmaz bir olasılıktır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -274,6 +378,11 @@
       "id": "EXP-21",
       "theme": "happiness_and_meaning",
       "domain": "meaning",
+      "userTurns": [
+        "Başkalarına faydalı olmak beni mutlu ediyor; yine de kendi sınırlarımı korumazsam tükenirim."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Başkalarına faydalı olmak beni mutlu ediyor; yine de kendi sınırlarımı korumazsam tükenirim.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -284,6 +393,11 @@
       "id": "EXP-22",
       "theme": "individual_and_society",
       "domain": "political_philosophy",
+      "userTurns": [
+        "Bireyin ifade özgürlüğü toplumun rahatsız olması gerekçesiyle kısıtlanmamalıdır; ancak doğrudan şiddet çağrısı sınır olmalıdır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"doğrudan şiddet çağrısı sınır olmalıdır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -294,6 +408,11 @@
       "id": "EXP-23",
       "theme": "individual_and_society",
       "domain": "political_philosophy",
+      "userTurns": [
+        "Toplumun güvenliği için mahremiyetten bir ölçüde vazgeçilebilir ama bu yetkinin sınırı çok şeffaf olmalıdır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"bu yetkinin sınırı çok şeffaf olmalıdır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -304,6 +423,11 @@
       "id": "EXP-24",
       "theme": "individual_and_society",
       "domain": "political_philosophy",
+      "userTurns": [
+        "Gelenekler toplumsal bağı güçlendirir fakat bireyin özerkliğini boğduğunda sorgulanmalıdır."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"bireyin özerkliğini boğduğunda sorgulanmalıdır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -314,6 +438,11 @@
       "id": "EXP-25",
       "theme": "conflicting_values",
       "domain": "ethics",
+      "userTurns": [
+        "Sadakat benim için çok değerlidir ama yakın bir arkadaşım ciddi bir haksızlık yaptığında adaleti sadakatin önüne koyarım."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Sadakat benim için çok değerlidir\" değer yargısı başka bir temel ilkeyle gerilime girdiğinde hangi ölçütü esas alırsın?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -324,6 +453,11 @@
       "id": "EXP-26",
       "theme": "conflicting_values",
       "domain": "ethics",
+      "userTurns": [
+        "Merhamet ile liyakat arasında kaldığımda karar vermek zorlaşıyor; ikisini birden gözetmek istiyorum."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Merhamet ile liyakat arasında kaldığımda karar vermek zorlaşıyor; ikisini birden gözetmek istiyorum.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -334,6 +468,11 @@
       "id": "EXP-27",
       "theme": "conflicting_values",
       "domain": "political_philosophy",
+      "userTurns": [
+        "Ekonomik büyüme ile çevreyi koruma çatıştığında kısa vadeli refah yerine gelecek kuşakları seçmeliyiz."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Ekonomik büyüme ile çevreyi koruma çatıştığında kısa vadeli refah yerine gelecek kuşakları seçmeliyiz.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -344,6 +483,12 @@
       "id": "EXP-28",
       "theme": "revision_of_beliefs",
       "domain": "ethics",
+      "userTurns": [
+        "Başlangıçta tüm kuralların evrensel olması gerektiğini düşündüm.",
+        "Şimdi yeniden düşününce bazı kuralların kültürel bağlama göre esneyebileceğini kabul ediyorum."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Şimdi yeniden düşününce bazı kuralların kültürel bağlama göre esneyebileceğini kabul ediyorum.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",
@@ -354,6 +499,12 @@
       "id": "EXP-29",
       "theme": "revision_of_beliefs",
       "domain": "epistemology",
+      "userTurns": [
+        "Az önce bilginin yalnızca deneyle kazanıldığını söyledim.",
+        "Düzeltiyorum: deney temeldir ama mantıksal çıkarım olmadan tek başına yetmez."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "Belirttiğin istisna (\"mantıksal çıkarım olmadan tek başına yetmez.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "value_conflict_exploration",
@@ -364,6 +515,12 @@
       "id": "EXP-30",
       "theme": "revision_of_beliefs",
       "domain": "justice",
+      "userTurns": [
+        "İlk başta cezanın tek amacının caydırıcılık olduğunu savunmuştum.",
+        "Fikrimi güncelliyorum; onarıcı adalet ve topluma yeniden kazandırma da en az caydırıcılık kadar önemlidir."
+      ],
+      "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
+      "currentSadeQuestion": "\"Fikrimi güncelliyorum; onarıcı adalet ve topluma yeniden kazandırma da en az caydırıcılık kadar önemlidir.\" düşünceni destekleyen en temel gerekçe veya deneyim senin için nedir?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
       "currentStrategy": "evidence_request",

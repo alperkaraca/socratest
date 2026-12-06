@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 3,
-  "generatedAt": "2026-12-05T23:56:55.989Z",
+  "generatedAt": "2026-12-06T23:21:27.913Z",
   "dataset": "tr-semantic-v1",
   "datasetVersion": "1.0.0",
   "datasetSource": "synthetic_developer_labeled",
@@ -126,8 +126,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 1.2222,
-        "totalDurationMs": 100,
+        "avgLatencyMs": 0.5185,
+        "totalDurationMs": 43,
         "confusionMatrix": {
           "tp": 6,
           "fp": 0,
@@ -2744,8 +2744,8 @@
             "status": "evaluated"
           }
         },
-        "avgLatencyMs": 0.5185,
-        "totalDurationMs": 42,
+        "avgLatencyMs": 0.2099,
+        "totalDurationMs": 17,
         "confusionMatrix": {
           "tp": 9,
           "fp": 0,
@@ -5190,8 +5190,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 1.2222,
-            "totalDurationMs": 100,
+            "avgLatencyMs": 0.5185,
+            "totalDurationMs": 43,
             "confusionMatrix": {
               "tp": 6,
               "fp": 0,
@@ -7808,8 +7808,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.5185,
-            "totalDurationMs": 42,
+            "avgLatencyMs": 0.2099,
+            "totalDurationMs": 17,
             "confusionMatrix": {
               "tp": 9,
               "fp": 0,
@@ -10254,8 +10254,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.7778,
-            "totalDurationMs": 21,
+            "avgLatencyMs": 0.3333,
+            "totalDurationMs": 9,
             "confusionMatrix": {
               "tp": 1,
               "fp": 0,
@@ -12624,8 +12624,8 @@
                 "status": "evaluated"
               }
             },
-            "avgLatencyMs": 0.5556,
-            "totalDurationMs": 15,
+            "avgLatencyMs": 0.2222,
+            "totalDurationMs": 6,
             "confusionMatrix": {
               "tp": 3,
               "fp": 0,

@@ -1,6 +1,7 @@
 {
-  "reportType": "socratest_human_evaluation_status_v1",
-  "generatedAt": "2026-12-06T22:06:37.118Z",
+  "reportType": "socratest_human_evaluation_status_v2",
+  "version": "5.1.0",
+  "generatedAt": "2026-12-06T23:21:31.350Z",
   "human_evaluation_status": "pending",
   "cognitive_augmentation_effectiveness": "not_yet_empirically_established",
   "completedRaters": 0,
@@ -23,10 +24,10 @@
     ],
     "ethicsAndPrivacy": "Ham kişisel diyalog kayıtları varsayılan olarak toplanmaz; gönüllü aydınlatılmış onam ve gerekli etik kurul incelemesi olmadan insan deneyi yapılmaz."
   },
-  "disclosureTr": "Sprint 05 kapsamında bağımsız insan değerlendirmesi henüz yürütülmemiştir; hiçbir insan değerlendirici veya puanı uydurulmamıştır.",
+  "disclosureTr": "Sprint 05.1 kapsamında bağımsız insan değerlendirmesi henüz yürütülmemiştir; kör karşılaştırma paketi gerçek yürütülen sistem çıktılarından dışa aktarılmaya hazırdır ve hiçbir insan değerlendirici veya puanı uydurulmamıştır.",
   "blindedExportSummary": {
     "packageVersion": "1.0.0",
-    "itemCount": 1,
+    "itemCount": 30,
     "systemLabelsBlinded": true,
     "randomizationSeed": 20260501
   }
