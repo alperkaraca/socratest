@@ -418,6 +418,12 @@ export function runSensitivityAnalysis({ valueA, valueB, labelA = "Düşünsel �
  * in a completely isolated sandbox snapshot without touching any active session state,
  * explicitly distinguishing all 5 steps: parameter change -> fuzzy finding -> candidates -> ranking -> selected question.
  */
+export const EXPERIMENTAL_TENSION_THRESHOLD = Object.freeze({
+  gradedTensionThreshold: 0.35,
+  policyStatus: "experimental_configurable_heuristic",
+  noteTr: "0.35 dereceli gerilim eşiği deneysel bir laboratuvar sezgiselidir; sabit felsefi veya matematiksel zorunluluk değildir."
+});
+
 export function computeDecisionImpactPreview({
   conceptId = "özgürlük",
   valueA = 0.85,
@@ -426,8 +432,90 @@ export function computeDecisionImpactPreview({
   prevValueB = null,
   labelA = "Düşünsel Özgürlük",
   labelB = "Ekonomik Özgürlük",
-  operatorFamily = "min_max"
+  operatorFamily = "min_max",
+  defuzzificationMethod = "centroid",
+  mode = "educational_demo",
+  rawA = null,
+  rawB = null,
+  customSets = null,
+  customRules = null
 }) {
+  // §3.3 Mode B: Actual Mamdani model-derived strategy preview (ZERO synthetic findings or fabricated trace IDs)
+  if (mode === "actual_model_derived") {
+    const rA = rawA !== null ? Number(rawA) : Math.round(Math.max(0, Math.min(1, Number(valueA) || 0)) * 10 * 10) / 10;
+    const rB = rawB !== null ? Number(rawB) : Math.round(Math.max(0, Math.min(1, Number(valueB) || 0)) * 10 * 10) / 10;
+    const currModel = runLabMamdaniModel({
+      conceptId,
+      rawA: rA,
+      rawB: rB,
+      labelA,
+      labelB,
+      customSets,
+      customRules,
+      operatorFamily,
+      defuzzificationMethod
+    });
+    const hasPrev = prevValueA !== null && prevValueB !== null;
+    const prA = hasPrev ? (Number(prevValueA) <= 1 ? Number(prevValueA) * 10 : Number(prevValueA)) : rA;
+    const prB = hasPrev ? (Number(prevValueB) <= 1 ? Number(prevValueB) * 10 : Number(prevValueB)) : rB;
+    const prevModel = hasPrev
+      ? runLabMamdaniModel({ conceptId, rawA: prA, rawB: prB, labelA, labelB, customSets, customRules, operatorFamily, defuzzificationMethod })
+      : currModel;
+
+    const toStrategyInput = (modelRun, tag) => ({
+      fuzzy: {
+        conflicts: Array.isArray(modelRun.inference.conflicts) ? modelRun.inference.conflicts : [],
+        evaluations: [modelRun.inference]
+      },
+      activeTopic: conceptId,
+      dialogueTurnId: `lab_actual_${tag}`,
+      reasoningSnapshotRevision: 0
+    });
+
+    const currStrat = selectSocraticStrategy(toStrategyInput(currModel, "curr"));
+    const prevStrat = hasPrev ? selectSocraticStrategy(toStrategyInput(prevModel, "prev")) : currStrat;
+    const parameterChanged = hasPrev && (roundFuzzy(prA) !== roundFuzzy(rA) || roundFuzzy(prB) !== roundFuzzy(rB));
+    const numericOutputChanged = parameterChanged && (prevModel.layers.E_defuzzifiedResult.value !== currModel.layers.E_defuzzifiedResult.value);
+    const selectedQuestionChanged =
+      (prevStrat.selected?.strategyType || null) !== (currStrat.selected?.strategyType || null) ||
+      (prevStrat.selected?.questionText || "") !== (currStrat.selected?.questionText || "");
+
+    const summaryTr = !parameterChanged
+      ? "Gerçek Mamdani modeli çalıştırıldı ve strateji motoruna aktarıldı."
+      : selectedQuestionChanged
+        ? `Gerçek Mamdani çıkarımı sonucu strateji "${prevStrat.selected?.strategyLabelTr || "—"}" yerine "${currStrat.selected?.strategyLabelTr || "—"}" olarak güncellendi.`
+        : "Sayısal Mamdani çıktısı değişti ancak mevcut akıl yürütme kanıtları farklı bir Sokratik stratejiyi gerektirmediği için seçili strateji değişmedi.";
+
+    return {
+      mode: "actual_model_derived",
+      isSyntheticEducationalDemo: false,
+      isSandboxSimulation: true,
+      affectsActiveDialogue: false,
+      affectsGlobalPolicy: false,
+      conceptId,
+      operatorFamily,
+      defuzzificationMethod,
+      experimentalThresholds: EXPERIMENTAL_TENSION_THRESHOLD,
+      mamdaniOutput: currModel.layers.E_defuzzifiedResult.value,
+      mamdaniHasOutput: currModel.layers.D_aggregatedOutput.hasOutput,
+      verifiedInferenceTraceId: currModel.inference.trace?.inferenceId || null,
+      verifiedInferenceTraceOk: currModel.inference.traceVerified === true,
+      selectedStrategy: currStrat.selected?.strategyType || null,
+      selectedStrategyLabelTr: currStrat.selected?.strategyLabelTr || "",
+      candidateQuestionTr: currStrat.selected?.questionText || "",
+      impactChain: {
+        parameterChanged,
+        numericOutputChanged,
+        fuzzyFindingChanged: (prevModel.inference.conflicts?.length || 0) !== (currModel.inference.conflicts?.length || 0) || numericOutputChanged,
+        strategyCandidatesChanged: (prevStrat.rankedCandidates || []).map(c => c.strategyType).join(",") !== (currStrat.rankedCandidates || []).map(c => c.strategyType).join(","),
+        rankingChanged: (prevStrat.selected?.rankingScore ?? null) !== (currStrat.selected?.rankingScore ?? null),
+        selectedQuestionChanged,
+        summaryTr
+      },
+      traceVerified: currStrat.traceVerified,
+      noteTr: "Mod B (Gerçek Model Türevli): Doğrudan doğrulanmış Mamdani çıkarım izini kullanır; sentetik gerilim veya uydurma iz kimliği üretmez."
+    };
+  }
   const a = Math.max(0, Math.min(1, Number(valueA) || 0));
   const b = Math.max(0, Math.min(1, Number(valueB) || 0));
   const diff = Math.abs(a - b);
@@ -487,6 +575,9 @@ export function computeDecisionImpactPreview({
   }
 
   return {
+    mode: "educational_demo",
+    isSyntheticEducationalDemo: true,
+    experimentalThresholds: EXPERIMENTAL_TENSION_THRESHOLD,
     isSandboxSimulation: true,
     affectsActiveDialogue: false,
     affectsGlobalPolicy: false,
