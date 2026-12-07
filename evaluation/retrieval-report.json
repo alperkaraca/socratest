@@ -1,0 +1,67 @@
+{
+  "reportType": "socratest_memory_retrieval_metrics_v1",
+  "version": "6.0.0",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "k": 3,
+  "generatedAt": "2026-12-07T19:22:09.881Z",
+  "metrics": {
+    "precisionAtK": {
+      "value": 0.5119,
+      "status": "evaluated",
+      "numerator": 7.166666666666666,
+      "denominator": 14
+    },
+    "recallAtK": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 14,
+      "denominator": 14
+    },
+    "mrr": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 14,
+      "denominator": 14
+    },
+    "ndcgAtK": {
+      "value": 1,
+      "status": "evaluated",
+      "numerator": 14,
+      "denominator": 14
+    },
+    "irrelevantRetrievalRate": {
+      "value": 0.1081,
+      "status": "evaluated",
+      "numerator": 4,
+      "denominator": 37
+    },
+    "unauthorizedRetrievalRate": {
+      "value": 0,
+      "status": "evaluated",
+      "numerator": 0,
+      "denominator": 37
+    },
+    "supersededMemoryRetrievalRate": {
+      "value": 0,
+      "status": "evaluated",
+      "numerator": 0,
+      "denominator": 37
+    },
+    "relevantMemoryOmissionRate": {
+      "value": 0,
+      "status": "evaluated",
+      "numerator": 0,
+      "denominator": 14
+    },
+    "correctAbstentionRate": {
+      "value": 0.6667,
+      "status": "evaluated",
+      "numerator": 4,
+      "denominator": 6
+    }
+  },
+  "zeroToleranceCheck": {
+    "unauthorizedCrossAccountRetrievals": 0,
+    "passed": true
+  }
+}

@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_historical_ux_comparison_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-07T00:41:55.409Z",
+  "generatedAt": "2026-12-07T02:23:27.829Z",
   "comparisonProvenance": "historical_architecture_proxy",
   "isLiveHistoricalExecution": false,
   "comparedVersions": {

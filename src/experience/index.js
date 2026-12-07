@@ -1,11 +1,13 @@
 export {
   buildPortraitEvidence,
   buildAxisCoverage,
-  extractPhilosophicalConcepts
+  extractPhilosophicalConcepts,
+  classifyAuthorshipCategory
 } from "./portrait-evidence.js";
 
 export {
-  validatePortraitOutput
+  validatePortraitOutput,
+  hasSemanticSupport
 } from "./experience-validation.js";
 
 export {
@@ -14,7 +16,8 @@ export {
 
 export {
   CURATED_PHILOSOPHERS,
-  analyzePhilosophicalAffinities
+  analyzePhilosophicalAffinities,
+  assessPhilosopherStance
 } from "./philosophical-affinities.js";
 
 export {
@@ -34,7 +37,9 @@ export {
 export {
   generatePhilosophicalPortrait,
   applyBoundedHybridRealization,
-  applyUserCorrectionToPortrait
+  applyUserCorrectionToPortrait,
+  buildRestrictedDeterministicPortrait,
+  enforcePortraitValidation
 } from "./portrait-engine.js";
 
 export {

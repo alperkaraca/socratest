@@ -286,9 +286,10 @@
       background: var(--border-strong);
       border-radius: 999px;
     }
+      html, body { overflow-x: hidden; max-width: 100%; }
   </style>
 </head>
-<body class="antialiased selection:bg-[#B64F31]/20 flex flex-col">
+<body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-hidden">
 
   <div class="meander-line w-full"></div>
 
@@ -316,10 +317,30 @@
           <span class="hidden sm:inline">Bilimsel Lab</span>
         </button>
 
+        <button id="openMemoryLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Felsefi Hafıza Laboratuvarı (Yalnızca Geliştirici Modu)">
+          <i data-lucide="network" class="w-4 h-4" style="color: var(--gold);"></i>
+          <span class="hidden sm:inline">Hafıza Lab</span>
+        </button>
+
         <button id="openReasoningBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele">
           <i data-lucide="brain-circuit" class="w-4 h-4" style="color: var(--terracotta);"></i>
           <span class="hidden sm:inline">Akıl Günlüğü</span>
           <span id="axiomCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full font-semibold" style="background: var(--gold-soft); color: var(--gold);">0</span>
+        </button>
+
+        <button id="openJourneyModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Felsefi Yolculuğum">
+          <i data-lucide="compass" class="w-4 h-4" style="color: var(--olive);"></i>
+          <span class="hidden lg:inline">Yolculuğum</span>
+        </button>
+
+        <button id="openEvolutionModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Düşüncelerimin Zaman İçindeki Değişimi">
+          <i data-lucide="git-branch" class="w-4 h-4" style="color: var(--gold);"></i>
+          <span class="hidden lg:inline">Değişimim</span>
+        </button>
+
+        <button id="openMemoryModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Felsefi Hafızam ve Gizlilik Kontrolleri">
+          <i data-lucide="bookmark-check" class="w-4 h-4" style="color: var(--terracotta);"></i>
+          <span class="hidden md:inline">Hafızam</span>
         </button>
 
         <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Önceki diyaloglar">
@@ -482,6 +503,67 @@
     </div>
   </div>
 
+
+  <!-- Sprint 06: Felsefi Yolculuğum Modalı (§23) -->
+  <div id="journeyModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="journeyModalTitle">
+    <div data-s06-close="journeyModal" class="absolute inset-0 bg-black/45 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto marble-card rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Socratest · Felsefi Süreklilik</div>
+          <h2 id="journeyModalTitle" class="font-serif-display text-2xl font-bold" style="color: var(--ink);">Felsefi Yolculuğum</h2>
+        </div>
+        <button type="button" data-s06-close="journeyModal" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" aria-label="Kapat">✕</button>
+      </div>
+      <div id="journeyModalBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Sprint 06: Düşüncelerimin Zaman İçindeki Değişimi Modalı (§24–§25) -->
+  <div id="evolutionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="evolutionModalTitle">
+    <div data-s06-close="evolutionModal" class="absolute inset-0 bg-black/45 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto marble-card rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Socratest · Boylamsal Görünüm</div>
+          <h2 id="evolutionModalTitle" class="font-serif-display text-2xl font-bold" style="color: var(--ink);">Düşüncelerimin Zaman İçindeki Değişimi</h2>
+        </div>
+        <button type="button" data-s06-close="evolutionModal" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" aria-label="Kapat">✕</button>
+      </div>
+      <div id="evolutionModalBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Sprint 06: Felsefi Hafızam Kontrol Modalı (§26) -->
+  <div id="memoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle">
+    <div data-s06-close="memoryModal" class="absolute inset-0 bg-black/45 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto marble-card rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Socratest · Gizlilik ve Rıza Kontrolü</div>
+          <h2 id="memoryModalTitle" class="font-serif-display text-2xl font-bold" style="color: var(--ink);">Felsefi Hafızam</h2>
+        </div>
+        <button type="button" data-s06-close="memoryModal" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" aria-label="Kapat">✕</button>
+      </div>
+      <div id="memoryModalBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Sprint 06: Geliştirici Modu Felsefi Hafıza Laboratuvarı (§28) -->
+  <div id="memoryLabModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="memoryLabModalTitle" data-dev-only="true">
+    <div data-s06-close="memoryLabModal" class="absolute inset-0 bg-black/45 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto marble-card rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Yalnızca Geliştirici Modu</div>
+          <h2 id="memoryLabModalTitle" class="font-serif-display text-2xl font-bold" style="color: var(--ink);">Felsefi Hafıza Laboratuvarı</h2>
+        </div>
+        <button type="button" data-s06-close="memoryLabModal" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" aria-label="Kapat">✕</button>
+      </div>
+      <div id="memoryLabModalBody" class="space-y-4"></div>
+    </div>
+  </div>
+
   <script type="module">
     import {
       createBrowserSadeAdapter,
@@ -531,7 +613,8 @@
       buildLocalJourneyLineage,
       formatPortraitPlainText,
       detectTurkishTerminationRequest,
-      validatePortraitOutput
+      validatePortraitOutput,
+      createSprint06MemoryController
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -547,6 +630,13 @@
           return "";
         }
       }
+    });
+
+    const s06Memory = createSprint06MemoryController({
+      getArchive: () => state.savedArchive || [],
+      onStartTopicQuestion: (questionText) => startDialogueFlow(null, questionText),
+      onShowToast: (msg) => showToast(msg),
+      isDevMode: () => Boolean(state.devMode)
     });
 
     const SOCRATEST_IMG = "assets/socratest-bust.jpg";
@@ -2153,8 +2243,18 @@
           sciBtn.classList.remove("flex");
         }
       }
+      const memLabBtn = document.getElementById("openMemoryLabBtn");
+      if (memLabBtn) {
+        if (state.devMode) {
+          memLabBtn.classList.remove("hidden");
+          memLabBtn.classList.add("flex");
+        } else {
+          memLabBtn.classList.add("hidden");
+          memLabBtn.classList.remove("flex");
+        }
+      }
       if (!state.devMode) {
-        for (const mid of ["conceptLabModal", "scientificLabModal"]) {
+        for (const mid of ["conceptLabModal", "scientificLabModal", "memoryLabModal"]) {
           const modal = document.getElementById(mid);
           if (modal) {
             modal.classList.add("hidden");
@@ -2169,6 +2269,7 @@
       state.manualBoxOpen = false;
       state.view = "welcome";
       try { sessionStorage.setItem("socratest_dev_mode", "1"); } catch (e) {}
+      s06Memory.bindEvents();
       syncDevModeUi();
       render();
       renderReasoningDrawer();
@@ -2976,6 +3077,18 @@
               questionText: sadeStrategy.questionText,
               rationale: sadeStrategy.rationale || ""
             } : null,
+            memoryContext: (() => {
+              try {
+                const ctx = s06Memory.planAuthorizedCrossDialogueContext({
+                  currentText: customAnswer || domainLabel || "",
+                  currentTopic: domainLabel || "",
+                  currentDialogueId: state.dialogueId || ""
+                });
+                return ctx.boundedLlmContext || null;
+              } catch (_) {
+                return null;
+              }
+            })(),
             transcript: state.transcript,
             seenThemes: state.seenThemes,
             ...(await getTurnstileTokenPayload())
@@ -4052,6 +4165,15 @@
       state.portraitReasoningRevision = rebuilt.portrait.reasoningRevision;
       state.portraitResult = rebuilt;
       state.openCorrectionClaimId = null;
+      try {
+        s06Memory.syncPortraitCorrection({
+          dialogueId: state.dialogueId,
+          action,
+          targetId,
+          correctedText,
+          userNote
+        });
+      } catch (_) {}
       render();
       showToast("Düzeltmen kaydedildi ve felsefi portren güncellendi.");
     }
@@ -4082,6 +4204,18 @@
       state.savedArchive = state.savedArchive.filter(a => String(a.dialogueId || "") !== String(state.dialogueId));
       state.savedArchive.unshift(entry);
       saveArchiveToStorage();
+      try {
+        s06Memory.recordCompletedDialogue({
+          dialogueId: state.dialogueId,
+          parentDialogueId: state.parentDialogueId || null,
+          originatingQuestionText: state.continuitySeed ? state.continuitySeed.originatingQuestionText : null,
+          topic: entry.domain,
+          portraitResult: portraitRes,
+          transcript: state.transcript,
+          vectors: state.vectors,
+          consistencyScore: consistency
+        });
+      } catch (_) {}
       clearResultRevealTimers();
       const reduced = prefersReducedMotion() || typeof requestAnimationFrame !== "function";
       state.resultRevealDone = reduced;
@@ -5265,6 +5399,12 @@
         </div>
       ` : "";
 
+      const sprint06ContinuityHTML = s06Memory.renderResultContinuityBlock({
+        currentDialogueId: state.dialogueId,
+        currentTopic: portrait.topic,
+        currentConcepts: (portraitRes?.evidence?.observedConcepts || []).map(c => c.labelTr || c.key)
+      });
+
       const devInspectorHTML = state.devMode ? `
         <div class="marble-card rounded-3xl p-5 sm:p-6 border-2" id="devPortraitEvidenceInspector" style="border-color: var(--gold);">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
@@ -5315,6 +5455,7 @@
           </div>
 
           ${journeyHTML}
+          ${sprint06ContinuityHTML}
 
           <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
           <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">
@@ -6707,6 +6848,7 @@
       function renderConceptLab() {
         if (!state.devMode) {
           closeConceptLab();
+          s06Memory.closeAllModals();
           return;
         }
         const templates = getConceptLabTemplates();

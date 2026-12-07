@@ -1,4 +1,4 @@
-# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v5.5.0)
+# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v6.0.0)
 
 ## 1. Veri Seti Provenance ve Genelleme Sınırı
 - `tr-scientific-v1.json` (N=300) ve `tr-dialogue-v1.json` (30 diyalog) geliştirici tarafından yazılmış sentetik değerlendirme setleridir (`developer_authored_synthetic_evaluation`).

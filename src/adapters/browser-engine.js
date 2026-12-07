@@ -435,3 +435,62 @@ export {
 export {
   detectTurkishTerminationRequest
 } from "../strategy/ontology.js";
+
+// Sprint 06 — Philosophical Memory, Temporal Knowledge Graph, Retrieval, Journey & Evolution
+export {
+  enforcePortraitValidation,
+  buildRestrictedDeterministicPortrait
+} from "../experience/portrait-engine.js";
+
+export {
+  MEMORY_SCHEMA_VERSION,
+  MEMORY_TYPES,
+  MEMORY_STATUSES,
+  MEMORY_CONSENT_MODES,
+  TEMPORAL_TRANSITION_KINDS,
+  GRAPH_NODE_TYPES,
+  GRAPH_RELATION_TYPES,
+  CONSENT_MODE_LABELS_TR,
+  createWorkingMemoryState,
+  createEpisodicMemoryRecord,
+  createSemanticMemoryRecord,
+  createDefaultMemoryPreferences,
+  updateMemoryPreferences,
+  revokeMemoryUse,
+  canPersistEpisodic,
+  canPersistSemantic,
+  canPersistFullTranscript,
+  canRetrieveForDialogue,
+  canSendMemoryToLlm,
+  canSyncToCloud,
+  evaluateMemoryEligibility,
+  validateMemoryRecord,
+  detectMemoryPromptInjection,
+  buildBoundedLlmMemoryContext,
+  buildEpisodicMemoryFromDialogue,
+  previewLegacyArchiveMigration,
+  extractSemanticMemoriesFromDialogue,
+  confirmSemanticMemory,
+  correctSemanticMemory,
+  retractSemanticMemory,
+  classifyTemporalRelation,
+  applyTemporalBeliefUpdate,
+  undoTemporalRevision,
+  buildPersonalPhilosophicalGraph,
+  retrieveRelevantMemories,
+  MEMORY_STRATEGY_CATALOG,
+  analyzeCrossDialogueRelation,
+  selectMemoryGroundedStrategy,
+  verifyMemoryStrategyTrace,
+  buildPhilosophicalJourney,
+  buildPhilosophicalEvolution,
+  buildLongitudinalPortrait,
+  reconcileMemoryRecords,
+  buildAuthorizedMemoryExport,
+  LOCAL_MEMORY_STORAGE_KEY,
+  createInMemoryStorage,
+  LocalMemoryAdapter,
+  PhilosophicalMemoryRepository
+} from "../memory/index.js";
+
+export { createSprint06MemoryController } from "./sprint06-ui-controller.js";

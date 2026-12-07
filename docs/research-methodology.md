@@ -1,4 +1,4 @@
-# Socratest — Bilimsel Değerlendirme Metodolojisi (v5.5.0)
+# Socratest — Bilimsel Değerlendirme Metodolojisi (v6.0.0)
 
 ## 1. Araştırma Sorusu ve Ön-Kayıtlı Hipotezler (H1–H8)
 Birincil araştırma sorusu: *Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir büyük dil modeliyle birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik felsefi diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırıyor mu?*

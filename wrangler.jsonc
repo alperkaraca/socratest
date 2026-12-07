@@ -5,5 +5,22 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
+  },
+  // Sprint 06 Cloudflare D1 configuration template (§7):
+  // Do NOT activate until you provision a real D1 database via:
+  //   npx wrangler d1 create socratest-memory-prod
+  //   npx wrangler d1 create socratest-memory-staging
+  // and paste the real database_id values below.
+  // "d1_databases": [
+  //   {
+  //     "binding": "SOCRATEST_DB",
+  //     "database_name": "socratest-memory-prod",
+  //     "database_id": "<REPLACE_WITH_REAL_PRODUCTION_D1_DATABASE_ID>",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+  "vars": {
+    "CLOUD_MEMORY_ENABLED": "false",
+    "AUTH_PROVIDER_ENABLED": "false"
   }
 }

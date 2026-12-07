@@ -802,6 +802,136 @@ async function runE2E() {
     assert.equal(s055Term.hasShortWarning, true, "Kısa diyalogda kapsamlı dünya görüşü uyarısı gösterilmeli");
     console.log("✔ E2E-14: Kullanıcı sonlandırma özerkliği ('Burada bitirelim.') ve kısa diyalog sınırlı özeti doğrulandı");
 
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    // 15. Sprint 06 (§2, §23-§27, §35): Homepage orbital preservation, privacy-default memory, local_only 2-dialogue journey/evolution/longitudinal portrait, result continuity, retraction & delete-all
+    const s06Flow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      // Return to homepage and verify circular Socrates sculpture + orbital rings preservation
+      const brandBtn = document.getElementById("brandHomeBtn");
+      if (brandBtn) brandBtn.click();
+      await new Promise(r => setTimeout(r, 150));
+
+      const hasHeroImg = !!document.querySelector("img[alt*=Socrates]");
+      const hasOrbitalRings = !!document.querySelector(".orbital-ring");
+      const memLabHiddenInUserMode = document.getElementById("openMemoryLabBtn")?.classList.contains("hidden") === true;
+      const noHorizontalOverflowDesktop = document.documentElement.scrollWidth <= window.innerWidth + 2;
+
+      // Open Felsefi Hafızam modal: verify default mode is OFF (privacy before persistence)
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 120));
+      const memModalOpen = !document.getElementById("memoryModal")?.classList.contains("hidden");
+      const cloudBtnDisabled = document.querySelector("[data-s06-mode=account_cloud]")?.disabled === true;
+
+      // Switch to local_only mode
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 100));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+
+      // Complete Dialogue 1 (Dürüstlük)
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Dürüstlük");
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Dürüstlük her koşulda zorunludur çünkü güveni korur.", []);
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Güven olmadan toplumsal düzen kurulamaz.", []);
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+
+      // Complete Dialogue 2 (Merhamet ve Dürüstlük)
+      await api.startDialogue(null, "Merhamet ve Dürüstlük");
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Ancak birine ciddi zarar verecekse merhamet dürüstlüğün önüne geçebilir.", []);
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Bağlama göre zarar önlemek temel sorumluluğumdur.", []);
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 180));
+
+      const hasResultContinuity = !!document.getElementById("sprint06ResultContinuitySection");
+
+      // Open Felsefi Yolculuğum modal
+      document.getElementById("openJourneyModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 120));
+      const journeyText = document.getElementById("journeyModalBody")?.innerText || "";
+      const journeyShowsDialogues = journeyText.includes("Dürüstlük") && journeyText.includes("Merhamet ve Dürüstlük");
+      document.querySelector("[data-s06-close=journeyModal]")?.click();
+
+      // Open Zaman İçindeki Değişim modal (2 dialogues -> longitudinal portrait unlocked)
+      document.getElementById("openEvolutionModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 120));
+      const evoText = document.getElementById("evolutionModalBody")?.innerText || "";
+      const evoUnlocked = evoText.includes("Boylamsal Felsefi Portre");
+      document.querySelector("[data-s06-close=evolutionModal]")?.click();
+
+      // Open Felsefi Hafızam modal -> delete all memory -> verify cleared
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 120));
+      const delAllBtn = document.getElementById("s06DeleteAllBtn");
+      if (delAllBtn) delAllBtn.click();
+      await new Promise(r => setTimeout(r, 100));
+      const clearedAfterDeleteAll = (document.getElementById("memoryModalBody")?.innerText || "").includes("Henüz kayıtlı bir felsefi hafıza öğesi yok");
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+
+      return {
+        hasHeroImg,
+        hasOrbitalRings,
+        memLabHiddenInUserMode,
+        noHorizontalOverflowDesktop,
+        memModalOpen,
+        cloudBtnDisabled,
+        hasResultContinuity,
+        journeyShowsDialogues,
+        evoUnlocked,
+        clearedAfterDeleteAll
+      };
+    })()`);
+    assert.equal(s06Flow.hasHeroImg, true, "Anasayfa Socrates büstü korunmalı");
+    assert.equal(s06Flow.hasOrbitalRings, true, "Anasayfa atomik yörünge halkaları korunmalı");
+    assert.equal(s06Flow.memLabHiddenInUserMode, true, "Felsefi Hafıza Laboratuvarı normal kullanıcı modunda gizli olmalı");
+    assert.equal(s06Flow.noHorizontalOverflowDesktop, true, "Masaüstü görünümde yatay taşma olmamalı");
+    assert.equal(s06Flow.memModalOpen, true, "Felsefi Hafızam modalı açılmalı");
+    assert.equal(s06Flow.cloudBtnDisabled, true, "D1 yapılandırılmadan bulut senkronizasyonu kapalı (fail-closed) olmalı");
+    assert.equal(s06Flow.hasResultContinuity, true, "Sonuç ekranında ölçülü felsefi süreklilik bloğu görünmeli");
+    assert.equal(s06Flow.journeyShowsDialogues, true, "Felsefi Yolculuğum tamamlanan diyalogları göstermeli");
+    assert.equal(s06Flow.evoUnlocked, true, "2 diyalog sonrası Boylamsal Felsefi Portre açılmalı");
+    assert.equal(s06Flow.clearedAfterDeleteAll, true, "Tüm Hafızayı Sil tüm kayıtları temizlemeli");
+    console.log("✔ E2E-15: Sprint 06 anasayfa korunumu, gizlilik-öncelikli hafıza, 2 diyaloglu yolculuk/değişim/boylamsal portre ve tümünü sil doğrulandı");
+
+    // 16. Sprint 06 (§28): Developer-only Memory Lab uses synthetic demo data by default & hides on exit
+    const s06DevLab = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.enableDevMode();
+      await new Promise(r => setTimeout(r, 150));
+      const memLabVisibleInDev = !document.getElementById("openMemoryLabBtn")?.classList.contains("hidden");
+      document.getElementById("openMemoryLabBtn")?.click();
+      await new Promise(r => setTimeout(r, 120));
+      const labModalOpen = !document.getElementById("memoryLabModal")?.classList.contains("hidden");
+      const usesSyntheticByDefault = (document.getElementById("memoryLabModalBody")?.innerText || "").includes("Sentetik Demo Verisi");
+      api.disableDevMode();
+      await new Promise(r => setTimeout(r, 120));
+      const labClosedOnExit = document.getElementById("memoryLabModal")?.classList.contains("hidden") === true;
+      const labBtnHiddenOnExit = document.getElementById("openMemoryLabBtn")?.classList.contains("hidden") === true;
+      return { memLabVisibleInDev, labModalOpen, usesSyntheticByDefault, labClosedOnExit, labBtnHiddenOnExit };
+    })()`);
+    assert.equal(s06DevLab.memLabVisibleInDev, true, "Geliştirici modunda Hafıza Lab düğmesi görünmeli");
+    assert.equal(s06DevLab.labModalOpen, true, "Hafıza Lab modalı açılmalı");
+    assert.equal(s06DevLab.usesSyntheticByDefault, true, "Hafıza Lab varsayılan olarak sentetik demo verisi kullanmalı");
+    assert.equal(s06DevLab.labClosedOnExit, true, "Geliştirici modundan çıkınca Hafıza Lab modalı kapanmalı");
+    assert.equal(s06DevLab.labBtnHiddenOnExit, true, "Geliştirici modundan çıkınca Hafıza Lab düğmesi gizlenmeli");
+    console.log("✔ E2E-16: Sprint 06 Geliştirici Modu Felsefi Hafıza Laboratuvarı izolasyonu ve sentetik varsayılan veri doğrulandı");
+
+    // Mobile 390x844 viewport responsiveness check
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await new Promise(r => setTimeout(r, 150));
+    const mobileOk = await evalJs(`(() => ({
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 2,
+      hasHero: !!document.querySelector("img[alt*=Socrates]")
+    }))()`);
+    assert.equal(mobileOk.noOverflow, true, "Mobil (390x844) görünümde yatay taşma olmamalı");
+    assert.equal(mobileOk.hasHero, true, "Mobil görünümde Socrates büstü görünmeli");
+    console.log("✔ E2E-17: Mobil (390x844) düzen ve yatay taşma kontrolü doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

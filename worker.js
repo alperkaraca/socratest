@@ -1,4 +1,5 @@
 import { onRequestGet, onRequestPost, onSemanticRequestPost } from "./functions/api/socratest.js";
+import { handleMemoryApiRequest } from "./src/server/memory-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -13,6 +14,9 @@ export default {
       const context = { request, env, ctx };
       if (request.method === "POST") return onSemanticRequestPost(context);
       return new Response("Method Not Allowed", { status: 405 });
+    }
+    if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
+      return handleMemoryApiRequest({ request, env, ctx });
     }
     return env.ASSETS.fetch(request);
   }

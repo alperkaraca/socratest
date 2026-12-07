@@ -1,10 +1,10 @@
 {
-  "manifestVersion": "5.5.0",
-  "generatedAt": "2026-12-07T00:41:54.796Z",
-  "project": "Socratest — SADE v5.5.0",
-  "gitCommit": "9893a2f6db114affb4f3be99307bc525dd6fc147",
-  "nodeVersion": "v23.7.0",
-  "platform": "darwin arm64",
+  "manifestVersion": "6.0.0",
+  "generatedAt": "2026-12-07T02:23:25.891Z",
+  "project": "Socratest — SADE v6.0.0",
+  "gitCommit": "unavailable",
+  "nodeVersion": "v18.20.4",
+  "platform": "linux x64",
   "metricRegistryVersion": "1.0.0",
   "randomSeeds": {
     "experimentBootstrapSeed": 20260501,

@@ -3,6 +3,9 @@ worker.js
 wrangler.jsonc
 wrangler.toml
 functions/
+migrations/
+src/server/
+*.sql
 
 # Secrets, environment & VCS metadata
 .git/

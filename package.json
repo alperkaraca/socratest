@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "5.5.0",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,7 +30,12 @@
     "eval:scientific:v2": "node evaluation/scientific/experiment-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/scientific-v2-report.json",
     "eval:dialogue:v2": "node evaluation/scientific/dialogue-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/dialogue-v2-report.json",
     "eval:portrait": "node evaluation/scientific/portrait-runner.mjs --out evaluation/portrait-report.json",
-    "eval:journey": "node evaluation/scientific/journey-runner.mjs --out evaluation/journey-report.json"
+    "eval:journey": "node evaluation/scientific/journey-runner.mjs --out evaluation/journey-report.json",
+    "eval:memory": "node evaluation/scientific/memory-runner.mjs --out evaluation/memory-report.json",
+    "eval:retrieval": "node evaluation/scientific/retrieval-runner.mjs --out evaluation/retrieval-report.json",
+    "eval:longitudinal": "node evaluation/scientific/longitudinal-runner.mjs --out evaluation/longitudinal-report.json",
+    "test:memory:db": "node --test tests/sprint06-memory-db.test.mjs",
+    "test:memory:security": "node --test tests/sprint06-memory-security.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"
