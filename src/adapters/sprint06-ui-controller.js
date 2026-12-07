@@ -21,7 +21,8 @@ import {
   createSemanticMemoryRecord,
   buildPersonalPhilosophicalGraph,
   retrieveRelevantMemories,
-  createDefaultMemoryPreferences
+  createDefaultMemoryPreferences,
+  CloudMemoryClient
 } from "../memory/index.js";
 
 const CONSENT_DISCLAIMER_TR =
@@ -140,24 +141,77 @@ export function createSprint06MemoryController({
     storage: (() => { try { return typeof window !== "undefined" ? window.localStorage : null; } catch (_) { return null; } })()
   });
 
+  const cloudClient = new CloudMemoryClient();
   let labUsePersonalData = false;
   let lastRetrievalTrace = null;
-  let lastCloudReadiness = { cloudMemoryEnabled: false, d1Bound: false, authConfigured: false, ready: false };
+  let pendingBoundedLlmContext = null;
+  let lastCloudReadiness = {
+    hasD1Binding: false,
+    authFlagEnabled: false,
+    hasAuthProviderConfig: false,
+    hasAuthConfig: false,
+    cloudMemoryFlagEnabled: false,
+    ready: false,
+    statusTr: "Bulut senkronizasyonu şu an kapalı. Yerel cihaz hafızası güvenle kullanılabilir."
+  };
+
+  function invalidatePendingContext(reason = "consent_or_memory_revoked") {
+    pendingBoundedLlmContext = null;
+    lastRetrievalTrace = {
+      authorized: false,
+      abstained: true,
+      invalidated: true,
+      reason,
+      retrieved: []
+    };
+  }
+
+  function canSendPriorContextToLlm(isFullLocalMode = false) {
+    if (isFullLocalMode) return false;
+    const prefs = repo.getPreferences();
+    return Boolean(
+      prefs
+      && prefs.mode !== MEMORY_CONSENT_MODES.OFF
+      && prefs.usePriorMemoryInDialogues === true
+      && prefs.sendPriorContextToLlm === true
+    );
+  }
 
   async function refreshCloudReadiness() {
     try {
       if (typeof fetch !== "function" || typeof window === "undefined" || window.location.protocol === "file:" || window.location.protocol === "about:") {
         return lastCloudReadiness;
       }
-      const res = await fetch("/api/memory/consent", { method: "GET", credentials: "same-origin" });
-      const data = await res.json().catch(() => ({}));
-      if (data && data.readiness) {
-        lastCloudReadiness = data.readiness;
+      // §5 API Contract Correction: query /api/memory/status (never /api/memory/consent)
+      const data = await cloudClient.getStatus();
+      if (data && data.ok && data.readiness) {
+        lastCloudReadiness = {
+          hasD1Binding: Boolean(data.readiness.hasD1Binding),
+          authFlagEnabled: Boolean(data.readiness.authFlagEnabled),
+          hasAuthProviderConfig: Boolean(data.readiness.hasAuthProviderConfig),
+          hasAuthConfig: Boolean(data.readiness.hasAuthConfig),
+          cloudMemoryFlagEnabled: Boolean(data.readiness.cloudMemoryFlagEnabled),
+          provider: data.readiness.provider || null,
+          ready: Boolean(data.readiness.ready),
+          statusTr: data.readiness.statusTr || lastCloudReadiness.statusTr
+        };
       }
     } catch (_) {
       // Fail-closed: remain local_only / unavailable
     }
     return lastCloudReadiness;
+  }
+
+  async function syncCloudIfAuthenticated(fn) {
+    const prefs = repo.getPreferences();
+    if (!prefs || prefs.mode !== MEMORY_CONSENT_MODES.ACCOUNT_CLOUD || !lastCloudReadiness.ready || !cloudClient.authenticated) {
+      return null;
+    }
+    try {
+      return await fn(cloudClient);
+    } catch (_) {
+      return null;
+    }
   }
 
   function getSnapshot() {
@@ -192,6 +246,17 @@ export function createSprint06MemoryController({
       portrait,
       evidence,
       confirmedStatements,
+      candidates: confirmedStatements.map(s => ({
+        supportingStatementIds: s.statementId ? [s.statementId] : [],
+        originalUserWording: s.originalUserWording,
+        normalizedInterpretation: s.text,
+        position: s.text,
+        context: s.context,
+        attribution: s.attribution,
+        authorshipCategory: s.authorshipCategory,
+        formalConfirmationStatus: s.formalConfirmationStatus,
+        explicitConfirmation: s.explicitConfirmation
+      })),
       keyConcepts: (evidence.observedConcepts || []).map(c => c.labelTr || c.key).slice(0, 8),
       unresolvedQuestions: (portrait.explorationQuestions || []).map(q => q.questionText).slice(0, 3),
       philosopherAffinities: (portrait.philosophicalAffinities || []).map(a => a.philosopherId || a.name).slice(0, 4),
@@ -201,28 +266,44 @@ export function createSprint06MemoryController({
     });
   }
 
-  function syncPortraitCorrection({ dialogueId, action, targetId, correctedText, userNote }) {
+  function syncPortraitCorrection({ dialogueId, action, targetId, originalStatement, correctedText, userNote }) {
     const snap = repo.getState();
-    if (!snap || snap.preferences.mode === MEMORY_CONSENT_MODES.OFF) return;
+    if (!snap || snap.preferences.mode === MEMORY_CONSENT_MODES.OFF) return { synced: false };
+    const norm = (t) => String(t || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+    const normOrig = norm(originalStatement);
     const match = (snap.memories || []).find(
-      m => m.originatingDialogueId === dialogueId
-        && ((m.supportingStatementIds || []).includes(targetId) || m.memoryId === targetId)
+      m => m.originatingDialogueId === dialogueId && (
+        (targetId && ((m.supportingStatementIds || []).includes(targetId) || m.memoryId === targetId)) ||
+        (normOrig && (norm(m.originalUserWording) === normOrig || norm(m.position) === normOrig))
+      )
     );
-    if (!match) return;
-    if (action === "remove_statement") {
+    if (!match) return { synced: false };
+    if (action === "remove_interpretation" || action === "remove_statement" || action === "retract_position") {
       repo.retractPosition(match.memoryId, userNote || "Portreden kaldırıldı");
-    } else if (action === "edit_statement" && correctedText) {
-      repo.correctPosition(match.memoryId, correctedText);
-    } else if (action === "confirm_statement") {
-      repo.confirmPosition(match.memoryId);
+      invalidatePendingContext("portrait_interpretation_removed");
+      syncCloudIfAuthenticated(c => c.updatePosition(match.memoryId, { status: "retracted", expectedRevision: match.memoryRevision || 1 }));
+      return { synced: true, memoryId: match.memoryId, status: "retracted" };
     }
+    if ((action === "edit_statement" || action === "edit_interpretation") && correctedText) {
+      repo.correctPosition(match.memoryId, correctedText);
+      invalidatePendingContext("portrait_interpretation_edited");
+      syncCloudIfAuthenticated(c => c.updatePosition(match.memoryId, { position: correctedText, normalizedInterpretation: correctedText, expectedRevision: match.memoryRevision || 1 }));
+      return { synced: true, memoryId: match.memoryId, status: "corrected" };
+    }
+    if (action === "confirm_statement" || action === "confirm_interpretation") {
+      repo.confirmPosition(match.memoryId);
+      syncCloudIfAuthenticated(c => c.updatePosition(match.memoryId, { status: "confirmed", expectedRevision: match.memoryRevision || 1 }));
+      return { synced: true, memoryId: match.memoryId, status: "confirmed" };
+    }
+    return { synced: false };
   }
 
-  function planAuthorizedCrossDialogueContext({ currentText, currentTopic = "", currentContext = "genel", currentDialogueId = "", originatingQuestionText = "" }) {
+  function planAuthorizedCrossDialogueContext({ currentText, currentTopic = "", currentContext = "genel", currentDialogueId = "", originatingQuestionText = "", isFullLocalMode = false }) {
     const prefs = repo.getPreferences();
     if (!prefs || prefs.mode === MEMORY_CONSENT_MODES.OFF || !prefs.usePriorMemoryInDialogues) {
-      lastRetrievalTrace = { authorized: false, abstained: true, reason: "cross_dialogue_consent_off", retrieved: [] };
-      return { authorized: false, strategy: null, boundedLlmContext: null, trace: lastRetrievalTrace };
+      pendingBoundedLlmContext = null;
+      lastRetrievalTrace = { authorized: false, llmAuthorized: false, abstained: true, reason: "cross_dialogue_consent_off", retrieved: [] };
+      return { authorized: false, llmAuthorized: false, strategy: null, boundedLlmContext: null, trace: lastRetrievalTrace };
     }
 
     const plan = repo.planMemoryStrategy({
@@ -233,34 +314,63 @@ export function createSprint06MemoryController({
       originatingQuestionText
     });
 
-    if (!plan || !plan.usedMemory || !plan.strategy) {
+    if (!plan || !plan.usedMemory || !plan.strategyId) {
+      pendingBoundedLlmContext = null;
       lastRetrievalTrace = {
         authorized: true,
+        llmAuthorized: canSendPriorContextToLlm(isFullLocalMode),
         abstained: true,
-        reason: plan?.abstentionReason || "below_threshold_or_no_prior_memory",
-        retrieved: plan?.retrieved || []
+        reason: plan?.trace?.strategySelectionRationale || "below_threshold_or_no_prior_memory",
+        retrieved: plan?.trace?.retrievedMemoryIds || []
       };
-      return { authorized: true, strategy: null, boundedLlmContext: null, trace: lastRetrievalTrace };
+      return { authorized: true, llmAuthorized: lastRetrievalTrace.llmAuthorized, strategy: null, boundedLlmContext: null, trace: lastRetrievalTrace };
     }
 
-    const traceCheck = verifyMemoryStrategyTrace(plan.strategy, repo.getState().memories);
-    const boundedLlmContext = traceCheck.valid
-      ? buildBoundedLlmMemoryContext(plan.retrieved || [], { maxItems: 3 })
+    const traceCheck = plan.trace
+      ? verifyMemoryStrategyTrace(plan.trace, { currentMemories: repo.getState().memories, currentPreferences: prefs })
+      : { valid: true, errors: [] };
+    // §4 CRITICAL GEMINI MEMORY CONSENT GATE:
+    // Memory retrieval permission alone does NOT authorize remote LLM transmission.
+    // sendPriorContextToLlm MUST be explicitly enabled AND privacy mode must NOT be full_local.
+    const llmAuthorized = canSendPriorContextToLlm(isFullLocalMode);
+    let boundedLlmContext = null;
+    if (traceCheck.valid && llmAuthorized) {
+      const built = (plan.llmMemoryContext && Array.isArray(plan.llmMemoryContext.items) && plan.llmMemoryContext.items.length > 0)
+        ? plan.llmMemoryContext
+        : null;
+      if (built) {
+        boundedLlmContext = {
+          ...built,
+          consentAuthorized: true,
+          strategyType: plan.strategyId || null
+        };
+      }
+    }
+    pendingBoundedLlmContext = boundedLlmContext;
+
+    const strategyObj = traceCheck.valid
+      ? {
+          strategyId: plan.strategyId,
+          deliveredQuestionTr: plan.deliveredQuestionTr,
+          relationAnalysis: plan.relationAnalysis || null
+        }
       : null;
 
     lastRetrievalTrace = {
       authorized: true,
+      llmAuthorized,
       abstained: !traceCheck.valid,
-      strategyType: traceCheck.valid ? plan.strategy.strategyId : null,
-      questionTextTr: traceCheck.valid ? plan.strategy.deliveredQuestionTr : null,
+      strategyType: strategyObj ? strategyObj.strategyId : null,
+      questionTextTr: strategyObj ? strategyObj.deliveredQuestionTr : null,
       traceValid: traceCheck.valid,
       traceErrors: traceCheck.errors || [],
-      retrieved: plan.retrieved || []
+      retrieved: plan.trace?.retrievedMemoryIds || []
     };
 
     return {
       authorized: true,
-      strategy: traceCheck.valid ? plan.strategy : null,
+      llmAuthorized,
+      strategy: strategyObj,
       boundedLlmContext,
       trace: lastRetrievalTrace
     };
@@ -755,6 +865,8 @@ export function createSprint06MemoryController({
           ? { mode }
           : { mode, saveDialogueSummaries: true, savePhilosophicalPositions: true, usePriorMemoryInDialogues: true, saveFullTranscripts: false };
         repo.setPreferences(patch);
+        invalidatePendingContext("memory_mode_changed");
+        syncCloudIfAuthenticated(c => c.updateSettings(patch));
         renderMemoryModalBody();
         onShowToast(`Hafıza modu güncellendi: ${CONSENT_MODE_LABELS_TR[mode] || mode}`);
         return;
@@ -796,6 +908,8 @@ export function createSprint06MemoryController({
       }
       if (e.target.closest("#s06DeleteAllBtn")) {
         repo.deleteAllMemory();
+        invalidatePendingContext("all_memory_deleted");
+        syncCloudIfAuthenticated(c => c.deleteAll());
         renderMemoryModalBody();
         onShowToast("Tüm felsefi hafıza kayıtların temizlendi.");
         return;
@@ -806,7 +920,12 @@ export function createSprint06MemoryController({
       const toggle = e.target.closest("[data-s06-toggle]");
       if (toggle) {
         const key = toggle.getAttribute("data-s06-toggle");
-        repo.setPreferences({ [key]: Boolean(toggle.checked) });
+        const val = Boolean(toggle.checked);
+        repo.setPreferences({ [key]: val });
+        if (!val || key === "sendPriorContextToLlm" || key === "usePriorMemoryInDialogues") {
+          invalidatePendingContext("consent_toggle_changed");
+        }
+        syncCloudIfAuthenticated(c => c.updateSettings({ [key]: val }));
         renderMemoryModalBody();
         return;
       }
@@ -830,6 +949,11 @@ export function createSprint06MemoryController({
     closeModal,
     closeAllModals,
     bindEvents,
-    refreshCloudReadiness
+    refreshCloudReadiness,
+    canSendPriorContextToLlm,
+    invalidatePendingContext,
+    cloudClient,
+    getLastRetrievalTrace: () => lastRetrievalTrace,
+    getLastCloudReadiness: () => lastCloudReadiness
   };
 }

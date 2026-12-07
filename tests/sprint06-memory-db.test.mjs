@@ -7,6 +7,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createLocalSqliteD1 } from "./helpers/sqlite-d1-harness.mjs";

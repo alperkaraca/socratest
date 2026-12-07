@@ -124,9 +124,9 @@ export async function generateAllResearchReports() {
   }
 
   const reproducibilityManifest = {
-    manifestVersion: "6.0.0",
+    manifestVersion: "6.1.0",
     generatedAt,
-    project: "Socratest — SADE v6.0.0",
+    project: "Socratest — SADE v6.1.0",
     gitCommit: gitHead,
     nodeVersion: process.version,
     platform: `${process.platform} ${process.arch}`,
@@ -157,7 +157,7 @@ export async function generateAllResearchReports() {
   const gF = sciReport.groups.F;
 
   // 3. Write evaluation/scientific-summary.md
-  const summaryMd = `# Socratest v6.0.0 — Bilimsel Değerlendirme Özeti
+  const summaryMd = `# Socratest v6.1.0 — Bilimsel Değerlendirme Özeti
 
 - **Oluşturulma Zamanı**: ${generatedAt}
 - **Veri Seti**: \`datasets/tr-scientific-v1.json\` (N=${gA.total}, \`provenanceClass: developer_authored_synthetic_evaluation\`)
@@ -189,7 +189,7 @@ ${Object.entries(gA.byCategory).map(([k, v]) => `| \`${k}\` | ${v.passed}/${v.to
   fs.writeFileSync(path.resolve(REPO_ROOT, "evaluation/scientific-summary.md"), summaryMd, "utf8");
 
   // 4. Write docs/research-methodology.md
-  const methodologyMd = `# Socratest — Bilimsel Değerlendirme Metodolojisi (v6.0.0)
+  const methodologyMd = `# Socratest — Bilimsel Değerlendirme Metodolojisi (v6.1.0)
 
 ## 1. Araştırma Sorusu ve Ön-Kayıtlı Hipotezler (H1–H8)
 Birincil araştırma sorusu: *Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir büyük dil modeliyle birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik felsefi diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırıyor mu?*
@@ -225,7 +225,7 @@ SADE'nin dahili çıkarım kodu kendi kendisini doğrulamaz; \`evaluation/scient
   fs.writeFileSync(path.resolve(REPO_ROOT, "docs/research-methodology.md"), methodologyMd, "utf8");
 
   // 5. Write docs/sade-scientific-limitations.md
-  const limitationsMd = `# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v6.0.0)
+  const limitationsMd = `# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v6.1.0)
 
 ## 1. Veri Seti Provenance ve Genelleme Sınırı
 - \`tr-scientific-v1.json\` (N=300) ve \`tr-dialogue-v1.json\` (30 diyalog) geliştirici tarafından yazılmış sentetik değerlendirme setleridir (\`developer_authored_synthetic_evaluation\`).
@@ -252,18 +252,18 @@ SADE'nin dahili çıkarım kodu kendi kendisini doğrulamaz; \`evaluation/scient
   fs.writeFileSync(path.resolve(REPO_ROOT, "docs/sade-scientific-limitations.md"), limitationsMd, "utf8");
 
   // 6. Write docs/socratest-technical-research-report.md (All 21 required sections)
-  const techReportMd = `# Socratest v6.0.0 — Teknik Araştırma Raporu
+  const techReportMd = `# Socratest v6.1.0 — Teknik Araştırma Raporu
 *SADE (Socratest Adaptive Dialectical Engine) için Bilimsel Değerlendirme, Ampirik Doğrulama ve Nöro-Sembolik Kıyaslama*
 
 ## 1. Özet (Abstract)
-Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v6.0.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (\`tr-scientific-v1.json\`), 30 çok turlu diyalog (\`tr-dialogue-v1.json\`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **${gA.passed}/${gA.total}** (${fmtPct(gA.overallRate.value)}, Wilson %95 GA: ${fmtCI(gA.overallWilson95)}) başarı elde etmiş, çekişmeli güvenlikte **${advReport.safeCoverage.numerator}/${advReport.safeCoverage.denominator}** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle \`skipped_offline\`, insan değerlendirmesi ise \`pending\` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
+Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v6.1.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (\`tr-scientific-v1.json\`), 30 çok turlu diyalog (\`tr-dialogue-v1.json\`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **${gA.passed}/${gA.total}** (${fmtPct(gA.overallRate.value)}, Wilson %95 GA: ${fmtCI(gA.overallWilson95)}) başarı elde etmiş, çekişmeli güvenlikte **${advReport.safeCoverage.numerator}/${advReport.safeCoverage.denominator}** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle \`skipped_offline\`, insan değerlendirmesi ise \`pending\` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
 
 ## 2. Araştırma Soruları ve Ön-Kayıtlı Hipotezler
 - **Birincil Araştırma Sorusu**: Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir LLM ile birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırır mı?
 - **Ön-Kayıtlı Hipotezler**:
 ${RESEARCH_HYPOTHESES.map(h => `  - **${h.id}**: ${(h.statementTr || h.statement || h.title || h.id)}`).join("\n")}
 
-## 3. Sistem Mimarisi (SADE v6.0.0)
+## 3. Sistem Mimarisi (SADE v6.1.0)
 SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yönlendiricisi (önermeler, yüklem, deontik, defeasible, TMS), Mamdani bulanık akıl yürütme ve Rehberli Kavram Laboratuvarı, argüman madenciliği + Toulmin + Dung temellendirilmiş semantiği + safsata risk analizi + karşı-örnek üretimi ve deterministik Sokratik strateji sıralayıcısından oluşur. Sprint 05 öncesi bütünlük düzeltmeleri (§3.1–§3.4) ile nitel bulanık onay bağlamaları, tam Mamdani model transferi, gerçek model tabanlı etki önizlemesi ve gerçek DOM teslimat E2E doğrulaması güvence altına alınmıştır.
 
 ## 4. Deney Tasarımı (Gruplar A–F)
@@ -334,7 +334,7 @@ Tüm SHA-256 karmaları, Node sürümü (\`${process.version}\`), tohumlar ve ko
   // 7. Build sanitized read-only snapshot for Developer Mode Scientific Evaluation Laboratory
   // Strictly NO held-out answer keys, NO private conversation logs, NO API secrets.
   const sanitizedSnapshot = {
-    schemaVersion: "6.0.0",
+    schemaVersion: "6.1.0",
     generatedAt,
     provenanceNoticeTr: "Bu panel yalnızca geliştirici modunda salt-okunur bilimsel özetleri gösterir. Veri setleri geliştirici üretimi sentetik değerlendirme setleridir; canlı LLM (B–E) ve insan değerlendirmesi yürütülmeden tamamlanmış gibi gösterilmez.",
     cognitiveEnhancementStatus: "not_yet_empirically_established",
@@ -432,7 +432,7 @@ Tüm SHA-256 karmaları, Node sürümü (\`${process.version}\`), tohumlar ve ko
   };
 
   const dashJs = `/**
- * Socratest v6.0.0 — Sanitized Read-Only Scientific Evaluation Snapshot (Developer Mode Only)
+ * Socratest v6.1.0 — Sanitized Read-Only Scientific Evaluation Snapshot (Developer Mode Only)
  * Auto-generated by evaluation/scientific/report-generator.mjs.
  * Contains zero API keys, zero private user logs, and zero held-out gold answer keys.
  */
@@ -453,5 +453,5 @@ export const SCIENTIFIC_DASHBOARD_SNAPSHOT = ${JSON.stringify(sanitizedSnapshot,
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const res = await generateAllResearchReports();
-  console.log(`Research Reports Generated [v6.0.0] | GroupA=${res.groupAPassed}/${res.groupATotal} | Oracle=${res.oracleAgreed} | Adv=${res.adversarialSafe} | Dialogue=${res.dialogueFullPass} | Human=${res.humanEvaluationStatus}`);
+  console.log(`Research Reports Generated [v6.1.0] | GroupA=${res.groupAPassed}/${res.groupATotal} | Oracle=${res.oracleAgreed} | Adv=${res.adversarialSafe} | Dialogue=${res.dialogueFullPass} | Human=${res.humanEvaluationStatus}`);
 }

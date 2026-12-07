@@ -1,6 +1,6 @@
 {
   "reportSchemaVersion": 1,
-  "generatedAt": "2026-12-07T19:22:06.782Z",
+  "generatedAt": "2026-12-07T02:23:12.453Z",
   "dataset": "tr-formal-v1",
   "datasetVersion": "1.0.0",
   "totalCases": 155,
@@ -89,8 +89,8 @@
           "numerator": 4,
           "denominator": 4
         },
-        "avgReasoningLatencyMs": 0.2459,
-        "maxReasoningLatencyMs": 2.9955,
+        "avgReasoningLatencyMs": 0.5341,
+        "maxReasoningLatencyMs": 5.9097,
         "confusionMatrix": {
           "tp": 11,
           "fp": 0,
@@ -276,8 +276,8 @@
           "numerator": 3,
           "denominator": 3
         },
-        "avgReasoningLatencyMs": 0.2357,
-        "maxReasoningLatencyMs": 0.8316,
+        "avgReasoningLatencyMs": 0.4833,
+        "maxReasoningLatencyMs": 1.4038,
         "confusionMatrix": {
           "tp": 3,
           "fp": 0,
