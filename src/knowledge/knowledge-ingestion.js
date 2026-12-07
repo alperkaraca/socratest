@@ -188,10 +188,12 @@ export function validateKnowledgeUnit(unit, ontology = null) {
     }
   }
 
-  // Deterministic hash consistency check
-  const expectedHash = deterministicContentHash(unit.passageText);
-  if (unit.textHash && unit.textHash !== expectedHash) {
-    warnings.push(`textHash_mismatch:${unit.textHash}!=${expectedHash}`);
+  // Deterministic analytical summary hash consistency check
+  // Note: analyticalSummaryHash hashes the repository's Turkish analytical summary (NOT the external source full text).
+  const expectedSummaryHash = deterministicContentHash(`${unit.statement}|${unit.passageText}`);
+  const recordedSummaryHash = unit.analyticalSummaryHash || unit.textHash;
+  if (recordedSummaryHash && recordedSummaryHash !== expectedSummaryHash) {
+    warnings.push(`analyticalSummaryHash_mismatch:${recordedSummaryHash}!=${expectedSummaryHash}`);
   }
 
   return {

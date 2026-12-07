@@ -1366,6 +1366,224 @@ async function runE2E() {
     assert.ok(s07Res.alignedCards >= 1 && s07Res.contrastingCards >= 1, "Uyumlu ve karşıt filozof konumları ayrıştırılmalı");
     console.log("✔ E2E-24: Sprint 07 Sonuç ekranı Affinity V2 uyumlu/karşıt ayrımı ve sıfır-yüzde garantisi doğrulandı");
 
+
+    // 25–33. Sprint 07 Pre-Merge Integrity Review Real Chromium E2E Scenarios (§15):
+    const s07AuditE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      api.disableDevMode();
+      api.setEngineMode("local");
+
+      // E2E-25: Actual knowledge-grounded question delivery in live dialogue
+      await api.startDialogue(null, "Ahlaki ödev ile sonuççu faydacılık arasındaki temel fark nedir?");
+      await new Promise(r => setTimeout(r, 140));
+      const q1Text = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+      await api.handleSubmitCustomAnswer("Ahlaki eylemin değeri sonuçtan değil evrensel ödev ve iyi istençten gelir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const q2Text = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+      const notesAfterQ2 = document.getElementById("s07KnowledgeNotes");
+      const q2HasVerifiedLink = !!notesAfterQ2?.querySelector('a[href^="https://"]');
+      const q2DistinctFromQ1 = q2Text.trim().length > 15 && q2Text.trim() !== q1Text.trim();
+
+      // E2E-26: Correct Descartes Wikisource URL & Sartre/Arendt secondary SEP classification in UI
+      const descModalHtml = k.getPhilosopherVerifiedWorksHTML("descartes") || "";
+      const descUsesWikisource = descModalHtml.includes("https://en.wikisource.org/wiki/Meditations_on_First_Philosophy");
+      const descNoGutenberg59 = !descModalHtml.includes("gutenberg.org/ebooks/59");
+
+      const sartreModalHtml = k.getPhilosopherVerifiedWorksHTML("sartre") || "";
+      const sartreLabeledSecondary = sartreModalHtml.includes("İkincil") || sartreModalHtml.includes("SEP");
+
+      // E2E-27: Fail-closed rejection of unsupported citations in UI (renders ZERO unverified citations)
+      const failClosedHost = document.createElement("div");
+      failClosedHost.id = "s07E2EFailClosedHost";
+      const fakeTurn = {
+        abstained: false,
+        citations: [
+          { verified: false, sourceTitleTr: "Sahte Kaynak", canonicalUrl: "https://evil.example/fake", attributedAuthor: "Kant", statement: "Sahte iddia" }
+        ],
+        retrieval: { results: [{ unitId: "ku_kan_01", sourceId: "src_kant_groundwork" }] },
+        conflictAnalysis: { hasConflicts: false, conflicts: [] },
+        strategyTrace: { strategyId: "test", corpusVersion: "7.0.0" }
+      };
+      const failClosedOut = k.renderDialogueKnowledgeNotesHTML("test", fakeTurn);
+      failClosedHost.innerHTML = typeof failClosedOut === "string" ? failClosedOut : (failClosedOut?.html || "");
+      const failClosedHasAnyLink = !!failClosedHost.querySelector("a[href]");
+      const failClosedHasFakeText = (failClosedHost.textContent || "").includes("Sahte Kaynak");
+
+      // E2E-28: Opposite-meaning lexical overlap rejected in browser runtime
+      const oppRes = k.verifyCitation({
+        claimText: "Kant'ın İnsanlık Formülü insanlığın kendinde amaç değil yalnızca bir araç olarak kullanılabileceğini savunur.",
+        sourceId: "src_kant_groundwork",
+        passageId: "psg_kan_03",
+        unitId: "ku_kan_03",
+        claimedAuthor: "Immanuel Kant"
+      });
+
+      // E2E-29 & E2E-30: Actual Sprint 06.1 authorized memory + knowledge integration & immediate revocation
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      const useMemToggle = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useMemToggle && !useMemToggle.checked) {
+        useMemToggle.checked = true;
+        useMemToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Complete dialogue 1 (2 confirmed turns) to store confirmed positions in real Sprint 06.1 local memory
+      await api.startDialogue(null, "Dürüstlük ve Ahlaki Ödev");
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview("Dürüstlük toplumsal güvenin temelidir.");
+      await new Promise(r => setTimeout(r, 90));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 110));
+      await api.openOmegaDraftPreview("Çünkü dürüstlük olmadan ahlaki ödev ve güven kurulamaz.");
+      await new Promise(r => setTimeout(r, 90));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 110));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+
+      // Start dialogue 2 on a related topic so live index.html calls planKnowledgeStrategyForTurn with real Sprint 06.1 s06Memory
+      await api.startDialogue(null, "Ahlaki ödev ve faydacılık");
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Ahlaki ödev ve insan onuru sonuç hesabından önce gelir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const memCountWhenAuthorized = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length || 0;
+
+      // Revoke memory consent via Sprint 06.1 modal toggle -> immediate 0 authorized memory items on next turn
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      const useMemToggle2 = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useMemToggle2 && useMemToggle2.checked) {
+        useMemToggle2.checked = false;
+        useMemToggle2.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      await api.handleSubmitCustomAnswer("Niyet ahlaki değerlendirmede sonuçtan daha belirleyicidir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const memCountAfterRevoke = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length || 0;
+
+      // E2E-31: Actual hybrid /api/socratest request payload inspection for knowledgeContext
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedKnowledgePayloads = [];
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const body = opts.body ? JSON.parse(opts.body) : {};
+          capturedKnowledgePayloads.push(body);
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              stageLabel: "Sorgulama",
+              reflection: "Ödev ve sonuç ayrımını inceliyoruz.",
+              question: "Ödev ile sonuç çatıştığında hangi ilke önce gelir?",
+              context: "Bağlam.",
+              options: [
+                { label: "Ödev önce gelir", intent: "a", delta: {} },
+                { label: "Sonuç önce gelir", intent: "b", delta: {} },
+                { label: "Bağlama bağlıdır", intent: "c", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+      try {
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ile faydacılık arasındaki temel fark nedir?");
+        await new Promise(r => setTimeout(r, 150));
+      } finally {
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+      const hybridPayload = capturedKnowledgePayloads[capturedKnowledgePayloads.length - 1] || null;
+      const hybridHasKnowledgeCtx = Boolean(
+        hybridPayload &&
+        hybridPayload.knowledgeContext &&
+        hybridPayload.knowledgeContext.knowledgeDomain === "external_knowledge" &&
+        hybridPayload.knowledgeContext.corpusVersion === "7.0.0" &&
+        Array.isArray(hybridPayload.knowledgeContext.unitIds) &&
+        hybridPayload.knowledgeContext.unitIds.length > 0 &&
+        hybridPayload.knowledgeContext.includesPersonalMemory === false
+      );
+
+      // E2E-32: User correction & Affinity V2 structured eligibility update (zero %)
+      const affBefore = k.affinitiesV2([
+        { statementId: "s1", text: "Kant der ki ahlaki ödev sonuçlardan üstündür.", confirmed: true, status: "confirmed" },
+        { statementId: "s2", text: "Yalnızca sonuçlar önemlidir.", confirmed: true, status: "retracted", retracted: true }
+      ]);
+      const affAfter = k.affinitiesV2([
+        { statementId: "s3", text: "Yalnızca sonuçlar önemlidir, toplam fayda en yüksek ölçüttür.", confirmed: true, status: "confirmed" }
+      ]);
+      const affBeforeEmpty = affBefore.comparisons.length === 0;
+      const affAfterMillAligned = affAfter.comparisons.some(c => c.philosopherId === "mill" && c.stanceRelation === "aligned");
+      const affAfterZeroPercent = !JSON.stringify(affAfter.comparisons).includes("%");
+
+      // E2E-33: Zero knowledge claims when admissible evidence is insufficient (abstention)
+      await api.startDialogue(null, "İstanbul'da yarın akşam hava kaç derece olacak?");
+      await new Promise(r => setTimeout(r, 150));
+      const absNotesEl = document.getElementById("s07KnowledgeNotes");
+      const absHasCitationLink = !!absNotesEl?.querySelector('a[href^="https://"]');
+
+      return {
+        q2DistinctFromQ1,
+        q2HasVerifiedLink,
+        descUsesWikisource,
+        descNoGutenberg59,
+        sartreLabeledSecondary,
+        failClosedHasAnyLink,
+        failClosedHasFakeText,
+        oppRejected: oppRes.verified === false,
+        memCountWhenAuthorized,
+        memCountAfterRevoke,
+        hybridHasKnowledgeCtx,
+        affBeforeEmpty,
+        affAfterMillAligned,
+        affAfterZeroPercent,
+        absHasCitationLink
+      };
+    })()`);
+
+    assert.equal(s07AuditE2E.q2DistinctFromQ1, true, "Bilgi destekli sonraki soru üretilmeli ve önceki sorudan ayrışmalı");
+    assert.equal(s07AuditE2E.q2HasVerifiedLink, true, "Diyalogda doğrulanmış kaynak bağlantısı görünmeli");
+    console.log("✔ E2E-25: Gerçek bilgi temelli soru üretimi ve canlı diyalog entegrasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.descUsesWikisource, true, "Descartes Meditations Wikisource bağlantısını kullanmalı");
+    assert.equal(s07AuditE2E.descNoGutenberg59, true, "Descartes için yanlış Gutenberg #59 bağlantısı görünmemeli");
+    assert.equal(s07AuditE2E.sartreLabeledSecondary, true, "Sartre arayüzde ikincil SEP kaynağı olarak etiketlenmeli");
+    console.log("✔ E2E-26: Doğru bibliyografik kaynak bağlantıları ve birincil/ikincil ayrımı arayüzde doğrulandı");
+
+    assert.equal(s07AuditE2E.failClosedHasAnyLink, false, "Doğrulanmamış atıf fail-closed olarak arayüzde hiç bağlantı üretmemeli");
+    assert.equal(s07AuditE2E.failClosedHasFakeText, false, "Doğrulanmamış sahte kaynak metni arayüzde görünmemeli");
+    console.log("✔ E2E-27: Desteksiz/doğrulanmamış atıfların arayüzde fail-closed reddi doğrulandı");
+
+    assert.equal(s07AuditE2E.oppRejected, true, "Aynı sözcüklerle ters anlamlı iddia tarayıcı çalışma zamanında reddedilmeli");
+    console.log("✔ E2E-28: Ters anlamlı sözcük örtüşmesinin tarayıcı çalışma zamanında reddi doğrulandı");
+
+    assert.ok(s07AuditE2E.memCountWhenAuthorized >= 1, "Yetkili Sprint 06.1 hafızası diyalog 2 bilgi planlamasına akmalı");
+    console.log("✔ E2E-29: Gerçek Sprint 06.1 yetkili hafıza + Sprint 07 bilgi entegrasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.memCountAfterRevoke, 0, "Hafıza izni geri çekildiğinde sonraki turda sıfır hafıza öğesi kullanılmalı");
+    console.log("✔ E2E-30: Hafıza izni iptalinin sonraki turda anında sıfırlandığı doğrulandı");
+
+    assert.equal(s07AuditE2E.hybridHasKnowledgeCtx, true, "Hibrit /api/socratest isteği doğrulanmış unitIds içeren dış knowledgeContext taşımalı");
+    console.log("✔ E2E-31: Gerçek hibrit /api/socratest istek gövdesinde knowledgeContext ve kişisel hafıza izolasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.affBeforeEmpty, true, "Alıntı ve geri çekilmiş ifadeler Affinity V2 dışında kalmalı");
+    assert.equal(s07AuditE2E.affAfterMillAligned, true, "Kullanıcı onaylı konum güncellemesi Affinity V2 kartlarını güncellemeli");
+    assert.equal(s07AuditE2E.affAfterZeroPercent, true, "Güncellenen Affinity V2 sonuçlarında yüzde işareti olmamalı");
+    console.log("✔ E2E-32: Kullanıcı düzeltmesi, alıntı/geri çekme reddi ve Affinity V2 güncellemesi doğrulandı");
+
+    assert.equal(s07AuditE2E.absHasCitationLink, false, "Yetersiz kanıt/alan dışı sorguda sıfır kaynak atfı üretilmeli");
+    console.log("✔ E2E-33: Yetersiz kanıt durumunda çekimserlik ve sıfır bilgi iddiası doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

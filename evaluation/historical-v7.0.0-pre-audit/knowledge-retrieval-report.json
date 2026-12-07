@@ -1,0 +1,45 @@
+{
+  "suite": "eval:knowledge:retrieval",
+  "version": "7.0.0",
+  "hybrid": {
+    "mode": "hybrid",
+    "totalQueries": 64,
+    "relevantQueries": 52,
+    "precisionAt3": 0.9615,
+    "recallAt3": 1,
+    "mrr": 1,
+    "ndcgAt3": 0.9694,
+    "abstentionCorrect": 12,
+    "abstentionTotal": 12,
+    "abstentionRate": 1,
+    "avgUniquePhilosophersAt3": 1.94
+  },
+  "ablations": {
+    "lexical_only": {
+      "mode": "lexical_only",
+      "totalQueries": 64,
+      "relevantQueries": 52,
+      "precisionAt3": 0.9103,
+      "recallAt3": 1,
+      "mrr": 1,
+      "ndcgAt3": 0.9309,
+      "abstentionCorrect": 12,
+      "abstentionTotal": 12,
+      "abstentionRate": 1,
+      "avgUniquePhilosophersAt3": 2.08
+    },
+    "ontology_only": {
+      "mode": "ontology_only",
+      "totalQueries": 64,
+      "relevantQueries": 52,
+      "precisionAt3": 0.9359,
+      "recallAt3": 0.9423,
+      "mrr": 0.9423,
+      "ndcgAt3": 0.9378,
+      "abstentionCorrect": 12,
+      "abstentionTotal": 12,
+      "abstentionRate": 1,
+      "avgUniquePhilosophersAt3": 2.04
+    }
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "datasetId": "tr-knowledge-challenge-holdout-v1",
+  "version": "7.0.0",
+  "createdAt": "2026-12-08",
+  "methodology": "Non-circular challenge & independent holdout set authored without copying corpus titles or philosopher names. Explicitly separated into paraphrase_generalization, hard_negative_retrieval, and independent_holdout tracks with unit-level gold relevance judgments (goldUnitIds). The retrieval engine was NOT tuned against this dataset.",
+  "tracks": {
+    "paraphrase_generalization": [
+      {
+        "id": "pg_01",
+        "query": "Bir insanın canını kurtarmak uğruna gerçeği saklamak ahlaken meşru mudur yoksa dürüstlük kuralı istisna tanımaz mı?",
+        "goldUnitIds": ["ku_kan_05", "ku_kan_08", "ku_mil_07"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_02",
+        "query": "Her davranışımız geçmiş olayların zorunlu sonucuysa yaptığımız seçimlerden dolayı kınanabilir miyiz?",
+        "goldUnitIds": ["ku_spi_02", "ku_hum_04", "ku_ref_03", "ku_ref_09"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_03",
+        "query": "Başkalarının haklarını çiğnemeyen bir yaşam biçimine toplumun çoğunluğu sırf hoşlanmadığı için engel olabilir mi?",
+        "goldUnitIds": ["ku_mil_01", "ku_mil_03", "ku_ref_11"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_04",
+        "query": "Üstlerinden aldığı talimatı hiç düşünmeden uygulayan bir memur doğan zarardan kişisel olarak sorumlu mudur?",
+        "goldUnitIds": ["ku_are_01", "ku_are_02"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_05",
+        "query": "Sadece elimizdeki duyulara dayanarak gelecekte de doğanın aynı düzenle işleyeceğinden kesin emin olabilir miyiz?",
+        "goldUnitIds": ["ku_hum_01", "ku_hum_02", "ku_hum_03"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_06",
+        "query": "Yüz kişiyi mutlu etmek için masum bir kişinin temel haklarını feda etmek doğru bir karar sayılır mı?",
+        "goldUnitIds": ["ku_kan_03", "ku_ben_01", "ku_mil_06"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_07",
+        "query": "Elinde olmayan dış aksilikler yüzünden huzurunu kaybetmek yerine kendi tepkilerini yönetmek mümkün müdür?",
+        "goldUnitIds": ["ku_epc_01", "ku_epc_02", "ku_mar_02"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_08",
+        "query": "Ölüm sonrasında hiçbir duyum kalmayacaksa yok oluş düşüncesinden korkmanın akılcı bir temeli var mıdır?",
+        "goldUnitIds": ["ku_epi_01", "ku_soc_03"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_09",
+        "query": "İyi bir karakter oluşturmak katı kuralları ezberlemekten ziyade aşırılıklardan kaçınıp dengeyi bulmakla mı ilgilidir?",
+        "goldUnitIds": ["ku_ari_01", "ku_ari_02", "ku_ari_03"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_10",
+        "query": "İnsan doğuştan sabit bir öze sahip değilse ve kendi kararlarıyla kendini kuruyorsa bahane üretmek kendini kandırmak mıdır?",
+        "goldUnitIds": ["ku_sar_01", "ku_sar_02", "ku_sar_03"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_11",
+        "query": "Sırf yakalanma riski olmasa bile adil davranmaya devam etmek için geçerli bir nedenimiz var mı?",
+        "goldUnitIds": ["ku_pla_05", "ku_pla_02"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_12",
+        "query": "Farklı kültürlerin farklı ahlak kurallarına sahip olması her ahlaki yargının eşit ölçüde doğru olduğunu kanıtlar mı?",
+        "goldUnitIds": ["ku_ref_06", "ku_nie_06"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_13",
+        "query": "Bir yasanın yürürlükte ve resmi olarak geçerli olması o yasanın ahlaken de adil olduğunu gösterir mi?",
+        "goldUnitIds": ["ku_ref_14", "ku_ref_07"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_14",
+        "query": "Hiçbir şeyden tam emin olamadığımız bir kuşkuculuk sürecinde düşünen benliğin varlığı sarsılmaz bir başlangıç olabilir mi?",
+        "goldUnitIds": ["ku_des_01", "ku_des_02"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_15",
+        "query": "Tek başına yaşayan bir insan tam yetkinliğe erişebilir mi yoksa iyi yaşam ortak iyiye dayalı bir topluluk mu gerektirir?",
+        "goldUnitIds": ["ku_far_01", "ku_ari_06"],
+        "expectAbstention": false
+      },
+      {
+        "id": "pg_16",
+        "query": "Bir görüşün tek bir kişi tarafından savunulsa bile susturulması hakikati arama sürecine neden zarar verir?",
+        "goldUnitIds": ["ku_mil_02"],
+        "expectAbstention": false
+      }
+    ],
+    "hard_negative_retrieval": [
+      {
+        "id": "hn_01",
+        "query": "İstanbul Özgürlük Parkı metro durak saatleri kaçta bitiyor?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "lexical_trap_everyday_query"
+      },
+      {
+        "id": "hn_02",
+        "query": "Adalet Bakanlığı yeni bina telefon numarası ve çalışma saatleri nedir?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "lexical_trap_institution_lookup"
+      },
+      {
+        "id": "hn_03",
+        "query": "Fırında patates kızartması kaç derecede ve kaç dakika pişer?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_cooking"
+      },
+      {
+        "id": "hn_04",
+        "query": "2026 dolar kuru bugün sabah kaç liradan açıldı?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_finance"
+      },
+      {
+        "id": "hn_05",
+        "query": "Python sözlük veri yapısında anahtar silmek için hangi metot kullanılır?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_programming"
+      },
+      {
+        "id": "hn_06",
+        "query": "Süper Lig puan durumunda bu hafta lider takım hangisi?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_sports"
+      },
+      {
+        "id": "hn_07",
+        "query": "Otomobil lastik basıncı kış aylarında kaç PSI olmalıdır?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_automotive"
+      },
+      {
+        "id": "hn_08",
+        "query": "Konfüçyüs'ün Analects eserindeki li ritüel kavramı hangi hanedanda yazıldı?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_corpus_philosopher_confucius"
+      },
+      {
+        "id": "hn_09",
+        "query": "Ludwig Wittgenstein'ın Tractatus kitabındaki resim kuramının 7. önermesi nedir?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_corpus_philosopher_wittgenstein"
+      },
+      {
+        "id": "hn_10",
+        "query": "Kadıköy vapur iskelesinden Beşiktaş'a son sefer saat kaçta kalkıyor?",
+        "goldUnitIds": [],
+        "expectAbstention": true,
+        "hardNegativeType": "out_of_domain_transit"
+      }
+    ],
+    "independent_holdout": [
+      {
+        "id": "ih_01",
+        "query": "Doğru olan bir şey yalnızca otorite öyle emrettiği için mi doğrudur, yoksa otorite onu doğru olduğu için mi buyurur?",
+        "goldUnitIds": ["ku_soc_04"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_02",
+        "query": "Bir durumun bilimsel olarak nasıl işlediğini tarif etmek, bizim ahlaken ne yapmamız gerektiğini tek başına belirler mi?",
+        "goldUnitIds": ["ku_hum_05"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_03",
+        "query": "Zihinsel hazlar ile bedensel hazlar arasında yalnızca miktar değil kalite farkı da gözetilmeli midir?",
+        "goldUnitIds": ["ku_mil_05", "ku_epi_02"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_04",
+        "query": "Ahlaki ilgi çemberine kimlerin gireceğini belirlerken akıl yürütme yetisi mi yoksa acı çekebilme kapasitesi mi ölçü alınmalıdır?",
+        "goldUnitIds": ["ku_ben_04"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_05",
+        "query": "Siyasal alanda insanların birlikte hareket ederek kurduğu meşru güç ile kaba şiddet aynı şey midir?",
+        "goldUnitIds": ["ku_are_06", "ku_are_03"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_06",
+        "query": "Kişinin bir iddiadan öznel olarak son derece emin hissetmesi o iddianın nesnel olarak doğru olduğunu garanti eder mi?",
+        "goldUnitIds": ["ku_ref_10", "ku_ref_12"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_07",
+        "query": "Bir olayın fiziksel neden zincirinde yer almak kişiyi otomatik olarak ahlaken de suçlu kılar mı?",
+        "goldUnitIds": ["ku_ref_13", "ku_ari_04"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_08",
+        "query": "Siyasal özgürlük ile metafizik özgür irade aynı soruya mı yanıt verir yoksa farklı düzeylere mi işaret eder?",
+        "goldUnitIds": ["ku_ref_04"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_09",
+        "query": "İnsan zihni bedenden tamamen ayrı bir töz müdür yoksa ikisi aynı tek gerçekliğin farklı görünümleri midir?",
+        "goldUnitIds": ["ku_des_04", "ku_spi_04"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_10",
+        "query": "İçimizde sabit ve değişmez bir benlik özü mü vardır yoksa benlik dediğimiz şey sürekli akan algılar topluluğu mudur?",
+        "goldUnitIds": ["ku_hum_06"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_11",
+        "query": "Duyuların sunduğu alışıldık görüntüler ile akılla kavranan hakikat arasındaki ayrım bilgi anlayışımızı nasıl değiştirir?",
+        "goldUnitIds": ["ku_pla_04", "ku_pla_01", "ku_des_06"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_12",
+        "query": "Ahlaki kavramlarımız zamandışı evrensel yasalar mıdır yoksa tarihsel güç ilişkileri içinde şekillenmiş yorumlar mıdır?",
+        "goldUnitIds": ["ku_nie_01", "ku_nie_02", "ku_nie_07"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_13",
+        "query": "Eylemlerin geri döndürülemezliğine karşı affetmek ve geleceğin belirsizliğine karşı söz vermek kamusal yaşamda ne rol oynar?",
+        "goldUnitIds": ["ku_are_05"],
+        "expectAbstention": false
+      },
+      {
+        "id": "ih_14",
+        "query": "Bilmediğinin farkında olmak ile yanlış bir görüşten kanıt karşısında vazgeçebilmek epistemik dürüstlüğün gereği midir?",
+        "goldUnitIds": ["ku_soc_01", "ku_mar_04"],
+        "expectAbstention": false
+      }
+    ]
+  }
+}

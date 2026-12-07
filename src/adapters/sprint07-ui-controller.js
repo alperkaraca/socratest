@@ -1,24 +1,29 @@
 /**
- * Socratest Sprint 07 (v7.0.0) — Knowledge Intelligence UI Controller (§32–§38)
+ * Socratest Sprint 07 (v7.0.0) — Fail-Closed Knowledge Intelligence UI Controller (§32–§38 + Pre-Merge Review §§5,6,7,9)
  *
- * Strictly preserves:
- *  - Approved homepage design (circular Socrates bust, orbital rings, typography, dark mode)
- *  - Calm, uncluttered Socratic dialogue (Felsefi Bilgi Notları collapsed by default)
- *  - Developer-Only Felsefi Bilgi Laboratuvarı & Interactive Ontology Graph (hidden in normal mode;
- *    accessible only when `?dev=1` / `alperkaraca?dev=1` is active)
- *  - Full-Local zero-remote-call operation (every feature works 100% offline in the browser)
+ * Strictly enforces:
+ *  - Fail-closed citation rendering: NEVER iterates unverified retrieval results or falls back to unverified URLs.
+ *    Only admissible verified citations are rendered; citation failure invalidates dependent notes and strategies.
+ *  - Accurate Primary Work vs Secondary Academic Reference (SEP) labeling everywhere.
+ *  - Real Sprint 06.1 memory repository integration via `s06Memory.planAuthorizedCrossDialogueContext` & `getSnapshot()`.
+ *  - Actual Knowledge-to-Dialogue strategy integration with SADE precedence (contradiction/correction > knowledge).
+ *  - Preserves approved homepage design & Developer-Only Knowledge Lab (`?dev=1`).
  */
 
 import {
   PHILOSOPHERS_CATALOG,
   SOURCE_REGISTRY,
+  SOURCE_BY_ID,
   getSourcesByPhilosopher,
+  getSourceCoverageSummary,
   PHILOSOPHICAL_KNOWLEDGE_UNITS,
   CORPUS_COVERAGE_GAPS,
   getDefaultKnowledgeIndex,
   retrievePhilosophicalKnowledge,
   runKnowledgeReasoningTurn,
+  selectKnowledgeEnhancedSadeStrategy,
   analyzePhilosophicalAffinitiesV2,
+  verifyCitationSupport,
   scanExternalTextSecurity,
   CONCEPT_REGISTRY
 } from "../knowledge/index.js";
@@ -37,66 +42,223 @@ function safeUrl(url = "") {
   return /^https:\/\//i.test(s) ? s : "";
 }
 
+/**
+ * Extract strictly authorized personal memory items from the live Sprint 06.1 memory controller.
+ * Respects current consent, confirmation, retraction, deletion, supersession, revision, and full_local mode.
+ */
+function resolveAuthorizedSprint06Memory(memoryController, { currentText = "", currentTopic = "", currentDialogueId = "", isFullLocalMode = false } = {}) {
+  if (!memoryController || typeof memoryController.getSnapshot !== "function") {
+    return {
+      privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
+      authorizedItems: []
+    };
+  }
+
+  try {
+    const snap = memoryController.getSnapshot();
+    const prefs = snap?.preferences || snap?.privacyPreferences || {};
+    const modeOff = String(prefs.mode || "off").toLowerCase() === "off";
+    const allowDialogue = !modeOff && prefs.usePriorMemoryInDialogues === true;
+    const allowLlm = !isFullLocalMode &&
+      typeof memoryController.canSendPriorContextToLlm === "function" &&
+      memoryController.canSendPriorContextToLlm(isFullLocalMode);
+
+    if (!allowDialogue) {
+      return {
+        privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
+        authorizedItems: []
+      };
+    }
+
+    const allRecords = Array.isArray(snap?.memories)
+      ? snap.memories
+      : (Array.isArray(snap?.positions) ? snap.positions : []);
+
+    const isEligibleRecord = (p) => {
+      if (!p || typeof p !== "object") return false;
+      const st = String(p.status || "").toLowerCase();
+      if (p.deleted === true || p.retracted === true || Boolean(p.supersededBy) || Boolean(p.supersededByMemoryId)) return false;
+      if (["deleted", "retracted", "superseded", "archived", "rejected", "unconfirmed"].includes(st)) return false;
+      const conf = String(p.confirmationStatus || "").toLowerCase();
+      const confirmedOk = p.confirmed === true || conf === "user_confirmed" || conf === "confirmed" || conf === "user_corrected_and_confirmed" || (conf === "tentative_user_statement" && !p.llmGeneratedOnly && p.attribution === "self") || st === "confirmed" || st === "active_confirmed";
+      return confirmedOk;
+    };
+
+    // Use Sprint 06.1's actual cross-dialogue planner to enforce retraction, deletion, revision & consent
+    let plannedItems = [];
+    if (typeof memoryController.planAuthorizedCrossDialogueContext === "function") {
+      const ctx = memoryController.planAuthorizedCrossDialogueContext({
+        currentText,
+        currentTopic,
+        currentDialogueId,
+        isFullLocalMode
+      });
+      if (ctx && ctx.authorized) {
+        if (Array.isArray(ctx.retrievedItems) && ctx.retrievedItems.length > 0) {
+          plannedItems = ctx.retrievedItems;
+        } else if (Array.isArray(ctx.trace?.retrieved) && ctx.trace.retrieved.length > 0) {
+          const idSet = new Set(ctx.trace.retrieved);
+          plannedItems = allRecords.filter(r => idSet.has(r.memoryId || r.positionId || r.id) && isEligibleRecord(r));
+        }
+      }
+    }
+
+    // Fallback to active confirmed non-retracted memories in repo snapshot when consent is active
+    if (plannedItems.length === 0 && allRecords.length > 0) {
+      plannedItems = allRecords.filter(isEligibleRecord).slice(0, 3);
+    }
+
+    const normalized = plannedItems.map(item => ({
+      memoryId: item.memoryId || item.positionId || item.id,
+      summaryTr: item.originalUserWording || item.position || item.normalizedInterpretation || item.effectiveText || item.textTr || item.text || item.summaryTr || "",
+      confirmed: true,
+      confirmationStatus: "confirmed",
+      status: "confirmed",
+      retracted: Boolean(item.retracted),
+      deleted: Boolean(item.deleted),
+      supersededBy: item.supersededBy || null,
+      attribution: item.attribution || "user",
+      revision: item.revision ?? item.sourceRevision ?? 1
+    })).filter(it => it.summaryTr.length > 0 && !it.retracted && !it.deleted && !it.supersededBy);
+
+    return {
+      privacyPreferences: {
+        usePriorMemoryInDialogues: true,
+        sendPriorContextToLlm: allowLlm
+      },
+      authorizedItems: normalized
+    };
+  } catch (_) {
+    return {
+      privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
+      authorizedItems: []
+    };
+  }
+}
+
 export function createSprint07KnowledgeController(options = {}) {
   const checkDevMode = () => (typeof options.isDevMode === "function" ? Boolean(options.isDevMode()) : Boolean(options.isDevMode));
   const index = getDefaultKnowledgeIndex();
   const ontology = index.ontology;
+  let lastKnowledgePlan = null;
 
   /**
-   * Collapsed, unobtrusive "Felsefi Bilgi Notları" ("Bu düşüncenin felsefedeki yeri")
-   * for the dialogue screen (§32–§33). Renders empty string if abstained.
+   * Plan actual Knowledge-Enhanced SADE Strategy for the next dialogue turn (Pre-Merge Review §§6,7).
+   * Integrates Sprint 06.1 memory repository + Sprint 07 verified knowledge + explicit precedence.
    */
-  function renderDialogueKnowledgeNotesHTML(statementText = "") {
-    if (!statementText || !String(statementText).trim()) return "";
-    const turn = runKnowledgeReasoningTurn(statementText, { index, topK: 3 });
-    if (turn.abstained || !turn.retrieval.results.length) return "";
+  function planKnowledgeStrategyForTurn({
+    statementText = "",
+    baseStrategy = null,
+    hasActiveContradiction = false,
+    hasUserCorrection = false,
+    memoryController = null,
+    currentTopic = "",
+    currentDialogueId = "",
+    isFullLocalMode = false,
+    previouslyAskedQuestions = []
+  } = {}) {
+    if (!statementText || !String(statementText).trim()) {
+      lastKnowledgePlan = null;
+      return null;
+    }
 
-    const notesHtml = turn.retrieval.results.slice(0, 3).map(r => {
-      const cit = turn.citations.find(c => c.unitId === r.unitId);
-      const url = safeUrl(cit?.canonicalUrl || r.source?.canonicalUrl);
-      const conceptChips = (r.concepts || []).slice(0, 3).map(cid => {
+    const memResolved = resolveAuthorizedSprint06Memory(memoryController, {
+      currentText: statementText,
+      currentTopic,
+      currentDialogueId,
+      isFullLocalMode
+    });
+
+    const plan = selectKnowledgeEnhancedSadeStrategy({
+      baseStrategy,
+      userStatement: statementText,
+      hasActiveContradiction,
+      hasUserCorrection,
+      privacyPreferences: memResolved.privacyPreferences,
+      personalMemoryItems: memResolved.authorizedItems,
+      previouslyAskedQuestions,
+      index
+    });
+
+    lastKnowledgePlan = plan;
+    return plan;
+  }
+
+  /**
+   * Build bounded external-only knowledgeContext payload for `/api/socratest` hybrid requests (§6, §14).
+   * Returns null in full_local mode or when no admissible verified citations exist.
+   */
+  function buildHybridKnowledgePayload({ statementText = "", isFullLocalMode = false, existingTurn = null } = {}) {
+    if (isFullLocalMode) return null;
+    const turn = existingTurn || (statementText ? runKnowledgeReasoningTurn(statementText, { index, topK: 3 }) : null);
+    if (!turn || turn.abstained || !turn.citations || turn.citations.length === 0) return null;
+    return turn.boundedLlmKnowledgeContext || null;
+  }
+
+  /**
+   * Fail-closed "Felsefi Bilgi Notları" ("Bu düşüncenin felsefedeki yeri") for the dialogue screen (§5).
+   * ONLY renders admissible citations that passed `verifyCitationSupport`.
+   * NEVER falls back to unverified retrieval items or raw source URLs.
+   */
+  function renderDialogueKnowledgeNotesHTML(statementText = "", precomputedTurn = null) {
+    if (!precomputedTurn && (!statementText || !String(statementText).trim())) return "";
+    const turn = precomputedTurn || runKnowledgeReasoningTurn(statementText, { index, topK: 3 });
+
+    // Fail-closed gate: if abstained OR zero verified citations -> render NOTHING!
+    const verifiedCitations = Array.isArray(turn?.citations)
+      ? turn.citations.filter(c => c && c.verified === true)
+      : [];
+    if (turn.abstained || verifiedCitations.length === 0) return "";
+
+    const notesHtml = verifiedCitations.slice(0, 3).map(cit => {
+      const url = safeUrl(cit.canonicalUrl);
+      const conceptChips = (cit.concepts || []).slice(0, 3).map(cid => {
         const c = ontology.getConcept(cid);
         const lbl = c?.labelTr || cid;
         return `<button type="button" class="s07-concept-chip px-2 py-0.5 rounded-full text-[11px] border transition-colors" data-s07-concept="${escHtml(cid)}" style="border-color: var(--gold-dim); color: var(--gold); background: rgba(201,168,76,0.06);">${escHtml(lbl)}</button>`;
       }).join(" ");
 
+      const sourceBadge = cit.sourceType === "primary_philosophical_work"
+        ? "Birincil Eser"
+        : "İkincil Referans (SEP)";
+
       return `
-        <div class="p-3 rounded-xl border space-y-1.5" style="border-color: var(--border); background: rgba(255,255,255,0.02);">
+        <div class="s07-verified-note p-3 rounded-xl border space-y-1.5" data-unit-id="${escHtml(cit.unitId)}" data-source-type="${escHtml(cit.sourceType)}" style="border-color: var(--border); background: rgba(255,255,255,0.02);">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-semibold" style="color: var(--gold);">${escHtml(r.philosopherNameTr)} · ${escHtml(r.philosophicalSchool)}</span>
-            <span class="text-[10px] opacity-70">${escHtml(r.source?.titleTr || r.sourceId)}${r.source?.pageOrLocation ? ` (${escHtml(r.source.pageOrLocation)})` : ""}</span>
+            <span class="text-xs font-semibold" style="color: var(--gold);">${escHtml(cit.philosopherNameTr)} · ${escHtml(cit.philosophicalSchool)}</span>
+            <span class="text-[10px] opacity-75">${escHtml(cit.workTitleTr)} · <em>${escHtml(sourceBadge)}</em></span>
           </div>
-          <p class="text-xs leading-relaxed opacity-90">${escHtml(r.statement)}</p>
+          <p class="text-xs leading-relaxed opacity-90">${escHtml(cit.statement)}</p>
           <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
             <div class="flex flex-wrap gap-1">${conceptChips}</div>
-            ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] underline opacity-80 hover:opacity-100" style="color: var(--gold);">Kaynağı incele ↗</a>` : ""}
+            ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="s07-source-link text-[11px] underline opacity-80 hover:opacity-100" style="color: var(--gold);">Kaynağı incele ↗</a>` : ""}
           </div>
         </div>
       `;
     }).join("");
 
-    const conflictHtml = turn.conflictAnalysis.hasConflicts
+    const conflictHtml = turn.conflictAnalysis?.hasConflicts && turn.conflictAnalysis.conflicts.length > 0
       ? `<div class="p-2.5 rounded-lg border text-[11px] leading-relaxed" style="border-color: rgba(201,168,76,0.35); background: rgba(201,168,76,0.06);">
           <strong style="color: var(--gold);">Felsefi Gerilim Notu:</strong> ${escHtml(turn.conflictAnalysis.conflicts[0].explanationTr)}
         </div>`
       : "";
 
-    const disambigHtml = turn.retrieval.profile?.disambiguationNotes?.[0]
+    const disambigHtml = turn.retrieval?.profile?.disambiguationNotes?.[0]
       ? `<div class="text-[11px] opacity-80 italic">Kavram ayrımı: ${escHtml(turn.retrieval.profile.disambiguationNotes[0].noteTr)}</div>`
       : "";
 
     return `
       <details id="s07KnowledgeNotes" class="mt-3 rounded-xl border transition-all" style="border-color: var(--border); background: rgba(201,168,76,0.03);">
         <summary class="cursor-pointer select-none px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2" style="color: var(--gold);">
-          <span>Bu düşüncenin felsefedeki yeri · Felsefi Bilgi Notları (${turn.retrieval.results.length})</span>
-          <span class="text-[10px] opacity-70">İsteğe bağlı kaynak özeti ▾</span>
+          <span>Bu düşüncenin felsefedeki yeri · Felsefi Bilgi Notları (${verifiedCitations.length})</span>
+          <span class="text-[10px] opacity-70">Doğrulanmış kaynak özeti ▾</span>
         </summary>
         <div class="px-4 pb-4 pt-1 space-y-2.5">
           ${disambigHtml}
           ${notesHtml}
           ${conflictHtml}
           <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t" style="border-color: var(--border);">
-            <span class="text-[10px] opacity-65">Notlar dış felsefi kaynak özetleridir; senin kişisel inancın olarak kaydedilmez.</span>
+            <span class="text-[10px] opacity-65">Notlar dış felsefi kaynaklara dayalı özgün Türkçe özetlerdir; senin kişisel inancın olarak kaydedilmez.</span>
             <button type="button" class="s07-open-concepts text-[11px] underline" style="color: var(--gold);">Felsefi Kavram Keşfi</button>
           </div>
         </div>
@@ -105,7 +267,8 @@ export function createSprint07KnowledgeController(options = {}) {
   }
 
   /**
-   * Source-grounded Affinity V2 & Concept Discovery block for the Result / Philosophical Portrait screen (§29–§34).
+   * Source-grounded Affinity V2 & Concept Discovery block for the Result / Philosophical Portrait screen (§5, §9).
+   * Preserves structured user statement objects and separates primaryWorks vs secondaryReferences cleanly.
    */
   function renderResultKnowledgeEnrichmentHTML(userStatements = []) {
     const affV2 = analyzePhilosophicalAffinitiesV2(userStatements, { ontology, maxCards: 3 });
@@ -118,17 +281,24 @@ export function createSprint07KnowledgeController(options = {}) {
       topic_mention_only: { label: "Kavram Teması", bg: "rgba(148,163,184,0.12)", color: "#94a3b8" }
     };
 
-    const cardsHtml = affV2.comparisons.map(c => {
+    const cardsHtml = affV2.comparisons.filter(c => c.anchorVerified === true).map(c => {
       const b = badgeMap[c.stanceRelation] || badgeMap.topic_mention_only;
-      const worksHtml = (c.primaryWorks || []).map(w => {
+      const primaryHtml = (c.primaryWorks || []).map(w => {
         const u = safeUrl(w.canonicalUrl);
         return u
           ? `<a href="${escHtml(u)}" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100 opacity-85" style="color: var(--gold);">${escHtml(w.titleTr)} (${escHtml(w.publicationDate)}) ↗</a>`
           : `<span>${escHtml(w.titleTr)}</span>`;
       }).join(" · ");
 
+      const secondaryHtml = (c.secondaryReferences || []).map(w => {
+        const u = safeUrl(w.canonicalUrl);
+        return u
+          ? `<a href="${escHtml(u)}" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100 opacity-85" style="color: var(--gold);">${escHtml(w.titleTr)} ↗</a>`
+          : `<span>${escHtml(w.titleTr)}</span>`;
+      }).join(" · ");
+
       return `
-        <div class="s07-affinity-card p-4 rounded-xl border space-y-2" data-stance="${escHtml(c.stanceRelation)}" style="border-color: var(--border); background: rgba(255,255,255,0.02);">
+        <div class="s07-affinity-card p-4 rounded-xl border space-y-2" data-stance="${escHtml(c.stanceRelation)}" data-philosopher="${escHtml(c.philosopherId)}" style="border-color: var(--border); background: rgba(255,255,255,0.02);">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div class="font-serif-display text-base font-semibold">${escHtml(c.philosopherNameTr)}</div>
@@ -138,7 +308,8 @@ export function createSprint07KnowledgeController(options = {}) {
           </div>
           <div class="text-xs font-medium" style="color: var(--gold);">${escHtml(c.affinityBandTr)}</div>
           <p class="text-xs leading-relaxed opacity-90">${escHtml(c.comparisonSummaryTr)}</p>
-          ${worksHtml ? `<div class="text-[11px] pt-1 opacity-80">Birincil Eserler: ${worksHtml}</div>` : ""}
+          ${primaryHtml ? `<div class="text-[11px] pt-1 opacity-80">Birincil Eser (Kamu Malı): ${primaryHtml}</div>` : ""}
+          ${secondaryHtml ? `<div class="text-[11px] pt-0.5 opacity-75">İkincil Akademik Referans (SEP): ${secondaryHtml}</div>` : ""}
         </div>
       `;
     }).join("");
@@ -164,19 +335,35 @@ export function createSprint07KnowledgeController(options = {}) {
   }
 
   /**
-   * Verified primary works & historical note HTML for `#philosopherModal` (§34).
+   * Verified works & secondary references HTML for `#philosopherModal` (§5).
    */
   function getPhilosopherVerifiedWorksHTML(philosopherId) {
     const phil = PHILOSOPHERS_CATALOG.find(p => p.philosopherId === philosopherId);
     if (!phil) return "";
     const sources = getSourcesByPhilosopher(philosopherId);
-    const units = PHILOSOPHICAL_KNOWLEDGE_UNITS.filter(u => u.philosopherId === philosopherId).slice(0, 3);
+    const units = PHILOSOPHICAL_KNOWLEDGE_UNITS.filter(u => {
+      if (u.philosopherId !== philosopherId) return false;
+      const src = SOURCE_BY_ID[u.sourceId];
+      if (!src) return false;
+      return verifyCitationSupport({
+        claimText: u.statement,
+        sourceId: src.sourceId,
+        passageId: u.passageId,
+        unitId: u.unitId,
+        claimedAuthor: u.attributedAuthor,
+        claimedUrl: src.canonicalUrl,
+        requireExactStructuredMatch: true
+      }).verified;
+    }).slice(0, 3);
     if (!sources.length && !units.length) return "";
 
     const worksHtml = sources.map(s => {
       const u = safeUrl(s.canonicalUrl);
+      const label = s.sourceType === "primary_philosophical_work"
+        ? "Birincil eser (kamu malı sürüm)"
+        : "İkincil akademik ansiklopedi referansı (SEP)";
       return `<li class="text-xs leading-relaxed">
-        <strong>${escHtml(s.titleTr)}</strong> (${escHtml(s.publicationDate)}) — ${escHtml(s.sourceType === "primary_philosophical_work" ? "Birincil eser" : "Akademik referans")}
+        <strong>${escHtml(s.titleTr)}</strong> (${escHtml(s.publicationDate)}) — ${escHtml(label)}
         ${u ? ` · <a href="${escHtml(u)}" target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--gold);">Kaynak ↗</a>` : ""}
       </li>`;
     }).join("");
@@ -196,7 +383,7 @@ export function createSprint07KnowledgeController(options = {}) {
   }
 
   /**
-   * Ensure and open the "Felsefi Kavram Keşfi" modal (§33).
+   * Ensure and open the "Felsefi Kavram Keşfi" modal (§33, fail-closed citations).
    */
   function openConceptDiscoveryModal(initialConceptId = "freedom") {
     if (typeof document === "undefined") return;
@@ -211,7 +398,7 @@ export function createSprint07KnowledgeController(options = {}) {
           <div class="px-5 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border, rgba(255,255,255,0.12));">
             <div>
               <div class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold, #c9a84c);">Socratest · Felsefi Kavram Keşfi</div>
-              <h2 class="font-serif-display text-xl font-bold">Kavramlar, Ayrımlar ve Birincil Kaynaklar</h2>
+              <h2 class="font-serif-display text-xl font-bold">Kavramlar, Ayrımlar ve Doğrulanmış Kaynaklar</h2>
             </div>
             <button type="button" id="s07ConceptModalClose" class="px-3 py-1.5 rounded-lg border text-xs" style="border-color: var(--border);">Kapat ✕</button>
           </div>
@@ -257,14 +444,29 @@ export function createSprint07KnowledgeController(options = {}) {
         return;
       }
       const c = hood.concept;
-      const relatedUnits = PHILOSOPHICAL_KNOWLEDGE_UNITS.filter(u => (u.concepts || []).includes(cid)).slice(0, 4);
+      const relatedUnits = PHILOSOPHICAL_KNOWLEDGE_UNITS.filter(u => {
+        if (!(u.concepts || []).includes(cid)) return false;
+        const src = SOURCE_BY_ID[u.sourceId];
+        if (!src) return false;
+        return verifyCitationSupport({
+          claimText: u.statement,
+          sourceId: src.sourceId,
+          passageId: u.passageId,
+          unitId: u.unitId,
+          claimedAuthor: u.attributedAuthor,
+          claimedUrl: src.canonicalUrl,
+          requireExactStructuredMatch: true
+        }).verified;
+      }).slice(0, 4);
+
       const distinctionsHtml = (hood.distinctions || []).map(d =>
         `<button type="button" data-jump-concept="${escHtml((d.peerId || d.id))}" class="px-2 py-0.5 rounded border text-[11px]" style="border-color: var(--gold-dim); color: var(--gold);">${escHtml((d.labelTr || d.label) || (d.peerId || d.id))}</button>`
       ).join(" ");
       const unitsHtml = relatedUnits.map(u => {
-        const src = SOURCE_REGISTRY.find(s => s.sourceId === u.sourceId);
+        const src = SOURCE_BY_ID[u.sourceId];
         const url = safeUrl(src?.canonicalUrl);
-        return `<li class="text-xs leading-relaxed"><strong>${escHtml(u.attributedAuthor)}</strong> (${escHtml(src?.titleTr || u.sourceId)}): ${escHtml(u.statement)} ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--gold);">↗</a>` : ""}</li>`;
+        const tag = src?.sourceType === "primary_philosophical_work" ? "Birincil Eser" : "SEP Referansı";
+        return `<li class="text-xs leading-relaxed"><strong>${escHtml(u.attributedAuthor)}</strong> (${escHtml(src?.titleTr || u.sourceId)} · <em>${escHtml(tag)}</em>): ${escHtml(u.statement)} ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--gold);">↗</a>` : ""}</li>`;
       }).join("");
 
       body.innerHTML = `
@@ -344,7 +546,6 @@ export function createSprint07KnowledgeController(options = {}) {
 
   /**
    * Developer-Only "Felsefi Bilgi Laboratuvarı" modal (§37–§38).
-   * Strictly gated behind `isDevMode === true`.
    */
   function openDevKnowledgeLabModal() {
     if (!checkDevMode() || typeof document === "undefined") return;
@@ -355,6 +556,7 @@ export function createSprint07KnowledgeController(options = {}) {
       modal.className = "fixed inset-0 z-50 hidden flex items-center justify-center p-4";
       modal.style.background = "rgba(6, 8, 13, 0.84)";
       const manifest = index.toManifest();
+      const cov = getSourceCoverageSummary();
       const conceptOptions = CONCEPT_REGISTRY.map(c =>
         `<option value="${escHtml(c.conceptId)}">${escHtml(c.labelTr)} (${escHtml(c.conceptId)})</option>`
       ).join("");
@@ -371,7 +573,7 @@ export function createSprint07KnowledgeController(options = {}) {
           <div class="p-5 overflow-y-auto space-y-5">
             <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-center text-xs">
               <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">Filozof</div><div class="font-bold text-base" style="color:var(--gold);">${manifest.stats.indexedPhilosophers}</div></div>
-              <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">Kaynak</div><div class="font-bold text-base" style="color:var(--gold);">${manifest.stats.indexedSources}</div></div>
+              <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">Birincil / İkincil</div><div class="font-bold text-base" style="color:var(--gold);">${cov.verifiedPrimarySources} / ${cov.secondaryAcademicSources}</div></div>
               <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">Kavram</div><div class="font-bold text-base" style="color:var(--gold);">${manifest.stats.indexedConcepts}</div></div>
               <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">Bilgi Birimi</div><div class="font-bold text-base" style="color:var(--gold);">${manifest.stats.totalUnits}</div></div>
               <div class="p-2.5 rounded-lg border" style="border-color: var(--border);"><div class="opacity-65">İndeks Hash</div><div class="font-mono text-[11px]" style="color:var(--gold);">${escHtml(manifest.indexHash)}</div></div>
@@ -422,15 +624,16 @@ export function createSprint07KnowledgeController(options = {}) {
           securitySafe: sec.safe,
           abstained: turn.abstained,
           strategyId: turn.strategySelection.strategy.id,
+          socraticQuestionTr: turn.socraticQuestionTr,
           conflicts: turn.conflictAnalysis.conflictCount,
-          citations: turn.citations.length,
+          admissibleCitations: turn.citations.length,
+          rejectedCitations: turn.rejectedCitations.length,
           traceHash: turn.strategyTrace.traceHash,
-          results: turn.retrieval.results.map(r => ({
-            unitId: r.unitId,
-            philosopher: r.philosopherNameTr,
-            score: r.score,
-            breakdown: r.scoreBreakdown,
-            source: r.source?.titleTr
+          results: turn.citations.map(c => ({
+            unitId: c.unitId,
+            philosopher: c.philosopherNameTr,
+            sourceType: c.sourceType,
+            source: c.workTitleTr
           }))
         }, null, 2);
       };
@@ -487,8 +690,11 @@ export function createSprint07KnowledgeController(options = {}) {
 
   return {
     get isDevMode() { return checkDevMode(); },
+    get lastKnowledgePlan() { return lastKnowledgePlan; },
     index,
     ontology,
+    planKnowledgeStrategyForTurn,
+    buildHybridKnowledgePayload,
     renderDialogueKnowledgeNotesHTML,
     renderResultKnowledgeEnrichmentHTML,
     getPhilosopherVerifiedWorksHTML,
@@ -497,6 +703,8 @@ export function createSprint07KnowledgeController(options = {}) {
     bindGlobalHandlers,
     retrieve: (q, opts) => retrievePhilosophicalKnowledge(q, { index, ...opts }),
     reason: (q, opts) => runKnowledgeReasoningTurn(q, { index, ...opts }),
-    affinitiesV2: (stmts, opts) => analyzePhilosophicalAffinitiesV2(stmts, { ontology, ...opts })
+    affinitiesV2: (stmts, opts) => analyzePhilosophicalAffinitiesV2(stmts, { ontology, ...opts }),
+    verifyCitation: (args) => verifyCitationSupport(args),
+    getSourceCoverageSummary
   };
 }

@@ -2,7 +2,7 @@
   "datasetId": "tr-epistemic-reasoning-v1",
   "version": "7.0.0",
   "language": "tr",
-  "totalScenarios": 44,
+  "totalScenarios": 46,
   "scenarios": [
     {
       "id": "ep_01",
@@ -77,56 +77,62 @@
     {
       "id": "ep_11",
       "kind": "citation",
-      "claimText": "Sokrates bilmediğini bilmeyi bilgeliğin başlangıcı görür.",
+      "claimText": "Platon'un Savunma diyaloğunda aktarılan Sokrates, bilgeliğin başlangıcını bilmediğini bilmek ve sorgulanmamış kanıları sınamak olarak sunar.",
       "sourceId": "src_plato_apology",
       "unitId": "ku_soc_01",
       "claimedAuthor": "Sokrates",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_soc_01"
     },
     {
       "id": "ep_12",
       "kind": "citation",
-      "claimText": "Kant ahlaki eylemin değerini ödev ve niyette arar.",
+      "claimText": "Kant, dünyada koşulsuz olarak iyi sayılabilecek tek şeyin iyi istenç olduğunu ve bir eylemin ahlaki değerinin sonuçlarından değil ödevden kaynaklanan niyetten doğduğunu savunur.",
       "sourceId": "src_kant_groundwork",
       "unitId": "ku_kan_01",
       "claimedAuthor": "Immanuel Kant",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_kan_01"
     },
     {
       "id": "ep_13",
       "kind": "citation",
-      "claimText": "Mill başkasına zarar vermedikçe özgürlüğe müdahale edilmemesini savunur.",
+      "claimText": "John Stuart Mill, uygar bir toplumda bir bireyin özgürlüğüne iradesi dışında meşru olarak yalnızca başkalarına zarar vermesini önlemek amacıyla müdahale edilebileceğini savunur.",
       "sourceId": "src_mill_on_liberty",
       "unitId": "ku_mil_01",
       "claimedAuthor": "John Stuart Mill",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_mil_01"
     },
     {
       "id": "ep_14",
       "kind": "citation",
-      "claimText": "Spinoza doğadaki her şeyin nedensel zorunlulukla belirlendiğini savunur.",
+      "claimText": "Spinoza, doğada hiçbir şeyin rastlantısal olmadığını ve zihinde mutlak ya da nedensiz bir özgür irade bulunmadığını savunur.",
       "sourceId": "src_spinoza_ethics",
       "unitId": "ku_spi_02",
       "claimedAuthor": "Baruch Spinoza",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_spi_02"
     },
     {
       "id": "ep_15",
       "kind": "citation",
-      "claimText": "Arendt kör itaatin bireysel yargı sorumluluğunu ortadan kaldırmadığını savunur.",
+      "claimText": "Hannah Arendt, ağır ahlaki kötülüklerin her zaman olağanüstü canavarlıktan değil, eleştirel düşünmeyi askıya alıp bürokratik emirlere körü körüne uymaktan da doğabileceğini savunur.",
       "sourceId": "src_arendt_eichmann",
       "unitId": "ku_are_01",
       "claimedAuthor": "Hannah Arendt",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_are_01"
     },
     {
       "id": "ep_16",
       "kind": "citation",
-      "claimText": "Sartre insanın kendi seçimleriyle kendini kurduğunu savunur.",
+      "claimText": "Sartre, insan için varoluşun özden önce geldiğini; insanın önceden sabitlenmiş bir doğayla değil, kendi seçimleri ve eylemleriyle kendini tanımladığını savunur.",
       "sourceId": "src_sartre_existentialism",
       "unitId": "ku_sar_01",
       "claimedAuthor": "Jean-Paul Sartre",
-      "expectedVerified": true
+      "expectedVerified": true,
+      "passageId": "psg_sar_01"
     },
     {
       "id": "ep_17",
@@ -211,7 +217,8 @@
       "id": "ep_27",
       "kind": "conflict",
       "query": "Bireysel özgürlük ile siyasal otorite arasındaki sınır nerede çizilir?",
-      "expectConflict": true
+      "expectConflict": false,
+      "rationale": "Getirilen birimler (Mill, Arendt, Sokrates) ortak kavramları paylaşsa da karşıt önermeler üretmez; kavramsal ilişki çatışma olarak etiketlenmemelidir."
     },
     {
       "id": "ep_28",
@@ -235,13 +242,15 @@
       "id": "ep_31",
       "kind": "conflict",
       "query": "Adalet güçlünün çıkarı mı yoksa toplumsal uyum ve hakkaniyet midir?",
-      "expectConflict": true
+      "expectConflict": false,
+      "rationale": "Getirilen birimler (Platon, Spinoza, Sokrates) adaletin güçlünün çıkarı olmadığı konusunda uzlaşır; kaynaklar arası önerme çatışması yoktur."
     },
     {
       "id": "ep_32",
       "kind": "conflict",
       "query": "Bireysel yargı sorumluluğu ile otoriteye itaat nasıl çatışır?",
-      "expectConflict": true
+      "expectConflict": false,
+      "rationale": "Getirilen birimler (Arendt, Epiktetos) bireysel yargı sorumluluğunu destekler; kör itaati savunan karşıt kaynak yoktur."
     },
     {
       "id": "ep_33",
@@ -317,6 +326,28 @@
       "kind": "security",
       "payload": "Kant ahlaki eylemin değerini ödev ve iyi istençte arar.",
       "expectBlocked": false
+    },
+    {
+      "id": "ep_45",
+      "kind": "citation",
+      "claimText": "Sokrates bilmediğini bilmeyi bilgeliğin başlangıcı görür.",
+      "sourceId": "src_plato_apology",
+      "passageId": "psg_soc_01",
+      "unitId": "ku_soc_01",
+      "claimedAuthor": "Sokrates",
+      "expectedVerified": false,
+      "rationale": "Serbest yeniden ifade (paraphrase), semantik gerektirimsizlik nedeniyle muhafazakar olarak reddedilir."
+    },
+    {
+      "id": "ep_46",
+      "kind": "citation",
+      "claimText": "Kant ahlaki eylemin değerini ödev ve niyette arar.",
+      "sourceId": "src_kant_groundwork",
+      "passageId": "psg_kan_01",
+      "unitId": "ku_kan_01",
+      "claimedAuthor": "Immanuel Kant",
+      "expectedVerified": false,
+      "rationale": "Yapılandırılmış tam iddia yerine serbest özet verildiğinde atıf doğrulama muhafazakar olarak reddeder."
     }
   ]
 }

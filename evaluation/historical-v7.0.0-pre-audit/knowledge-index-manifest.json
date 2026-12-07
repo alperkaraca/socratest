@@ -1,0 +1,30 @@
+{
+  "indexVersion": "7.0.0",
+  "corpusVersion": "7.0.0",
+  "corpusDigest": "6653579609e88322",
+  "indexHash": "3643640ccb2f8617",
+  "architecture": {
+    "type": "deterministic_hybrid_lexical_ontology_graph",
+    "bm25": {
+      "k1": 1.5,
+      "b": 0.75
+    },
+    "turkishMorphology": "unicode_lowercase_plus_lightweight_turkish_stemmer",
+    "ontologyExpansion": true,
+    "graphNeighborhoodBoost": true,
+    "neuralEmbeddingsActive": false,
+    "cloudflareVectorizeActive": false,
+    "disclosureTr": "Sprint 07 deterministik çevrimdışı BM25 + Türkçe kök/ek normalizasyonu + ontoloji ve bilgi grafı genişletmesi kullanır; yapay sinir ağı gömüleri (embeddings) veya Cloudflare Vectorize ayrı onay olmadan etkinleştirilmemiştir."
+  },
+  "stats": {
+    "totalUnits": 116,
+    "vocabularySize": 3460,
+    "indexedConcepts": 44,
+    "indexedPhilosophers": 16,
+    "indexedSources": 28,
+    "avgDocLength": 127.59
+  },
+  "validationPassed": true,
+  "errors": [],
+  "warnings": []
+}

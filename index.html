@@ -2465,7 +2465,7 @@
       return analysis;
     }
 
-    function resolveLiveStrategyForNextTurn() {
+    function resolveLiveStrategyForNextTurn(latestStatementText = "") {
       const analysis = syncSadeState();
       const strat = analysis.strategy || null;
       const ctx = {
@@ -2473,24 +2473,70 @@
         argumentation: state.argumentation,
         fuzzy: state.multiLogicReasoning?.fuzzy || null
       };
-      if (!strat || !isActionableLiveStrategy(strat, ctx)) {
-        return null;
+      const actionableBase = (strat && isActionableLiveStrategy(strat, ctx)) ? strat : null;
+
+      // Sprint 07 Pre-Merge Review §§6,7: Actual knowledge-to-dialogue integration with SADE precedence
+      const lastEntry = (state.transcript && state.transcript.length)
+        ? state.transcript[state.transcript.length - 1]
+        : null;
+      const candidateText = String(
+        latestStatementText ||
+        lastEntry?.rawText ||
+        lastEntry?.chosenLabel ||
+        state.customTopic ||
+        ""
+      ).trim();
+
+      if (candidateText) {
+        try {
+          const kPlan = s07Knowledge.planKnowledgeStrategyForTurn({
+            statementText: candidateText,
+            baseStrategy: actionableBase,
+            hasActiveContradiction: Boolean(state.elenchusTriggered && !state.elenchusTriggered.resolved),
+            hasUserCorrection: Boolean(state.lastUserCorrectionStage === state.stage),
+            memoryController: s06Memory,
+            currentTopic: state.customTopic || state.activeDomainLabel || "",
+            currentDialogueId: state.dialogueId || "",
+            isFullLocalMode: state.privacyMode === "full_local",
+            previouslyAskedQuestions: sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || []
+          });
+          state.lastKnowledgePlan = kPlan;
+          if (kPlan && kPlan.knowledgeInfluencedQuestion && kPlan.effectiveStrategy) {
+            return kPlan.effectiveStrategy;
+          }
+        } catch (_) {
+          state.lastKnowledgePlan = null;
+        }
+      } else {
+        state.lastKnowledgePlan = null;
       }
-      return strat;
+
+      return actionableBase;
     }
 
     function finalizeNextDialogueNode(rawNode, strategyForTurn, nextStage, sourceMode) {
       const revId = sade.session?.strategyState?.getRevision?.() ?? 0;
       const turnId = `stage_${nextStage}_t_${state.transcript.length}_r_${revId}`;
-      const boundNode = applySadeStrategyToDialogueNode(rawNode, strategyForTurn, {
-        stage: nextStage,
-        turnId,
-        revisionId: revId,
-        sourceMode,
-        propositions: state.confirmedPropositions,
-        argumentation: state.argumentation,
-        fuzzy: state.multiLogicReasoning?.fuzzy || null
-      });
+      const boundNode = (strategyForTurn && strategyForTurn.knowledgeStrategyActive && strategyForTurn.selected?.questionText)
+        ? {
+            ...rawNode,
+            question: strategyForTurn.selected.questionText,
+            sadeStrategyMeta: {
+              ...strategyForTurn.selected,
+              knowledgeStrategyActive: true,
+              knowledgeTraceHash: strategyForTurn.knowledgeTraceHash || null,
+              geminiQuestionOverridden: sourceMode === "gemini" && rawNode.question !== strategyForTurn.selected.questionText
+            }
+          }
+        : applySadeStrategyToDialogueNode(rawNode, strategyForTurn, {
+            stage: nextStage,
+            turnId,
+            revisionId: revId,
+            sourceMode,
+            propositions: state.confirmedPropositions,
+            argumentation: state.argumentation,
+            fuzzy: state.multiLogicReasoning?.fuzzy || null
+          });
       if (boundNode.sadeStrategyMeta) {
         const meta = boundNode.sadeStrategyMeta;
         const deliveryRecord = {
@@ -3103,6 +3149,18 @@
                 return null;
               }
             })(),
+            knowledgeContext: (() => {
+              try {
+                const isFullLocal = state.privacyMode === "full_local";
+                return s07Knowledge.buildHybridKnowledgePayload({
+                  statementText: customAnswer || state.customTopic || domainLabel || "",
+                  isFullLocalMode: isFullLocal,
+                  existingTurn: state.lastKnowledgePlan?.knowledgeTurn || null
+                });
+              } catch (_) {
+                return null;
+              }
+            })(),
             transcript: state.transcript,
             seenThemes: state.seenThemes,
             ...(await getTurnstileTokenPayload())
@@ -3238,7 +3296,7 @@
         elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
       }
 
-      const strategyForTurn = resolveLiveStrategyForNextTurn();
+      const strategyForTurn = resolveLiveStrategyForNextTurn(text);
 
       if (canReachBackend()) {
         state.isLoading = true;
@@ -3410,6 +3468,7 @@
         : null;
       state.contextTransferOptIn = false;
       state.portraitResult = null;
+      state.lastKnowledgePlan = null;
       state.portraitUserCorrections = [];
       state.portraitReasoningRevision = 1;
       state.openEvidenceClaimId = null;
@@ -3905,13 +3964,13 @@
         };
       }
 
-      const strategyForTurn = resolveLiveStrategyForNextTurn();
+      const strategyForTurn = resolveLiveStrategyForNextTurn(opt?.label || "");
 
       if (canReachBackend()) {
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
-        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, "", strategyForTurn?.selected || null);
+        const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, opt?.label || "", strategyForTurn?.selected || null);
         state.isLoading = false;
         if (aiNode) {
           state.currentNode = finalizeNextDialogueNode({
@@ -4746,7 +4805,7 @@
 
           <!-- Serbest Tartışma Kutusu -->
           <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
-            ${s07Knowledge.renderDialogueKnowledgeNotesHTML((state.history && state.history.length ? state.history[state.history.length - 1].answerText : "") || (state.currentNode && state.currentNode.question) || state.customTopic || "")}
+            ${s07Knowledge.renderDialogueKnowledgeNotesHTML((state.transcript && state.transcript.length ? (state.transcript[state.transcript.length - 1].rawText || state.transcript[state.transcript.length - 1].chosenLabel) : "") || state.customTopic || (state.currentNode && state.currentNode.question) || "", state.lastKnowledgePlan?.knowledgeTurn || null)}
             <div class="flex items-center justify-between gap-2 mb-2.5 mt-3">
               <div class="flex items-center gap-2">
                 <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
@@ -5477,7 +5536,7 @@
 
           ${journeyHTML}
           ${sprint06ContinuityHTML}
-          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML((portraitRes?.evidence?.confirmedUserStatements || state.history || []).map(x => x.originalText || x.effectiveText || x.answerText || ""))}
+          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML(portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({ statementId: `tr_${idx + 1}`, text: t.rawText || t.chosenLabel || "", confirmed: true, status: "confirmed", attribution: "user" })))}
 
           <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
           <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">

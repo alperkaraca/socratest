@@ -30,7 +30,10 @@ function makeUnit(spec) {
   const phil = spec.philosopherId ? PHILOSOPHER_BY_ID[spec.philosopherId] : null;
   const passageId = `psg_${spec.id}`;
   const claimId = `clm_${spec.id}`;
-  const textHash = deterministicContentHash(spec.passageText);
+  const analyticalSummaryHash = deterministicContentHash(`${spec.statement}|${spec.passageText}`);
+  const evidenceLayer = src?.sourceType === "primary_philosophical_work"
+    ? "primary_work_analytical_summary"
+    : "secondary_encyclopedia_analytical_summary";
   return Object.freeze({
     unitId: `ku_${spec.id}`,
     knowledgeDomain: KNOWLEDGE_DOMAINS.EXTERNAL,
@@ -46,7 +49,15 @@ function makeUnit(spec) {
     normalizedStatement: normalizeTurkishText(spec.statement),
     passageText: spec.passageText,
     surroundingContext: spec.surroundingContext || spec.historicalContext || "",
-    textHash,
+    // Explicit provenance hash separation (Pre-Merge Review §2)
+    bibliographicMetadataHash: src?.bibliographicMetadataHash || null,
+    sourceDocumentHash: null,
+    sourcePassageHash: null,
+    analyticalSummaryHash,
+    originalPassageInspected: false,
+    evidenceLayer,
+    // Backward-compatible alias explicitly representing the analytical summary hash
+    textHash: analyticalSummaryHash,
     claimType: spec.claimType || "attributed_philosophical_position",
     epistemicStatus: spec.epistemicStatus || "source_grounded_attribution",
     interpretationStatus: spec.interpretationStatus || "widely_attested",

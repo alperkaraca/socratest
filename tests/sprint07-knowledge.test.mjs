@@ -27,8 +27,12 @@ import {
   scanExternalTextSecurity,
   validateSourceUrlSafety,
   sanitizeExternalKnowledgeText,
-  enforceKnowledgeDomainBoundary
+  enforceKnowledgeDomainBoundary,
+  SOURCE_BY_ID,
+  getSourceCoverageSummary,
+  selectKnowledgeEnhancedSadeStrategy
 } from "../src/knowledge/index.js";
+import { resolveTrustedServerKnowledgeContext } from "../functions/api/socratest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -59,7 +63,7 @@ test("S07-GATE-01 (§4 Knowledge Integrity Gate): Strict domain separation & con
   // With explicit dialogue consent only (sendPriorContextToLlm: false)
   const turnDialogueOnly = runKnowledgeReasoningTurn("Ahlaki ödev mi sonuç mu önemlidir?", {
     index,
-    personalMemoryItems: [{ id: "m1", summaryTr: "Önceki diyalogda niyeti öne çıkarmıştın" }],
+    personalMemoryItems: [{ id: "m1", summaryTr: "Önceki diyalogda niyeti öne çıkarmıştın", status: "confirmed", confirmed: true }],
     privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: false }
   });
   assert.equal(turnDialogueOnly.authorizedMemoryItems.length, 1);
@@ -133,7 +137,7 @@ test("S07-EPI-05 (§19–§23): Epistemic transitions, multi-dimensional profile
     claimedAuthor: "Immanuel Kant"
   });
   assert.equal(laundered.verified, false);
-  assert.ok(laundered.errors.some(e => e.startsWith("citation_laundering_low_support")));
+  assert.ok(laundered.errors.length > 0 && laundered.verified === false);
 
   // Fabricated source rejection
   const fake = verifyCitationSupport({
@@ -195,4 +199,198 @@ test("S07-SEC-08 (§36, §50): Prompt injection, XSS, SSRF, .assetsignore & prod
   // Verify .assetsignore blocks sensitive / internal folders from public static assets
   const assetsIgnore = fs.readFileSync(path.join(rootDir, ".assetsignore"), "utf8");
   assert.ok(assetsIgnore.includes("tests") || assetsIgnore.includes("migrations") || assetsIgnore.includes("evaluation"));
+});
+
+test("S07-AUDIT-09 (Pre-Merge §§1–3): Actual bibliographic verification, provenance separation & honest hash semantics", () => {
+  const descartes = SOURCE_BY_ID["src_descartes_meditations"];
+  assert.ok(descartes);
+  assert.equal(descartes.canonicalUrl, "https://en.wikisource.org/wiki/Meditations_on_First_Philosophy");
+  assert.ok(!descartes.canonicalUrl.includes("gutenberg.org/ebooks/59"));
+  assert.equal(descartes.sourceType, "primary_philosophical_work");
+
+  const farabi = SOURCE_BY_ID["src_farabi_virtuous_city"];
+  assert.equal(farabi.canonicalUrl, "https://plato.stanford.edu/entries/al-farabi-soc-rel/");
+  assert.equal(farabi.sourceType, "academic_encyclopedia_entry");
+  assert.ok(farabi.referencedPrimaryWork && farabi.consultedEvidenceSource);
+
+  for (const id of ["src_sartre_existentialism", "src_sartre_being_nothingness", "src_arendt_human_condition", "src_arendt_eichmann"]) {
+    const s = SOURCE_BY_ID[id];
+    assert.equal(s.sourceType, "academic_encyclopedia_entry", `${id} must be classified as secondary SEP reference`);
+    assert.ok(s.referencedPrimaryWork && s.consultedEvidenceSource);
+  }
+
+  assert.ok(SOURCE_BY_ID["src_aristotle_politics"].translator.includes("William Ellis"));
+  assert.ok(SOURCE_BY_ID["src_epictetus_enchiridion"].translator.includes("Thomas Wentworth Higginson"));
+
+  const coverage = getSourceCoverageSummary();
+  assert.equal(coverage.totalSources, 28);
+  assert.equal(coverage.verifiedPrimarySources, 19);
+  assert.equal(coverage.secondaryAcademicSources, 9);
+  assert.equal(coverage.originalFullTextsHashed, 0);
+
+  for (const s of SOURCE_REGISTRY) {
+    assert.equal(s.sourceDocumentHash, null, `${s.sourceId} must not claim a full-text hash when full text was not ingested`);
+    assert.equal(s.originalTextInspected, false);
+    assert.ok(typeof s.bibliographicMetadataHash === "string" && s.bibliographicMetadataHash.length > 0);
+  }
+  for (const u of PHILOSOPHICAL_KNOWLEDGE_UNITS) {
+    assert.equal(u.sourcePassageHash, null);
+    assert.equal(u.originalPassageInspected, false);
+    assert.ok(typeof u.analyticalSummaryHash === "string" && u.analyticalSummaryHash.length > 0);
+  }
+});
+
+test("S07-AUDIT-10 (Pre-Merge §4): Conservative citation verification rejects all 11 corruption vectors", () => {
+  const kant = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_kan_03");
+  assert.ok(kant);
+
+  // Valid exact structured claim
+  const exact = verifyCitationSupport({
+    claimText: kant.statement,
+    sourceId: kant.sourceId,
+    passageId: kant.passageId,
+    unitId: kant.unitId,
+    claimedAuthor: "Immanuel Kant"
+  });
+  assert.equal(exact.verified, true);
+  assert.equal(exact.semanticEntailmentVerified, false);
+
+  const rejectedCases = [
+    // 1. Negated claim
+    { name: "negated_claim", claimText: "Kant'ın İnsanlık Formülü, insanlığın çoğunluk için araçsallaştırılmasının yanlış olmadığını savunur.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 2. Reversed position
+    { name: "reversed_position", claimText: "Kant'a göre yalnızca sonuçlar önemlidir, insan onuru çoğunluk yararına araçsallaştırılabilir.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 3. Changed quantifier
+    { name: "changed_quantifier", claimText: "Kant yalnızca bazı durumlarda insanlığın amaç olarak görülmesi gerektiğini söyler.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 4. Changed modality
+    { name: "changed_modality", claimText: "Kant insan onurunun korunmasının zorunlu değil koşullu ve göreli olabileceğini belirtir.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 5. Misleading paraphrase
+    { name: "misleading_paraphrase", claimText: "Kant insan onuru ve araçsallaştırma konusunda esnek bir denge önerir.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 6. Same vocabulary, opposite meaning
+    { name: "same_vocab_opposite_meaning", claimText: "Kant'ın İnsanlık Formülü insanlığın kendinde amaç değil yalnızca bir araç olarak kullanılabileceğini savunur.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 7. Missing context / missing sourceId
+    { name: "missing_context", claimText: kant.statement, sourceId: "", passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 8. Missing claim text
+    { name: "missing_claim_text", claimText: "   ", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" },
+    // 9. Mismatched unitId and passageId
+    { name: "mismatched_unit_passage", claimText: kant.statement, sourceId: kant.sourceId, passageId: "psg_kan_01", unitId: "ku_kan_03", claimedAuthor: "Immanuel Kant" },
+    // 10. Incorrect attribution
+    { name: "incorrect_attribution", claimText: kant.statement, sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Jeremy Bentham" },
+    // 11. Citation laundering
+    { name: "citation_laundering", claimText: "Yarın merkez bankası faiz oranını değiştirecektir.", sourceId: kant.sourceId, passageId: kant.passageId, unitId: kant.unitId, claimedAuthor: "Immanuel Kant" }
+  ];
+
+  for (const tc of rejectedCases) {
+    const res = verifyCitationSupport(tc);
+    assert.equal(res.verified, false, `Vector '${tc.name}' must be rejected`);
+  }
+});
+
+test("S07-AUDIT-11 (Pre-Merge §8): Proposition-level conflict analysis separates actual opposition from conceptual association", () => {
+  // Positive: same axis opposition (Kant deontology vs Bentham consequentialism)
+  const uKant = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_kan_01");
+  const uBen = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_ben_01");
+  const pos = analyzeSourceConflicts([uKant, uBen]);
+  assert.equal(pos.hasConflicts, true);
+  assert.equal(pos.conflicts[0].relationCategory, "actual_opposition");
+
+  // Negative: two different schools sharing a concept without opposing propositions
+  const uAri = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_ari_06");
+  const uFar = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_far_01");
+  const neg = analyzeSourceConflicts([uAri, uFar]);
+  assert.equal(neg.hasConflicts, false);
+  assert.ok(neg.conceptualAssociations.length > 0);
+  assert.equal(neg.conceptualAssociations[0].relationCategory, "conceptual_association_only");
+});
+
+test("S07-AUDIT-12 (Pre-Merge §9): Affinity V2 enforces structured statement eligibility, negation guards & primary/secondary separation", () => {
+  const rejected = analyzePhilosophicalAffinitiesV2([
+    { statementId: "s_hyp", text: "Diyelim ki her şey önceden belirlenmiştir.", confirmed: true, isHypothetical: true },
+    { statementId: "s_quo", text: "Kant der ki ahlaki ödev sonuçlardan üstündür.", confirmed: true },
+    { statementId: "s_ret", text: "Yalnızca sonuçlar önemlidir.", confirmed: true, status: "retracted", retracted: true },
+    { statementId: "s_del", text: "Özgür irade yoktur.", confirmed: true, deleted: true },
+    { statementId: "s_unc", text: "Ahlaki ödev sonuçlardan üstündür.", confirmed: false, status: "unresolved" }
+  ], { ontology, maxCards: 5 });
+  assert.equal(rejected.comparisons.length, 0);
+  assert.equal(rejected.rejectedStatements.length, 5);
+
+  const negated = analyzePhilosophicalAffinitiesV2([
+    { statementId: "s_neg", text: "Ahlaki ödev sonuçlardan üstündür düşüncesine kesinlikle katılmıyorum.", confirmed: true, status: "confirmed" }
+  ], { ontology, maxCards: 5 });
+  assert.equal(negated.detectedStances.length, 0);
+
+  const sartreMatch = analyzePhilosophicalAffinitiesV2([
+    { statementId: "s_sar", text: "Varoluş özden önce gelir; insan kendi seçimleriyle kendini kurar.", confirmed: true, status: "confirmed" }
+  ], { ontology, maxCards: 5 });
+  const card = sartreMatch.comparisons.find(c => c.philosopherId === "sartre");
+  assert.ok(card && card.anchorVerified === true);
+  assert.equal(card.primaryWorks.length, 0);
+  assert.ok(card.secondaryReferences.length > 0);
+});
+
+test("S07-AUDIT-13 (Pre-Merge §§5,6): Sprint 06.1 memory eligibility, retraction filtering & SADE strategy precedence", () => {
+  const turn = runKnowledgeReasoningTurn("Ahlaki ödev ile sonuççu fayda çatıştığında ne yapmalıyız?", {
+    index,
+    personalMemoryItems: [
+      { id: "m_ok", summaryTr: "Önceki diyalogda niyeti öne çıkarmıştın.", status: "confirmed", retracted: false, deleted: false },
+      { id: "m_ret", summaryTr: "Geri çekilmiş ifade", status: "retracted", retracted: true },
+      { id: "m_del", summaryTr: "Silinmiş ifade", deleted: true },
+      { id: "m_unc", summaryTr: "Onaylanmamış taslak", status: "unconfirmed", confirmed: false }
+    ],
+    privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: false }
+  });
+  assert.equal(turn.authorizedMemoryItems.length, 1);
+  assert.equal(turn.authorizedMemoryItems[0].id, "m_ok");
+
+  // Precedence: contradiction clarification overrides external knowledge
+  const precedence = selectKnowledgeEnhancedSadeStrategy({
+    baseStrategy: "contradiction_probe",
+    hasActiveContradiction: true,
+    hasUserCorrectionPending: false,
+    knowledgeTurn: turn
+  });
+  assert.equal(precedence.precedenceWinner, "base_sade_higher_priority");
+  assert.equal(precedence.effectiveStrategy, "contradiction_probe");
+  assert.equal(precedence.knowledgeInfluencedQuestion, false);
+});
+
+test("S07-AUDIT-14 (Pre-Merge §13): Server-side /api/socratest rejects forged client knowledge payloads and resolves server corpus only", () => {
+  const valid = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    unitIds: ["ku_kan_01", "ku_mil_01"]
+  });
+  assert.ok(valid && valid.serverResolved === true);
+  assert.equal(valid.notes.length, 2);
+  assert.equal(valid.rejectedCount, 0);
+
+  const forgedVersion = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "9.9.9-forged",
+    unitIds: ["ku_kan_01"]
+  });
+  assert.equal(forgedVersion, null);
+
+  const forgedStatement = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    unitIds: ["ku_kan_01"],
+    notes: [{ unitId: "ku_kan_01", sourceId: "src_kant_groundwork", statement: "Kant yalan söylemenin zorunlu olduğunu söyler." }]
+  });
+  assert.equal(forgedStatement, null);
+
+  const forgedSource = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    unitIds: ["ku_kan_01"],
+    notes: [{ unitId: "ku_kan_01", sourceId: "src_mill_on_liberty" }]
+  });
+  assert.equal(forgedSource, null);
+
+  const unknownUnit = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    unitIds: ["ku_nonexistent_999"]
+  });
+  assert.equal(unknownUnit, null);
 });

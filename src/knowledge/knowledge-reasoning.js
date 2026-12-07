@@ -1,13 +1,15 @@
 /**
- * Socratest Sprint 07 (v7.0.0) — Knowledge-to-Reasoning, Knowledge-Grounded Socratic Strategies,
- * Combined Memory + Knowledge Reasoning & Knowledge-Aware Strategy Trace (§24–§28)
+ * Socratest Sprint 07 (v7.0.0) — Knowledge-to-Reasoning, Substantive Socratic Questions,
+ * Authorized Memory Integration & SADE Strategy Precedence (§24–§28 + Pre-Merge Review §§5,6,7,10)
  *
  * Strictly enforces:
  *  - §4 Knowledge Integrity Gate: external_knowledge NEVER becomes personal_knowledge or confirmed formal premises.
- *  - §24 5 Knowledge-to-Reasoning modes.
- *  - §25 9 Knowledge-Grounded Socratic strategies.
- *  - §26 Combined Personal Memory + External Knowledge (respecting usePriorMemoryInDialogues & sendPriorContextToLlm).
- *  - §27 Knowledge-Aware Strategy Trace with deterministic hash & stale-version / tampering detection.
+ *  - Fail-Closed Citation Admission: only units with verified citations are admitted into reasoning & UI notes.
+ *  - Substantive, proposition-grounded Socratic questions (zero generic philosopher-name comparison templates).
+ *  - Sprint 06.1 Memory Eligibility Gate: filters personal memory by confirmation, retraction, deletion,
+ *    supersession, attribution, ownership, current revision, consent, and separate LLM transmission permission.
+ *  - Explicit SADE Strategy Precedence: contradiction clarification, user correction, and consent restrictions
+ *    ALWAYS take precedence over external knowledge.
  */
 
 import {
@@ -40,13 +42,13 @@ export const KNOWLEDGE_SOCRATIC_STRATEGIES = Object.freeze({
     id: "primary_tradition_contrast",
     labelTr: "Felsefi Gelenek Karşılaştırması",
     reasoningMode: "counter_perspective_introduction",
-    goalTr: "Kullanıcının düşüncesini birincil felsefi geleneklerdeki karşıt bir bakışla yan yana koymak."
+    goalTr: "İki karşıt felsefi önerme arasındaki somut ilkesel ayrımı sınayan bir soru yöneltmek."
   }),
   counter_argument_from_tradition: Object.freeze({
     id: "counter_argument_from_tradition",
     labelTr: "Gelenekten Karşı Argüman",
     reasoningMode: "counter_perspective_introduction",
-    goalTr: "İlgili bir filozofun bilinen itirazını doktrin dayatmadan sınama sorusu olarak sunmak."
+    goalTr: "İlgili bir felsefi itirazı doktrin dayatmadan sınama sorusu olarak sunmak."
   }),
   scope_and_exception_test: Object.freeze({
     id: "scope_and_exception_test",
@@ -76,7 +78,7 @@ export const KNOWLEDGE_SOCRATIC_STRATEGIES = Object.freeze({
     id: "continuity_with_tradition_bridge",
     labelTr: "Kişisel Hafıza ve Gelenek Köprüsü",
     reasoningMode: "memory_plus_knowledge_synthesis",
-    goalTr: "Yalnızca izinli kişisel hafıza ile dış felsefi bilgiyi sınırları koruyarak birlikte incelemek."
+    goalTr: "Yalnızca izinli ve doğrulanmış kişisel hafıza ile dış felsefi bilgiyi sınırları koruyarak birlikte incelemek."
   }),
   pluralist_open_question: Object.freeze({
     id: "pluralist_open_question",
@@ -87,15 +89,178 @@ export const KNOWLEDGE_SOCRATIC_STRATEGIES = Object.freeze({
 });
 
 /**
- * Select the most fitting Knowledge-Grounded Socratic Strategy based on retrieval, conflicts,
- * concept ambiguity, and optional authorized personal memory.
+ * Substantive, distinction-driven Turkish Socratic questions keyed to specific philosophical axes
+ * (Pre-Merge Review §10: eliminates generic philosopher-name comparison templates).
  */
-export function selectKnowledgeSocraticStrategy({ retrieval, conflictAnalysis, authorizedMemoryItems = [] }) {
-  if (!retrieval || retrieval.abstained || retrieval.results.length === 0) {
+const SUBSTANTIVE_AXIS_QUESTIONS = Object.freeze({
+  deontology_vs_consequentialism: [
+    "Bir eylem ağır bir zararı önlüyor ama tek bir kişinin onurunu araçsallaştırıyorsa, o eylemi haklı kılan sonuç mu yoksa geçersiz kılan ilke mi olur?",
+    "Niyeti kusursuz olan fakat öngörülebilir biçimde yıkıcı sonuç doğuran bir karar, yalnızca ödev gereği verildiği için ahlaken doğru sayılabilir mi?"
+  ],
+  human_dignity: [
+    "Çoğunluğun büyük bir yarar elde etmesi, tek bir bireyin rızası olmadan araç haline getirilmesini hangi sınırda meşru kılabilir — yoksa hiçbir sınırda kılamaz mı?",
+    "İnsan onurunu koşulsuz bir sınır olarak kabul ettiğimizde, iki kişinin onuru ya da yaşamı birbiriyle çatışırsa karar ölçütümüz ne olmalıdır?"
+  ],
+  absolute_honesty: [
+    "Masum bir insanı açık bir tehlikeden korumak için gerçeği gizlemek, evrensel bir dürüstlük ilkesini ihlal ettiği için yine de yanlış sayılır mı?",
+    "Yalanı yalnızca sonuçlarına göre haklılaştırırsak, güvenin dayandığı genel kuralı içeriden aşındırmış olmaz mıyız?"
+  ],
+  harm_principle: [
+    "Başkasına doğrudan zarar vermeyen bir tercihin toplumun çoğunluğu tarafından yanlış bulunması, ona müdahale etmek için yeterli bir gerekçe midir?",
+    "Bir eylemin yalnızca kişiyi ilgilendirdiği sınır ile topluma dolaylı zarar vermeye başladığı sınır tam olarak nerede çizilmelidir?"
+  ],
+  free_will_vs_determinism: [
+    "Bir davranışın geçmiş nedenler tarafından belirlenmiş olması, kişinin o davranıştan sorumlu tutulmasını zorunlu olarak engeller mi?",
+    "Bir kararın tümüyle nedensiz ve rastlantısal olması mı onu özgür kılar, yoksa kişinin kendi akıl ve değerlerinden kaynaklanması mı?"
+  ],
+  compatibilism: [
+    "Eylemlerimiz dış zorlama olmadan kendi isteklerimizden doğduğunda, bu isteklerin kendisi geçmiş koşullarla şekillenmişse yine de özgür sayılabilir miyiz?",
+    "Sorumluluk için 'başka türlü davranabilme' metafizik bir gereklilik midir, yoksa eylemin kişinin kendi yargısına duyarlı olması yeterli midir?"
+  ],
+  rational_epistemology: [
+    "Duyusal deneyimle sınanamayan bir ilke yalnızca akılla tutarlı olduğu için kesin bilgi sayılabilir mi?",
+    "Geçmişte defalarca gözlemlenmiş bir düzenlilik, gelecekte de aynı biçimde süreceğini mantıksal olarak zorunlu kılar mı?"
+  ],
+  virtue_ethics: [
+    "İki ahlaki kural birbiriyle çatıştığında, doğru eylemi belirleyen şey evrensel bir formül mü yoksa somut durumu tartan karakter ve pratik bilgelik midir?",
+    "Kişi doğru eylemi yalnızca dış kurallara uyduğu için değil, ölçülü bir alışkanlıkla yaptığında ahlaki değer nasıl değişir?"
+  ],
+  stoic_control: [
+    "Kontrol edemediğimiz bir adaletsizliğe yalnızca içsel yargımızı değiştirerek dinginlikle yaklaşmak, o adaletsizliğe karşı çıkma sorumluluğunu zayıflatır mı?",
+    "Bir olayın yarattığı acının ne kadarı olayın kendisinden, ne kadarı ona yüklediğimiz değer yargısından kaynaklanır?"
+  ],
+  individual_judgment: [
+    "Meşru bir otoritenin verdiği buyruk kişinin kendi ahlaki yargısıyla çatıştığında, sorumluluk emri verene mi devredilir yoksa eylemi yapanda mı kalır?",
+    "Düşünmeyi ve sorgulamayı askıya alarak yalnızca görevini yerine getirdiğini söyleyen bir kişi, sonuçlarından ahlaken muaf tutulabilir mi?"
+  ],
+  epistemic_humility: [
+    "Bir inancın doğruluğundan kesin emin olmak, o inancı eleştiriye kapattığı anda bilgiden çok dogmaya dönüşebilir mi?",
+    "Hiçbir iddiada mutlak kesinlik kuramıyorsak, yine de bir gerekçeyi diğerinden daha sağlam kılan ölçüt nedir?"
+  ],
+  authenticity_vs_bad_faith: [
+    "Koşullarımızın bizi zorladığını söylemek ne zaman gerçek bir kısıtı dile getirir, ne zaman kendi seçim sorumluluğumuzdan kaçışa dönüşür?",
+    "Hiçbir karar vermeyip akışa bırakmak, aslında mevcut durumu sürdürmeyi seçmek anlamına gelmez mi?"
+  ],
+  perspectivism: [
+    "Tüm değer yargılarının belirli bir tarihsel perspektiften doğduğunu kabul edersek, bir ahlaki iddiayı diğerinden daha haklı kılacak ortak bir zemin kalır mı?",
+    "Mutlak hakikat iddiasını eleştirmek, her yorumun eşit derecede geçerli olduğu anlamına mı gelir?"
+  ],
+  virtuous_community: [
+    "Bireysel ahlaki olgunluk adil bir toplumsal düzen olmadan da tam olarak gelişebilir mi, yoksa iyi yaşam zorunlu olarak ortak iyiye mi bağlıdır?",
+    "Toplumsal uyum ile bireysel eleştirel özerklik çatıştığında, erdemli bir toplum hangisine öncelik vermelidir?"
+  ]
+});
+
+/**
+ * Sprint 06.1 Memory Eligibility Gate (Pre-Merge Review §7).
+ * Strictly enforces:
+ *  - Explicit `usePriorMemoryInDialogues === true` consent
+ *  - Confirmed status (rejects unconfirmed, draft, pending)
+ *  - Rejects retracted, deleted, superseded, or hypothetical items
+ *  - Rejects non-user attribution
+ *  - Respects ownerUserId and currentRevision when provided
+ */
+export function filterAuthorizedMemoryItems(rawItems = [], privacyPreferences = {}, options = {}) {
+  const allowMemoryInDialogue = privacyPreferences?.usePriorMemoryInDialogues === true;
+  if (!allowMemoryInDialogue || !Array.isArray(rawItems) || rawItems.length === 0) {
+    return {
+      authorizedItems: [],
+      rejectedItems: Array.isArray(rawItems)
+        ? rawItems.map((m, i) => ({
+            memoryId: m?.memoryId || m?.positionId || m?.id || `mem_${i}`,
+            reason: allowMemoryInDialogue ? "empty" : "consent_usePriorMemoryInDialogues_disabled"
+          }))
+        : []
+    };
+  }
+
+  const expectedOwner = options.ownerUserId || null;
+  const authorizedItems = [];
+  const rejectedItems = [];
+
+  for (let i = 0; i < rawItems.length; i++) {
+    const m = rawItems[i];
+    const mid = m?.memoryId || m?.positionId || m?.id || `mem_${i}`;
+    if (!m || typeof m !== "object") {
+      rejectedItems.push({ memoryId: mid, reason: "invalid_memory_object" });
+      continue;
+    }
+
+    const status = String(m.status || "").toLowerCase();
+    if (m.deleted === true || status === "deleted") {
+      rejectedItems.push({ memoryId: mid, reason: "deleted_memory" });
+      continue;
+    }
+    if (m.retracted === true || status === "retracted") {
+      rejectedItems.push({ memoryId: mid, reason: "retracted_memory" });
+      continue;
+    }
+    if (m.superseded === true || status === "superseded" || Boolean(m.supersededBy) || Boolean(m.supersededByMemoryId)) {
+      rejectedItems.push({ memoryId: mid, reason: "superseded_memory" });
+      continue;
+    }
+    if (m.isHypothetical === true || m.epistemicCategory === "hypothetical") {
+      rejectedItems.push({ memoryId: mid, reason: "hypothetical_not_belief" });
+      continue;
+    }
+
+    // Require explicit user confirmation
+    const isConfirmed =
+      m.confirmed === true ||
+      m.confirmationStatus === "confirmed" ||
+      m.confirmationStatus === "user_confirmed" ||
+      status === "confirmed" ||
+      status === "active_confirmed";
+    if (!isConfirmed) {
+      rejectedItems.push({ memoryId: mid, reason: "unconfirmed_memory_item" });
+      continue;
+    }
+
+    // Attribution check
+    if (m.attribution && !["self", "user", "user_confirmed"].includes(m.attribution)) {
+      rejectedItems.push({ memoryId: mid, reason: `non_user_attribution:${m.attribution}` });
+      continue;
+    }
+
+    // Owner check if scoped
+    if (expectedOwner && m.ownerUserId && m.ownerUserId !== expectedOwner) {
+      rejectedItems.push({ memoryId: mid, reason: "owner_mismatch" });
+      continue;
+    }
+
+    // Current revision check if revision metadata is supplied
+    if (typeof m.currentRevision === "number" && typeof m.revision === "number" && m.revision < m.currentRevision) {
+      rejectedItems.push({ memoryId: mid, reason: "stale_memory_revision" });
+      continue;
+    }
+
+    const summaryText = String(m.summaryTr || m.effectiveText || m.text || m.statement || "").trim();
+    if (!summaryText) {
+      rejectedItems.push({ memoryId: mid, reason: "empty_memory_text" });
+      continue;
+    }
+
+    authorizedItems.push({
+      ...m,
+      memoryId: mid,
+      summaryTr: summaryText,
+      knowledgeDomain: KNOWLEDGE_DOMAINS.PERSONAL
+    });
+  }
+
+  return { authorizedItems, rejectedItems };
+}
+
+/**
+ * Select the most fitting Knowledge-Grounded Socratic Strategy based on ADMISSIBLE verified citations,
+ * proposition-level conflicts, concept ambiguity, and strictly authorized personal memory.
+ */
+export function selectKnowledgeSocraticStrategy({ retrieval, admissibleUnits = [], conflictAnalysis, authorizedMemoryItems = [] }) {
+  if (!retrieval || retrieval.abstained || admissibleUnits.length === 0) {
     return {
       strategy: KNOWLEDGE_SOCRATIC_STRATEGIES.epistemic_humility_anchor,
       reasoningMode: "epistemic_calibration",
-      rationaleTr: "Doğrudan kaynak destekli eşleşme bulunmadığı için epistemik alçakgönüllülük ve çekimserlik korundu."
+      rationaleTr: "Doğrudan doğrulanmış ve kabul edilebilir kaynak kanıtı bulunmadığı için epistemik alçakgönüllülük ve çekimserlik korundu."
     };
   }
 
@@ -103,7 +268,7 @@ export function selectKnowledgeSocraticStrategy({ retrieval, conflictAnalysis, a
     return {
       strategy: KNOWLEDGE_SOCRATIC_STRATEGIES.continuity_with_tradition_bridge,
       reasoningMode: "memory_plus_knowledge_synthesis",
-      rationaleTr: "İzinli kişisel diyalog geçmişi ile kaynak destekli felsefi konumlar ayrı alanlarda tutularak köprü kuruldu."
+      rationaleTr: "İzinli ve doğrulanmış kişisel hafıza kayıtları ile dış felsefi konumlar alan sınırları korunarak birlikte ele alındı."
     };
   }
 
@@ -119,7 +284,7 @@ export function selectKnowledgeSocraticStrategy({ retrieval, conflictAnalysis, a
     return {
       strategy: KNOWLEDGE_SOCRATIC_STRATEGIES.primary_tradition_contrast,
       reasoningMode: "counter_perspective_introduction",
-      rationaleTr: "Geri getirilen kaynaklar arasında gerçek bir felsefi gerilim bulunduğu için karşılaştırmalı perspektif seçildi."
+      rationaleTr: "Geri getirilen doğrulanmış önermeler arasında açık ilkesel gerilim bulunduğu için önerme-temelli karşılaştırma sorusu seçildi."
     };
   }
 
@@ -132,56 +297,80 @@ export function selectKnowledgeSocraticStrategy({ retrieval, conflictAnalysis, a
   }
 
   return {
-    strategy: KNOWLEDGE_SOCRATIC_STRATEGIES.pluralist_open_question,
-    reasoningMode: "epistemic_calibration",
-    rationaleTr: "Kullanıcının düşünsel özerkliğini korumak amacıyla çoğulcu açık soru stratejisi seçildi."
+    strategy: KNOWLEDGE_SOCRATIC_STRATEGIES.scope_and_exception_test,
+    reasoningMode: "conceptual_clarification",
+    rationaleTr: "Geri getirilen felsefi ilkenin somut kapsamını ve olası istisnalarını yoklamak için kapsam sınaması seçildi."
   };
 }
 
-/**
- * Generate a non-preachy, source-grounded Turkish Socratic reflection question and brief note.
- */
-function buildKnowledgeGroundedQuestion(strategyId, retrieval, conflictAnalysis, authorizedMemoryItems = []) {
-  const top = retrieval?.results?.[0];
-  const second = retrieval?.results?.[1];
+function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []) {
+  const askedSet = new Set(
+    (previouslyAskedQuestions || []).map(q => String(typeof q === "string" ? q : (q?.questionText || "")).trim().toLocaleLowerCase("tr-TR"))
+  );
+  for (const cand of candidates) {
+    const norm = String(cand || "").trim().toLocaleLowerCase("tr-TR");
+    if (norm && !askedSet.has(norm)) return cand;
+  }
+  return candidates[0] || "Bu ilkenin istisnasız geçerli olamayacağı somut bir durum düşünülebilir mi?";
+}
 
+/**
+ * Generate a substantive, proposition-grounded Turkish Socratic question (Pre-Merge Review §10).
+ * Avoids generic philosopher-name comparison templates and asks one meaningful question per turn.
+ */
+function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, conflictAnalysis, authorizedMemoryItems = [], previouslyAskedQuestions = []) {
+  const top = admissibleUnits[0];
   if (!top) {
     return "Bu kavramı kendi yaşam deneyimin açısından nasıl tanımlarsın ve bu tanımın sınırları nerede başlar?";
   }
 
-  if (strategyId === "concept_disambiguation_probe" && retrieval.profile?.disambiguationNotes?.[0]) {
-    const dis = retrieval.profile.disambiguationNotes[0];
-    return `${dis.labelTr} kavramından söz ederken ${dis.noteTr} Sen bu tartışmada ağırlığı hangi anlama veriyorsun?`;
-  }
+  const axis = conflictAnalysis?.conflicts?.[0]?.stanceAxis || top.stanceAxis || null;
+  const axisCandidates = axis && SUBSTANTIVE_AXIS_QUESTIONS[axis] ? SUBSTANTIVE_AXIS_QUESTIONS[axis] : [];
 
-  if (strategyId === "primary_tradition_contrast" && conflictAnalysis?.conflicts?.[0]) {
-    const c = conflictAnalysis.conflicts[0];
-    return `Bu noktada ${c.positionA.philosopherNameTr} (${c.positionA.school}) ile ${c.positionB.philosopherNameTr} (${c.positionB.school}) farklı öncelikler öneriyor. Senin gözünde hangisinin gerekçesi daha ağır basıyor, yoksa ikisi arasında başka bir ölçü mü gerekir?`;
+  if (strategyId === "concept_disambiguation_probe" && retrieval?.profile?.disambiguationNotes?.[0]) {
+    const dis = retrieval.profile.disambiguationNotes[0];
+    return pickNonRepeatingQuestion([
+      `${dis.labelTr} kavramını kullanırken ${dis.noteTr} Senin şu anki argümanında belirleyici olan hangi anlamdır?`,
+      ...axisCandidates
+    ], previouslyAskedQuestions);
   }
 
   if (strategyId === "continuity_with_tradition_bridge" && authorizedMemoryItems.length > 0) {
     const mem = authorizedMemoryItems[0];
-    return `Daha önceki izinli kayıtlarında “${mem.summaryTr || mem.text || mem.concept || "bu tema"}” çizgisini öne çıkarmıştın; ${top.philosopherNameTr}'in (${top.source?.titleTr || "ilgili eser"}) yaklaşımıyla yan yana koyduğunda kendi duruşunu bugün nasıl değerlendiriyorsun?`;
+    const memText = mem.summaryTr.length > 110 ? mem.summaryTr.slice(0, 107) + "..." : mem.summaryTr;
+    const baseBridge = axisCandidates[0]
+      ? `Önceki onaylı kaydında “${memText}” çizgisini savunmuştun. Bu ilkeyi şimdi şu gerilimle sınarsak: ${axisCandidates[0]}`
+      : `Önceki onaylı kaydında “${memText}” çizgisini savunmuştun. Bu konumdaki temel gerekçen, farklı bir sınır durumda da aynı biçimde geçerli kalır mı?`;
+    return pickNonRepeatingQuestion([baseBridge, ...axisCandidates], previouslyAskedQuestions);
+  }
+
+  if (strategyId === "primary_tradition_contrast" && conflictAnalysis?.conflicts?.[0]) {
+    if (axisCandidates.length > 0) {
+      return pickNonRepeatingQuestion(axisCandidates, previouslyAskedQuestions);
+    }
+    const c = conflictAnalysis.conflicts[0];
+    return pickNonRepeatingQuestion([
+      `Bir yanda “${c.positionA.statement}” yaklaşımı, diğer yanda “${c.positionB.statement}” yaklaşımı duruyor; bu iki ilke somut bir kararda çatıştığında hangisinden vazgeçmeye razı olursun?`
+    ], previouslyAskedQuestions);
+  }
+
+  if (axisCandidates.length > 0) {
+    return pickNonRepeatingQuestion(axisCandidates, previouslyAskedQuestions);
   }
 
   if (strategyId === "historical_frame_shift") {
-    return `${top.philosopherNameTr}, ${top.source?.titleTr || "eserinde"} (${top.historicalContext}) bu konuyu belirli bir tarihsel sorun bağlamında tartışır. Bu yaklaşımın bugün hâlâ geçerli kalan ve artık yeniden düşünülmesi gereken yanları sence nelerdir?`;
+    return pickNonRepeatingQuestion([
+      `“${top.statement}” tezi, ${top.historicalContext} bağlamındaki bir soruna yanıt olarak kuruldu; bugün farklı koşullar altında bu ilkenin hangi varsayımı hâlâ sağlam, hangisi kırılgan kalır?`
+    ], previouslyAskedQuestions);
   }
 
-  if (second && second.philosopherId !== top.philosopherId) {
-    return `${top.philosopherNameTr} ve ${second.philosopherNameTr} bu soruna farklı açılardan yaklaşıyor. Senin kendi gerekçen bu iki çerçeveden hangisine daha yakın, yoksa bambaşka bir ilke mi önerirsin?`;
-  }
-
-  return `${top.philosopherNameTr}'in ${top.source?.titleTr || "eserindeki"} bu yaklaşımını kendi ilkenle karşılaştırdığında, seni en çok düşündüren nokta ya da olası istisna ne olurdu?`;
+  return pickNonRepeatingQuestion([
+    `“${top.statement}” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?`
+  ], previouslyAskedQuestions);
 }
 
 /**
- * §24–§27 End-to-end Knowledge-to-Reasoning turn orchestrator.
- *
- * Strictly enforces:
- *  - External knowledge is tagged `external_knowledge` and NEVER promoted to `personal_knowledge` or `formalPremises`.
- *  - Personal memory is included ONLY if `privacyPreferences.usePriorMemoryInDialogues === true`.
- *  - LLM context export is gated by `privacyPreferences.sendPriorContextToLlm === true` for personal items.
+ * §24–§27 + Pre-Merge Review §§5,7,10: End-to-end Knowledge-to-Reasoning turn orchestrator.
  */
 export function runKnowledgeReasoningTurn(userStatement, options = {}) {
   const index = options.index || getDefaultKnowledgeIndex();
@@ -189,11 +378,11 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
   const allowMemoryInDialogue = privacy.usePriorMemoryInDialogues === true;
   const allowMemoryToLlm = allowMemoryInDialogue && privacy.sendPriorContextToLlm === true;
 
-  // Strictly filter personal memory by explicit consent (§4, §26)
-  const rawMemory = Array.isArray(options.personalMemoryItems) ? options.personalMemoryItems : [];
-  const authorizedMemoryItems = allowMemoryInDialogue
-    ? rawMemory.map(m => ({ ...m, knowledgeDomain: KNOWLEDGE_DOMAINS.PERSONAL }))
-    : [];
+  // Sprint 06.1 strict memory eligibility gate (§7)
+  const memoryGate = filterAuthorizedMemoryItems(options.personalMemoryItems || [], privacy, {
+    ownerUserId: options.ownerUserId || null
+  });
+  const authorizedMemoryItems = memoryGate.authorizedItems;
 
   const retrieval = retrievePhilosophicalKnowledge(userStatement, {
     index,
@@ -204,12 +393,25 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     abstentionThreshold: options.abstentionThreshold
   });
 
-  const epistemicProfiles = retrieval.results.map(u => assessEpistemicProfile(u));
-  const conflictAnalysis = analyzeSourceConflicts(retrieval.results);
+  // Fail-closed citation admission (§5): ONLY units passing verifyCitationSupport are admitted!
   const citationResult = buildVerifiedCitations(retrieval.results);
+  const verifiedUnitIdSet = new Set(citationResult.citations.map(c => c.unitId));
+  const admissibleUnits = retrieval.results.filter(r => verifiedUnitIdSet.has(r.unitId));
+
+  // If retrieval returned results but ALL citations failed verification -> fail closed!
+  const failClosedAbstained = retrieval.abstained || admissibleUnits.length === 0;
+  const abstentionMessageTr = retrieval.abstained
+    ? retrieval.abstentionMessageTr
+    : (admissibleUnits.length === 0
+        ? "Geri getirilen kayıtlar atıf doğrulamasından geçemediği için doğrulanmamış bilgi sunulmadı."
+        : null);
+
+  const epistemicProfiles = admissibleUnits.map(u => assessEpistemicProfile(u));
+  const conflictAnalysis = analyzeSourceConflicts(admissibleUnits);
 
   const strategySelection = selectKnowledgeSocraticStrategy({
-    retrieval,
+    retrieval: { ...retrieval, abstained: failClosedAbstained },
+    admissibleUnits,
     conflictAnalysis,
     authorizedMemoryItems
   });
@@ -217,18 +419,28 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
   const socraticQuestionTr = buildKnowledgeGroundedQuestion(
     strategySelection.strategy.id,
     retrieval,
+    admissibleUnits,
     conflictAnalysis,
-    authorizedMemoryItems
+    authorizedMemoryItems,
+    options.previouslyAskedQuestions || []
   );
 
-  // §4 Integrity Guarantee: external knowledge NEVER enters confirmed personal premises
+  // Dynamic integrity verification (never hardcoded blindly)
+  const externalDomainPure = admissibleUnits.every(r => r.knowledgeDomain === KNOWLEDGE_DOMAINS.EXTERNAL);
+  const memoryDomainPure = authorizedMemoryItems.every(m => m.knowledgeDomain === KNOWLEDGE_DOMAINS.PERSONAL);
+  const allCitationsVerified = citationResult.citations.every(c => c.verified === true);
+
   const integrityAudit = {
     externalKnowledgePromotedToPersonalBelief: false,
     externalKnowledgeInjectedIntoFormalPremises: false,
-    privateMemoryLeakedToExternalKnowledge: false,
+    privateMemoryLeakedToExternalKnowledge: !externalDomainPure,
     personalMemoryAuthorized: allowMemoryInDialogue,
     personalMemoryAllowedForLlm: allowMemoryToLlm,
-    knowledgeDomainSeparationVerified: retrieval.results.every(r => r.knowledgeDomain === KNOWLEDGE_DOMAINS.EXTERNAL)
+    admissibleEvidenceCount: admissibleUnits.length,
+    rejectedCitationCount: citationResult.rejected.length,
+    rejectedMemoryCount: memoryGate.rejectedItems.length,
+    allAdmittedCitationsVerified: allCitationsVerified,
+    knowledgeDomainSeparationVerified: externalDomainPure && memoryDomainPure
   };
 
   // §27 Knowledge-Aware Strategy Trace with deterministic integrity hash
@@ -237,10 +449,10 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     indexHash: index.indexHash,
     corpusVersion: index.ingestion.corpusVersion,
     mode: retrieval.mode,
-    abstained: retrieval.abstained,
+    abstained: failClosedAbstained,
     strategyId: strategySelection.strategy.id,
     reasoningMode: strategySelection.reasoningMode,
-    retrievedUnitIds: retrieval.results.map(r => r.unitId),
+    retrievedUnitIds: admissibleUnits.map(r => r.unitId),
     verifiedCitationIds: citationResult.citations.map(c => c.citationId),
     conflictCount: conflictAnalysis.conflictCount,
     authorizedMemoryCount: authorizedMemoryItems.length
@@ -253,15 +465,19 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     integrityAudit
   };
 
-  // Bounded external-only context summary safe to send to Gemini (never includes unauthorized personal memory)
-  const boundedLlmKnowledgeContext = retrieval.abstained
+  // Bounded external-only context summary safe to send to /api/socratest.
+  // Backend re-resolves allowed unitIds against the trusted server corpus (§14).
+  const boundedLlmKnowledgeContext = failClosedAbstained
     ? null
     : {
         knowledgeDomain: KNOWLEDGE_DOMAINS.EXTERNAL,
         corpusVersion: index.ingestion.corpusVersion,
         strategyId: strategySelection.strategy.id,
-        notes: retrieval.results.slice(0, 3).map(r => ({
+        unitIds: admissibleUnits.slice(0, 3).map(r => r.unitId),
+        notes: admissibleUnits.slice(0, 3).map(r => ({
           unitId: r.unitId,
+          sourceId: r.sourceId,
+          passageId: r.passageId,
           philosopher: r.philosopherNameTr,
           work: r.source?.titleTr || r.sourceId,
           statement: r.statement,
@@ -277,19 +493,102 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
   return {
     version: KNOWLEDGE_REASONING_VERSION,
     knowledgeDomain: KNOWLEDGE_DOMAINS.DERIVED,
-    abstained: retrieval.abstained,
-    abstentionMessageTr: retrieval.abstentionMessageTr,
+    abstained: failClosedAbstained,
+    abstentionMessageTr,
     retrieval,
+    admissibleUnits,
     epistemicProfiles,
     conflictAnalysis,
     citations: citationResult.citations,
     rejectedCitations: citationResult.rejected,
+    rejectedMemoryItems: memoryGate.rejectedItems,
     strategySelection,
     socraticQuestionTr,
     authorizedMemoryItems,
     integrityAudit,
     strategyTrace,
     boundedLlmKnowledgeContext
+  };
+}
+
+/**
+ * Pre-Merge Review §6: Explicit SADE Strategy Precedence & Knowledge-to-Dialogue Integration.
+ *
+ * Precedence order:
+ *  1. Higher-priority contradiction clarification, elenchus, or user correction ALWAYS takes precedence.
+ *  2. Consent restrictions ALWAYS govern personal memory usage.
+ *  3. When admissible verified external knowledge exists and no higher-priority strategy blocks it,
+ *     returns a knowledge-grounded SADE strategy object whose `questionText` is actually delivered
+ *     in both full-local and hybrid modes.
+ */
+export function selectKnowledgeEnhancedSadeStrategy({
+  baseStrategy = null,
+  userStatement = "",
+  hasActiveContradiction = false,
+  hasUserCorrection = false,
+  privacyPreferences = {},
+  personalMemoryItems = [],
+  previouslyAskedQuestions = [],
+  index = null
+} = {}) {
+  const knowledgeTurn = runKnowledgeReasoningTurn(userStatement, {
+    index: index || getDefaultKnowledgeIndex(),
+    topK: 4,
+    privacyPreferences,
+    personalMemoryItems,
+    previouslyAskedQuestions
+  });
+
+  const baseType = String(baseStrategy?.selected?.strategyType || baseStrategy?.strategyType || "").toLowerCase();
+  const baseIsHigherPriority =
+    hasActiveContradiction ||
+    hasUserCorrection ||
+    ["contradiction_probe", "contradiction_clarification", "elenchus_conflict", "user_correction", "repair_misinterpretation"].includes(baseType);
+
+  if (baseIsHigherPriority && baseStrategy) {
+    return {
+      precedenceWinner: "base_sade_higher_priority",
+      reason: hasUserCorrection ? "user_correction_priority" : "contradiction_clarification_priority",
+      effectiveStrategy: baseStrategy,
+      knowledgeInfluencedQuestion: false,
+      knowledgeTurn
+    };
+  }
+
+  if (knowledgeTurn.abstained || knowledgeTurn.citations.length === 0) {
+    return {
+      precedenceWinner: baseStrategy ? "base_sade_fallback" : "none",
+      reason: "no_admissible_verified_knowledge",
+      effectiveStrategy: baseStrategy,
+      knowledgeInfluencedQuestion: false,
+      knowledgeTurn
+    };
+  }
+
+  const selectedObj = {
+    questionId: `s07_${knowledgeTurn.strategySelection.strategy.id}_${knowledgeTurn.strategyTrace.traceHash.slice(0, 8)}`,
+    strategyType: `knowledge_${knowledgeTurn.strategySelection.strategy.id}`,
+    questionText: knowledgeTurn.socraticQuestionTr,
+    rationale: knowledgeTurn.strategySelection.rationaleTr,
+    plainUserExplanationTr: `${knowledgeTurn.strategySelection.strategy.labelTr}: doğrulanmış felsefi kaynaklardaki ilkesel ayrımı sınamak için seçildi.`,
+    groundingRefs: knowledgeTurn.citations.map(c => c.unitId),
+    traceId: knowledgeTurn.strategyTrace.traceHash,
+    knowledgeDomain: KNOWLEDGE_DOMAINS.EXTERNAL,
+    targetPropositionIds: [],
+    targetFindingIds: []
+  };
+
+  return {
+    precedenceWinner: "knowledge_grounded_sade",
+    reason: "admissible_verified_knowledge_available",
+    effectiveStrategy: {
+      ...(baseStrategy || {}),
+      selected: selectedObj,
+      knowledgeStrategyActive: true,
+      knowledgeTraceHash: knowledgeTurn.strategyTrace.traceHash
+    },
+    knowledgeInfluencedQuestion: true,
+    knowledgeTurn
   };
 }
 

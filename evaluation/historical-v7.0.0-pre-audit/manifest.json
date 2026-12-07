@@ -1,0 +1,23 @@
+{
+  "archiveId": "historical-v7.0.0-pre-audit",
+  "preservedAt": "2026-12-08T01:17:00+03:00",
+  "sourceCommit": "fdda1f51d69a5b68a048c490eeff48e0f4a292c7",
+  "branch": "feature/sade-sprint-07-knowledge-intelligence",
+  "purpose": "Pre-merge integrity review öncesi üretilen ilk Sprint 07 değerlendirme raporlarını sessizce üzerine yazmadan metodolojik sınırlamalarıyla arşivler.",
+  "methodologicalLimitations": [
+    "knowledge-retrieval-report.json içindeki recallAt3 metriği gerçekte Hit Rate@3 (hitCount > 0 ? 1 : 0) olarak hesaplanmıştı ve alaka yargısı birim (unitId) düzeyinde değil filozof/kavram paylaşımı düzeyindeydi.",
+    "tr-philosophical-knowledge-v1.json ve tr-knowledge-retrieval-v1.json sorguları doğrudan korpus ifadelerinden, yazar adlarından ve eser başlıklarından türetildiği için döngüsel (corpus-lookup) nitelikteydi.",
+    "knowledge-dialogue-report.json çok turlu diyalog yerine tek turlu runKnowledgeReasoningTurn çağrılarını ve sabit integrityAudit bayraklarını kontrol ediyordu.",
+    "source-registry.js içinde src_descartes_meditations kaydı hatalı biçimde Discourse on the Method (PG #59) bağlantısını taşıyordu; Farabi, Sartre ve Arendt için SEP ikincil makaleleri birincil eser olarak sınıflandırılmıştı.",
+    "citation-engine.js 0.22 sözcüksel kök örtüşmesine dayanıyor ve ters anlamlı/olumsuzlanmış ifadeleri semantik destekten ayırmıyordu."
+  ],
+  "files": [
+    "affinity-v2-report.json",
+    "epistemic-report.json",
+    "knowledge-dialogue-report.json",
+    "knowledge-index-manifest.json",
+    "knowledge-report.json",
+    "knowledge-retrieval-report.json",
+    "ontology-report.json"
+  ]
+}

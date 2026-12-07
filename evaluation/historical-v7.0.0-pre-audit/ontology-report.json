@@ -1,0 +1,54 @@
+{
+  "suite": "eval:ontology",
+  "version": "7.0.0",
+  "passed": 8,
+  "total": 8,
+  "passRate": 1,
+  "counts": {
+    "concepts": 44,
+    "philosophers": 16,
+    "sources": 28,
+    "relations": 176
+  },
+  "checks": [
+    {
+      "id": "ont_01_valid",
+      "passed": true
+    },
+    {
+      "id": "ont_02_concepts_40plus",
+      "passed": true,
+      "count": 44
+    },
+    {
+      "id": "ont_03_relations_150plus",
+      "passed": true,
+      "count": 176
+    },
+    {
+      "id": "ont_04_related_to_non_transitive",
+      "passed": true
+    },
+    {
+      "id": "ont_05_associated_with_non_transitive",
+      "passed": true
+    },
+    {
+      "id": "ont_06_freedom_disambiguation",
+      "passed": true
+    },
+    {
+      "id": "ont_07_turkish_concept_detection",
+      "passed": true,
+      "detectedIds": [
+        "free_will",
+        "determinism",
+        "duty"
+      ]
+    },
+    {
+      "id": "ont_08_graph_snapshot",
+      "passed": true
+    }
+  ]
+}

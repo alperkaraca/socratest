@@ -1,0 +1,9 @@
+{
+  "suite": "eval:affinity",
+  "version": "7.0.0",
+  "passed": 32,
+  "total": 32,
+  "passRate": 1,
+  "zeroPercentagesEnforced": true,
+  "failures": []
+}

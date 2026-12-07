@@ -1,11 +1,17 @@
 /**
- * Socratest Sprint 07 (v7.0.0) — Epistemic Intelligence & Source Conflict Management (§19–§22)
+ * Socratest Sprint 07 (v7.0.0) — Epistemic Intelligence & Proposition-Level Conflict Management (§19–§22 + Pre-Merge Review §8)
  *
  * Implements:
  *  - Explicit epistemic status transitions (validated against ALLOWED_EPISTEMIC_TRANSITIONS)
  *  - Multi-dimensional epistemic assessment (NO single universal "truth score")
- *  - 6-type philosophical disagreement detection & preservation (no false consensus)
- *  - Historical/Platonic/Socratest distinction check for Socrates references
+ *  - Proposition-level philosophical disagreement detection & preservation (NO false consensus,
+ *    and NO inferring disagreement merely because two philosophers from different schools share a concept)
+ *  - Explicit distinction between:
+ *      1. actual_opposition (same stanceAxis, opposing stanceDirections)
+ *      2. partial_disagreement (attested cross-axis normative/epistemic tension pair)
+ *      3. terminological_ambiguity (distinct senses of an ambiguous concept, e.g., liberty vs free_will)
+ *      4. contextual_difference (explicitly attested distinct historical/normative scopes)
+ *      5. conceptual_association_only (shared concept WITHOUT proposition-level opposition — NOT a conflict)
  */
 
 import {
@@ -17,14 +23,33 @@ import { SOURCE_BY_ID } from "./source-registry.js";
 
 export const EPISTEMIC_ENGINE_VERSION = "7.0.0";
 
+// Explicit attested cross-axis partial tensions (proposition-level, NOT merely school difference)
+const ATTESTED_PARTIAL_TENSION_PAIRS = Object.freeze([
+  { axisA: "free_will_vs_determinism", dirA: "determinist", axisB: "compatibilism", dirB: "pro", type: "partial_disagreement", labelTr: "Katı belirlenimcilik ile bağdaşırcılık arasındaki sorumluluk gerilimi" },
+  { axisA: "free_will_vs_determinism", dirA: "radical_freedom", axisB: "compatibilism", dirB: "pro", type: "partial_disagreement", labelTr: "Radikal özgürlük ile bağdaşırcı özgürlük arasındaki kapsam gerilimi" },
+  { axisA: "deontology_vs_consequentialism", dirA: "deontology", axisB: "virtue_ethics", dirB: "pro", type: "partial_disagreement", labelTr: "Kural/ödev temelli etik ile karakter/erdem temelli etik arasındaki öncelik farkı" },
+  { axisA: "deontology_vs_consequentialism", dirA: "consequentialism", axisB: "virtue_ethics", dirB: "pro", type: "partial_disagreement", labelTr: "Sonuççu fayda hesabı ile erdem odaklı iyi yaşam arasındaki ölçüt farkı" },
+  { axisA: "human_dignity", dirA: "pro", axisB: "deontology_vs_consequentialism", dirB: "consequentialism", type: "normative_disagreement", labelTr: "İnsan onurunun araçsallaştırılmazlığı ile toplam fayda ölçütü arasındaki normatif gerilim" },
+  { axisA: "epistemic_humility", dirA: "pro", axisB: "rational_epistemology", dirB: "pro", type: "interpretive_disagreement", labelTr: "Sokratik kuşkucu alçakgönüllülük ile akılcı kesinlik arayışı arasındaki gerilim" },
+  { axisA: "independent_moral_standard", dirA: "pro", axisB: "genealogical_critique", dirB: "pro", type: "normative_disagreement", labelTr: "Evrensel/bağımsız ahlak ölçütü ile tarihsel-soykütüksel değer eleştirisi arasındaki gerilim" }
+]);
+
+// Concepts with documented terminological ambiguity across distinct philosophical senses
+const TERMINOLOGICAL_SENSE_PAIRS = Object.freeze([
+  { conceptA: "liberty", conceptB: "free_will", noteTr: "Siyasal özgürlük (dış müdahalesizlik) ile metafizik özgür irade (nedensel bağımsızlık) farklı felsefi anlamlarda kullanılmaktadır." },
+  { conceptA: "liberty", conceptB: "autonomy", noteTr: "Dış müdahalesizlik anlamındaki özgürlük ile ahlaki öz-yasama anlamındaki özerklik farklı kavramlardır." },
+  { conceptA: "justice", conceptB: "utility", noteTr: "Hak/adalet önceliği ile toplumsal fayda ölçütü farklı normatif ölçütlere dayanır." }
+]);
+
 /**
  * Validate and perform an epistemic status transition (§19).
  */
 export function transitionEpistemicStatus(currentStatus, targetStatus, justification = "") {
-  if (!(Array.isArray(EPISTEMIC_STATUSES) ? EPISTEMIC_STATUSES : Object.keys(EPISTEMIC_STATUSES)).includes(currentStatus)) {
+  const validKeys = Array.isArray(EPISTEMIC_STATUSES) ? EPISTEMIC_STATUSES : Object.keys(EPISTEMIC_STATUSES);
+  if (!validKeys.includes(currentStatus)) {
     return { allowed: false, reason: `invalid_current_status:${currentStatus}` };
   }
-  if (!(Array.isArray(EPISTEMIC_STATUSES) ? EPISTEMIC_STATUSES : Object.keys(EPISTEMIC_STATUSES)).includes(targetStatus)) {
+  if (!validKeys.includes(targetStatus)) {
     return { allowed: false, reason: `invalid_target_status:${targetStatus}` };
   }
   if (currentStatus === targetStatus) {
@@ -54,17 +79,17 @@ export function transitionEpistemicStatus(currentStatus, targetStatus, justifica
 export function assessEpistemicProfile(unit) {
   const src = SOURCE_BY_ID[unit.sourceId];
   const isPrimary = src?.sourceType === "primary_philosophical_work";
-  const isAcademicRef = src?.sourceType === "academic_encyclopedia_reference";
+  const isAcademicRef = src?.sourceType === "academic_encyclopedia_entry" || src?.sourceType === "academic_encyclopedia_reference";
 
   const sourceReliability = isPrimary
-    ? "primary_canonical_work"
+    ? "primary_canonical_work_metadata_verified"
     : isAcademicRef
-      ? "peer_reviewed_academic_reference"
+      ? "secondary_academic_encyclopedia_reference"
       : "secondary_curated_source";
 
-  const textualSupport = unit.translationStatus === "original_turkish_analytical_summary"
-    ? "original_analytical_summary_grounded_in_verified_work"
-    : "direct_public_domain_excerpt";
+  const textualSupport = unit.originalPassageInspected
+    ? "direct_public_domain_excerpt"
+    : "original_analytical_summary_grounded_in_verified_metadata";
 
   const interpretiveConsensus = unit.interpretationStatus === "widely_attested"
     ? "widely_attested_in_scholarship"
@@ -78,10 +103,13 @@ export function assessEpistemicProfile(unit) {
   if (unit.philosopherId === "socrates") {
     epistemicCaveatsTr.push("Tarihsel Sokrates'in yazılı eseri yoktur; bu bilgi Platon'un edebi diyaloğundaki aktarıma dayanır.");
   }
-  if (unit.translationStatus === "original_turkish_analytical_summary") {
-    epistemicCaveatsTr.push("Metin doğrudan çeviri alıntısı değil, doğrulanmış esere dayalı özgün Türkçe analitik özettir.");
+  if (!isPrimary && isAcademicRef) {
+    epistemicCaveatsTr.push("Bağlantı verilen kaynak doğrudan birincil eser değil, Stanford Felsefe Ansiklopedisi (SEP) ikincil akademik referansıdır.");
   }
-  if (unit.epistemicStatus === "disputed_philosophical_claim" || unit.interpretationStatus === "debated") {
+  if (unit.translationStatus === "original_turkish_analytical_summary") {
+    epistemicCaveatsTr.push("Metin doğrudan çeviri alıntısı değil, doğrulanmış bibliyografik kayda dayalı özgün Türkçe analitik özettir.");
+  }
+  if (unit.epistemicStatus === "disputed_interpretation" || unit.interpretationStatus === "debated") {
     epistemicCaveatsTr.push("Bu konum felsefe literatüründe tartışmalıdır ve tekil doğru olarak sunulmaz.");
   }
 
@@ -89,7 +117,6 @@ export function assessEpistemicProfile(unit) {
     unitId: unit.unitId,
     claimId: unit.claimId,
     epistemicStatus: unit.epistemicStatus,
-    // Explicitly no single truthScore
     universalTruthScore: null,
     dimensions: {
       sourceReliability,
@@ -102,12 +129,41 @@ export function assessEpistemicProfile(unit) {
   };
 }
 
+function matchPartialTensionPair(a, b) {
+  if (!a.stanceAxis || !b.stanceAxis) return null;
+  for (const p of ATTESTED_PARTIAL_TENSION_PAIRS) {
+    const fwd = a.stanceAxis === p.axisA && a.stanceDirection === p.dirA && b.stanceAxis === p.axisB && b.stanceDirection === p.dirB;
+    const rev = b.stanceAxis === p.axisA && b.stanceDirection === p.dirA && a.stanceAxis === p.axisB && a.stanceDirection === p.dirB;
+    if (fwd || rev) return p;
+  }
+  return null;
+}
+
+function matchTerminologicalSenseDifference(a, b) {
+  const setA = new Set(a.concepts || []);
+  const setB = new Set(b.concepts || []);
+  for (const pair of TERMINOLOGICAL_SENSE_PAIRS) {
+    const aHasAOnly = setA.has(pair.conceptA) && !setA.has(pair.conceptB);
+    const bHasBOnly = setB.has(pair.conceptB) && !setB.has(pair.conceptA);
+    const aHasBOnly = setA.has(pair.conceptB) && !setA.has(pair.conceptA);
+    const bHasAOnly = setB.has(pair.conceptA) && !setB.has(pair.conceptB);
+    if ((aHasAOnly && bHasBOnly) || (aHasBOnly && bHasAOnly)) {
+      return pair;
+    }
+  }
+  return null;
+}
+
 /**
- * §21 Detect and classify disagreements across a set of retrieved philosophical knowledge units.
- * Preserves competing viewpoints cleanly without manufacturing false consensus.
+ * §21 + Pre-Merge Review §8: Proposition-level philosophical conflict detection.
+ *
+ * Strictly requires explicit proposition-level evidence (opposing stanceDirections on a shared stanceAxis,
+ * attested partial-tension pairs, or explicit terminological sense divergence).
+ * NEVER infers disagreement merely because two philosophers from different schools share a concept.
  */
 export function analyzeSourceConflicts(units = []) {
   const conflicts = [];
+  const conceptualAssociations = [];
   const seenPairs = new Set();
 
   for (let i = 0; i < units.length; i++) {
@@ -118,52 +174,75 @@ export function analyzeSourceConflicts(units = []) {
 
       const pairKey = [a.unitId, b.unitId].sort().join("::");
       if (seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
 
       const sharedConcepts = (a.concepts || []).filter(c => (b.concepts || []).includes(c));
-      const sameAxisOpposite = a.stanceAxis && b.stanceAxis && a.stanceAxis === b.stanceAxis &&
-        a.stanceDirection && b.stanceDirection && a.stanceDirection !== b.stanceDirection;
+      const sameAxis = Boolean(a.stanceAxis && b.stanceAxis && a.stanceAxis === b.stanceAxis);
+      const sameAxisOpposite = sameAxis && Boolean(a.stanceDirection && b.stanceDirection && a.stanceDirection !== b.stanceDirection);
+      const explicitOpposingRef =
+        (Array.isArray(a.opposingEvidence) && a.opposingEvidence.includes(b.unitId)) ||
+        (Array.isArray(b.opposingEvidence) && b.opposingEvidence.includes(a.unitId));
 
-      // Classify disagreement type
       let disagreementType = null;
+      let relationCategory = null;
       let explanationTr = "";
+      let evidenceBasis = null;
 
-      if (sameAxisOpposite) {
-        if (["duty_vs_consequence", "virtue_vs_rule", "harm_principle", "moral_absolutism", "justice_as_fairness"].includes(a.stanceAxis)) {
+      if (sameAxisOpposite || explicitOpposingRef) {
+        relationCategory = "actual_opposition";
+        evidenceBasis = sameAxisOpposite
+          ? `explicit_opposing_stance_axis:${a.stanceAxis}(${a.stanceDirection}_vs_${b.stanceDirection})`
+          : "explicit_opposing_unit_reference";
+
+        if (["deontology_vs_consequentialism", "duty_vs_consequence", "human_dignity", "absolute_honesty", "harm_principle", "moral_absolutism", "individual_judgment"].includes(a.stanceAxis)) {
           disagreementType = "normative_disagreement";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ve ${b.philosopherNameTr || b.attributedAuthor}, aynı ahlaki/normatif eksende (${a.stanceAxis}) farklı öncelikler savunur.`;
-        } else if (["free_will_vs_determinism", "freedom_vs_security", "state_authority"].includes(a.stanceAxis)) {
-          disagreementType = "historical_context_difference";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} bu kavramı farklı kuramsal çerçeveler içinden kurar.`;
-        } else if (["rationalism_vs_empiricism", "epistemic_certainty", "causality_epistemology"].includes(a.stanceAxis)) {
+          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ve ${b.philosopherNameTr || b.attributedAuthor}, aynı normatif eksende (${a.stanceAxis}) doğrudan karşıt önermeler savunur.`;
+        } else if (["rational_epistemology", "epistemic_certainty", "causality_epistemology"].includes(a.stanceAxis)) {
           disagreementType = "factual_disagreement";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ve ${b.philosopherNameTr || b.attributedAuthor}, bilginin ve nedenselliğin kaynağı konusunda deneyimsel ve akılcı temeller arasında ayrışır.`;
+          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ve ${b.philosopherNameTr || b.attributedAuthor}, bilginin ve nedenselliğin kaynağı konusunda doğrudan karşıt epistemik tezler ileri sürer.`;
+        } else if (["free_will_vs_determinism"].includes(a.stanceAxis)) {
+          disagreementType = "interpretive_disagreement";
+          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ve ${b.philosopherNameTr || b.attributedAuthor}, özgür irade ile nedensel belirlenim ilişkisinde karşıt önermeler savunur.`;
         } else {
           disagreementType = "interpretive_disagreement";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} bu konuda karşıt yorumlar geliştirir.`;
+          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} bu önerme ekseninde doğrudan karşıt konumlar savunur.`;
         }
-      } else if (sharedConcepts.length > 0 && a.philosophicalSchool !== b.philosophicalSchool) {
-        // Check well-known conceptual / historical tensions
-        const conceptsSet = new Set(sharedConcepts);
-        if (conceptsSet.has("liberty") && conceptsSet.has("authority")) {
-          disagreementType = "normative_disagreement";
-          explanationTr = `Özgürlük ve otorite dengesinde ${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} farklı öncelikler tanımlar.`;
-        } else if (conceptsSet.has("free_will") || conceptsSet.has("determinism")) {
-          disagreementType = "terminological_disagreement";
-          explanationTr = `Özgür irade ve belirlenim kavramları ${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} tarafından farklı tanımlanır.`;
-        } else if (conceptsSet.has("moral_relativism") || conceptsSet.has("moral_obligation") || conceptsSet.has("truth")) {
-          disagreementType = "normative_disagreement";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} (${a.philosophicalSchool}) ile ${b.philosopherNameTr || b.attributedAuthor} (${b.philosophicalSchool}) ahlaki yükümlülük ve hakikatin kaynağı konusunda ayrışır.`;
-        } else if (conceptsSet.has("justice") || conceptsSet.has("duty") || conceptsSet.has("consequentialism")) {
-          disagreementType = "historical_context_difference";
-          explanationTr = `${a.philosopherNameTr || a.attributedAuthor} (${a.philosophicalSchool}) ile ${b.philosopherNameTr || b.attributedAuthor} (${b.philosophicalSchool}) ortak kavramı farklı felsefi geleneklerden değerlendirir.`;
+      } else {
+        const partial = matchPartialTensionPair(a, b);
+        if (partial) {
+          relationCategory = "partial_disagreement";
+          evidenceBasis = `attested_partial_tension:${a.stanceAxis}(${a.stanceDirection})_vs_${b.stanceAxis}(${b.stanceDirection})`;
+          disagreementType = DISAGREEMENT_TYPES.includes(partial.type) ? partial.type : "normative_disagreement";
+          explanationTr = `${partial.labelTr}: ${a.philosopherNameTr || a.attributedAuthor} ile ${b.philosopherNameTr || b.attributedAuthor} farklı öncelik ölçütleri kullanır.`;
+        } else {
+          const termDiff = matchTerminologicalSenseDifference(a, b);
+          if (termDiff && sharedConcepts.length > 0) {
+            relationCategory = "terminological_ambiguity";
+            evidenceBasis = `terminological_sense_divergence:${termDiff.conceptA}_vs_${termDiff.conceptB}`;
+            disagreementType = "terminological_disagreement";
+            explanationTr = termDiff.noteTr;
+          } else if (sharedConcepts.length > 0) {
+            // Shared concept WITHOUT proposition-level opposition is NOT a conflict!
+            conceptualAssociations.push({
+              relationCategory: "conceptual_association_only",
+              isDisagreement: false,
+              sharedConcepts,
+              unitA: a.unitId,
+              unitB: b.unitId,
+              philosopherA: a.philosopherNameTr || a.attributedAuthor,
+              philosopherB: b.philosopherNameTr || b.attributedAuthor,
+              noteTr: "Ortak kavram paylaşımı tek başına felsefi çelişki veya karşıtlık kanıtı değildir."
+            });
+          }
         }
       }
 
       if (disagreementType && DISAGREEMENT_TYPES.includes(disagreementType)) {
-        seenPairs.add(pairKey);
         conflicts.push({
           conflictId: `cnf_${conflicts.length + 1}`,
           disagreementType,
+          relationCategory,
+          evidenceBasis,
           sharedConcepts,
           stanceAxis: sameAxisOpposite ? a.stanceAxis : null,
           positionA: {
@@ -171,6 +250,8 @@ export function analyzeSourceConflicts(units = []) {
             philosopherId: a.philosopherId,
             philosopherNameTr: a.philosopherNameTr || a.attributedAuthor,
             school: a.philosophicalSchool,
+            stanceAxis: a.stanceAxis || null,
+            stanceDirection: a.stanceDirection || null,
             statement: a.statement
           },
           positionB: {
@@ -178,6 +259,8 @@ export function analyzeSourceConflicts(units = []) {
             philosopherId: b.philosopherId,
             philosopherNameTr: b.philosopherNameTr || b.attributedAuthor,
             school: b.philosophicalSchool,
+            stanceAxis: b.stanceAxis || null,
+            stanceDirection: b.stanceDirection || null,
             statement: b.statement
           },
           explanationTr,
@@ -191,6 +274,7 @@ export function analyzeSourceConflicts(units = []) {
     hasConflicts: conflicts.length > 0,
     conflictCount: conflicts.length,
     conflicts,
+    conceptualAssociations,
     synthesisPolicy: "preserve_competing_views_without_false_consensus"
   };
 }

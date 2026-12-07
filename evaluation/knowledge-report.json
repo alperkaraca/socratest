@@ -1,7 +1,19 @@
 {
   "suite": "eval:knowledge",
+  "evaluationTrack": "corpus_lookup_regression",
+  "circularityDisclosureTr": "Bu paket korpus ifadelerinden türetilen bir regresyon (corpus_lookup_regression) testidir; bağımsız genelleme kanıtı değildir. Bağımsız genelleme için knowledge-retrieval-report.json içindeki paraphrase_generalization ve independent_holdout izlerine bakılmalıdır.",
   "version": "7.0.0",
   "dataset": "tr-philosophical-knowledge-v1",
+  "sourceCoverage": {
+    "registryVersion": "7.0.0",
+    "totalSources": 28,
+    "verifiedPrimarySources": 19,
+    "secondaryAcademicSources": 9,
+    "secondaryReferencingCopyrightedPrimaryWork": 5,
+    "thematicEncyclopediaEntries": 4,
+    "primaryCoverageRate": 0.6786,
+    "originalFullTextsHashed": 0
+  },
   "passed": 124,
   "total": 124,
   "passRate": 1,

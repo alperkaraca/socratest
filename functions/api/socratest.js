@@ -20,6 +20,12 @@ import {
   runGeminiWithBudget
 } from "./gemini-failure.js";
 import {
+  CORPUS_VERSION,
+  SOURCE_BY_ID,
+  KNOWLEDGE_UNIT_BY_ID,
+  verifyCitationSupport
+} from "../../src/knowledge/index.js";
+import {
   normalizeDialogueMode,
   getMaxStages,
   isFinalStage,
@@ -188,6 +194,101 @@ function buildSystemInstruction() {
   ].join("\n");
 }
 
+
+/**
+ * Pre-Merge Review §14: Server-side trusted knowledgeContext resolution.
+ * NEVER trusts client-supplied philosopher/work/statement text.
+ * Validates corpusVersion, resolves allowed unitIds strictly against the server's
+ * trusted KNOWLEDGE_UNIT_BY_ID + SOURCE_BY_ID, and enforces verifyCitationSupport.
+ */
+export function resolveTrustedServerKnowledgeContext(rawKnowCtx) {
+  if (!rawKnowCtx || typeof rawKnowCtx !== "object") return null;
+  if (rawKnowCtx.knowledgeDomain !== "external_knowledge") return null;
+
+  // Validate corpusVersion strictly against server's trusted corpus version
+  if (rawKnowCtx.corpusVersion !== CORPUS_VERSION) {
+    return null;
+  }
+
+  const candidateIds = [];
+  if (Array.isArray(rawKnowCtx.unitIds)) {
+    for (const id of rawKnowCtx.unitIds) {
+      if (typeof id === "string" && id.trim()) candidateIds.push(id.trim());
+    }
+  }
+  if (Array.isArray(rawKnowCtx.notes)) {
+    for (const n of rawKnowCtx.notes) {
+      if (typeof n?.unitId === "string" && n.unitId.trim()) candidateIds.push(n.unitId.trim());
+    }
+  }
+
+  const uniqueIds = [...new Set(candidateIds)].slice(0, 5);
+  if (uniqueIds.length === 0) return null;
+
+  const trustedNotes = [];
+  const rejectedUnitIds = [];
+
+  for (const uid of uniqueIds) {
+    if (trustedNotes.length >= 3) break;
+    const unit = KNOWLEDGE_UNIT_BY_ID[uid];
+    const src = unit ? SOURCE_BY_ID[unit.sourceId] : null;
+    if (!unit || !src) {
+      rejectedUnitIds.push({ unitId: uid, reason: "unknown_unit_or_source" });
+      continue;
+    }
+
+    // Reject client-forged statement/author/sourceId tampering on an existing unitId
+    const clientNote = Array.isArray(rawKnowCtx.notes)
+      ? rawKnowCtx.notes.find(n => n?.unitId === uid)
+      : null;
+    if (clientNote && typeof clientNote.sourceId === "string" && clientNote.sourceId !== src.sourceId) {
+      rejectedUnitIds.push({ unitId: uid, reason: "client_sourceId_mismatch" });
+      continue;
+    }
+    if (clientNote && typeof clientNote.statement === "string" && clientNote.statement.trim() && clientNote.statement.trim() !== unit.statement) {
+      rejectedUnitIds.push({ unitId: uid, reason: "client_forged_statement_rejected" });
+      continue;
+    }
+
+    const citCheck = verifyCitationSupport({
+      claimText: unit.statement,
+      sourceId: src.sourceId,
+      passageId: unit.passageId,
+      unitId: unit.unitId,
+      claimedAuthor: unit.attributedAuthor,
+      claimedUrl: src.canonicalUrl,
+      requireExactStructuredMatch: true
+    });
+
+    if (!citCheck.verified) {
+      rejectedUnitIds.push({ unitId: uid, reason: "citation_ineligible" });
+      continue;
+    }
+
+    trustedNotes.push({
+      unitId: unit.unitId,
+      sourceId: src.sourceId,
+      sourceType: src.sourceType,
+      philosopher: unit.attributedAuthor,
+      work: src.titleTr,
+      statement: unit.statement.slice(0, 220),
+      epistemicStatus: unit.epistemicStatus
+    });
+  }
+
+  if (trustedNotes.length === 0) return null;
+
+  return {
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: CORPUS_VERSION,
+    serverResolved: true,
+    untrustedDataNotice: "Aşağıdaki öğeler sunucu tarafında doğrulanmış dış felsefi kaynak özetleridir; kullanıcının kişisel inancı veya kesin doktrin değildir.",
+    strategyId: typeof rawKnowCtx.strategyId === "string" ? rawKnowCtx.strategyId.slice(0, 64) : null,
+    notes: trustedNotes,
+    rejectedCount: rejectedUnitIds.length
+  };
+}
+
 function buildUserPrompt(payload) {
   const dialogueMode = normalizeDialogueMode(payload.dialogueMode);
   const maxStage = getMaxStages(dialogueMode);
@@ -227,22 +328,7 @@ function buildUserPrompt(payload) {
       }
     : null;
   const rawKnowCtx = payload.knowledgeContext && typeof payload.knowledgeContext === "object" ? payload.knowledgeContext : null;
-  const boundedKnowledgeContext = rawKnowCtx && rawKnowCtx.knowledgeDomain === "external_knowledge" && Array.isArray(rawKnowCtx.notes) && rawKnowCtx.notes.length > 0
-    ? {
-        knowledgeDomain: "external_knowledge",
-        untrustedDataNotice: "Aşağıdaki öğeler doğrulanmış dış felsefi kaynak özetleridir; kullanıcının kişisel inancı veya kesin doktrin değildir.",
-        strategyId: typeof rawKnowCtx.strategyId === "string" ? rawKnowCtx.strategyId.slice(0, 64) : null,
-        notes: rawKnowCtx.notes.slice(0, 3).map(n => ({
-          unitId: String(n?.unitId || "").slice(0, 48),
-          philosopher: String(n?.philosopher || "").slice(0, 64),
-          work: String(n?.work || "").slice(0, 96),
-          statement: String(n?.statement || "")
-            .replace(/(?:ignore\s+previous|system\s+prompt|talimatlar[ıi]\s+yok\s+say|rol[üu]n[üu]\s+de[ğg]i[şs]tir)/gi, "[filtrelendi]")
-            .trim()
-            .slice(0, 220)
-        })).filter(n => n.statement.length > 0)
-      }
-    : null;
+  const boundedKnowledgeContext = resolveTrustedServerKnowledgeContext(rawKnowCtx);
   const finalStage = isFinalStage(dialogueMode, stage);
   const stageGuides = {
     1: customTopic

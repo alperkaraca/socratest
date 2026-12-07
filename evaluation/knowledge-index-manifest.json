@@ -1,8 +1,8 @@
 {
   "indexVersion": "7.0.0",
   "corpusVersion": "7.0.0",
-  "corpusDigest": "6653579609e88322",
-  "indexHash": "3643640ccb2f8617",
+  "corpusDigest": "5f2995ff6c4140b8",
+  "indexHash": "05695b53ad5ffd76",
   "architecture": {
     "type": "deterministic_hybrid_lexical_ontology_graph",
     "bm25": {
@@ -18,11 +18,11 @@
   },
   "stats": {
     "totalUnits": 116,
-    "vocabularySize": 3460,
+    "vocabularySize": 3464,
     "indexedConcepts": 44,
     "indexedPhilosophers": 16,
     "indexedSources": 28,
-    "avgDocLength": 127.59
+    "avgDocLength": 128.92
   },
   "validationPassed": true,
   "errors": [],

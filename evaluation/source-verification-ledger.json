@@ -1,0 +1,1026 @@
+{
+  "ledgerVersion": "7.0.0",
+  "auditDate": "2026-12-08",
+  "auditMethod": "web_metadata_audit_search_verified",
+  "coverageSummary": {
+    "registryVersion": "7.0.0",
+    "totalSources": 28,
+    "verifiedPrimarySources": 19,
+    "secondaryAcademicSources": 9,
+    "secondaryReferencingCopyrightedPrimaryWork": 5,
+    "thematicEncyclopediaEntries": 4,
+    "primaryCoverageRate": 0.6786,
+    "originalFullTextsHashed": 0
+  },
+  "provenanceDisclosure": {
+    "bibliographicMetadataHashed": true,
+    "originalFullTextsMirroredOrHashed": false,
+    "verbatimPassagesHashed": false,
+    "analyticalSummariesHashed": true,
+    "noteTr": "Kaynak kayıtlarındaki bibliographicMetadataHash yalnızca bibliyografik üst verinin özetidir; sourceDocumentHash ve sourcePassageHash dürüstçe null bırakılmıştır çünkü tam metinler yerel olarak barındırılmamış ve hashlenmemiştir."
+  },
+  "sources": [
+    {
+      "sourceId": "src_plato_apology",
+      "title": "Apology (Apologia Socratis)",
+      "titleTr": "Sokrates'in Savunması",
+      "author": "Plato",
+      "translator": "Benjamin Jowett (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 399 BCE (1871 Jowett trans.)",
+      "edition": "Project Gutenberg EBook #1656",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/1656",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Apology (Apologia Socratis)",
+        "titleTr": "Sokrates'in Savunması",
+        "author": "Plato",
+        "originalPublicationDate": "c. 399 BCE (1871 Jowett trans.)"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Apology (Apologia Socratis)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/1656"
+      },
+      "bibliographicMetadataHash": "f9d706576956a75c",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_plato_euthyphro",
+      "title": "Euthyphro",
+      "titleTr": "Euthyphron",
+      "author": "Plato",
+      "translator": "Benjamin Jowett (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 399–395 BCE",
+      "edition": "Project Gutenberg EBook #1642",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/1642",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Euthyphro",
+        "titleTr": "Euthyphron",
+        "author": "Plato",
+        "originalPublicationDate": "c. 399–395 BCE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Euthyphro",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/1642"
+      },
+      "bibliographicMetadataHash": "c8ad6ad5e548521f",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 2
+    },
+    {
+      "sourceId": "src_plato_republic",
+      "title": "Republic (Politeia)",
+      "titleTr": "Devlet",
+      "author": "Plato",
+      "translator": "Benjamin Jowett (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 375 BCE",
+      "edition": "Project Gutenberg EBook #1497",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/1497",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Republic (Politeia)",
+        "titleTr": "Devlet",
+        "author": "Plato",
+        "originalPublicationDate": "c. 375 BCE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Republic (Politeia)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/1497"
+      },
+      "bibliographicMetadataHash": "42764b72fe315c67",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 6
+    },
+    {
+      "sourceId": "src_aristotle_nicomachean",
+      "title": "Nicomachean Ethics",
+      "titleTr": "Nikomakhos'a Etik",
+      "author": "Aristotle",
+      "translator": "Not listed in Project Gutenberg #8438 metadata (historical public-domain English translation)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 340 BCE",
+      "edition": "Project Gutenberg EBook #8438",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/8438",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Nicomachean Ethics",
+        "titleTr": "Nikomakhos'a Etik",
+        "author": "Aristotle",
+        "originalPublicationDate": "c. 340 BCE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Nicomachean Ethics",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/8438"
+      },
+      "bibliographicMetadataHash": "a19993034a3d0cb3",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 6
+    },
+    {
+      "sourceId": "src_aristotle_politics",
+      "title": "Politics: A Treatise on Government",
+      "titleTr": "Politika",
+      "author": "Aristotle",
+      "translator": "William Ellis (1730–1801, public domain)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 350 BCE",
+      "edition": "Project Gutenberg EBook #6762",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/6762",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Politics: A Treatise on Government",
+        "titleTr": "Politika",
+        "author": "Aristotle",
+        "originalPublicationDate": "c. 350 BCE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Politics: A Treatise on Government",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/6762"
+      },
+      "bibliographicMetadataHash": "c104ad21dc36abf9",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 1
+    },
+    {
+      "sourceId": "src_epicurus_menoeceus",
+      "title": "Letter to Menoeceus",
+      "titleTr": "Menoikeus'a Mektup",
+      "author": "Epicurus",
+      "translator": "Robert Drew Hicks (public domain, Diogenes Laertius Book X)",
+      "editor": null,
+      "publisher": "Perseus Digital Library / Wikisource",
+      "publicationDate": "c. 300 BCE",
+      "edition": "Diogenes Laertius, Lives of Eminent Philosophers X.122–135",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://en.wikisource.org/wiki/Letter_to_Menoeceus",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Letter to Menoeceus",
+        "titleTr": "Menoikeus'a Mektup",
+        "author": "Epicurus",
+        "originalPublicationDate": "c. 300 BCE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Letter to Menoeceus",
+        "publisher": "Perseus Digital Library / Wikisource",
+        "canonicalUrl": "https://en.wikisource.org/wiki/Letter_to_Menoeceus"
+      },
+      "bibliographicMetadataHash": "36a82b9fb603062b",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 5
+    },
+    {
+      "sourceId": "src_epictetus_enchiridion",
+      "title": "Enchiridion (The Manual)",
+      "titleTr": "Enkheiridion (El Kitabı)",
+      "author": "Epictetus (recorded by Arrian)",
+      "translator": "Thomas Wentworth Higginson (1823–1911, public domain)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 125 CE",
+      "edition": "Project Gutenberg EBook #45109",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/45109",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Enchiridion (The Manual)",
+        "titleTr": "Enkheiridion (El Kitabı)",
+        "author": "Epictetus (recorded by Arrian)",
+        "originalPublicationDate": "c. 125 CE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Enchiridion (The Manual)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/45109"
+      },
+      "bibliographicMetadataHash": "729ac2e5013ae648",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 5
+    },
+    {
+      "sourceId": "src_marcus_meditations",
+      "title": "Meditations",
+      "titleTr": "Kendime Düşünceler",
+      "author": "Marcus Aurelius",
+      "translator": "Not listed in Project Gutenberg #2680 metadata (public-domain English translation)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "c. 170–180 CE",
+      "edition": "Project Gutenberg EBook #2680",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/2680",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Meditations",
+        "titleTr": "Kendime Düşünceler",
+        "author": "Marcus Aurelius",
+        "originalPublicationDate": "c. 170–180 CE"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Meditations",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/2680"
+      },
+      "bibliographicMetadataHash": "5f117dda20ec6aaa",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 5
+    },
+    {
+      "sourceId": "src_farabi_virtuous_city",
+      "title": "al-Farabi: philosophy of society and religion (SEP — referencing Mabadi' Ara' Ahl al-Madina al-Fadila)",
+      "titleTr": "El-Medinetü'l-Fâzıla (SEP İkincil Akademik Referans)",
+      "author": "Al-Farabi (discussed in SEP entry)",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman (SEP)",
+      "publisher": "Stanford University (Stanford Encyclopedia of Philosophy)",
+      "publicationDate": "c. 940 CE (SEP entry, 2016)",
+      "edition": "SEP Secondary Reference Entry (modern Walzer OUP translation is copyrighted)",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/al-farabi-soc-rel/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_secondary_reference_record",
+      "referencedPrimaryWork": {
+        "title": "Mabadi' Ara' Ahl al-Madina al-Fadila (On the Perfect State)",
+        "titleTr": "El-Medinetü'l-Fâzıla (Erdemli Şehir)",
+        "author": "Al-Farabi",
+        "originalPublicationDate": "c. 940 CE",
+        "note": "Modern kritik baskı ve İngilizce çeviri (R. Walzer, OUP 1985) teliflidir; birincil metin yerel olarak barındırılmaz."
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "al-Farabi: philosophy of society and religion",
+        "publisher": "Stanford Encyclopedia of Philosophy",
+        "canonicalUrl": "https://plato.stanford.edu/entries/al-farabi-soc-rel/"
+      },
+      "bibliographicMetadataHash": "a4f71c63a199afd1",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 5
+    },
+    {
+      "sourceId": "src_descartes_meditations",
+      "title": "Meditations on First Philosophy",
+      "titleTr": "İlk Felsefe Üzerine Meditasyonlar",
+      "author": "René Descartes",
+      "translator": "John Veitch (first published 1853, reprinted 1901; public domain)",
+      "editor": null,
+      "publisher": "Wikisource",
+      "publicationDate": "1641 (1901 Veitch reprint)",
+      "edition": "Wikisource Public Domain Edition (John Veitch translation, 1901)",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://en.wikisource.org/wiki/Meditations_on_First_Philosophy",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Meditations on First Philosophy",
+        "titleTr": "İlk Felsefe Üzerine Meditasyonlar",
+        "author": "René Descartes",
+        "originalPublicationDate": "1641 (1901 Veitch reprint)"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Meditations on First Philosophy",
+        "publisher": "Wikisource",
+        "canonicalUrl": "https://en.wikisource.org/wiki/Meditations_on_First_Philosophy"
+      },
+      "bibliographicMetadataHash": "f4592a8a39a20427",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 6
+    },
+    {
+      "sourceId": "src_spinoza_ethics",
+      "title": "Ethics (Ethica, ordine geometrico demonstrata)",
+      "titleTr": "Etika",
+      "author": "Baruch Spinoza",
+      "translator": "R. H. M. Elwes (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1677",
+      "edition": "Project Gutenberg EBook #3800",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/3800",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Ethics (Ethica, ordine geometrico demonstrata)",
+        "titleTr": "Etika",
+        "author": "Baruch Spinoza",
+        "originalPublicationDate": "1677"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Ethics (Ethica, ordine geometrico demonstrata)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/3800"
+      },
+      "bibliographicMetadataHash": "1ebeca0657e6a342",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 7
+    },
+    {
+      "sourceId": "src_hume_enquiry",
+      "title": "An Enquiry Concerning Human Understanding",
+      "titleTr": "İnsan Anlığı Üzerine Bir Soruşturma",
+      "author": "David Hume",
+      "translator": null,
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1748",
+      "edition": "Project Gutenberg EBook #9662",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/9662",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "An Enquiry Concerning Human Understanding",
+        "titleTr": "İnsan Anlığı Üzerine Bir Soruşturma",
+        "author": "David Hume",
+        "originalPublicationDate": "1748"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "An Enquiry Concerning Human Understanding",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/9662"
+      },
+      "bibliographicMetadataHash": "95fa85dfd922f37e",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_hume_treatise",
+      "title": "A Treatise of Human Nature",
+      "titleTr": "İnsan Doğası Üzerine Bir İnceleme",
+      "author": "David Hume",
+      "translator": null,
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1739–1740",
+      "edition": "Project Gutenberg EBook #4705",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/4705",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "A Treatise of Human Nature",
+        "titleTr": "İnsan Doğası Üzerine Bir İnceleme",
+        "author": "David Hume",
+        "originalPublicationDate": "1739–1740"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "A Treatise of Human Nature",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/4705"
+      },
+      "bibliographicMetadataHash": "05cc32de6775b2dc",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 3
+    },
+    {
+      "sourceId": "src_kant_groundwork",
+      "title": "Fundamental Principles of the Metaphysic of Morals (Groundwork of the Metaphysics of Morals)",
+      "titleTr": "Ahlak Metafiziğinin Temellendirilmesi",
+      "author": "Immanuel Kant",
+      "translator": "Thomas Kingsmill Abbott (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1785",
+      "edition": "Project Gutenberg EBook #5682",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/5682",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Fundamental Principles of the Metaphysic of Morals (Groundwork of the Metaphysics of Morals)",
+        "titleTr": "Ahlak Metafiziğinin Temellendirilmesi",
+        "author": "Immanuel Kant",
+        "originalPublicationDate": "1785"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Fundamental Principles of the Metaphysic of Morals (Groundwork of the Metaphysics of Morals)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/5682"
+      },
+      "bibliographicMetadataHash": "c723a58ac71248eb",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 7
+    },
+    {
+      "sourceId": "src_kant_cpr",
+      "title": "Critique of Practical Reason",
+      "titleTr": "Pratik Aklın Eleştirisi",
+      "author": "Immanuel Kant",
+      "translator": "Thomas Kingsmill Abbott (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1788",
+      "edition": "Project Gutenberg EBook #5683",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/5683",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Critique of Practical Reason",
+        "titleTr": "Pratik Aklın Eleştirisi",
+        "author": "Immanuel Kant",
+        "originalPublicationDate": "1788"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Critique of Practical Reason",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/5683"
+      },
+      "bibliographicMetadataHash": "66e81560f7ec5408",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 1
+    },
+    {
+      "sourceId": "src_bentham_principles",
+      "title": "An Introduction to the Principles of Morals and Legislation",
+      "titleTr": "Ahlak ve Yasama İlkelerine Giriş",
+      "author": "Jeremy Bentham",
+      "translator": null,
+      "editor": null,
+      "publisher": "Wikisource / Clarendon Press (public domain)",
+      "publicationDate": "1789",
+      "edition": "1823 Revised Public Domain Edition",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://en.wikisource.org/wiki/An_Introduction_to_the_Principles_of_Morals_and_Legislation",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "An Introduction to the Principles of Morals and Legislation",
+        "titleTr": "Ahlak ve Yasama İlkelerine Giriş",
+        "author": "Jeremy Bentham",
+        "originalPublicationDate": "1789"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "An Introduction to the Principles of Morals and Legislation",
+        "publisher": "Wikisource / Clarendon Press (public domain)",
+        "canonicalUrl": "https://en.wikisource.org/wiki/An_Introduction_to_the_Principles_of_Morals_and_Legislation"
+      },
+      "bibliographicMetadataHash": "0962408be28576da",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 5
+    },
+    {
+      "sourceId": "src_mill_on_liberty",
+      "title": "On Liberty",
+      "titleTr": "Özgürlük Üzerine",
+      "author": "John Stuart Mill",
+      "translator": null,
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1859",
+      "edition": "Project Gutenberg EBook #34901",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/34901",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "On Liberty",
+        "titleTr": "Özgürlük Üzerine",
+        "author": "John Stuart Mill",
+        "originalPublicationDate": "1859"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "On Liberty",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/34901"
+      },
+      "bibliographicMetadataHash": "38fadda16fd4969c",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_mill_utilitarianism",
+      "title": "Utilitarianism",
+      "titleTr": "Faydacılık",
+      "author": "John Stuart Mill",
+      "translator": null,
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1861–1863",
+      "edition": "Project Gutenberg EBook #11224",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/11224",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Utilitarianism",
+        "titleTr": "Faydacılık",
+        "author": "John Stuart Mill",
+        "originalPublicationDate": "1861–1863"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Utilitarianism",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/11224"
+      },
+      "bibliographicMetadataHash": "8dc92d078ab5a958",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_nietzsche_bge",
+      "title": "Beyond Good and Evil",
+      "titleTr": "İyinin ve Kötünün Ötesinde",
+      "author": "Friedrich Nietzsche",
+      "translator": "Helen Zimmern (public domain English reference)",
+      "editor": null,
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1886",
+      "edition": "Project Gutenberg EBook #4363",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/4363",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "Beyond Good and Evil",
+        "titleTr": "İyinin ve Kötünün Ötesinde",
+        "author": "Friedrich Nietzsche",
+        "originalPublicationDate": "1886"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "Beyond Good and Evil",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/4363"
+      },
+      "bibliographicMetadataHash": "e7d3e0043b2a0e8f",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_nietzsche_genealogy",
+      "title": "The Genealogy of Morals (The Complete Works, Vol. 13)",
+      "titleTr": "Ahlakın Soykütüğü Üzerine",
+      "author": "Friedrich Nietzsche",
+      "translator": "Horace Barnett Samuel & J. M. Kennedy (public domain)",
+      "editor": "Oscar Levy",
+      "publisher": "Project Gutenberg",
+      "publicationDate": "1887",
+      "edition": "Project Gutenberg EBook #52319",
+      "sourceType": "primary_philosophical_work",
+      "canonicalUrl": "https://www.gutenberg.org/ebooks/52319",
+      "licenseStatus": "public_domain",
+      "redistributionPermission": "public_domain_excerpt_and_original_summary",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": {
+        "title": "The Genealogy of Morals (The Complete Works, Vol. 13)",
+        "titleTr": "Ahlakın Soykütüğü Üzerine",
+        "author": "Friedrich Nietzsche",
+        "originalPublicationDate": "1887"
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "primary_philosophical_work",
+        "title": "The Genealogy of Morals (The Complete Works, Vol. 13)",
+        "publisher": "Project Gutenberg",
+        "canonicalUrl": "https://www.gutenberg.org/ebooks/52319"
+      },
+      "bibliographicMetadataHash": "1de0cadaeccdf1ae",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only"
+      ],
+      "linkedUnitCount": 3
+    },
+    {
+      "sourceId": "src_sartre_existentialism",
+      "title": "Jean-Paul Sartre (SEP — referencing Existentialism Is a Humanism, 1946)",
+      "titleTr": "Varoluşçuluk Bir Hümanizmadır (SEP İkincil Akademik Referans)",
+      "author": "Jean-Paul Sartre (discussed in SEP entry)",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman (SEP)",
+      "publisher": "Stanford University (Stanford Encyclopedia of Philosophy)",
+      "publicationDate": "1946 (SEP entry)",
+      "edition": "SEP Secondary Reference Entry (primary work Éditions Nagel 1946 is copyrighted)",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/sartre/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_secondary_reference_record",
+      "referencedPrimaryWork": {
+        "title": "Existentialism Is a Humanism (L'existentialisme est un humanisme)",
+        "titleTr": "Varoluşçuluk Bir Hümanizmadır",
+        "author": "Jean-Paul Sartre",
+        "originalPublicationDate": "1946",
+        "note": "Telifli birincil eser; doğrudan metin kopyalanmaz, ikincil akademik referans (SEP) ile eşleştirilmiştir."
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Jean-Paul Sartre",
+        "publisher": "Stanford Encyclopedia of Philosophy",
+        "canonicalUrl": "https://plato.stanford.edu/entries/sartre/"
+      },
+      "bibliographicMetadataHash": "a900d3ae29a10f19",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_sartre_being_nothingness",
+      "title": "Jean-Paul Sartre (SEP — referencing Being and Nothingness, 1943)",
+      "titleTr": "Varlık ve Hiçlik (SEP İkincil Akademik Referans)",
+      "author": "Jean-Paul Sartre (discussed in SEP entry)",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman (SEP)",
+      "publisher": "Stanford University (Stanford Encyclopedia of Philosophy)",
+      "publicationDate": "1943 (SEP entry)",
+      "edition": "SEP Secondary Reference Entry (primary work Gallimard 1943 is copyrighted)",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/sartre/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_secondary_reference_record",
+      "referencedPrimaryWork": {
+        "title": "Being and Nothingness (L'Être et le Néant)",
+        "titleTr": "Varlık ve Hiçlik",
+        "author": "Jean-Paul Sartre",
+        "originalPublicationDate": "1943",
+        "note": "Telifli birincil eser; ikincil akademik referans (SEP) ile eşleştirilmiştir."
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Jean-Paul Sartre",
+        "publisher": "Stanford Encyclopedia of Philosophy",
+        "canonicalUrl": "https://plato.stanford.edu/entries/sartre/"
+      },
+      "bibliographicMetadataHash": "9cecabfd932c0181",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_arendt_human_condition",
+      "title": "Hannah Arendt (SEP — referencing The Human Condition, 1958)",
+      "titleTr": "İnsanlık Durumu (SEP İkincil Akademik Referans)",
+      "author": "Hannah Arendt (discussed in SEP entry)",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman (SEP)",
+      "publisher": "Stanford University (Stanford Encyclopedia of Philosophy)",
+      "publicationDate": "1958 (SEP entry)",
+      "edition": "SEP Secondary Reference Entry (primary work University of Chicago Press 1958 is copyrighted)",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/arendt/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_secondary_reference_record",
+      "referencedPrimaryWork": {
+        "title": "The Human Condition",
+        "titleTr": "İnsanlık Durumu",
+        "author": "Hannah Arendt",
+        "originalPublicationDate": "1958",
+        "note": "Telifli birincil eser; ikincil akademik referans (SEP) ile eşleştirilmiştir."
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Hannah Arendt",
+        "publisher": "Stanford Encyclopedia of Philosophy",
+        "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+      },
+      "bibliographicMetadataHash": "4a4b1829f55eb533",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_arendt_eichmann",
+      "title": "Hannah Arendt (SEP — referencing Eichmann in Jerusalem, 1963)",
+      "titleTr": "Kötülüğün Sıradanlığı (SEP İkincil Akademik Referans)",
+      "author": "Hannah Arendt (discussed in SEP entry)",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman (SEP)",
+      "publisher": "Stanford University (Stanford Encyclopedia of Philosophy)",
+      "publicationDate": "1963 (SEP entry)",
+      "edition": "SEP Secondary Reference Entry (primary work Viking Press 1963 is copyrighted)",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/arendt/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_secondary_reference_record",
+      "referencedPrimaryWork": {
+        "title": "Eichmann in Jerusalem: A Report on the Banality of Evil",
+        "titleTr": "Kötülüğün Sıradanlığı: Adolf Eichmann Kudüs'te",
+        "author": "Hannah Arendt",
+        "originalPublicationDate": "1963",
+        "note": "Telifli birincil eser; ikincil akademik referans (SEP) ile eşleştirilmiştir."
+      },
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Hannah Arendt",
+        "publisher": "Stanford Encyclopedia of Philosophy",
+        "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+      },
+      "bibliographicMetadataHash": "ab1d48ab8975a33f",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 3
+    },
+    {
+      "sourceId": "src_sep_epistemology",
+      "title": "Stanford Encyclopedia of Philosophy — Epistemology",
+      "titleTr": "Stanford Felsefe Ansiklopedisi — Epistemoloji",
+      "author": "Matthias Steup & Ram Neta",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman",
+      "publisher": "Stanford University (SEP)",
+      "publicationDate": "2024",
+      "edition": "SEP Reference Entry",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/epistemology/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": null,
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Stanford Encyclopedia of Philosophy — Epistemology",
+        "publisher": "Stanford University (SEP)",
+        "canonicalUrl": "https://plato.stanford.edu/entries/epistemology/"
+      },
+      "bibliographicMetadataHash": "cc0bc7f5af24c0e5",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_sep_free_will",
+      "title": "Stanford Encyclopedia of Philosophy — Free Will",
+      "titleTr": "Stanford Felsefe Ansiklopedisi — Özgür İrade",
+      "author": "Timothy O'Connor & Christopher Franklin",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman",
+      "publisher": "Stanford University (SEP)",
+      "publicationDate": "2022",
+      "edition": "SEP Reference Entry",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/freewill/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": null,
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Stanford Encyclopedia of Philosophy — Free Will",
+        "publisher": "Stanford University (SEP)",
+        "canonicalUrl": "https://plato.stanford.edu/entries/freewill/"
+      },
+      "bibliographicMetadataHash": "2d67a6a1eae89c8a",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 3
+    },
+    {
+      "sourceId": "src_sep_ethics",
+      "title": "Stanford Encyclopedia of Philosophy — Moral Relativism & Normative Ethics",
+      "titleTr": "Stanford Felsefe Ansiklopedisi — Ahlaki Görecelik ve Normatif Etik",
+      "author": "Chris Gowans",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman",
+      "publisher": "Stanford University (SEP)",
+      "publicationDate": "2021",
+      "edition": "SEP Reference Entry",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": null,
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Stanford Encyclopedia of Philosophy — Moral Relativism & Normative Ethics",
+        "publisher": "Stanford University (SEP)",
+        "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/"
+      },
+      "bibliographicMetadataHash": "42c12c1cb3a44334",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 4
+    },
+    {
+      "sourceId": "src_sep_political",
+      "title": "Stanford Encyclopedia of Philosophy — Social Contract & Political Legitimacy",
+      "titleTr": "Stanford Felsefe Ansiklopedisi — Toplum Sözleşmesi ve Siyasal Meşruiyet",
+      "author": "Fabienne Peter",
+      "translator": null,
+      "editor": "Edward N. Zalta & Uri Nodelman",
+      "publisher": "Stanford University (SEP)",
+      "publicationDate": "2023",
+      "edition": "SEP Reference Entry",
+      "sourceType": "academic_encyclopedia_entry",
+      "canonicalUrl": "https://plato.stanford.edu/entries/legitimacy/",
+      "licenseStatus": "copyrighted_academic_reference",
+      "redistributionPermission": "metadata_and_original_summary_only",
+      "verificationStatus": "verified_bibliographic_record",
+      "referencedPrimaryWork": null,
+      "consultedEvidenceSource": {
+        "sourceType": "academic_encyclopedia_entry",
+        "title": "Stanford Encyclopedia of Philosophy — Social Contract & Political Legitimacy",
+        "publisher": "Stanford University (SEP)",
+        "canonicalUrl": "https://plato.stanford.edu/entries/legitimacy/"
+      },
+      "bibliographicMetadataHash": "5d4e1c92319f2f25",
+      "sourceDocumentHash": null,
+      "originalTextInspected": false,
+      "verificationLimitations": [
+        "original_full_text_not_locally_mirrored_or_hashed",
+        "destination_verified_via_bibliographic_metadata_audit_only",
+        "consulted_url_is_secondary_encyclopedia_not_primary_work"
+      ],
+      "linkedUnitCount": 3
+    }
+  ]
+}

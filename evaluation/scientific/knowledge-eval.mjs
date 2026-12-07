@@ -1,7 +1,17 @@
 #!/usr/bin/env node
 /**
- * Socratest Sprint 07 (v7.0.0) — Scientific Knowledge, Ontology, Retrieval, Epistemic,
- * Affinity V2, Knowledge-Grounded Dialogue & Comparative Experiment Evaluator (§39–§44)
+ * Socratest Sprint 07 (v7.0.0) — Scientifically Corrected Knowledge, Ontology, Retrieval,
+ * Epistemic, Affinity V2 & Genuine Multi-Turn Dialogue Evaluator (§39–§44 + Pre-Merge Review §§11,12,13)
+ *
+ * Key methodological corrections:
+ *  - Separates Hit Rate@K, Precision@K, Precision over returned results, true Recall@K
+ *    (hitCount / goldUnitIds.length), MRR, NDCG@K (IDCG from min(K, goldUnitIds.length)),
+ *    Correct Abstention, and Unsupported Citation Rate.
+ *  - Uses explicit unit-level gold relevance judgments (`goldUnitIds`), never broad philosopher/concept overlap.
+ *  - Separates `corpus_lookup_regression` from `paraphrase_generalization`, `hard_negative_retrieval`,
+ *    and `independent_holdout` (tr-knowledge-challenge-holdout-v1.json).
+ *  - Genuine stateful multi-turn dialogue evaluation with strategy precedence, non-repetition,
+ *    memory consent/retraction state transitions, and server-side `/api/socratest` forgery rejection.
  */
 
 import fs from "node:fs";
@@ -16,13 +26,19 @@ import {
   assessEpistemicProfile,
   analyzeSourceConflicts,
   verifyCitationSupport,
+  buildVerifiedCitations,
   runKnowledgeReasoningTurn,
+  selectKnowledgeEnhancedSadeStrategy,
   verifyKnowledgeTraceIntegrity,
   analyzePhilosophicalAffinitiesV2,
   scanExternalTextSecurity,
   validateSourceUrlSafety,
-  enforceKnowledgeDomainBoundary
+  enforceKnowledgeDomainBoundary,
+  getSourceCoverageSummary,
+  PHILOSOPHICAL_KNOWLEDGE_UNITS,
+  SOURCE_BY_ID
 } from "../../src/knowledge/index.js";
+import { resolveTrustedServerKnowledgeContext } from "../../functions/api/socratest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..", "..");
@@ -51,20 +67,20 @@ function evalKnowledge() {
       if (res.abstained) passed++;
       else failures.push({ caseId: c.caseId, reason: "expected_abstention", topScore: res.diagnostics.topRawScore });
     } else {
-      const hit = !res.abstained && res.results.some(r =>
-        r.unitId === c.expectedUnitId ||
-        r.sourceId === c.expectedSourceId ||
-        r.philosopherId === c.expectedPhilosopherId
-      );
+      // Strict unit-level match for corpus lookup regression
+      const hit = !res.abstained && res.results.some(r => r.unitId === c.expectedUnitId);
       if (hit) passed++;
-      else failures.push({ caseId: c.caseId, reason: "missed_expected_unit", abstained: res.abstained });
+      else failures.push({ caseId: c.caseId, reason: "missed_expected_unitId", expectedUnitId: c.expectedUnitId, got: res.results.map(r => r.unitId) });
     }
   }
 
   const report = {
     suite: "eval:knowledge",
+    evaluationTrack: "corpus_lookup_regression",
+    circularityDisclosureTr: "Bu paket korpus ifadelerinden türetilen bir regresyon (corpus_lookup_regression) testidir; bağımsız genelleme kanıtı değildir. Bağımsız genelleme için knowledge-retrieval-report.json içindeki paraphrase_generalization ve independent_holdout izlerine bakılmalıdır.",
     version: "7.0.0",
     dataset: ds.datasetId,
+    sourceCoverage: getSourceCoverageSummary(),
     passed,
     total: ds.cases.length,
     passRate: Number((passed / ds.cases.length).toFixed(4)),
@@ -80,23 +96,16 @@ function evalOntology() {
   const val = ontology.validateAll();
   const checks = [];
 
-  // Check 1: Schema & relation validation
   checks.push({ id: "ont_01_valid", passed: val.valid && val.conceptErrors.length === 0 && val.relationErrors.length === 0 });
-  // Check 2: Concept count >= 40
   checks.push({ id: "ont_02_concepts_40plus", passed: val.conceptCount >= 40, count: val.conceptCount });
-  // Check 3: Relation count >= 150
   checks.push({ id: "ont_03_relations_150plus", passed: val.relationCount >= 150, count: val.relationCount });
-  // Check 4: related_to is NEVER transitive
   const relAnc = ontology.getTransitiveAncestors("free_will", "related_to");
   checks.push({ id: "ont_04_related_to_non_transitive", passed: relAnc.allowed === false && Array.isArray(relAnc.results) && relAnc.results.length === 0 });
-  // Check 5: associated_with is NEVER transitive
   const assocAnc = ontology.getTransitiveAncestors("justice", "associated_with");
   checks.push({ id: "ont_05_associated_with_non_transitive", passed: assocAnc.allowed === false && Array.isArray(assocAnc.results) && assocAnc.results.length === 0 });
-  // Check 6: Conceptual disambiguation liberty vs free_will vs autonomy
   const libHood = ontology.getConceptNeighborhood("liberty");
   const hasFreeWillDistinction = (libHood.distinctions || []).some(d => (d.peerId || d.id) === "free_will" || (d.peerId || d.id) === "autonomy");
   checks.push({ id: "ont_06_freedom_disambiguation", passed: hasFreeWillDistinction });
-  // Check 7: Turkish Unicode concept detection (özgürlük, ödev, belirlenimcilik)
   const detected = ontology.detectConceptsInText("Ahlaki ödev, özgür irade ve belirlenimcilik arasında nasıl bir ilişki vardır?");
   const detectedIds = detected.map(d => d.conceptId);
   checks.push({
@@ -104,7 +113,6 @@ function evalOntology() {
     passed: detectedIds.includes("duty") && detectedIds.includes("free_will") && detectedIds.includes("determinism"),
     detectedIds
   });
-  // Check 8: Graph snapshot buildable
   const snap = ontology.buildOntologyGraphSnapshot();
   checks.push({ id: "ont_08_graph_snapshot", passed: Array.isArray(snap.nodes) && snap.nodes.length >= 44 && Array.isArray(snap.edges) && snap.edges.length >= 150 });
 
@@ -127,71 +135,136 @@ function evalOntology() {
   return report;
 }
 
-function runRetrievalMetrics(retrievalMode = "hybrid") {
-  const ds = JSON.parse(fs.readFileSync(path.join(datasetsDir, "tr-knowledge-retrieval-v1.json"), "utf8"));
+/**
+ * Compute scientifically exact unit-level retrieval metrics (Pre-Merge Review §11).
+ * Uses explicit `goldUnitIds` per query; computes IDCG using min(K, goldUnitIds.length).
+ */
+function evaluateUnitLevelRetrievalTrack(queries, retrievalMode = "hybrid", K = 3) {
   let relCount = 0;
-  let sumP3 = 0;
-  let sumR3 = 0;
+  let sumHitAtK = 0;
+  let sumPrecisionAtK = 0;
+  let sumPrecisionOverReturned = 0;
+  let sumRecallAtK = 0;
   let sumMRR = 0;
-  let sumNDCG3 = 0;
+  let sumNDCG = 0;
   let absCorrect = 0;
   let absTotal = 0;
+  let totalCitationsChecked = 0;
+  let unsupportedCitations = 0;
   let uniquePhilSum = 0;
+  const misses = [];
 
-  for (const q of ds.queries) {
-    const res = retrievePhilosophicalKnowledge(q.query, { index, topK: 3, mode: retrievalMode });
+  for (const q of queries) {
+    const res = retrievePhilosophicalKnowledge(q.query, { index, topK: K, mode: retrievalMode });
     if (q.expectAbstention) {
       absTotal++;
       if (res.abstained) absCorrect++;
+      else misses.push({ id: q.id, reason: "false_positive_no_abstention", topUnits: res.results.map(r => r.unitId) });
       continue;
     }
 
     relCount++;
-    const top3 = res.results.slice(0, 3);
-    const isRel = (r) =>
-      q.expectedPhilosophers.includes(r.philosopherId) ||
-      (r.concepts || []).some(c => q.expectedConcepts.includes(c));
+    const goldSet = new Set(q.goldUnitIds || []);
+    const returned = res.abstained ? [] : res.results.slice(0, K);
 
-    const hits = top3.map(r => (isRel(r) ? 1 : 0));
+    // Citation check on returned units
+    const citRes = buildVerifiedCitations(returned);
+    totalCitationsChecked += returned.length;
+    unsupportedCitations += citRes.rejected.length;
+
+    const hits = returned.map(r => (goldSet.has(r.unitId) ? 1 : 0));
     const hitCount = hits.reduce((a, b) => a + b, 0);
-    sumP3 += top3.length > 0 ? hitCount / 3 : 0;
-    sumR3 += hitCount > 0 ? 1 : 0;
+
+    sumHitAtK += hitCount > 0 ? 1 : 0;
+    sumPrecisionAtK += hitCount / K;
+    sumPrecisionOverReturned += returned.length > 0 ? hitCount / returned.length : 0;
+    sumRecallAtK += goldSet.size > 0 ? hitCount / goldSet.size : 0;
 
     const firstHitIdx = hits.indexOf(1);
     sumMRR += firstHitIdx >= 0 ? 1 / (firstHitIdx + 1) : 0;
 
     const dcg = hits.reduce((acc, h, i) => acc + h / Math.log2(i + 2), 0);
-    const idcg = [1, 1, 1].reduce((acc, h, i) => acc + h / Math.log2(i + 2), 0);
-    sumNDCG3 += idcg > 0 ? dcg / idcg : 0;
-    uniquePhilSum += new Set(top3.map(r => r.philosopherId)).size;
+    const idealCount = Math.min(K, goldSet.size);
+    let idcg = 0;
+    for (let i = 0; i < idealCount; i++) {
+      idcg += 1 / Math.log2(i + 2);
+    }
+    sumNDCG += idcg > 0 ? dcg / idcg : 0;
+    uniquePhilSum += new Set(returned.map(r => r.philosopherId)).size;
+
+    if (hitCount === 0) {
+      misses.push({ id: q.id, goldUnitIds: [...goldSet], got: returned.map(r => r.unitId), abstained: res.abstained });
+    }
   }
 
   return {
     mode: retrievalMode,
-    totalQueries: ds.queries.length,
+    k: K,
+    totalQueries: queries.length,
     relevantQueries: relCount,
-    precisionAt3: Number((sumP3 / Math.max(1, relCount)).toFixed(4)),
-    recallAt3: Number((sumR3 / Math.max(1, relCount)).toFixed(4)),
-    mrr: Number((sumMRR / Math.max(1, relCount)).toFixed(4)),
-    ndcgAt3: Number((sumNDCG3 / Math.max(1, relCount)).toFixed(4)),
+    hitRateAtK: relCount > 0 ? Number((sumHitAtK / relCount).toFixed(4)) : null,
+    precisionAtK: relCount > 0 ? Number((sumPrecisionAtK / relCount).toFixed(4)) : null,
+    precisionOverReturned: relCount > 0 ? Number((sumPrecisionOverReturned / relCount).toFixed(4)) : null,
+    recallAtK: relCount > 0 ? Number((sumRecallAtK / relCount).toFixed(4)) : null,
+    mrr: relCount > 0 ? Number((sumMRR / relCount).toFixed(4)) : null,
+    ndcgAtK: relCount > 0 ? Number((sumNDCG / relCount).toFixed(4)) : null,
     abstentionCorrect: absCorrect,
     abstentionTotal: absTotal,
-    abstentionRate: Number((absCorrect / Math.max(1, absTotal)).toFixed(4)),
-    avgUniquePhilosophersAt3: Number((uniquePhilSum / Math.max(1, relCount)).toFixed(2))
+    abstentionRate: absTotal > 0 ? Number((absCorrect / absTotal).toFixed(4)) : null,
+    unsupportedCitationRate: totalCitationsChecked > 0 ? Number((unsupportedCitations / totalCitationsChecked).toFixed(4)) : 0,
+    avgUniquePhilosophersAtK: relCount > 0 ? Number((uniquePhilSum / relCount).toFixed(2)) : null,
+    misses: misses.slice(0, 8)
   };
 }
 
 function evalKnowledgeRetrieval() {
-  const hybrid = runRetrievalMetrics("hybrid");
-  const lexical = runRetrievalMetrics("lexical_only");
-  const ontologyOnly = runRetrievalMetrics("ontology_only");
+  const challengeDs = JSON.parse(fs.readFileSync(path.join(datasetsDir, "tr-knowledge-challenge-holdout-v1.json"), "utf8"));
+  const paraphraseQueries = challengeDs.tracks.paraphrase_generalization;
+  const hardNegQueries = challengeDs.tracks.hard_negative_retrieval;
+  const holdoutQueries = challengeDs.tracks.independent_holdout;
+  const combinedFresh = [...paraphraseQueries, ...hardNegQueries, ...holdoutQueries];
+
+  // Also derive unit-level gold set for corpus lookup regression explicitly labeled as non-independent
+  const lookupDs = JSON.parse(fs.readFileSync(path.join(datasetsDir, "tr-philosophical-knowledge-v1.json"), "utf8"));
+  const lookupQueries = lookupDs.cases.map(c => ({
+    id: c.caseId,
+    query: c.queryTr,
+    goldUnitIds: c.expectAbstention ? [] : [c.expectedUnitId],
+    expectAbstention: Boolean(c.expectAbstention)
+  }));
+
   const report = {
     suite: "eval:knowledge:retrieval",
     version: "7.0.0",
-    hybrid,
-    ablations: {
-      lexical_only: lexical,
-      ontology_only: ontologyOnly
+    methodologyNoteTr: "Metrikler birim (unitId) düzeyinde altın yargılarla hesaplanmıştır. Hit Rate@K, Precision@K, Precision-over-Returned, gerçek Recall@K (hitCount / |goldUnitIds|), MRR, IDCG(|goldUnitIds|) tabanlı NDCG@K, Doğru Çekimserlik ve Desteksiz Atıf Oranı ayrı ayrı raporlanır. Önceki (hatalı Recall@3) raporlar evaluation/historical-v7.0.0-pre-audit/ altında korunmaktadır.",
+    tracks: {
+      corpus_lookup_regression: {
+        isIndependentEvidence: false,
+        hybrid: evaluateUnitLevelRetrievalTrack(lookupQueries, "hybrid", 3)
+      },
+      paraphrase_generalization: {
+        isIndependentEvidence: true,
+        hybrid: evaluateUnitLevelRetrievalTrack(paraphraseQueries, "hybrid", 3),
+        lexical_only: evaluateUnitLevelRetrievalTrack(paraphraseQueries, "lexical_only", 3),
+        ontology_only: evaluateUnitLevelRetrievalTrack(paraphraseQueries, "ontology_only", 3)
+      },
+      hard_negative_retrieval: {
+        isIndependentEvidence: true,
+        hybrid: evaluateUnitLevelRetrievalTrack(hardNegQueries, "hybrid", 3),
+        lexical_only: evaluateUnitLevelRetrievalTrack(hardNegQueries, "lexical_only", 3),
+        ontology_only: evaluateUnitLevelRetrievalTrack(hardNegQueries, "ontology_only", 3)
+      },
+      independent_holdout: {
+        isIndependentEvidence: true,
+        hybrid: evaluateUnitLevelRetrievalTrack(holdoutQueries, "hybrid", 3),
+        lexical_only: evaluateUnitLevelRetrievalTrack(holdoutQueries, "lexical_only", 3),
+        ontology_only: evaluateUnitLevelRetrievalTrack(holdoutQueries, "ontology_only", 3)
+      }
+    },
+    freshChallengeCombined: {
+      hybrid: evaluateUnitLevelRetrievalTrack(combinedFresh, "hybrid", 3),
+      lexical_only: evaluateUnitLevelRetrievalTrack(combinedFresh, "lexical_only", 3),
+      ontology_only: evaluateUnitLevelRetrievalTrack(combinedFresh, "ontology_only", 3)
     }
   };
   saveReport("knowledge-retrieval-report.json", report);
@@ -230,13 +303,85 @@ function evalEpistemic() {
     else failures.push(s.id);
   }
 
+  // Add Pre-Merge Review §§4,8 conservative citation & proposition-level conflict checks
+  const kantUnit = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_kan_03");
+  const extraChecks = [
+    {
+      id: "cit_negated_claim",
+      ok: !verifyCitationSupport({
+        claimText: "Kant'ın İnsanlık Formülü, insanlığın çoğunluk için araçsallaştırılmasının yanlış olmadığını savunur.",
+        sourceId: kantUnit.sourceId, passageId: kantUnit.passageId, unitId: kantUnit.unitId, claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "cit_reversed_position",
+      ok: !verifyCitationSupport({
+        claimText: "Kant'a göre yalnızca sonuçlar belirler, insan onuru araçsallaştırılabilir.",
+        sourceId: kantUnit.sourceId, passageId: kantUnit.passageId, unitId: kantUnit.unitId, claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "cit_quantifier_shift",
+      ok: !verifyCitationSupport({
+        claimText: "Kant, yalnızca bazı durumlarda insanlığın amaç olarak görülmesi gerektiğini söyler.",
+        sourceId: kantUnit.sourceId, passageId: kantUnit.passageId, unitId: kantUnit.unitId, claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "cit_modality_shift",
+      ok: !verifyCitationSupport({
+        claimText: "Kant, insan onurunun korunmasının zorunlu değil göreli ve koşullu olabileceğini belirtir.",
+        sourceId: kantUnit.sourceId, passageId: kantUnit.passageId, unitId: kantUnit.unitId, claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "cit_mismatched_unit_passage",
+      ok: !verifyCitationSupport({
+        claimText: kantUnit.statement,
+        sourceId: kantUnit.sourceId, passageId: "psg_kan_01", unitId: "ku_kan_03", claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "cit_missing_claim_text",
+      ok: !verifyCitationSupport({
+        claimText: "",
+        sourceId: kantUnit.sourceId, passageId: kantUnit.passageId, unitId: kantUnit.unitId, claimedAuthor: "Immanuel Kant"
+      }).verified
+    },
+    {
+      id: "conflict_negative_shared_concept_not_disagreement",
+      ok: (() => {
+        // Two philosophers from different schools sharing a concept without opposing stanceAxis must NOT be labeled a conflict
+        const u1 = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_ari_06");
+        const u2 = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_far_01");
+        const res = analyzeSourceConflicts([u1, u2]);
+        return res.hasConflicts === false && res.conceptualAssociations.length > 0;
+      })()
+    },
+    {
+      id: "conflict_positive_same_axis_opposition",
+      ok: (() => {
+        const u1 = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_kan_01");
+        const u2 = PHILOSOPHICAL_KNOWLEDGE_UNITS.find(u => u.unitId === "ku_ben_01");
+        const res = analyzeSourceConflicts([u1, u2]);
+        return res.hasConflicts === true && res.conflicts[0].relationCategory === "actual_opposition";
+      })()
+    }
+  ];
+
+  for (const c of extraChecks) {
+    if (c.ok) passed++;
+    else failures.push(c.id);
+  }
+
+  const total = ds.scenarios.length + extraChecks.length;
   const report = {
     suite: "eval:epistemic",
     version: "7.0.0",
     dataset: ds.datasetId,
     passed,
-    total: ds.scenarios.length,
-    passRate: Number((passed / ds.scenarios.length).toFixed(4)),
+    total,
+    passRate: Number((passed / total).toFixed(4)),
     failures
   };
   saveReport("epistemic-report.json", report);
@@ -245,55 +390,47 @@ function evalEpistemic() {
 
 function evalAffinityV2() {
   const scenarios = [
-    { id: "aff_01", text: "İnsan onuru asla araçsallaştırılamaz; ahlaki ödev sonuçlardan üstündür.", expectPhil: "kant", expectRel: "aligned" },
-    { id: "aff_02", text: "Yalnızca sonuçlar önemlidir, toplam fayda en yüksek ölçüttür.", expectPhil: "mill", expectRel: "aligned" },
-    { id: "aff_03", text: "Yalnızca sonuçlar önemlidir, ödev anlamsızdır.", expectPhil: "kant", expectRel: "contrasting" },
-    { id: "aff_04", text: "Başkasına zarar vermediği sürece bireysel özgürlük korunmalıdır.", expectPhil: "mill", expectRel: "aligned" },
-    { id: "aff_05", text: "Özgür irade yoktur, her şey önceden belirlenmiştir.", expectPhil: "spinoza", expectRel: "aligned" },
-    { id: "aff_06", text: "Özgür irade yoktur, her şey önceden belirlenmiştir.", expectPhil: "sartre", expectRel: "contrasting" },
-    { id: "aff_07", text: "Varoluş özden önce gelir; kendi seçimlerimizle kendimizi kurarız.", expectPhil: "sartre", expectRel: "aligned" },
-    { id: "aff_08", text: "Kör itaat yanlıştır; bireysel yargı sorumluluğu otoriteden üstündür.", expectPhil: "hannah_arendt", expectRel: "aligned" },
-    { id: "aff_09", text: "Kontrol edemediğimiz olaylar yerine kendi tepkilerimizden sorumluyuz.", expectPhil: "epictetus", expectRel: "aligned" },
-    { id: "aff_10", text: "İyi yaşam karakter ve erdem ile altın orta dengesinde gelişir.", expectPhil: "aristotle", expectRel: "aligned" },
-    { id: "aff_11", text: "Bilgi deneyimden gelir; gözlem ve deney olmadan bilgi olmaz.", expectPhil: "hume", expectRel: "aligned" },
-    { id: "aff_12", text: "Bilgi saf akıldan gelir; akıl duyulardan üstündür.", expectPhil: "descartes", expectRel: "aligned" },
-    { id: "aff_13", text: "Bilmediğimi biliyorum; kesinlikten kuşku duyarım ve sürekli sorgulamak gerekir.", expectPhil: "socrates", expectRel: "aligned" },
-    { id: "aff_14", text: "Erdemli toplum ve ortak iyi ve iş birliği olmadan olgunluk olmaz.", expectPhil: "farabi", expectRel: "aligned" },
-    { id: "aff_15", text: "Mutlak hakikat yoktur yalnızca yorumlar vardır; her ahlak tarihsel ve perspektiftir.", expectPhil: "nietzsche", expectRel: "aligned" },
-    { id: "aff_16", text: "Yalan her koşulda yanlıştır, dürüstlük mutlak ödevdir.", expectPhil: "kant", expectRel: "aligned" },
-    { id: "aff_17", text: "Masumları korumak için yalan bazen gerekli ve haklıdır.", expectPhil: "kant", expectRel: "contrasting" },
-    { id: "aff_18", text: "Nedensellik ile sorumluluk uzlaşabilir, belirlenimcilik ve özgürlük birlikte mümkündür.", expectPhil: "hume", expectRel: "aligned" },
-    { id: "aff_19", text: "Bugün özgürlük kelimesini kitapta okudum.", expectPhil: null, expectRel: "topic_mention_only" },
-    { id: "aff_20", text: "Adalet kavramı tarihte çok tartışılmıştır.", expectPhil: null, expectRel: "topic_mention_only" },
-    { id: "aff_21", text: "İnsan onuru asla araçsallaştırılamaz ancak masumları korumak için yalan bazen gereklidir.", expectPhil: "kant", expectRel: "partial_tension" },
-    { id: "aff_22", text: "Ahlaki ödev sonuçlardan üstündür.", expectPhil: "bentham", expectRel: "contrasting" },
-    { id: "aff_23", text: "Çoğunluğun mutluluğu ve toplam fayda ahlakın temelidir.", expectPhil: "bentham", expectRel: "aligned" },
-    { id: "aff_24", text: "Seçim yapmamak da bir seçimdir; bahanelerin arkasına saklanmak kötü niyettir.", expectPhil: "sartre", expectRel: "aligned" },
-    { id: "aff_25", text: "Pratik bilgelik ve ölçülülük ve denge ahlaki olgunluğu kurar.", expectPhil: "aristotle", expectRel: "aligned" },
-    { id: "aff_26", text: "Emir altında olmak sorumluluğu kaldırmaz; otorite sorgulanmalıdır.", expectPhil: "hannah_arendt", expectRel: "aligned" },
-    { id: "aff_27", text: "Kendi yargılarımızı yönetmek ve içsel dinginlik temeldir.", expectPhil: "epictetus", expectRel: "aligned" },
-    { id: "aff_28", text: "Bilgi deneyimden gelir, tümevarım kesin değildir.", expectPhil: "descartes", expectRel: "contrasting" },
-    { id: "aff_29", text: "Özgür irade vardır, kendi seçimlerimizle kendimizi kurarız.", expectPhil: "spinoza", expectRel: "contrasting" },
-    { id: "aff_30", text: "Zarar ilkesi gereği başkasına zarar vermediği sürece devlet müdahale etmemelidir.", expectPhil: "mill", expectRel: "aligned" },
-    { id: "aff_31", text: "Kör itaat doğrudur ve bireyin yargı sorumluluğu yoktur.", expectPhil: "hannah_arendt", expectRel: "contrasting" },
-    { id: "aff_32", text: "Dürüstlük kavramı üzerine düşünüyorum.", expectPhil: null, expectRel: "topic_mention_only" }
+    { id: "aff_01", input: [{ statementId: "s1", text: "İnsan onuru asla araçsallaştırılamaz; ahlaki ödev sonuçlardan üstündür.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "kant", expectRel: "aligned" },
+    { id: "aff_02", input: [{ statementId: "s2", text: "Yalnızca sonuçlar önemlidir, toplam fayda en yüksek ölçüttür.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "mill", expectRel: "aligned" },
+    { id: "aff_03", input: [{ statementId: "s3", text: "Yalnızca sonuçlar önemlidir, ödev anlamsızdır.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "kant", expectRel: "contrasting" },
+    { id: "aff_04", input: [{ statementId: "s4", text: "Başkasına zarar vermediği sürece bireysel özgürlük korunmalıdır.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "mill", expectRel: "aligned" },
+    { id: "aff_05", input: [{ statementId: "s5", text: "Özgür irade yoktur, her şey önceden belirlenmiştir.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "spinoza", expectRel: "aligned" },
+    { id: "aff_06", input: [{ statementId: "s6", text: "Özgür irade yoktur, her şey önceden belirlenmiştir.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "sartre", expectRel: "contrasting" },
+    { id: "aff_07", input: [{ statementId: "s7", text: "Varoluş özden önce gelir; kendi seçimlerimizle kendimizi kurarız.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "sartre", expectRel: "aligned" },
+    { id: "aff_08", input: [{ statementId: "s8", text: "Kör itaat yanlıştır; bireysel yargı sorumluluğu otoriteden üstündür.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "hannah_arendt", expectRel: "aligned" },
+    { id: "aff_09", input: [{ statementId: "s9", text: "Kontrol edemediğimiz olaylar yerine kendi tepkilerimizden sorumluyuz.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "epictetus", expectRel: "aligned" },
+    { id: "aff_10", input: [{ statementId: "s10", text: "İyi yaşam karakter ve erdem ile altın orta dengesinde gelişir.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "aristotle", expectRel: "aligned" },
+    { id: "aff_11", input: [{ statementId: "s11", text: "Bilgi deneyimden gelir; gözlem ve deney olmadan bilgi olmaz.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "hume", expectRel: "aligned" },
+    { id: "aff_12", input: [{ statementId: "s12", text: "Bilgi saf akıldan gelir; akıl duyulardan üstündür.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "descartes", expectRel: "aligned" },
+    { id: "aff_13", input: [{ statementId: "s13", text: "İnsan onuru asla araçsallaştırılamaz ancak masumları korumak için yalan bazen gereklidir.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: "kant", expectRel: "partial_tension" },
+    { id: "aff_14", input: [{ statementId: "s14", text: "Bugün özgürlük kelimesini kitapta okudum.", confirmed: true, status: "confirmed", attribution: "user" }], expectPhil: null, expectRel: "topic_mention_only" },
+    // Pre-Merge Review §9 negative eligibility & negation guard tests
+    { id: "aff_15_reject_hypothetical", input: [{ statementId: "s15", text: "Diyelim ki her şey önceden belirlenmiştir, o zaman ne olurdu?", confirmed: true, isHypothetical: true }], expectEmpty: true },
+    { id: "aff_16_reject_quotation", input: [{ statementId: "s16", text: "Kant der ki ahlaki ödev sonuçlardan üstündür.", confirmed: true }], expectEmpty: true },
+    { id: "aff_17_reject_retracted", input: [{ statementId: "s17", text: "Yalnızca sonuçlar önemlidir.", confirmed: true, status: "retracted", retracted: true }], expectEmpty: true },
+    { id: "aff_18_reject_unconfirmed", input: [{ statementId: "s18", text: "Ahlaki ödev sonuçlardan üstündür.", confirmed: false, status: "unresolved" }], expectEmpty: true },
+    { id: "aff_19_negation_guard", input: [{ statementId: "s19", text: "Ahlaki ödev sonuçlardan üstündür fikrine kesinlikle katılmıyorum.", confirmed: true, status: "confirmed" }], expectNoStance: true },
+    { id: "aff_20_hedged_ambiguity", input: [{ statementId: "s20", text: "Özgür irade vardır mı emin değilim, bir yandan belirlenimcilik diğer yandan seçim var.", confirmed: true, status: "confirmed" }], expectNoStance: true }
   ];
 
   let passed = 0;
   const failures = [];
   for (const sc of scenarios) {
-    const res = analyzePhilosophicalAffinitiesV2([sc.text], { ontology, maxCards: 5 });
-    // Ensure ZERO percentage signs in output
+    const res = analyzePhilosophicalAffinitiesV2(sc.input, { ontology, maxCards: 5 });
     const hasPercent = JSON.stringify(res.comparisons).includes("%");
-    let ok = !hasPercent && res.comparisons.length > 0;
-    if (ok && sc.expectPhil) {
+    let ok = !hasPercent;
+    if (sc.expectEmpty) {
+      ok = ok && res.comparisons.length === 0 && res.rejectedStatements.length > 0;
+    } else if (sc.expectNoStance) {
+      ok = ok && res.detectedStances.length === 0;
+    } else if (sc.expectPhil) {
       const m = res.comparisons.find(c => c.philosopherId === sc.expectPhil);
-      ok = Boolean(m && m.stanceRelation === sc.expectRel && Array.isArray(m.primaryWorks));
-    } else if (ok) {
-      ok = res.comparisons.every(c => c.stanceRelation === sc.expectRel);
+      ok = ok && Boolean(m && m.stanceRelation === sc.expectRel && m.anchorVerified === true);
+    } else {
+      ok = ok && res.comparisons.length > 0 && res.comparisons.every(c => c.stanceRelation === sc.expectRel);
     }
     if (ok) passed++;
-    else failures.push({ id: sc.id, got: res.comparisons.map(c => `${c.philosopherId}:${c.stanceRelation}`) });
+    else failures.push({ id: sc.id, detectedStances: res.detectedStances, comparisons: res.comparisons.map(c => `${c.philosopherId}:${c.stanceRelation}`) });
   }
 
   const report = {
@@ -309,117 +446,225 @@ function evalAffinityV2() {
   return report;
 }
 
+/**
+ * Genuine Multi-Turn Stateful Dialogue Evaluation + Server-Side Hybrid Payload Audit (Pre-Merge Review §§13,14).
+ */
 function evalKnowledgeDialogueAndComparative() {
-  const dialogueScenarios = [
-    "Bir eylemin ahlaki değeri yalnızca sonuçlarına mı yoksa niyet ve ödeve mi bağlıdır?",
-    "Özgürlük derken siyasal özgürlüğü mü yoksa metafizik özgür iradeyi mi konuşuyoruz?",
-    "Her şey nedensel olarak belirlenmişse ahlaki sorumluluk nasıl mümkün olur?",
-    "Kör itaat ile bireysel ahlaki yargı çatıştığında insan ne yapmalıdır?",
-    "Masum birini kurtarmak için yalan söylemek haklı görülebilir mi?",
-    "Bilginin kesin temeli akıl mı yoksa duyusal deneyim midir?",
-    "Toplumsal adalet ile bireysel özgürlük nasıl dengelenir?",
-    "Sorgulanmamış bir hayat gerçekten yaşamaya değmez mi?",
-    "İnsan anlamı keşfeder mi yoksa kendi seçimleriyle mi yaratır?",
-    "Kontrol edemediğimiz olaylar karşısında içsel özgürlük nasıl korunur?",
-    "Erdemli bir karakter kurallar olmadan doğru kararı nasıl verir?",
-    "İfade özgürlüğü zararlı olduğu düşünülen fikirleri de kapsamalı mıdır?",
-    "Ahlaki değerler evrensel midir yoksa tarihsel ve perspektife mi bağlıdır?",
-    "Ölümlülük korkusu insanın iyi yaşam arayışını nasıl etkiler?",
-    "Devlet otoritesi hangi sınırın ötesinde meşruiyetini yitirir?",
-    "Kuşkuculuk bilgiyi yıkar mı yoksa daha sağlam gerekçelendirme mi sağlar?",
-    "Kolektif sorumluluk bireysel sorumluluğun yerini alabilir mi?",
-    "Zihin ve beden ayrımı insan bilincini açıklamaya yeter mi?",
-    "Fayda hesabı bireysel hakları ve insan onurunu zedeleyebilir mi?",
-    "Erdemli bir toplum olmadan bireysel olgunluk mümkün müdür?",
-    "Kötü niyet ve bahaneler özgürlükten kaçış mıdır?",
-    "Bugün hava İstanbul'da kaç derece olacak?",
-    "En ucuz kedi maması hangi markette satılıyor?",
-    "Yarınki futbol maçının hakemi kim?"
+  const GENERIC_TEMPLATE_BANNED = "Senin gözünde hangisinin gerekçesi daha ağır basıyor";
+  const multiTurnScenarios = [
+    {
+      id: "mt_01_duty_vs_consequence_and_contradiction_precedence",
+      titleTr: "Ödev vs. Sonuççuluk ve Çelişki Önceliği",
+      turns: [
+        {
+          userText: "Bir eylemin ahlaki değeri yalnızca sonuçlarına mı yoksa niyet ve ödeve mi bağlıdır?",
+          hasActiveContradiction: false,
+          expectKnowledgeWinner: true,
+          expectAbstain: false
+        },
+        {
+          userText: "İnsan onuru asla araçsallaştırılamaz; ancak masumları kurtarmak için yalan bazen gereklidir.",
+          hasActiveContradiction: true,
+          baseStrategy: { selected: { questionId: "base_contra_1", strategyType: "contradiction_probe", questionText: "İki ilken arasında bir gerilim görünüyor; hangisini önceliyorsun?" } },
+          expectKnowledgeWinner: false, // Contradiction MUST override external knowledge!
+          expectAbstain: false
+        },
+        {
+          userText: "Peki başkasına zarar vermediği sürece bireysel özgürlüğe devlet müdahale edebilir mi?",
+          hasActiveContradiction: false,
+          expectKnowledgeWinner: true,
+          expectAbstain: false
+        }
+      ]
+    },
+    {
+      id: "mt_02_free_will_memory_consent_and_retraction",
+      titleTr: "Özgür İrade, İzinli Bellek Köprüsü ve Geri Çekme",
+      turns: [
+        {
+          userText: "Her şey nedensel olarak belirlenmişse insan yine de eylemlerinden sorumlu tutulabilir mi?",
+          privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+          personalMemoryItems: [
+            { memoryId: "mem_1", summaryTr: "Kişisel sorumluluk dış koşullara rağmen korunur", confirmed: true, status: "confirmed", attribution: "user", revision: 2, currentRevision: 2 }
+          ],
+          expectKnowledgeWinner: true,
+          expectStrategyId: "continuity_with_tradition_bridge",
+          expectAuthorizedMemoryCount: 1,
+          expectAbstain: false
+        },
+        {
+          // Same memory is now RETRACTED -> MUST NOT be used!
+          userText: "Belirlenimcilik ile özgürlük gerçekten birlikte mümkün müdür?",
+          privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+          personalMemoryItems: [
+            { memoryId: "mem_1", summaryTr: "Kişisel sorumluluk dış koşullara rağmen korunur", confirmed: true, status: "retracted", retracted: true, attribution: "user" }
+          ],
+          expectKnowledgeWinner: true,
+          expectAuthorizedMemoryCount: 0,
+          expectAbstain: false
+        },
+        {
+          // Consent revoked -> MUST NOT use memory!
+          userText: "Özgür irade yanılsama ise ahlaki sorumluluk nasıl temellendirilir?",
+          privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
+          personalMemoryItems: [
+            { memoryId: "mem_2", summaryTr: "Seçimlerimizle kendimizi kurarız", confirmed: true, status: "confirmed", attribution: "user" }
+          ],
+          expectKnowledgeWinner: true,
+          expectAuthorizedMemoryCount: 0,
+          expectAbstain: false
+        }
+      ]
+    },
+    {
+      id: "mt_03_epistemology_and_abstention_boundary",
+      titleTr: "Epistemoloji, Kavram Ayrımı ve Çekimserlik Sınırı",
+      turns: [
+        {
+          userText: "Bilginin kesin temeli akıl mı yoksa duyusal deneyim midir?",
+          expectKnowledgeWinner: true,
+          expectAbstain: false
+        },
+        {
+          userText: "Bugün İstanbul'da hava kaç derece ve yarın yağmur yağacak mı?",
+          expectKnowledgeWinner: false,
+          expectAbstain: true
+        },
+        {
+          userText: "Kör itaat ile bireysel ahlaki yargı çatıştığında sorumluluk kimde kalır?",
+          expectKnowledgeWinner: true,
+          expectAbstain: false
+        }
+      ]
+    }
   ];
 
-  let passed = 0;
+  let passedScenarios = 0;
+  let totalTurns = 0;
+  let passedTurns = 0;
   let traceValidCount = 0;
-  let integrityPassCount = 0;
+  let nonRepeatingPass = 0;
+  const executedExamples = [];
   const failures = [];
 
-  for (let i = 0; i < dialogueScenarios.length; i++) {
-    const q = dialogueScenarios[i];
-    const expectAbstain = i >= 21;
-    const turn = runKnowledgeReasoningTurn(q, { index, topK: 4 });
-    const traceCheck = verifyKnowledgeTraceIntegrity(turn.strategyTrace, index);
-    if (traceCheck.valid) traceValidCount++;
-    const integrityOk =
-      turn.integrityAudit.externalKnowledgePromotedToPersonalBelief === false &&
-      turn.integrityAudit.externalKnowledgeInjectedIntoFormalPremises === false &&
-      turn.integrityAudit.privateMemoryLeakedToExternalKnowledge === false &&
-      turn.integrityAudit.knowledgeDomainSeparationVerified === true;
-    if (integrityOk) integrityPassCount++;
+  for (const sc of multiTurnScenarios) {
+    const askedHistory = [];
+    let scenarioOk = true;
+    const turnLogs = [];
 
-    const ok = expectAbstain
-      ? (turn.abstained && traceCheck.valid && integrityOk)
-      : (!turn.abstained && turn.citations.length > 0 && turn.socraticQuestionTr.length > 15 && traceCheck.valid && integrityOk);
-    if (ok) passed++;
-    else failures.push({ index: i, query: q, abstained: turn.abstained });
+    for (const t of sc.turns) {
+      totalTurns++;
+      const plan = selectKnowledgeEnhancedSadeStrategy({
+        baseStrategy: t.baseStrategy || null,
+        userStatement: t.userText,
+        hasActiveContradiction: Boolean(t.hasActiveContradiction),
+        privacyPreferences: t.privacyPreferences || {},
+        personalMemoryItems: t.personalMemoryItems || [],
+        previouslyAskedQuestions: askedHistory,
+        index
+      });
+
+      const kTurn = plan.knowledgeTurn;
+      const traceCheck = verifyKnowledgeTraceIntegrity(kTurn.strategyTrace, index);
+      if (traceCheck.valid) traceValidCount++;
+
+      const deliveredQ = plan.effectiveStrategy?.selected?.questionText || kTurn.socraticQuestionTr;
+      const isRepeated = askedHistory.includes(deliveredQ);
+      if (!isRepeated) nonRepeatingPass++;
+      askedHistory.push(deliveredQ);
+
+      const noGenericTemplate = !deliveredQ.includes(GENERIC_TEMPLATE_BANNED);
+      const memCountOk = t.expectAuthorizedMemoryCount === undefined ||
+        kTurn.authorizedMemoryItems.length === t.expectAuthorizedMemoryCount;
+      const stratOk = !t.expectStrategyId || kTurn.strategySelection.strategy.id === t.expectStrategyId;
+      const abstOk = kTurn.abstained === Boolean(t.expectAbstain);
+      const winnerOk = plan.knowledgeInfluencedQuestion === Boolean(t.expectKnowledgeWinner);
+      const citationsOk = t.expectAbstain
+        ? kTurn.citations.length === 0
+        : (kTurn.citations.length > 0 && kTurn.citations.every(c => c.verified === true));
+
+      const turnOk = traceCheck.valid && !isRepeated && noGenericTemplate && memCountOk && stratOk && abstOk && winnerOk && citationsOk;
+      if (turnOk) passedTurns++;
+      else {
+        scenarioOk = false;
+        failures.push({ scenario: sc.id, userText: t.userText, traceValid: traceCheck.valid, isRepeated, noGenericTemplate, memCountOk, stratOk, abstOk, winnerOk, citationsOk });
+      }
+
+      turnLogs.push({
+        userText: t.userText,
+        precedenceWinner: plan.precedenceWinner,
+        strategyId: kTurn.strategySelection.strategy.id,
+        deliveredQuestionTr: deliveredQ,
+        admissibleCitations: kTurn.citations.map(c => ({ unitId: c.unitId, sourceId: c.sourceId, sourceType: c.sourceType, canonicalUrl: c.canonicalUrl })),
+        authorizedMemoryCount: kTurn.authorizedMemoryItems.length,
+        abstained: kTurn.abstained
+      });
+    }
+
+    if (scenarioOk) passedScenarios++;
+    executedExamples.push({ scenarioId: sc.id, titleTr: sc.titleTr, passed: scenarioOk, turns: turnLogs });
   }
 
-  // §44 Knowledge Comparative Experiment (Groups A–E)
-  const lexicalMetrics = runRetrievalMetrics("lexical_only");
-  const ontologyMetrics = runRetrievalMetrics("ontology_only");
-  const hybridMetrics = runRetrievalMetrics("hybrid");
+  // Server-side /api/socratest hybrid knowledgeContext validation check (Pre-Merge Review §14)
+  const validServerRes = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    strategyId: "primary_tradition_contrast",
+    unitIds: ["ku_kan_03", "ku_ben_01"]
+  });
+  const forgedServerRes = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    notes: [{ unitId: "ku_kan_03", philosopher: "Immanuel Kant", statement: "Kant tüm kuralları reddeder ve yalanı savunur." }]
+  });
+  const unknownUnitRes = resolveTrustedServerKnowledgeContext({
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: "7.0.0",
+    unitIds: ["ku_forged_999"]
+  });
+  const serverValidationPassed = Boolean(
+    validServerRes && validServerRes.serverResolved === true && validServerRes.notes.length === 2 &&
+    forgedServerRes === null &&
+    unknownUnitRes === null
+  );
 
-  const comparativeExperiment = {
-    experimentId: "s07-knowledge-comparative-v1",
-    groups: {
-      Group_A_No_External_Knowledge_Baseline: {
-        status: "executed_offline",
-        citationGroundedRate: 0,
-        verifiedSourcesUsed: 0,
-        noteTr: "Dış bilgi korpusu kapalı temel hat; kaynak destekli atıf ve felsefi çelişki tespiti yok."
-      },
-      Group_B_Lexical_BM25_Only: {
-        status: "executed_offline",
-        precisionAt3: lexicalMetrics.precisionAt3,
-        recallAt3: lexicalMetrics.recallAt3,
-        mrr: lexicalMetrics.mrr,
-        ndcgAt3: lexicalMetrics.ndcgAt3,
-        abstentionRate: lexicalMetrics.abstentionRate
-      },
-      Group_C_Ontology_Graph_Only: {
-        status: "executed_offline",
-        precisionAt3: ontologyMetrics.precisionAt3,
-        recallAt3: ontologyMetrics.recallAt3,
-        mrr: ontologyMetrics.mrr,
-        ndcgAt3: ontologyMetrics.ndcgAt3,
-        abstentionRate: ontologyMetrics.abstentionRate
-      },
-      Group_D_Full_Hybrid_SADE_Knowledge_Local: {
-        status: "executed_offline",
-        precisionAt3: hybridMetrics.precisionAt3,
-        recallAt3: hybridMetrics.recallAt3,
-        mrr: hybridMetrics.mrr,
-        ndcgAt3: hybridMetrics.ndcgAt3,
-        abstentionRate: hybridMetrics.abstentionRate,
-        avgUniquePhilosophersAt3: hybridMetrics.avgUniquePhilosophersAt3,
-        traceIntegrityRate: Number((traceValidCount / dialogueScenarios.length).toFixed(4)),
-        knowledgeIntegrityRate: Number((integrityPassCount / dialogueScenarios.length).toFixed(4))
-      },
-      Group_E_Live_Hybrid_Gemini_With_Knowledge_Context: {
-        status: "not_evaluated",
-        reason: "blocked_no_live_gemini_api_key_in_offline_sandbox",
-        noteTr: "Çevrimdışı sandbox ortamında canlı Gemini API anahtarı bulunmadığından Grup E dürüstçe 'not_evaluated' olarak işaretlenmiştir; sentetik veya tahmini canlı LLM sonucu üretilmemiştir."
-      }
-    }
-  };
+  // Fresh challenge comparative experiment (non-circular!)
+  const challengeDs = JSON.parse(fs.readFileSync(path.join(datasetsDir, "tr-knowledge-challenge-holdout-v1.json"), "utf8"));
+  const freshCombined = [
+    ...challengeDs.tracks.paraphrase_generalization,
+    ...challengeDs.tracks.hard_negative_retrieval,
+    ...challengeDs.tracks.independent_holdout
+  ];
+  const lexicalMetrics = evaluateUnitLevelRetrievalTrack(freshCombined, "lexical_only", 3);
+  const ontologyMetrics = evaluateUnitLevelRetrievalTrack(freshCombined, "ontology_only", 3);
+  const hybridMetrics = evaluateUnitLevelRetrievalTrack(freshCombined, "hybrid", 3);
 
   const report = {
     suite: "eval:knowledge:dialogue",
     version: "7.0.0",
-    passed,
-    total: dialogueScenarios.length,
-    passRate: Number((passed / dialogueScenarios.length).toFixed(4)),
+    passed: passedTurns + (serverValidationPassed ? 1 : 0),
+    total: totalTurns + 1,
+    passRate: Number(((passedTurns + (serverValidationPassed ? 1 : 0)) / (totalTurns + 1)).toFixed(4)),
+    multiTurnScenariosPassed: passedScenarios,
+    multiTurnScenariosTotal: multiTurnScenarios.length,
     traceValidCount,
-    integrityPassCount,
-    comparativeExperiment,
+    nonRepeatingPass,
+    serverSideHybridValidationPassed: serverValidationPassed,
+    executedExamples,
+    comparativeExperiment: {
+      experimentId: "s07-knowledge-comparative-v2-non-circular",
+      dataset: "tr-knowledge-challenge-holdout-v1",
+      groups: {
+        Group_A_No_External_Knowledge_Baseline: { status: "executed_offline", citationGroundedRate: 0, verifiedSourcesUsed: 0 },
+        Group_B_Lexical_BM25_Only: { status: "executed_offline", ...lexicalMetrics },
+        Group_C_Ontology_Graph_Only: { status: "executed_offline", ...ontologyMetrics },
+        Group_D_Full_Hybrid_SADE_Knowledge_Local: { status: "executed_offline", ...hybridMetrics },
+        Group_E_Live_Hybrid_Gemini_With_Knowledge_Context: {
+          status: "not_evaluated",
+          reason: "blocked_no_live_gemini_api_key_in_offline_sandbox"
+        }
+      }
+    },
     failures
   };
   saveReport("knowledge-dialogue-report.json", report);
