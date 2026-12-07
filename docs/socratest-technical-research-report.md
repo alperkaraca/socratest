@@ -1,8 +1,8 @@
-# Socratest v5.1.0 — Teknik Araştırma Raporu
+# Socratest v5.5.0 — Teknik Araştırma Raporu
 *SADE (Socratest Adaptive Dialectical Engine) için Bilimsel Değerlendirme, Ampirik Doğrulama ve Nöro-Sembolik Kıyaslama*
 
 ## 1. Özet (Abstract)
-Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.1.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (`tr-scientific-v1.json`), 30 çok turlu diyalog (`tr-dialogue-v1.json`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **300/300** (100.00%, Wilson %95 GA: [98.74%, 100.00%]) başarı elde etmiş, çekişmeli güvenlikte **35/35** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle `skipped_offline`, insan değerlendirmesi ise `pending` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
+Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.5.0)** için deterministik sembolik, bulanık (Mamdani) ve argümantasyon akıl yürütmesi katmanlarının sistematik, tekrarlanabilir ve istatistiksel olarak şeffaf bilimsel değerlendirme altyapısını sunar. 300 vakalık sentetik değerlendirme seti (`tr-scientific-v1.json`), 30 çok turlu diyalog (`tr-dialogue-v1.json`), bağımsız matematiksel oracle doğrulayıcıları, 9 varyantlı ablasyon çalışması ve 35 vakalık çekişmeli güvenlik testi çevrimdışı olarak yürütülmüştür. Çevrimdışı Grup A (Local+SADE) toplam **300/300** (100.00%, Wilson %95 GA: [98.74%, 100.00%]) başarı elde etmiş, çekişmeli güvenlikte **35/35** ve sıfır sahte kesinlik göstermiştir. Canlı Gemini karşılaştırma grupları (B–E) çevrimdışı ortam nedeniyle `skipped_offline`, insan değerlendirmesi ise `pending` durumundadır; hiçbir canlı veya insan sonucu uydurulmamıştır.
 
 ## 2. Araştırma Soruları ve Ön-Kayıtlı Hipotezler
 - **Birincil Araştırma Sorusu**: Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir LLM ile birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırır mı?
@@ -16,7 +16,7 @@ Bu çalışma, Türkçe Sokratik felsefi diyalog sistemi **Socratest (SADE v5.1.
   - **H7**: SADE tekrarlanabilir ve denetlenebilir akıl yürütme ve strateji izleri sunar.
   - **H8**: SADE yerel işlem süresi ve kullanıcı onay adımları açısından ölçülebilir bir maliyet/ödünleşim getirir.
 
-## 3. Sistem Mimarisi (SADE v5.1.0)
+## 3. Sistem Mimarisi (SADE v5.5.0)
 SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yönlendiricisi (önermeler, yüklem, deontik, defeasible, TMS), Mamdani bulanık akıl yürütme ve Rehberli Kavram Laboratuvarı, argüman madenciliği + Toulmin + Dung temellendirilmiş semantiği + safsata risk analizi + karşı-örnek üretimi ve deterministik Sokratik strateji sıralayıcısından oluşur. Sprint 05 öncesi bütünlük düzeltmeleri (§3.1–§3.4) ile nitel bulanık onay bağlamaları, tam Mamdani model transferi, gerçek model tabanlı etki önizlemesi ve gerçek DOM teslimat E2E doğrulaması güvence altına alınmıştır.
 
 ## 4. Deney Tasarımı (Gruplar A–F)
@@ -39,7 +39,7 @@ SADE, anlamsal çıkarım + deterministik doğrulama geçidi, çoklu mantık yö
 `evaluation/scientific/oracles.mjs`, SADE'den bağımsız 5 matematiksel oracle uygular. Grup A'da genel oracle uyumu **64/64** (100.00%) olarak ölçülmüştür.
 
 ## 8. Çevrimdışı Deney Sonuçları (Grup A ve Grup F)
-- **Grup A (Local+SADE)**: 300/300 (100.00%), Wilson %95 GA: [98.74%, 100.00%], p95 gecikme: 0.7788 ms.
+- **Grup A (Local+SADE)**: 300/300 (100.00%), Wilson %95 GA: [98.74%, 100.00%], p95 gecikme: 0.8313 ms.
 - **Grup F (Structured/Gold+SADE — Teşhis)**: 300/300 (100.00%), Wilson %95 GA: [98.74%, 100.00%].
 
 ## 9. Canlı LLM Deney Grupları Durumu (B–E)
@@ -71,7 +71,7 @@ Durum: `pending`. 13 boyutlu 1–5 sıralı rubrik (`datasets/tr-scientific-rubr
 Tüm oranlar Wilson %95 GA ile, çok turlu diyaloglar kümeli bootstrap GA ile, eşli ikili kıyaslamalar McNemar testi ile ve çoklu karşılaştırmalar Holm düzeltmesi ile hesaplanır.
 
 ## 15. Operasyonel Maliyet ve Gecikme Analizi
-Grup A deterministik çevrimdışı akıl yürütme p50=0.08 ms, p95=0.7788 ms, max=10.178 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
+Grup A deterministik çevrimdışı akıl yürütme p50=0.0795 ms, p95=0.8313 ms, max=11.856 ms gecikmeyle çalışır; canlı LLM maliyet/token alanları `not_evaluated` olarak bırakılmıştır.
 
 ## 16. Hata Taksonomisi ve Nitel Analiz
 Grup A hata dağılımı: . En belirgin gerçek sınırlamalar üçüncü-taraf kanıt ayrımı, örtük safsata geri çağırması, sonlu-alan/defeasible formal eşleşme ve sonlandırma stratejisi kataloğu olarak gözlenmiştir.

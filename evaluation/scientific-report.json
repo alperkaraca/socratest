@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_scientific_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-06T23:21:30.941Z",
+  "generatedAt": "2026-12-07T00:41:55.002Z",
   "runtime": {
     "nodeVersion": "v23.7.0",
     "platform": "darwin",
@@ -54,6 +54,11 @@
       "limitationsTr": "Token-Jaccard benzerliği yüzeysel sözcük örtüşmesini ölçer; yapısal eşdeğerlik veya anlamsal yeniden ifade (paraphrase) benzerliğini tek başına tam yakalayamaz."
     }
   },
+  "datasetValidationPolicy": {
+    "valid": true,
+    "errors": [],
+    "warningTr": null
+  },
   "groups": {
     "A": {
       "groupId": "A",
@@ -97,13 +102,13 @@
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.2453,
-        "median": 0.08,
-        "stdDev": 0.814,
-        "iqr": 0.1225,
+        "mean": 0.2529,
+        "median": 0.0795,
+        "stdDev": 0.8927,
+        "iqr": 0.1193,
         "min": 0.002,
-        "max": 10.178,
-        "p95": 0.7788
+        "max": 11.856,
+        "p95": 0.8313
       },
       "byCategory": {
         "semantic_attribution": {
@@ -277,7 +282,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 10.178,
+          "latencyMs": 11.856,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -303,7 +308,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 5.707,
+          "latencyMs": 5.906,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -329,7 +334,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.383,
+          "latencyMs": 0.382,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -355,7 +360,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.148,
+          "latencyMs": 0.155,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -381,7 +386,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.601,
+          "latencyMs": 0.61,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -407,7 +412,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.346,
+          "latencyMs": 0.351,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -433,7 +438,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.212,
+          "latencyMs": 0.217,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -459,7 +464,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.308,
+          "latencyMs": 0.314,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -486,7 +491,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.189,
+          "latencyMs": 0.194,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -512,7 +517,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.109,
+          "latencyMs": 0.113,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -538,7 +543,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.088,
+          "latencyMs": 0.096,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -564,7 +569,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.07,
+          "latencyMs": 0.075,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -691,13 +696,13 @@
       "latencyStatsMs": {
         "n": 300,
         "status": "evaluated",
-        "mean": 0.0807,
-        "median": 0.05,
-        "stdDev": 0.1995,
-        "iqr": 0.084,
+        "mean": 0.0796,
+        "median": 0.052,
+        "stdDev": 0.1954,
+        "iqr": 0.085,
         "min": 0,
-        "max": 1.777,
-        "p95": 0.1831
+        "max": 1.787,
+        "p95": 0.1795
       },
       "byCategory": {
         "semantic_attribution": {
@@ -871,7 +876,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.048,
+          "latencyMs": 0.04,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1284,9 +1289,9 @@
       "numerator": 0,
       "denominator": 0
     },
-    "localMeanLatencyMs": 0.2453,
-    "localP95LatencyMs": 0.7788,
-    "localMaxLatencyMs": 10.178
+    "localMeanLatencyMs": 0.2529,
+    "localP95LatencyMs": 0.8313,
+    "localMaxLatencyMs": 11.856
   },
   "statusInvariantCheck": {
     "valid": true,

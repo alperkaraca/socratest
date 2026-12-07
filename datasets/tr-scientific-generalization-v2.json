@@ -1,7 +1,7 @@
 {
   "datasetId": "tr-scientific-generalization-v2",
   "version": "2.0.0",
-  "provenanceClass": "developer_authored_generalization_v2_unseen",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
   "createdAt": "2026-12-06",
   "v1StructuralOverlapAudit": {
     "auditedDataset": "tr-scientific-v1",
@@ -1489,5 +1489,9 @@
         ]
       }
     }
-  ]
+  ],
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "2.0.0",
+  "goldLabelVersion": "1.0.0",
+  "datasetRole": "developer_authored_generalization_v2_unseen"
 }

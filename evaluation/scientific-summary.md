@@ -1,6 +1,6 @@
-# Socratest v5.1.0 — Bilimsel Değerlendirme Özeti
+# Socratest v5.5.0 — Bilimsel Değerlendirme Özeti
 
-- **Oluşturulma Zamanı**: 2026-12-06T23:21:30.743Z
+- **Oluşturulma Zamanı**: 2026-12-07T00:41:54.796Z
 - **Veri Seti**: `datasets/tr-scientific-v1.json` (N=300, `provenanceClass: developer_authored_synthetic_evaluation`)
 - **Çok Turlu Diyalog Veri Seti**: `datasets/tr-dialogue-v1.json` (30 diyalog, 150 tur)
 - **Canlı LLM Grupları (B, C, D, E)**: `skipped_offline` (Çevrimdışı ortamda canlı API çağrısı yapılmamıştır; hiçbir canlı metrik üretilmemiş veya uydurulmamıştır.)

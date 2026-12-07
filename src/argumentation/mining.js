@@ -25,21 +25,23 @@ const THEREFORE_RE = /\s+(?:bu\s+yüzden|dolayısıyla|o\s+halde|sonuç\s+olarak
 const EXCEPTION_RE = /(?:[,;]\s*|\s+)(?:ancak|fakat|ama|ne\s+var\s+ki|şu\s+koşulda|istisna\s+olarak|hariç)\s+/i;
 
 // Evidence cues checked BEFORE generic "... göre" attribution so "Verilere göre..." is evidence, not third-party belief
-const EVIDENCE_GORE_RE = /^(?:(?:klinik|tarihsel|ampirik|bilimsel|deneysel|resmi|güncel)\s+)?(?:verilere|araştırmalara|istatistiklere|bulgulara|deney\s+sonuçlarına|raporlara|gözlemlere|kayıtlara|anketlere|ölçümlere)\s+göre\b/i;
+const EVIDENCE_GORE_RE = /^(?:(?:son|yeni|yakın\s+tarihli|son\s+dönem|akademik|bağımsız|saha|uluslararası|klinik|tarihsel|ampirik|bilimsel|deneysel|resmi|güncel)\s+)?(?:verilere|araştırmalara|istatistiklere|bulgulara|deney\s+sonuçlarına|raporlara|gözlemlere|kayıtlara|anketlere|ölçümlere)\s+göre\b/i;
 const EVIDENCE_RE = /(?:verilere\s+göre|araştırmalara\s+göre|istatistiklere\s+göre|klinik\s+çalışma|çalışma\s+sonuçları|araştırma\s+sonuçları|deney\s+sonuçları|deneysel\s+(?:veri|bulgu|sonuç)|deneyle|ampirik|araştırma|veri(?:ler|lere|si)?|istatistik|gözlem|tarihsel\s+kayıt|rapor|bulgu|anket|ölçüm|örneğin|mesela)/i;
 const ANECDOTE_RE = /(?:kendi\s+deneyimim|benim\s+başıma\s+gelen|geçen\s+gün\s+gördüm|tanıdığım\s+bir)/i;
 const AUTHORITY_CITE_RE = /(?:uzmanlara\s+göre|bilim\s+insanlarına\s+göre|profesör\w*\s+göre|akademisyenlere\s+göre|hukukçulara\s+göre|doktorlara\s+göre)/i;
 
 // General Turkish attribution patterns (clause-initial, SOV clause-final, passive reporting, quoted)
 const ATTRIBUTION_SUBJECT_START_RE = /^(?:bazıları|bazı\s+\S+|kimi\s+\S+|birçok\s+\S+|pek\s+çok\s+\S+|çoğu\s+\S+|insanların\s+(?:bir\s+kısmı|çoğu)|toplum|filozoflar|düşünürler|uzmanlar|arkadaşım|annem|babam|öğretmenim|hocalarım|karşıt\s+görüş|eleştirmenler|[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,24}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,24})?)/;
-const SOV_REPORTING_VERB_RE = /(?:düşünüyor|düşünür|savunuyor|savunur|ileri\s+sürüyor|ileri\s+sürer|iddia\s+ediyor|iddia\s+eder|inanıyor|inanır|söylüyor|söyler|belirtiyor|belirtir|diyor|der|görüşünde|kanaatinde|savında)[.!?]?$/i;
+const SOV_REPORTING_VERB_RE = /(?:düşünüyor|düşünür|savunuyor|savunur|ileri\s+sürüyor|ileri\s+sürer|öne\s+sürüyor|öne\s+sürer|iddia\s+ediyor|iddia\s+eder|inanıyor|inanır|söylüyor|söyler|belirtiyor|belirtir|diyor|der|görüşünde|kanaatinde|savında|zorunlu\s+görüyor|görüyor|görür|odaklanıyor|odaklanır|yaklaşıyor|benimsiyor|kabul\s+ediyor|merkeze\s+alıyor)[.!?]?$/i;
 const PREFIX_ATTRIBUTION_RE = /^(?:(?:uzmanlara|bir\s+görüşe|kimi\s+görüşlere|bazı\s+görüşlere|farklı\s+bir\s+yaklaşıma)\s+göre|[^\s,]{2,28}(?:['’](?:in|ın|un|ün|nin|nın|nun|nün))?\s+(?:görüşüne|yaklaşımına|düşüncesine|savına)\s+göre|şöyle\s+bir\s+görüş\s+var\s*:?)/i;
 const GENERIC_GORE_PERSON_RE = /^([A-ZÇĞİÖŞÜa-zçğıöşü\s'’]{2,34}?)\s+göre[,:]?\s+/i;
-const PASSIVE_REPORTING_RE = /(?:(?:dığı|diği|duğu|düğü|tığı|tiği|tuğu|tüğü|acağı|eceği)\s+(?:söyleniyor|iddia\s+ediliyor|ileri\s+sürülüyor|öne\s+sürülüyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)|deniliyor|söylenir|iddia\s+ediliyor|öne\s+sürülüyor|ileri\s+sürülüyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)[.!?]?$/i;
+const PASSIVE_REPORTING_RE = /(?:(?:dığı|diği|duğu|düğü|tığı|tiği|tuğu|tüğü|acağı|eceği)\s+(?:(?:sıkça|genellikle|yaygın\s+olarak|çoğunlukla)\s+)?(?:söyleniyor|iddia\s+ediliyor|ileri\s+sürülüyor|öne\s+sürülüyor|dile\s+getiriliyor|dile\s+getirilir|vurgulanıyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)|deniliyor|söylenir|dile\s+getiriliyor|dile\s+getirilir|iddia\s+ediliyor|öne\s+sürülüyor|ileri\s+sürülüyor|düşünülüyor|savunuluyor|kabul\s+ediliyor|belirtiliyor|ifade\s+ediliyor|inanılıyor)[.!?]?$/i;
 const QUOTED_STATEMENT_RE = /["“”«»][^"“”«»]{4,}["“”«»]/;
 
 const USER_DISAGREEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ama|fakat|ancak|lakin)\s+(?:ben\s+)?(?:buna\s+)?(?:katılmıyorum|böyle\s+düşünmüyorum|aynı\s+fikirde\s+değilim|doğru\s+bulmuyorum|reddediyorum).*$/i;
-const USER_ENDORSEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ve\s+)?(?:ben\s+de\s+(?:buna\s+)?(?:katılıyorum|aynı\s+fikirdeyim|destekliyorum|böyle\s+düşünüyorum|onaylıyorum)).*$/i;
+const USER_ENDORSEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ve\s+)?(?:ben\s+de\s+(?:(?:buna|bu\s+yaklaşıma|bu\s+görüşe|bu\s+düşünceye|bu\s+fikre|bunu)\s+)?(?:katılıyorum|aynı\s+fikirdeyim|destekliyorum|böyle\s+düşünüyorum|onaylıyorum|benimsiyorum)).*$/i;
+const USER_PARTIAL_AGREEMENT_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ama|fakat|ancak|ve)?\s*(?:ben\s+(?:de\s+)?)?(?:kısmen|bir\s+ölçüde|belli\s+ölçüde)\s+(?:katılıyorum|hak\s+veriyorum|destekliyorum).*$/i;
+const USER_CONTRASTIVE_STANCE_SPLIT_RE = /\s*(?:[,;]|\s)\s*(?:ama|fakat|ancak|lakin)\s+(?:ben(?:\s+de)?|bence|bana\s+göre)\s+.+$/i;
 
 const HYPOTHETICAL_RE = /(?:diyelim\s+ki|varsayalım\s+ki|farz\s+edelim|hayali\s+bir|varsayımsal\s+olarak|eğer\s+bir\s+gün)/i;
 const DEFINITION_RE = /(?:demektir|anlamına\s+gelir|olarak\s+tanımlanır|tanımı\s+şudur|denir\b)|(?:yalnızca|sadece)\s+\S+(?:\s+\S+){0,3}(?:maktır|mektir|dır|dir|tur|tür)/i;
@@ -72,15 +74,33 @@ export function detectTurkishAttribution(sentence) {
     return { isAttributed: false, attributionCategory: "user_belief", source: "self", clarificationQuestionTr: null };
   }
 
-  // Check for explicit user disagreement or endorsement appended to a third-party view
+  // Check for explicit user disagreement, partial agreement, contrastive qualification, or endorsement appended to a third-party view
   const disMatch = sent.match(USER_DISAGREEMENT_SPLIT_RE);
-  const endMatch = !disMatch ? sent.match(USER_ENDORSEMENT_SPLIT_RE) : null;
-  const baseClause = disMatch
-    ? normalizeWhitespace(sent.slice(0, disMatch.index))
-    : (endMatch ? normalizeWhitespace(sent.slice(0, endMatch.index)) : sent);
-  const userStanceClause = disMatch
-    ? normalizeWhitespace(disMatch[0].replace(/^[,;\s]+(?:ama|fakat|ancak|lakin)\s+/i, ""))
-    : (endMatch ? normalizeWhitespace(endMatch[0].replace(/^[,;\s]+(?:ve\s+)?/i, "")) : null);
+  const partialMatch = !disMatch ? sent.match(USER_PARTIAL_AGREEMENT_SPLIT_RE) : null;
+  const endMatch = (!disMatch && !partialMatch) ? sent.match(USER_ENDORSEMENT_SPLIT_RE) : null;
+  const contrastiveMatch = (!disMatch && !partialMatch && !endMatch) ? sent.match(USER_CONTRASTIVE_STANCE_SPLIT_RE) : null;
+  const activeSplit = disMatch || partialMatch || endMatch || contrastiveMatch;
+  const baseClause = activeSplit
+    ? normalizeWhitespace(sent.slice(0, activeSplit.index))
+    : sent;
+  const userStanceClause = activeSplit
+    ? normalizeWhitespace(activeSplit[0].replace(/^[,;\s]+(?:ama|fakat|ancak|lakin|ve)\s+/i, ""))
+    : null;
+  const derivedStanceType = disMatch
+    ? "user_disagreement_with_view"
+    : (partialMatch
+      ? "user_endorsement_of_view"
+      : (endMatch
+        ? "user_endorsement_of_view"
+        : (contrastiveMatch ? "user_disagreement_with_view" : null)));
+  const derivedStanceTaxonomy = disMatch
+    ? "disagreement"
+    : (partialMatch
+      ? "partial_agreement"
+      : (endMatch
+        ? "full_agreement"
+        : (contrastiveMatch ? "qualification" : null)));
+  const impliesCompleteRejection = Boolean(disMatch);
 
   // Quoted statement
   if (QUOTED_STATEMENT_RE.test(baseClause) && (SOV_REPORTING_VERB_RE.test(baseClause) || /\b(?:demiş|dedi|diyor|der|söylüyor)\b/i.test(baseClause))) {
@@ -91,8 +111,10 @@ export function detectTurkishAttribution(sentence) {
       source: src,
       baseClause,
       userStanceClause,
-      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
-      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+      userStanceType: derivedStanceType,
+      userStanceTaxonomy: derivedStanceTaxonomy,
+      impliesCompleteRejection,
+      clarificationQuestionTr: !activeSplit ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
     };
   }
 
@@ -102,12 +124,14 @@ export function detectTurkishAttribution(sentence) {
     const isPassiveOrGeneric = /^(?:bir\s+görüşe|şöyle\s+bir\s+görüş)/i.test(baseClause);
     return {
       isAttributed: true,
-      attributionCategory: isPassiveOrGeneric && !disMatch && !endMatch ? "unresolved_attribution" : "reported_third_party",
+      attributionCategory: isPassiveOrGeneric && !activeSplit ? "unresolved_attribution" : "reported_third_party",
       source: src,
       baseClause,
       userStanceClause,
-      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
-      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+      userStanceType: derivedStanceType,
+      userStanceTaxonomy: derivedStanceTaxonomy,
+      impliesCompleteRejection,
+      clarificationQuestionTr: !activeSplit ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
     };
   }
 
@@ -120,8 +144,10 @@ export function detectTurkishAttribution(sentence) {
       source: normalizeWhitespace(goreMatch[1]),
       baseClause,
       userStanceClause,
-      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
-      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+      userStanceType: derivedStanceType,
+      userStanceTaxonomy: derivedStanceTaxonomy,
+      impliesCompleteRejection,
+      clarificationQuestionTr: !activeSplit ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
     };
   }
 
@@ -138,8 +164,10 @@ export function detectTurkishAttribution(sentence) {
         source: src,
         baseClause,
         userStanceClause,
-        userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
-        clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+        userStanceType: derivedStanceType,
+        userStanceTaxonomy: derivedStanceTaxonomy,
+        impliesCompleteRejection,
+        clarificationQuestionTr: !activeSplit ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
       };
     }
   }
@@ -152,8 +180,10 @@ export function detectTurkishAttribution(sentence) {
       source: "unspecified_third_party",
       baseClause,
       userStanceClause,
-      userStanceType: disMatch ? "user_disagreement_with_view" : (endMatch ? "user_endorsement_of_view" : null),
-      clarificationQuestionTr: (!disMatch && !endMatch) ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
+      userStanceType: derivedStanceType,
+      userStanceTaxonomy: derivedStanceTaxonomy,
+      impliesCompleteRejection,
+      clarificationQuestionTr: !activeSplit ? UNRESOLVED_ATTRIBUTION_QUESTION_TR : null
     };
   }
 
@@ -290,10 +320,11 @@ export function mineArgumentsFromText(rawText, options = {}) {
       components.push(extNode);
 
       const isDisagreement = attrInfo.userStanceType === "user_disagreement_with_view";
+      const isQualification = attrInfo.userStanceTaxonomy === "qualification";
       idx += 1;
       const userNode = createArgumentNode({
         componentId: `${idPrefix}_${idx}`,
-        componentType: isDisagreement ? "objection" : "claim",
+        componentType: (isDisagreement && !isQualification) ? "objection" : "claim",
         text: attrInfo.userStanceClause,
         sourcePropositionId,
         sourcePropositionRevision,
@@ -311,15 +342,20 @@ export function mineArgumentsFromText(rawText, options = {}) {
       });
       components.push(userNode);
 
+      userNode.attributionTaxonomy = attrInfo.userStanceTaxonomy || (isDisagreement ? "disagreement" : "full_agreement");
+      userNode.impliesCompleteRejection = Boolean(attrInfo.impliesCompleteRejection);
+      extNode.attributionTaxonomy = "external_viewpoint";
       relations.push(createArgumentRelation({
         fromId: userNode.componentId,
         toId: extNode.componentId,
-        relationType: isDisagreement ? "attacks" : "supports",
+        relationType: isQualification ? "qualifies" : (isDisagreement ? "attacks" : "supports"),
         context,
         confirmationStatus: baseConfirmation,
-        rationaleTr: isDisagreement
-          ? `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşe açıkça katılmadığını belirtmiştir.`
-          : `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşü ayrıca benimsediğini belirtmiştir.`
+        rationaleTr: isQualification
+          ? `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşü aktardıktan sonra kendi nitelendiren görüşünü ayrıca ifade etmiştir; bu ifade dış görüşün toptan reddi olarak yorumlanmaz.`
+          : (isDisagreement
+            ? `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşe açıkça katılmadığını belirtmiştir.`
+            : `Kullanıcı "${attrInfo.source}" kaynağına atfedilen görüşü ayrıca benimsediğini belirtmiştir.`)
       }));
 
       args.push(createArgumentRecord({
@@ -739,4 +775,47 @@ export function mineArgumentsFromPropositions(propositions = [], options = {}) {
     truncated,
     analysisMode: "confirmed_semantic_records"
   };
+}
+
+
+export const ATTRIBUTION_TAXONOMY = Object.freeze([
+  "external_viewpoint",
+  "unknown_external_viewpoint",
+  "personal_belief",
+  "partial_agreement",
+  "full_agreement",
+  "disagreement",
+  "qualification",
+  "hypothetical_statement",
+  "question",
+  "unresolved_interpretation"
+]);
+
+/**
+ * Classifies a Turkish sentence into the 10-category Sprint 05.5 attribution taxonomy (§3.1)
+ * so portrait generation never promotes third-party or hypothetical statements to confirmed user beliefs.
+ */
+export function classifyAttributionTaxonomy(sentence) {
+  const sent = normalizeWhitespace(sentence || "");
+  if (!sent) return { taxonomy: "unresolved_interpretation", safeForPortraitAsUserBelief: false, attrInfo: null };
+  if (/\?\s*$/.test(sent)) return { taxonomy: "question", safeForPortraitAsUserBelief: false, attrInfo: null };
+  if (HYPOTHETICAL_RE.test(sent)) return { taxonomy: "hypothetical_statement", safeForPortraitAsUserBelief: false, attrInfo: null };
+  const attrInfo = detectTurkishAttribution(sent);
+  if (attrInfo.isAttributed) {
+    if (attrInfo.userStanceTaxonomy) {
+      return {
+        taxonomy: attrInfo.userStanceTaxonomy,
+        safeForPortraitAsUserBelief: true,
+        externalClause: attrInfo.baseClause,
+        userClause: attrInfo.userStanceClause,
+        impliesCompleteRejection: Boolean(attrInfo.impliesCompleteRejection),
+        attrInfo
+      };
+    }
+    if (attrInfo.attributionCategory === "unresolved_attribution") {
+      return { taxonomy: "unknown_external_viewpoint", safeForPortraitAsUserBelief: false, attrInfo };
+    }
+    return { taxonomy: "external_viewpoint", safeForPortraitAsUserBelief: false, attrInfo };
+  }
+  return { taxonomy: "personal_belief", safeForPortraitAsUserBelief: true, attrInfo };
 }

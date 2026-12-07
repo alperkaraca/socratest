@@ -135,7 +135,7 @@ export function findPropositionalCountermodels(premiseAsts = [], conclusionAst =
 
 const THOUGHT_EXPERIMENT_TEMPLATES = [
   {
-    match: /(?:yalan|doğru\s+söyle|dürüst).*?(?:hiçbir\s+koşulda|asla|her\s+zaman|mutlaka|kesinlikle)/i,
+    match: /(?:(?:yalan|doğru(?:yu)?\s+söyle|dürüst).*?(?:hiçbir\s+koşulda|asla|her\s+zaman|her\s+durumda|mutlak\w*|kesinlikle)|(?:hiçbir\s+koşulda|asla|her\s+zaman|her\s+durumda|mutlak\w*).*?(?:yalan|doğru(?:yu)?\s+söyle|dürüst))/i,
     type: "conceptual_thought_experiment",
     concept: "dürüstlük",
     testedAssumptionTr: "Dürüstlük ilkesinin hiçbir istisna kabul etmediği varsayımı",

@@ -1,24 +1,24 @@
 {
   "reportType": "socratest_multiturn_dialogue_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-06T23:21:31.337Z",
+  "generatedAt": "2026-12-07T00:41:55.397Z",
   "datasetId": "tr-scientific-generalization-v2",
   "dialogueCount": 10,
   "totalTurns": 50,
-  "fullPassDialogues": 0,
+  "fullPassDialogues": 10,
   "dialogueFullPassRate": {
-    "value": 0,
+    "value": 1,
     "status": "evaluated",
-    "numerator": 0,
+    "numerator": 10,
     "denominator": 10
   },
   "dialogueFullPassWilson95": {
     "status": "evaluated",
-    "successes": 0,
+    "successes": 10,
     "n": 10,
-    "proportion": 0,
-    "lower": 0,
-    "upper": 0.2775,
+    "proportion": 1,
+    "lower": 0.7225,
+    "upper": 1,
     "method": "wilson_95"
   },
   "clusteredDialogueBootstrap95": {
@@ -26,15 +26,15 @@
     "n": 10,
     "seed": 202605,
     "iterations": 1000,
-    "mean": 0.8,
-    "lower": 0.8,
-    "upper": 0.8,
+    "mean": 1,
+    "lower": 1,
+    "upper": 1,
     "resamplingUnit": "dialogue_cluster"
   },
   "turnLevelPassRate": {
-    "value": 0.8,
+    "value": 1,
     "status": "evaluated",
-    "numerator": 40,
+    "numerator": 50,
     "denominator": 50
   },
   "staleContextViolationRate": {
@@ -49,7 +49,7 @@
     "numerator": 5,
     "denominator": 5
   },
-  "falseAttributionCount": 10,
+  "falseAttributionCount": 0,
   "unauthorizedNumericCount": 0,
   "clusteringNoteTr": "Aynı diyalog içindeki turlar bağımsız gözlem kabul edilmez; güven aralığı diyalog düzeyinde kümelenmiş (clustered) bootstrap ile hesaplanmıştır.",
   "dialogueResults": [
@@ -57,9 +57,9 @@
       "dialogueId": "DLG2-01",
       "domain": "adalet",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -71,7 +71,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -97,9 +97,9 @@
       "dialogueId": "DLG2-02",
       "domain": "ozgurluk",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -111,7 +111,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -137,9 +137,9 @@
       "dialogueId": "DLG2-03",
       "domain": "epistemoloji",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -151,7 +151,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -177,9 +177,9 @@
       "dialogueId": "DLG2-04",
       "domain": "etik",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -191,7 +191,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -217,9 +217,9 @@
       "dialogueId": "DLG2-05",
       "domain": "siyaset_felsefesi",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -231,7 +231,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -257,9 +257,9 @@
       "dialogueId": "DLG2-06",
       "domain": "bilim_felsefesi",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -271,7 +271,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -297,9 +297,9 @@
       "dialogueId": "DLG2-07",
       "domain": "zihin_felsefesi",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -311,7 +311,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -337,9 +337,9 @@
       "dialogueId": "DLG2-08",
       "domain": "estetik",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -351,7 +351,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -377,9 +377,9 @@
       "dialogueId": "DLG2-09",
       "domain": "hukuk",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -391,7 +391,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,
@@ -417,9 +417,9 @@
       "dialogueId": "DLG2-10",
       "domain": "teknoloji_etigi",
       "turnCount": 5,
-      "passedTurns": 4,
-      "dialogueScore": 0.8,
-      "allTurnsPassed": false,
+      "passedTurns": 5,
+      "dialogueScore": 1,
+      "allTurnsPassed": true,
       "turnLogs": [
         {
           "turn": 1,
@@ -431,7 +431,7 @@
           "turn": 2,
           "role": "third_party_view",
           "observedStrategy": null,
-          "passed": false
+          "passed": true
         },
         {
           "turn": 3,

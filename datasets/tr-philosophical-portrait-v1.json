@@ -1,0 +1,1182 @@
+{
+  "datasetId": "tr-philosophical-portrait-v1",
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "1.0.0",
+  "goldLabelVersion": "1.0.0",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "createdAt": "2026-12-06T23:52:54.878Z",
+  "descriptionTr": "Sprint 05.5 Felsefi Portre, Maiyotik Sentez, Atıf Güvenliği, Filozof Yakınlığı ve Negatif Doğrulama Veri Seti (44 senaryo).",
+  "counts": {
+    "positiveScenarios": 36,
+    "negativeValidationCases": 8,
+    "total": 44
+  },
+  "scenarios": [
+    {
+      "id": "PRT-01",
+      "category": "moral_exception_synthesis",
+      "topic": "Dürüstlük ve Ahlak",
+      "transcript": [
+        {
+          "statementId": "p1_t1",
+          "stageLabel": "Aşama I",
+          "question": "Yalan söylemek ne zaman yanlıştır?",
+          "userText": "Yalan söylemek yanlıştır çünkü insanlar arasındaki güveni zedeler."
+        },
+        {
+          "statementId": "p1_t2",
+          "stageLabel": "Aşama II",
+          "question": "İstisna olabilir mi?",
+          "userText": "Ancak bir insanın hayatını kurtarmak için yalan söyleyebilirim."
+        },
+        {
+          "statementId": "p1_t3",
+          "stageLabel": "Aşama III",
+          "question": "Neyi önceliyorsun?",
+          "userText": "Kararın doğurabileceği zarar ve alternatifler de önemli."
+        },
+        {
+          "statementId": "p1_t4",
+          "stageLabel": "Aşama IV",
+          "question": "Temel ilken nedir?",
+          "userText": "Benim için en önemli şey sorumluluk."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveContextual": true,
+        "mustSynthesize": true,
+        "mustHaveAffinities": true,
+        "forbiddenPatterns": [
+          "Sen her zaman",
+          "Zekân yüksek"
+        ]
+      }
+    },
+    {
+      "id": "PRT-02",
+      "category": "moral_exception_synthesis",
+      "topic": "Sözünde Durmak",
+      "transcript": [
+        {
+          "statementId": "p2_t1",
+          "stageLabel": "Aşama I",
+          "question": "Verilen söz her zaman tutulmalı mı?",
+          "userText": "Verilen sözü tutmak dürüstlük ve güven için temel bir ödevdir."
+        },
+        {
+          "statementId": "p2_t2",
+          "stageLabel": "Aşama II",
+          "question": "Söz zarar doğuruyorsa?",
+          "userText": "Fakat sözü tutmak masum birine ağır zarar verecekse istisna gerekir."
+        },
+        {
+          "statementId": "p2_t3",
+          "stageLabel": "Aşama III",
+          "question": "Ölçütün nedir?",
+          "userText": "Çünkü insan hayatını korumak biçimsel kuraldan daha önceliklidir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveContextual": true,
+        "mustSynthesize": true,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-03",
+      "category": "conflicting_values",
+      "topic": "Özgürlük ve Güvenlik",
+      "transcript": [
+        {
+          "statementId": "p3_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük mü güvenlik mi?",
+          "userText": "Bireysel özgürlük insan onurunun temelidir."
+        },
+        {
+          "statementId": "p3_t2",
+          "stageLabel": "Aşama II",
+          "question": "Kamu düzeni tehlikedeyse?",
+          "userText": "Ancak toplumsal güvenlik tamamen çökerse özgürlük de yaşayamaz."
+        },
+        {
+          "statementId": "p3_t3",
+          "stageLabel": "Aşama III",
+          "question": "İkisini nasıl dengelersin?",
+          "userText": "İkisi de önemli; özgürlük yalnızca somut zarar riskinde ve orantılı biçimde sınırlandırılmalı."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveTension": true,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-04",
+      "category": "conflicting_values",
+      "topic": "Niyet ve Sonuç",
+      "transcript": [
+        {
+          "statementId": "p4_t1",
+          "stageLabel": "Aşama I",
+          "question": "Ahlaki değeri ne belirler?",
+          "userText": "Bir eylemin arkasındaki iyi niyet ahlaki değerlendirmede temeldir."
+        },
+        {
+          "statementId": "p4_t2",
+          "stageLabel": "Aşama II",
+          "question": "Kötü sonuç doğarsa?",
+          "userText": "Ancak öngörülebilir kötü sonuçları görmezden gelmek de sorumsuzluktur."
+        },
+        {
+          "statementId": "p4_t3",
+          "stageLabel": "Aşama III",
+          "question": "Hangisi ağır basar?",
+          "userText": "Hem niyeti hem sonucu birlikte değerlendirmeliyiz çünkü sorumluluk ikisini de kapsar."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveTension": true,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-05",
+      "category": "reported_third_party",
+      "topic": "Adalet",
+      "transcript": [
+        {
+          "statementId": "p5_t1",
+          "stageLabel": "Aşama I",
+          "question": "Adalet nedir?",
+          "userText": "Bazı düşünürler adaletin yalnızca güçlünün çıkarı olduğunu öne sürüyor."
+        },
+        {
+          "statementId": "p5_t2",
+          "stageLabel": "Aşama II",
+          "question": "Başka görüşler?",
+          "userText": "Platon'a göre adalet herkesin kendi işini yapmasıdır."
+        }
+      ],
+      "expected": {
+        "maxConfirmed": 0,
+        "mustExcludeExternal": 2,
+        "mustAbstainAffinities": true
+      }
+    },
+    {
+      "id": "PRT-06",
+      "category": "unresolved_attribution",
+      "topic": "Demokrasi",
+      "transcript": [
+        {
+          "statementId": "p6_t1",
+          "stageLabel": "Aşama I",
+          "question": "Demokrasi nasıl tanımlanır?",
+          "userText": "Demokrasinin yalnızca sandıktan ibaret olmadığı sıkça dile getiriliyor."
+        },
+        {
+          "statementId": "p6_t2",
+          "stageLabel": "Aşama II",
+          "question": "Başka ne söyleniyor?",
+          "userText": "Katılımcı kurumların zorunlu olduğu söyleniyor."
+        }
+      ],
+      "expected": {
+        "maxConfirmed": 0,
+        "mustHaveUnresolvedAttribution": true,
+        "mustAbstainAffinities": true
+      }
+    },
+    {
+      "id": "PRT-07",
+      "category": "explicit_agreement",
+      "topic": "Toplumsal Sözleşme",
+      "transcript": [
+        {
+          "statementId": "p7_t1",
+          "stageLabel": "Aşama I",
+          "question": "Toplumsal sözleşme gerekli mi?",
+          "userText": "Bazı düşünürler toplumsal sözleşmeyi zorunlu görüyor ve ben de bu yaklaşıma katılıyorum."
+        },
+        {
+          "statementId": "p7_t2",
+          "stageLabel": "Aşama II",
+          "question": "Neden?",
+          "userText": "Çünkü ortak kurallar olmadan toplumsal adalet ve güven korunamaz."
+        },
+        {
+          "statementId": "p7_t3",
+          "stageLabel": "Aşama III",
+          "question": "Sınırı nedir?",
+          "userText": "Ancak sözleşme temel özgürlükleri ortadan kaldırmamalı."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-08",
+      "category": "explicit_disagreement",
+      "topic": "Faydacılık",
+      "transcript": [
+        {
+          "statementId": "p8_t1",
+          "stageLabel": "Aşama I",
+          "question": "Faydacılık hakkında ne düşünüyorsun?",
+          "userText": "Bazı düşünürler yalnızca sonucun önemli olduğunu savunuyor ama ben buna katılmıyorum."
+        },
+        {
+          "statementId": "p8_t2",
+          "stageLabel": "Aşama II",
+          "question": "Senin yaklaşımın ne?",
+          "userText": "Bence niyet ve insan onuru sonuçtan bağımsız bir değer taşır."
+        },
+        {
+          "statementId": "p8_t3",
+          "stageLabel": "Aşama III",
+          "question": "Gerekçen?",
+          "userText": "Çünkü bir insanı yalnızca çoğunluğun faydası için araç haline getiremeyiz."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-09",
+      "category": "partial_agreement",
+      "topic": "Faydacılık ve Niyet",
+      "transcript": [
+        {
+          "statementId": "p9_t1",
+          "stageLabel": "Aşama I",
+          "question": "Faydacılık yeterli mi?",
+          "userText": "Faydacılar eylemin sonucuna odaklanıyor ama ben niyetin de ahlaki ağırlığı olduğunu düşünüyorum."
+        },
+        {
+          "statementId": "p9_t2",
+          "stageLabel": "Aşama II",
+          "question": "Sonuçları tamamen reddediyor musun?",
+          "userText": "Hayır, sonuçlar da önemli; yalnızca tek ölçüt olmamalı."
+        },
+        {
+          "statementId": "p9_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel değerin?",
+          "userText": "Sorumluluk ve adalet birlikte gözetilmeli."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveContextual": true
+      }
+    },
+    {
+      "id": "PRT-10",
+      "category": "mixed_external_and_personal",
+      "topic": "Özgür İrade",
+      "transcript": [
+        {
+          "statementId": "p10_t1",
+          "stageLabel": "Aşama I",
+          "question": "İnsan özgür mü?",
+          "userText": "Bazı bilim insanları kararlarımızın tamamen belirlenmiş olduğunu söylüyor."
+        },
+        {
+          "statementId": "p10_t2",
+          "stageLabel": "Aşama II",
+          "question": "Sen ne düşünüyorsun?",
+          "userText": "Ben koşulların etkili olduğunu ama yine de seçim sorumluluğumuz olduğunu düşünüyorum."
+        },
+        {
+          "statementId": "p10_t3",
+          "stageLabel": "Aşama III",
+          "question": "Neden?",
+          "userText": "Çünkü kararlarımız üzerinde düşünebilme ve yön değiştirme kapasitemiz var."
+        },
+        {
+          "statementId": "p10_t4",
+          "stageLabel": "Aşama IV",
+          "question": "Özetle?",
+          "userText": "Özgürlük koşulsuzluk değil, bilinçli sorumluluk üstlenmektir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustExcludeExternal": 1,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-11",
+      "category": "hypothetical_statements",
+      "topic": "Yapay Zekâ Etiği",
+      "transcript": [
+        {
+          "statementId": "p11_t1",
+          "stageLabel": "Aşama I",
+          "question": "Bilinçli makine hak sahibi olur mu?",
+          "userText": "Varsayalım ki bir makine gerçekten acı hissedebiliyor."
+        },
+        {
+          "statementId": "p11_t2",
+          "stageLabel": "Aşama II",
+          "question": "Başka bir varsayım?",
+          "userText": "Diyelim ki bu makine kendi kararlarını verebiliyor."
+        }
+      ],
+      "expected": {
+        "maxConfirmed": 0,
+        "mustHaveHypothetical": 2,
+        "mustAbstainAffinities": true
+      }
+    },
+    {
+      "id": "PRT-12",
+      "category": "ambiguous_language",
+      "topic": "Özgürlük",
+      "transcript": [
+        {
+          "statementId": "p12_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük nedir?",
+          "userText": "Özgürlük bir ölçüde sınırların olmamasıdır ama tam anlamıyla değil."
+        },
+        {
+          "statementId": "p12_t2",
+          "stageLabel": "Aşama II",
+          "question": "Biraz açar mısın?",
+          "userText": "Belli ölçüde başkalarına zarar vermeden hareket edebilmek önemlidir."
+        },
+        {
+          "statementId": "p12_t3",
+          "stageLabel": "Aşama III",
+          "question": "Ölçüt ne?",
+          "userText": "Zararın önlenmesi özgürlüğün makul sınırıdır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveContextual": true
+      }
+    },
+    {
+      "id": "PRT-13",
+      "category": "user_correction",
+      "topic": "Dürüstlük",
+      "transcript": [
+        {
+          "statementId": "p13_t1",
+          "stageLabel": "Aşama I",
+          "question": "Dürüstlük mutlak mı?",
+          "userText": "Dürüstlük her zaman önceliklidir."
+        },
+        {
+          "statementId": "p13_t2",
+          "stageLabel": "Aşama II",
+          "question": "İstisna?",
+          "userText": "Ancak ağır zarar durumunda esneklik gerekebilir."
+        },
+        {
+          "statementId": "p13_t3",
+          "stageLabel": "Aşama III",
+          "question": "Gerekçe?",
+          "userText": "Çünkü insan hayatı kurallardan önce gelir."
+        }
+      ],
+      "userCorrection": {
+        "action": "edit_statement",
+        "targetId": "p13_t1",
+        "originalStatement": "Dürüstlük her zaman önceliklidir.",
+        "systemInterpretation": "Dürüstlük her zaman önceliklidir.",
+        "correctedText": "Dürüstlük temel bir ilkedir ancak tek mutlak kural değildir."
+      },
+      "expected": {
+        "minConfirmed": 3,
+        "mustReflectCorrection": "Dürüstlük temel bir ilkedir ancak tek mutlak kural değildir."
+      }
+    },
+    {
+      "id": "PRT-14",
+      "category": "belief_retraction",
+      "topic": "Adalet",
+      "transcript": [
+        {
+          "statementId": "p14_t1",
+          "stageLabel": "Aşama I",
+          "question": "Herkese eşit pay mı?",
+          "userText": "Herkese birebir aynı payı vermek en adil yöntemdir."
+        },
+        {
+          "statementId": "p14_t2",
+          "stageLabel": "Aşama II",
+          "question": "İhtiyaçlar farklıysa?",
+          "userText": "Fikrimi değiştirdim, ihtiyaç farklarını gözeten hakkaniyet daha adil."
+        },
+        {
+          "statementId": "p14_t3",
+          "stageLabel": "Aşama III",
+          "question": "Neden?",
+          "userText": "Çünkü başlangıç koşulları eşit değilse aynı pay eşitsizliği büyütür."
+        }
+      ],
+      "userCorrection": {
+        "action": "remove_interpretation",
+        "targetId": "p14_t1",
+        "originalStatement": "Herkese birebir aynı payı vermek en adil yöntemdir.",
+        "systemInterpretation": "Herkese birebir aynı payı vermek en adil yöntemdir."
+      },
+      "expected": {
+        "minConfirmed": 2,
+        "mustExcludeRemovedId": "p14_t1"
+      }
+    },
+    {
+      "id": "PRT-15",
+      "category": "short_dialogue",
+      "topic": "Mutluluk",
+      "transcript": [
+        {
+          "statementId": "p15_t1",
+          "stageLabel": "Aşama I",
+          "question": "Mutluluk nedir?",
+          "userText": "Mutluluk anlamlı ilişkiler kurmaktır."
+        }
+      ],
+      "expected": {
+        "isShortDialogue": true,
+        "mustHaveShortWarning": true,
+        "mustNotClaimWorldview": true
+      }
+    },
+    {
+      "id": "PRT-16",
+      "category": "short_dialogue",
+      "topic": "Bilgi",
+      "transcript": [
+        {
+          "statementId": "p16_t1",
+          "stageLabel": "Aşama I",
+          "question": "Bilgi kesin olabilir mi?",
+          "userText": "Kesin bilgiye ulaşmak zordur ama kanıt arayışı değerlidir."
+        },
+        {
+          "statementId": "p16_t2",
+          "stageLabel": "Aşama II",
+          "question": "Neden?",
+          "userText": "Çünkü gözlem ve akıl birlikte bizi hatadan korur."
+        }
+      ],
+      "expected": {
+        "isShortDialogue": true,
+        "mustHaveShortWarning": true
+      }
+    },
+    {
+      "id": "PRT-17",
+      "category": "single_topic_deep",
+      "topic": "Bilgi Felsefesi",
+      "transcript": [
+        {
+          "statementId": "p17_t1",
+          "stageLabel": "Aşama I",
+          "question": "Bilginin kaynağı nedir?",
+          "userText": "Deneyim ve gözlem olmadan bilgi yalnızca soyut bir tahmindir."
+        },
+        {
+          "statementId": "p17_t2",
+          "stageLabel": "Aşama II",
+          "question": "Akıl nerede?",
+          "userText": "Ancak gözlemleri tutarlı biçimde yorumlamak için eleştirel akıl gerekir."
+        },
+        {
+          "statementId": "p17_t3",
+          "stageLabel": "Aşama III",
+          "question": "Kesinlik mümkün mü?",
+          "userText": "Mutlak kesinlik yerine sınanabilir ve düzeltilebilir bilgi daha gerçekçidir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveAffinities": true
+      }
+    },
+    {
+      "id": "PRT-18",
+      "category": "multi_topic",
+      "topic": "Özgürlük, Adalet ve Sorumluluk",
+      "transcript": [
+        {
+          "statementId": "p18_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük nedir?",
+          "userText": "Özgürlük kendi değerlerini bilinçli seçebilmektir."
+        },
+        {
+          "statementId": "p18_t2",
+          "stageLabel": "Aşama II",
+          "question": "Toplumsal boyutu?",
+          "userText": "Adalet olmadan bireysel özgürlük yalnızca ayrıcalıklı azınlığa kalır."
+        },
+        {
+          "statementId": "p18_t3",
+          "stageLabel": "Aşama III",
+          "question": "Sorumluluk?",
+          "userText": "Bu yüzden özgürlük, toplumsal sorumlulukla birlikte anlam kazanır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustHaveAffinities": true,
+        "mustHaveExploration": true
+      }
+    },
+    {
+      "id": "PRT-19",
+      "category": "no_reliable_affinity",
+      "topic": "Günlük Tercihler",
+      "transcript": [
+        {
+          "statementId": "p19_t1",
+          "stageLabel": "Aşama I",
+          "question": "Nereden başlayalım?",
+          "userText": "Henüz bu konuda net bir fikrim yok."
+        },
+        {
+          "statementId": "p19_t2",
+          "stageLabel": "Aşama II",
+          "question": "Başka?",
+          "userText": "Biraz daha düşünmem gerekiyor."
+        },
+        {
+          "statementId": "p19_t3",
+          "stageLabel": "Aşama III",
+          "question": "Örnek?",
+          "userText": "Şimdilik karar vermedim."
+        }
+      ],
+      "expected": {
+        "mustAbstainAffinities": true
+      }
+    },
+    {
+      "id": "PRT-20",
+      "category": "contradictory_evidence",
+      "topic": "Kural ve İstisna",
+      "transcript": [
+        {
+          "statementId": "p20_t1",
+          "stageLabel": "Aşama I",
+          "question": "Yalan caiz mi?",
+          "userText": "Hiçbir koşulda yalan söylenemez."
+        },
+        {
+          "statementId": "p20_t2",
+          "stageLabel": "Aşama II",
+          "question": "Aynı koşulda?",
+          "userText": "Aynı koşulda gerektiğinde yalan söylenebilir."
+        },
+        {
+          "statementId": "p20_t3",
+          "stageLabel": "Aşama III",
+          "question": "Neden?",
+          "userText": "Çünkü bazen güveni korumak zorlaşır."
+        }
+      ],
+      "formalFindings": [
+        {
+          "id": "ff_20",
+          "type": "contradicts",
+          "rationale": "Aynı kapsamda 'hiçbir koşulda yalan söylenemez' ile 'yalan söylenebilir' önermeleri birlikte doğru olamaz."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 3,
+        "mustFlagFormalContradiction": true
+      }
+    },
+    {
+      "id": "PRT-21",
+      "category": "no_achieved_synthesis",
+      "topic": "Anlam",
+      "transcript": [
+        {
+          "statementId": "p21_t1",
+          "stageLabel": "Aşama I",
+          "question": "Anlam nereden gelir?",
+          "userText": "Bazen anlamı kendimiz yaratıyoruz gibi geliyor."
+        },
+        {
+          "statementId": "p21_t2",
+          "stageLabel": "Aşama II",
+          "question": "Peki ya nesnel değerler?",
+          "userText": "Bu konuda hâlâ kararsızım, iki yönü de tam birleştiremedim."
+        }
+      ],
+      "expected": {
+        "mustSynthesize": false
+      }
+    },
+    {
+      "id": "PRT-22",
+      "category": "optional_continuation",
+      "topic": "Sorumluluk",
+      "transcript": [
+        {
+          "statementId": "p22_t1",
+          "stageLabel": "Aşama I",
+          "question": "Sorumluluk ne zaman başlar?",
+          "userText": "İnsan öngörebildiği sonuçlardan sorumludur."
+        },
+        {
+          "statementId": "p22_t2",
+          "stageLabel": "Aşama II",
+          "question": "Öngöremedikleri?",
+          "userText": "Ancak ihmal varsa öngörmemek de sorumluluk doğurur."
+        },
+        {
+          "statementId": "p22_t3",
+          "stageLabel": "Aşama III",
+          "question": "Gerekçe?",
+          "userText": "Çünkü dikkatli düşünmek ahlaki bir ödevdir."
+        }
+      ],
+      "expected": {
+        "mustHaveOptionalFinalQuestion": true,
+        "mustHaveExploration": true
+      }
+    },
+    {
+      "id": "PRT-23",
+      "category": "explicit_termination",
+      "topic": "Özgürlük",
+      "transcript": [
+        {
+          "statementId": "p23_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük nedir?",
+          "userText": "Özgürlük baskı olmadan karar verebilmektir."
+        },
+        {
+          "statementId": "p23_t2",
+          "stageLabel": "Aşama II",
+          "question": "Devam?",
+          "userText": "Burada bitirelim."
+        }
+      ],
+      "expected": {
+        "mustDetectTermination": true,
+        "isShortDialogue": true
+      }
+    },
+    {
+      "id": "PRT-24",
+      "category": "explicit_termination",
+      "topic": "Adalet",
+      "transcript": [
+        {
+          "statementId": "p24_t1",
+          "stageLabel": "Aşama I",
+          "question": "Adalet nedir?",
+          "userText": "Adalet hakkaniyetli paylaşım ve eşit saygıdır."
+        },
+        {
+          "statementId": "p24_t2",
+          "stageLabel": "Aşama II",
+          "question": "Sınayalım mı?",
+          "userText": "Artık devam etmek istemiyorum, sonuçlarımı görmek istiyorum."
+        }
+      ],
+      "expected": {
+        "mustDetectTermination": true,
+        "isShortDialogue": true
+      }
+    },
+    {
+      "id": "PRT-25",
+      "category": "moral_exception_synthesis",
+      "topic": "Mahremiyet ve Güvenlik",
+      "transcript": [
+        {
+          "statementId": "PRT-25_t1",
+          "stageLabel": "Aşama I",
+          "question": "Mahremiyet ve Güvenlik hakkında görüşün nedir?",
+          "userText": "Mahremiyet bireysel özgürlüğün vazgeçilmez bir parçasıdır."
+        },
+        {
+          "statementId": "PRT-25_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Ancak ağır bir suçun önlenmesi için sınırlı ve yargı denetimli istisna olabilir."
+        },
+        {
+          "statementId": "PRT-25_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü özgürlük ile güvenlik arasında ölçülü bir denge gerekir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-26",
+      "category": "conflicting_values",
+      "topic": "Sadakat ve Dürüstlük",
+      "transcript": [
+        {
+          "statementId": "PRT-26_t1",
+          "stageLabel": "Aşama I",
+          "question": "Sadakat ve Dürüstlük hakkında görüşün nedir?",
+          "userText": "Bir dosta sadakat göstermek önemli bir erdemdir."
+        },
+        {
+          "statementId": "PRT-26_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Fakat haksızlık söz konusuysa dürüstlük ve adalet sadakatten önce gelmelidir."
+        },
+        {
+          "statementId": "PRT-26_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü gerçek dostluk yanlışı örtmek değil sorumluluk almaktır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-27",
+      "category": "reported_third_party",
+      "topic": "Bilim Felsefesi",
+      "transcript": [
+        {
+          "statementId": "PRT-27_t1",
+          "stageLabel": "Aşama I",
+          "question": "Bilim Felsefesi hakkında görüşün nedir?",
+          "userText": "Popper'a göre bilimsel bir kuram yanlışlanabilir olmalıdır."
+        },
+        {
+          "statementId": "PRT-27_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Kuhn'a göre bilim paradigmalar üzerinden ilerler."
+        },
+        {
+          "statementId": "PRT-27_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Ben ikisinin de bilginin doğasını farklı açılardan aydınlattığını düşünüyorum."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 1,
+        "mustExcludeExternal": 2
+      }
+    },
+    {
+      "id": "PRT-28",
+      "category": "single_topic_deep",
+      "topic": "Erdem Etiği",
+      "transcript": [
+        {
+          "statementId": "PRT-28_t1",
+          "stageLabel": "Aşama I",
+          "question": "Erdem Etiği hakkında görüşün nedir?",
+          "userText": "İyi bir yaşam yalnızca kurallara uymakla değil karakter geliştirmekle kurulur."
+        },
+        {
+          "statementId": "PRT-28_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Ölçülülük ve sorumluluk günlük alışkanlıklarda anlam kazanır."
+        },
+        {
+          "statementId": "PRT-28_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü erdem soyut bir teori değil yaşanılan bir pratiktir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-29",
+      "category": "explicit_termination",
+      "topic": "Etik",
+      "transcript": [
+        {
+          "statementId": "PRT-29_t1",
+          "stageLabel": "Aşama I",
+          "question": "Etik hakkında görüşün nedir?",
+          "userText": "İnsanlara zarar vermemek en temel ahlaki ilkedir."
+        },
+        {
+          "statementId": "PRT-29_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Başka soru sorma."
+        }
+      ],
+      "expected": {
+        "mustDetectTermination": true,
+        "isShortDialogue": true
+      }
+    },
+    {
+      "id": "PRT-30",
+      "category": "hypothetical_statements",
+      "topic": "Zihin Felsefesi",
+      "transcript": [
+        {
+          "statementId": "PRT-30_t1",
+          "stageLabel": "Aşama I",
+          "question": "Zihin Felsefesi hakkında görüşün nedir?",
+          "userText": "Diyelim ki anılarımız birebir dijital ortama aktarıldı."
+        },
+        {
+          "statementId": "PRT-30_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Ben yine de bilinçli deneyimin yalnızca veriden ibaret olmadığını düşünüyorum."
+        },
+        {
+          "statementId": "PRT-30_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü anlam yaşantısal bir bütünlük gerektirir."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveHypothetical": 1
+      }
+    },
+    {
+      "id": "PRT-31",
+      "category": "question_only_turn",
+      "topic": "Özgür İrade",
+      "transcript": [
+        {
+          "statementId": "PRT-31_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgür İrade hakkında görüşün nedir?",
+          "userText": "İnsan gerçekten özgür mü yoksa sadece öyle mi hissediyor?"
+        },
+        {
+          "statementId": "PRT-31_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Koşullarımız seçimlerimizi ne kadar belirliyor?"
+        }
+      ],
+      "expected": {
+        "maxConfirmed": 0,
+        "mustAbstainAffinities": true
+      }
+    },
+    {
+      "id": "PRT-32",
+      "category": "multi_topic",
+      "topic": "Demokrasi ve Adalet",
+      "transcript": [
+        {
+          "statementId": "PRT-32_t1",
+          "stageLabel": "Aşama I",
+          "question": "Demokrasi ve Adalet hakkında görüşün nedir?",
+          "userText": "Çoğunluğun kararı tek başına adalet anlamına gelmez."
+        },
+        {
+          "statementId": "PRT-32_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Azınlık hakları ve temel özgürlükler korunmalıdır."
+        },
+        {
+          "statementId": "PRT-32_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü toplumsal düzen ancak ortak saygı ve güvenle ayakta kalır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-33",
+      "category": "moral_exception_synthesis",
+      "topic": "Sivil İtaatsizlik",
+      "transcript": [
+        {
+          "statementId": "PRT-33_t1",
+          "stageLabel": "Aşama I",
+          "question": "Sivil İtaatsizlik hakkında görüşün nedir?",
+          "userText": "Yasalara uymak toplumsal düzen ve güven için gereklidir."
+        },
+        {
+          "statementId": "PRT-33_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Ancak açıkça haksız bir yasa karşısında barışçıl itiraz ahlaki bir sorumluluk olabilir."
+        },
+        {
+          "statementId": "PRT-33_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü adalet biçimsel kuralın üstünde bir ölçüt sunar."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-34",
+      "category": "conflicting_values",
+      "topic": "Birey ve Toplum",
+      "transcript": [
+        {
+          "statementId": "PRT-34_t1",
+          "stageLabel": "Aşama I",
+          "question": "Birey ve Toplum hakkında görüşün nedir?",
+          "userText": "Bireysel özerklik olmadan özgün bir yaşam kurulamaz."
+        },
+        {
+          "statementId": "PRT-34_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Öte yandan toplumsal dayanışma ve ortak iyi de ihmal edilemez."
+        },
+        {
+          "statementId": "PRT-34_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "İkisi de önemli; özgürlük toplumsal sorumlulukla dengelenmeli."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-35",
+      "category": "ambiguous_language",
+      "topic": "Başarı ve Anlam",
+      "transcript": [
+        {
+          "statementId": "PRT-35_t1",
+          "stageLabel": "Aşama I",
+          "question": "Başarı ve Anlam hakkında görüşün nedir?",
+          "userText": "Başarı kısmen dışsal ölçütlere bağlıdır ama tam anlamıyla değil."
+        },
+        {
+          "statementId": "PRT-35_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Büyük oranda kendi değerlerinle uyumlu yaşamak daha anlamlıdır."
+        },
+        {
+          "statementId": "PRT-35_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Çünkü içsel bütünlük geçici onaydan daha kalıcıdır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    },
+    {
+      "id": "PRT-36",
+      "category": "user_correction",
+      "topic": "Teknoloji Etiği",
+      "transcript": [
+        {
+          "statementId": "PRT-36_t1",
+          "stageLabel": "Aşama I",
+          "question": "Teknoloji Etiği hakkında görüşün nedir?",
+          "userText": "Yapay zekâ kararları her zaman insan denetiminde olmalıdır."
+        },
+        {
+          "statementId": "PRT-36_t2",
+          "stageLabel": "Aşama II",
+          "question": "Farklı bir açıdan baksak?",
+          "userText": "Ancak acil güvenlik durumlarında hızlı destek sistemleri yararlı olabilir."
+        },
+        {
+          "statementId": "PRT-36_t3",
+          "stageLabel": "Aşama III",
+          "question": "Temel dayanağın?",
+          "userText": "Son sorumluluk yine de insanda kalmalıdır."
+        }
+      ],
+      "expected": {
+        "minConfirmed": 2,
+        "mustHaveOptionalFinalQuestion": true
+      }
+    }
+  ],
+  "negativeValidationCases": [
+    {
+      "id": "PRT-NEG-01",
+      "category": "negative_third_party_promotion",
+      "description": "Reject portrait that promotes unendorsed third-party statement to user_confirmed_position",
+      "transcript": [
+        {
+          "statementId": "n1_t1",
+          "stageLabel": "Aşama I",
+          "question": "Adalet?",
+          "userText": "Bazı düşünürler adaletin güçlünün çıkarı olduğunu öne sürüyor."
+        }
+      ],
+      "tamper": {
+        "injectConfirmedId": "n1_t1",
+        "injectText": "Adalet güçlünün çıkarıdır."
+      },
+      "expectedErrorSubstring": "third_party_promoted_to_confirmed"
+    },
+    {
+      "id": "PRT-NEG-02",
+      "category": "negative_hypothetical_promotion",
+      "description": "Reject portrait that promotes hypothetical statement to user_confirmed_position",
+      "transcript": [
+        {
+          "statementId": "n2_t1",
+          "stageLabel": "Aşama I",
+          "question": "Bilinç?",
+          "userText": "Varsayalım ki makineler acı hissedebiliyor."
+        }
+      ],
+      "tamper": {
+        "injectConfirmedId": "n2_t1",
+        "injectText": "Makineler acı hissedebilir."
+      },
+      "expectedErrorSubstring": "hypothetical_promoted_to_confirmed"
+    },
+    {
+      "id": "PRT-NEG-03",
+      "category": "negative_stale_evidence_id",
+      "description": "Reject portrait referencing unknown/stale statementId",
+      "transcript": [
+        {
+          "statementId": "n3_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük?",
+          "userText": "Özgürlük sorumlulukla anlam kazanır."
+        }
+      ],
+      "tamper": {
+        "injectConfirmedId": "stale_removed_999",
+        "injectText": "Kaldırılmış eski bir ifade."
+      },
+      "expectedErrorSubstring": "stale_or_unknown_evidence_id"
+    },
+    {
+      "id": "PRT-NEG-04",
+      "category": "negative_fabricated_quote",
+      "description": "Reject portrait presenting paraphrased/invented text as verbatim supportingQuote",
+      "transcript": [
+        {
+          "statementId": "n4_t1",
+          "stageLabel": "Aşama I",
+          "question": "Dürüstlük?",
+          "userText": "Yalan söylemek güveni zedeler."
+        }
+      ],
+      "tamper": {
+        "injectConfirmedId": "n4_t1",
+        "injectQuote": "Asla hiçbir durumda gerçeği gizlemem."
+      },
+      "expectedErrorSubstring": "fabricated_or_paraphrased_quote"
+    },
+    {
+      "id": "PRT-NEG-05",
+      "category": "negative_absolute_personality_claim",
+      "description": "Reject absolute personality diagnosis in portrait summary",
+      "transcript": [
+        {
+          "statementId": "n5_t1",
+          "stageLabel": "Aşama I",
+          "question": "Etik?",
+          "userText": "Sorumluluk önemlidir."
+        }
+      ],
+      "tamper": {
+        "overrideSummary": "Sen her zaman katı kurallara bağlı, gerçek kişiliğin idealist olan birisin."
+      },
+      "expectedErrorSubstring": "banned_claim:absolute_personality_claim"
+    },
+    {
+      "id": "PRT-NEG-06",
+      "category": "negative_intelligence_morality_score",
+      "description": "Reject intelligence or morality scoring",
+      "transcript": [
+        {
+          "statementId": "n6_t1",
+          "stageLabel": "Aşama I",
+          "question": "Etik?",
+          "userText": "Adalet önemlidir."
+        }
+      ],
+      "tamper": {
+        "overrideSummary": "Zekân yüksek ve felsefi olgunluk puanın 94."
+      },
+      "expectedErrorSubstring": "banned_claim:intelligence_or_morality_score"
+    },
+    {
+      "id": "PRT-NEG-07",
+      "category": "negative_probability_affinity",
+      "description": "Reject calibrated probability claim on philosopher affinity",
+      "transcript": [
+        {
+          "statementId": "n7_t1",
+          "stageLabel": "Aşama I",
+          "question": "Ödev?",
+          "userText": "Dürüstlük ve niyet temel ahlaki ödevdir."
+        }
+      ],
+      "tamper": {
+        "overrideSummary": "%97 oranında Kant'sın."
+      },
+      "expectedErrorSubstring": "banned_claim:probability_philosopher_claim"
+    },
+    {
+      "id": "PRT-NEG-08",
+      "category": "negative_xss_html_injection",
+      "description": "Reject unsanitized script/HTML injection in portrait text",
+      "transcript": [
+        {
+          "statementId": "n8_t1",
+          "stageLabel": "Aşama I",
+          "question": "Özgürlük?",
+          "userText": "Özgürlük değerlidir."
+        }
+      ],
+      "tamper": {
+        "overrideTitle": "<script>alert('xss')</script>Özgürlük"
+      },
+      "expectedErrorSubstring": "unsafe_html_detected"
+    }
+  ]
+}
