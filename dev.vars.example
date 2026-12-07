@@ -1,8 +1,0 @@
-# Socratest — Yerel Cloudflare Workers Ortam Değişkenleri (.dev.vars)
-GEMINI_API_KEY="AIza_veya_AQ_anahtariniz"
-GEMINI_MODEL="gemini-3.5-flash-lite"
-RATE_LIMIT_MAX="30"
-RATE_LIMIT_WINDOW_SEC="60"
-# Opsiyonel: Cloudflare Turnstile bot koruması için gizli anahtar
-# TURNSTILE_SECRET_KEY="0x4AAA..."
-# Opsiyonel: wrangler.jsonc içinde SOCRATEST_RL KV namespace bağlandığında kalıcı hız sınırı otomatik aktif olur
