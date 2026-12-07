@@ -1,0 +1,31 @@
+{
+  "reportType": "socratest_philosophical_journey_evaluation_v1",
+  "version": "5.5.0",
+  "generatedAt": "2026-12-07T00:41:54.635Z",
+  "summary": {
+    "passed": 4,
+    "total": 4
+  },
+  "checks": [
+    {
+      "id": "JRN-01",
+      "name": "default_question_only_transfer",
+      "passed": true
+    },
+    {
+      "id": "JRN-02",
+      "name": "explicit_consent_verified_transfer_only",
+      "passed": true
+    },
+    {
+      "id": "JRN-03",
+      "name": "local_journey_lineage_chain",
+      "passed": true
+    },
+    {
+      "id": "JRN-04",
+      "name": "sprint06_evolution_readiness_record",
+      "passed": true
+    }
+  ]
+}

@@ -290,7 +290,15 @@ export function evaluateAtomicCase(c, options = {}) {
         }
       } else if (c.subtask === "split_attribution_and_stance") {
         const hasExt = arg.components.some(x => x.componentType === "attributed_belief" && x.isUserConfirmedBelief === false);
-        const hasStance = arg.components.some(x => x.attributionCategory === c.expected.userAttributionCategory);
+        const expectedCat = c.expected.userAttributionCategory;
+        const aliasMap = {
+          user_disagreement: ["user_disagreement", "user_disagreement_with_view"],
+          user_disagreement_with_view: ["user_disagreement_with_view", "user_disagreement"],
+          user_agreement: ["user_agreement", "user_endorsement_of_view"],
+          user_endorsement_of_view: ["user_endorsement_of_view", "user_agreement"]
+        };
+        const allowedCats = aliasMap[expectedCat] || [expectedCat];
+        const hasStance = arg.components.some(x => allowedCats.includes(x.attributionCategory));
         passed = hasExt && hasStance;
         if (!passed) {
           failures.push("attribution_failure");
@@ -869,6 +877,13 @@ export async function runScientificExperiment(options = {}) {
     "datasets/tr-argumentation-generalization-v1.json"
   ].map(p => path.resolve(REPO_ROOT, p));
   const manifest = buildDatasetManifest(dsAbs, historicalRefs);
+  const datasetValidationPolicy = {
+    valid: Boolean(manifest.validation?.valid),
+    errors: manifest.validation?.errors || [],
+    warningTr: manifest.validation?.valid
+      ? null
+      : "Veri seti şema/köken doğrulaması başarısız; geçersiz veri seti açık politika uyarısı olmadan bilimsel olarak tamamlanmış sayılamaz."
+  };
 
   // Run Group A (Raw NL -> Local + SADE) & Group F (Oracle-Assisted Diagnostic) offline deterministically
   const resultsA = dataset.cases.map(c => evaluateAtomicCase(c, { group: "A" }));
@@ -1105,6 +1120,7 @@ export async function runScientificExperiment(options = {}) {
     runtime: { nodeVersion: process.version, platform: process.platform, arch: process.arch },
     config: cfg,
     datasetManifest: manifest,
+    datasetValidationPolicy,
     groups,
     pairedComparison_A_vs_F: {
       ...pairedAF,

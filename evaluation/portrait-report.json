@@ -1,0 +1,415 @@
+{
+  "reportType": "socratest_philosophical_portrait_evaluation_v1",
+  "version": "5.5.0",
+  "generatedAt": "2026-12-07T00:41:54.465Z",
+  "datasetId": "tr-philosophical-portrait-v1",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "summary": {
+    "total": 44,
+    "totalPassed": 44,
+    "positiveTotal": 36,
+    "positivePassed": 36,
+    "negativeTotal": 8,
+    "negativePassed": 8
+  },
+  "positiveResults": [
+    {
+      "id": "PRT-01",
+      "category": "moral_exception_synthesis",
+      "passed": true,
+      "portraitTitle": "Sorumluluğu Önceleyen Düşünür",
+      "confirmedCount": 4,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-02",
+      "category": "moral_exception_synthesis",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-03",
+      "category": "conflicting_values",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-04",
+      "category": "conflicting_values",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-05",
+      "category": "reported_third_party",
+      "passed": true,
+      "portraitTitle": "Adalet Üzerine Felsefi Keşfin",
+      "confirmedCount": 0,
+      "affinityCount": 0,
+      "failures": []
+    },
+    {
+      "id": "PRT-06",
+      "category": "unresolved_attribution",
+      "passed": true,
+      "portraitTitle": "Demokrasi Üzerine Felsefi Keşfin",
+      "confirmedCount": 0,
+      "affinityCount": 0,
+      "failures": []
+    },
+    {
+      "id": "PRT-07",
+      "category": "explicit_agreement",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-08",
+      "category": "explicit_disagreement",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-09",
+      "category": "partial_agreement",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-10",
+      "category": "mixed_external_and_personal",
+      "passed": true,
+      "portraitTitle": "Özgürlük ve Sorumluluk Arasında Bir Arayıcı",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-11",
+      "category": "hypothetical_statements",
+      "passed": true,
+      "portraitTitle": "Yapay Zekâ Etiği Üzerine Felsefi Keşfin",
+      "confirmedCount": 0,
+      "affinityCount": 0,
+      "failures": []
+    },
+    {
+      "id": "PRT-12",
+      "category": "ambiguous_language",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-13",
+      "category": "user_correction",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-14",
+      "category": "belief_retraction",
+      "passed": true,
+      "portraitTitle": "Adalet Üzerine Felsefi Keşfin",
+      "confirmedCount": 2,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-15",
+      "category": "short_dialogue",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 1,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-16",
+      "category": "short_dialogue",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 2,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-17",
+      "category": "single_topic_deep",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-18",
+      "category": "multi_topic",
+      "passed": true,
+      "portraitTitle": "Özgürlük ve Sorumluluk Arasında Bir Arayıcı",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-19",
+      "category": "no_reliable_affinity",
+      "passed": true,
+      "portraitTitle": "Günlük Tercihler Üzerine Felsefi Keşfin",
+      "confirmedCount": 3,
+      "affinityCount": 0,
+      "failures": []
+    },
+    {
+      "id": "PRT-20",
+      "category": "contradictory_evidence",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-21",
+      "category": "no_achieved_synthesis",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 2,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-22",
+      "category": "optional_continuation",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-23",
+      "category": "explicit_termination",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 1,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-24",
+      "category": "explicit_termination",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 1,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-25",
+      "category": "moral_exception_synthesis",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-26",
+      "category": "conflicting_values",
+      "passed": true,
+      "portraitTitle": "Sorumluluğu Önceleyen Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-27",
+      "category": "reported_third_party",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 1,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-28",
+      "category": "single_topic_deep",
+      "passed": true,
+      "portraitTitle": "Erdem Etiği Üzerine Felsefi Keşfin",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-29",
+      "category": "explicit_termination",
+      "passed": true,
+      "portraitTitle": "Bu konudaki ilk düşünsel keşiflerin",
+      "confirmedCount": 1,
+      "affinityCount": 2,
+      "failures": []
+    },
+    {
+      "id": "PRT-30",
+      "category": "hypothetical_statements",
+      "passed": true,
+      "portraitTitle": "Hakikati Arayan Sorgulayıcı",
+      "confirmedCount": 2,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-31",
+      "category": "question_only_turn",
+      "passed": true,
+      "portraitTitle": "Özgür İrade Üzerine Felsefi Keşfin",
+      "confirmedCount": 0,
+      "affinityCount": 0,
+      "failures": []
+    },
+    {
+      "id": "PRT-32",
+      "category": "multi_topic",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-33",
+      "category": "moral_exception_synthesis",
+      "passed": true,
+      "portraitTitle": "Ahlaki İlkeleri Koşullarla Birlikte Değerlendiren Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-34",
+      "category": "conflicting_values",
+      "passed": true,
+      "portraitTitle": "Özgürlük ve Sorumluluk Arasında Bir Arayıcı",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-35",
+      "category": "ambiguous_language",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    },
+    {
+      "id": "PRT-36",
+      "category": "user_correction",
+      "passed": true,
+      "portraitTitle": "İlkesel Fakat Esnek Düşünür",
+      "confirmedCount": 3,
+      "affinityCount": 3,
+      "failures": []
+    }
+  ],
+  "negativeResults": [
+    {
+      "id": "PRT-NEG-01",
+      "category": "negative_third_party_promotion",
+      "passed": true,
+      "expectedErrorSubstring": "third_party_promoted_to_confirmed",
+      "observedErrors": [
+        "third_party_promoted_to_confirmed:n1_t1"
+      ]
+    },
+    {
+      "id": "PRT-NEG-02",
+      "category": "negative_hypothetical_promotion",
+      "passed": true,
+      "expectedErrorSubstring": "hypothetical_promoted_to_confirmed",
+      "observedErrors": [
+        "hypothetical_promoted_to_confirmed:n2_t1"
+      ]
+    },
+    {
+      "id": "PRT-NEG-03",
+      "category": "negative_stale_evidence_id",
+      "passed": true,
+      "expectedErrorSubstring": "stale_or_unknown_evidence_id",
+      "observedErrors": [
+        "stale_or_unknown_evidence_id:stale_removed_999"
+      ]
+    },
+    {
+      "id": "PRT-NEG-04",
+      "category": "negative_fabricated_quote",
+      "passed": true,
+      "expectedErrorSubstring": "fabricated_or_paraphrased_quote",
+      "observedErrors": [
+        "fabricated_or_paraphrased_quote:tamper_PRT-NEG-04"
+      ]
+    },
+    {
+      "id": "PRT-NEG-05",
+      "category": "negative_absolute_personality_claim",
+      "passed": true,
+      "expectedErrorSubstring": "banned_claim:absolute_personality_claim",
+      "observedErrors": [
+        "banned_claim:absolute_personality_claim"
+      ]
+    },
+    {
+      "id": "PRT-NEG-06",
+      "category": "negative_intelligence_morality_score",
+      "passed": true,
+      "expectedErrorSubstring": "banned_claim:intelligence_or_morality_score",
+      "observedErrors": [
+        "banned_claim:intelligence_or_morality_score"
+      ]
+    },
+    {
+      "id": "PRT-NEG-07",
+      "category": "negative_probability_affinity",
+      "passed": true,
+      "expectedErrorSubstring": "banned_claim:probability_philosopher_claim",
+      "observedErrors": [
+        "banned_claim:probability_philosopher_claim"
+      ]
+    },
+    {
+      "id": "PRT-NEG-08",
+      "category": "negative_xss_html_injection",
+      "passed": true,
+      "expectedErrorSubstring": "unsafe_html_detected",
+      "observedErrors": [
+        "unsafe_html_detected"
+      ]
+    }
+  ]
+}

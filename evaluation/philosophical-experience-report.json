@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_philosophical_experience_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-06T23:21:31.349Z",
+  "generatedAt": "2026-12-07T00:41:55.409Z",
   "datasetId": "tr-philosophical-experience-v1",
   "provenanceClass": "developer_authored_synthetic_evaluation",
   "comparisonProvenance": "historical_architecture_proxy",
@@ -187,10 +187,10 @@
         "Deterministler her kararın önceki nedenlerce zorunlu kılındığını söyler; ama ben yine de pişmanlık duyuyorsam bir seçim alanı olduğuna inanıyorum."
       ],
       "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
-      "currentSadeQuestion": "Belirttiğin istisna (\"ben yine de pişmanlık duyuyorsam bir seçim alanı olduğuna inanıyorum.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
+      "currentSadeQuestion": "Az önce aktardığın bu görüşü (Deterministler) sen de benimsiyor musun, yoksa yalnızca bir bakış açısı olarak mı paylaşıyorsun?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
-      "currentStrategy": "value_conflict_exploration",
+      "currentStrategy": "premise_clarification",
       "currentJargonFree": true,
       "currentNonLeading": true
     },
@@ -367,10 +367,10 @@
         "Acı çekmeden anlamlı bir hayat kurulamayacağı söylenir ama bence acı zorunlu bir koşul değil, yalnızca kaçınılmaz bir olasılıktır."
       ],
       "originalProxyQuestion": "Bu düşünceni destekleyen en temel gerekçe nedir ve farklı bir durumda da aynı ilke geçerli olur mu?",
-      "currentSadeQuestion": "Belirttiğin istisna (\"bence acı zorunlu bir koşul değil, yalnızca kaçınılmaz bir olasılıktır.\") ile temel ilken karşı karşıya geldiğinde hangisine öncelik vermemiz gerektiğini belirleyen ölçüt nedir?",
+      "currentSadeQuestion": "Az önce aktardığın bu görüşü (unspecified_third_party) sen de benimsiyor musun, yoksa yalnızca bir bakış açısı olarak mı paylaşıyorsun?",
       "originalAllPassed": false,
       "currentSadeAllPassed": true,
-      "currentStrategy": "value_conflict_exploration",
+      "currentStrategy": "premise_clarification",
       "currentJargonFree": true,
       "currentNonLeading": true
     },

@@ -100,10 +100,10 @@ const INTERMEDIATE_STEPS_OR_HEDGED_RE = /(?:ara\s+adımlar|birinci\s+aşamada|ik
 const INFORMAL_RULES = [
   {
     pattern: "ad_hominem",
-    re: /(?:sen\s+(?:zaten\s+)?(?:cahil|aptal|saçma|ikiyüzlü|taraflı)|onu\s+savunan\s+kişi\s+(?:zaten\s+)?(?:cahil|aptal|taraflı|tutarsız|güvenilmez)|kişiliği\s+bozuk\s+olduğu\s+için\s+dediği\s+yanlış|kim\s+olduğunu\s+biliyoruz\s+bu\s+yüzden\s+yanlış)/i,
+    re: /(?:sen\s+(?:zaten\s+)?(?:cahil|aptal|saçma|ikiyüzlü|taraflı)|(?:bu\s+(?:öneriyi|iddia\w*|görüşü|fikri|tezi|argümanı)|onu)\s+(?:savunan|söyleyen|ileri\s+süren|öne\s+süren)\s+kişi\s+(?:zaten\s+)?(?:cahil|aptal|taraflı|tutarsız|güvenilmez|çıkarcı)|kişiliği\s+bozuk\s+olduğu\s+için\s+dediği\s+yanlış|kim\s+olduğunu\s+biliyoruz\s+bu\s+yüzden\s+yanlış)/i,
     rationaleTr: "İddianın içeriği yerine konuşmacının kişiliğine veya niteliğine odaklanan bir eleştiri seziliyor.",
     conditionsTr: "Konuşmacının güvenilirliği iddianın konusuyla doğrudan ilgili değilse tartışma riski doğar.",
-    alternativesTr: ["Kullanıcı kaynağın çıkar çatışmasına dikkat çekmek istemiş olabilir."],
+    alternativesTr: ["Kullanıcı kaynağın güvenilirliği veya çıkar çatışması konusundaki meşru bir kaygıya dikkat çekmek istemiş olabilir."],
     socraticQuestionTr: "Bu düşünceyi kimin söylediğinden bağımsız olarak ele alsak, iddianın kendisi hakkında ne düşünürsün?"
   },
   {

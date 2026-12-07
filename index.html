@@ -523,7 +523,15 @@
       RANKING_SCORE_DISCLAIMER_TR,
       FUZZY_REPLAY_CAVEAT_TR,
       isActionableLiveStrategy,
-      applySadeStrategyToDialogueNode
+      applySadeStrategyToDialogueNode,
+      generatePhilosophicalPortrait,
+      applyBoundedHybridRealization,
+      applyUserCorrectionToPortrait,
+      prepareDialogueContinuation,
+      buildLocalJourneyLineage,
+      formatPortraitPlainText,
+      detectTurkishTerminationRequest,
+      validatePortraitOutput
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -1987,6 +1995,19 @@
       elenchusTriggered: null,
       transcript: [],
       selectedMapNodeIdx: 0,
+      dialogueId: "dlg_" + Date.now().toString(36),
+      parentDialogueId: null,
+      continuitySeed: null,
+      contextTransferOptIn: false,
+      portraitResult: null,
+      portraitUserCorrections: [],
+      portraitReasoningRevision: 1,
+      openEvidenceClaimId: null,
+      openCorrectionClaimId: null,
+      detailedAnalysisExpanded: false,
+      devPortraitInspectorOpen: false,
+      lastFocusedElement: null,
+      activeLaunchGuard: false,
       historySnapshots: [],
       savedArchive: [],
       seenThemes: [],
@@ -2589,6 +2610,13 @@
         if (input && typeof input.focus === "function") input.focus();
         return;
       }
+      if (detectTurkishTerminationRequest(text)) {
+        state.pendingOmegaDraft = null;
+        if (input) input.value = "";
+        showToast("Diyalog isteğin üzerine sonlandırılıyor; felsefi portren hazırlanıyor.");
+        finishDialogue();
+        return;
+      }
       // Automatically open or refresh proposition draft so free-text answers never silently bypass confirmation
       if (!state.pendingOmegaDraft || state.pendingOmegaDraft.rawText !== text || state.pendingOmegaDraft.stale) {
         openOmegaDraftPreview(text);
@@ -3136,11 +3164,15 @@
 
     function buildLocalCustomOpening(topicText) {
       const shortTopic = topicText.length > 70 ? topicText.slice(0, 67) + "..." : topicText;
+      const isExactQuestion = /\?\s*$/.test(topicText);
+      const transferredNotice = (state.continuitySeed && state.continuitySeed.contextTransferMode === "with_verified_context" && state.continuitySeed.relevantConfirmedPropositions.length > 0)
+        ? `Önceki diyalogdan izinli olarak aktarılan ${state.continuitySeed.relevantConfirmedPropositions.length} doğrulanmış düşünce dikkate alınıyor.`
+        : `“${topicText}” meselesini doğrudan masaya getirdin. Socrates gibi yanıt aramadan önce bu konuya hangi temel ilkeden baktığını netleştirelim:`;
       return {
-        tag: "SORU I · ÖZEL KONU & SORU",
-        reflection: `“${topicText}” meselesini doğrudan masaya getirdin. Socrates gibi yanıt aramadan önce bu konuya hangi temel ilkeden baktığını netleştirelim:`,
+        tag: state.parentDialogueId ? "SORU I · YENİ KEŞİF" : "SORU I · ÖZEL KONU & SORU",
+        reflection: transferredNotice,
         elenchusBadge: null,
-        question: `“${shortTopic}” konusunda bir sonuca varırken sence belirleyici olan en temel ölçüt hangisidir?`,
+        question: isExactQuestion ? topicText : `“${shortTopic}” konusunda bir sonuca varırken sence belirleyici olan en temel ölçüt hangisidir?`,
         context: "Seçtiğin ilke, Socrates'in bir sonraki aşamada hangi varsayımını sınayacağını belirleyecek.",
         options: [
           {
@@ -3237,9 +3269,26 @@
       };
     }
 
-    async function startDialogueFlow(preferredDilemma, manualTopicText) {
+    async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null) {
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
       state.customTopic = cleanCustomTopic;
+      state.dialogueId = (continuationPayload && continuationPayload.childDialogueId)
+        ? continuationPayload.childDialogueId
+        : ("dlg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5));
+      state.parentDialogueId = (continuationPayload && continuationPayload.seed)
+        ? continuationPayload.seed.parentDialogueId
+        : null;
+      state.continuitySeed = (continuationPayload && continuationPayload.seed)
+        ? continuationPayload.seed
+        : null;
+      state.contextTransferOptIn = false;
+      state.portraitResult = null;
+      state.portraitUserCorrections = [];
+      state.portraitReasoningRevision = 1;
+      state.openEvidenceClaimId = null;
+      state.openCorrectionClaimId = null;
+      state.detailedAnalysisExpanded = false;
+      state.activeLaunchGuard = false;
       const fallbackDilemma = preferredDilemma || pickRandomDilemma(state.lastDilemmaId);
       state.currentDilemma = fallbackDilemma;
       state.lastDilemmaId = fallbackDilemma.id;
@@ -3932,23 +3981,105 @@
       refreshIcons();
     }
 
+    function buildCurrentPortraitResult() {
+      const topic = state.activeDomainLabel && state.activeDomainLabel !== "rastgele"
+        ? state.activeDomainLabel
+        : (state.currentDilemma ? state.currentDilemma.domain : "Felsefi Diyalog");
+      const confirmedProps = (typeof sade !== "undefined" && sade && typeof sade.list === "function")
+        ? sade.list()
+        : [];
+      const res = generatePhilosophicalPortrait({
+        dialogueId: state.dialogueId,
+        reasoningRevision: state.portraitReasoningRevision,
+        topic,
+        transcript: state.transcript,
+        confirmedPropositions: confirmedProps,
+        formalFindings: state.formalFindings || [],
+        tensionsDetected: state.tensionsDetected || [],
+        vectors: state.vectors,
+        consistencyReport: computeConsistencyReport(),
+        userCorrections: state.portraitUserCorrections || [],
+        continuitySeed: state.continuitySeed || null
+      });
+      state.portraitResult = res;
+      return res;
+    }
+
+    function launchQuestionDialogue(questionObj) {
+      if (!questionObj || !questionObj.questionText || state.activeLaunchGuard) return;
+      state.activeLaunchGuard = true;
+      const currentPortrait = state.portraitResult ? state.portraitResult.portrait : null;
+      const continuation = prepareDialogueContinuation({
+        parentDialogueId: state.dialogueId,
+        originatingQuestionId: questionObj.questionId,
+        originatingQuestionText: questionObj.questionText,
+        originatingConcept: questionObj.originatingConcept || "",
+        relatedUnresolvedIssue: questionObj.relatedUnresolvedIssue || "",
+        userConsentForContextTransfer: Boolean(state.contextTransferOptIn),
+        parentConfirmedPositions: currentPortrait ? currentPortrait.confirmedPositions : []
+      });
+      startDialogueFlow(null, continuation.startingQuestion, continuation);
+    }
+
+    function applyPortraitCorrectionAction(action, targetId, originalStatement, systemInterpretation, correctedText, userNote) {
+      const topic = state.activeDomainLabel && state.activeDomainLabel !== "rastgele"
+        ? state.activeDomainLabel
+        : (state.currentDilemma ? state.currentDilemma.domain : "Felsefi Diyalog");
+      const confirmedProps = (typeof sade !== "undefined" && sade && typeof sade.list === "function")
+        ? sade.list()
+        : [];
+      const rebuilt = applyUserCorrectionToPortrait({
+        dialogueId: state.dialogueId,
+        reasoningRevision: state.portraitReasoningRevision,
+        topic,
+        transcript: state.transcript,
+        confirmedPropositions: confirmedProps,
+        formalFindings: state.formalFindings || [],
+        tensionsDetected: state.tensionsDetected || [],
+        vectors: state.vectors,
+        consistencyReport: computeConsistencyReport(),
+        userCorrections: state.portraitUserCorrections || [],
+        continuitySeed: state.continuitySeed || null
+      }, {
+        action,
+        targetId,
+        originalStatement,
+        systemInterpretation,
+        correctedText,
+        userNote
+      });
+      state.portraitUserCorrections = rebuilt.portrait.userCorrections;
+      state.portraitReasoningRevision = rebuilt.portrait.reasoningRevision;
+      state.portraitResult = rebuilt;
+      state.openCorrectionClaimId = null;
+      render();
+      showToast("Düzeltmen kaydedildi ve felsefi portren güncellendi.");
+    }
+
     function finishDialogue() {
       const archetype = computeArchetype();
       const consistency = computeConsistencyScore();
+      const portraitRes = buildCurrentPortraitResult();
       const entry = {
         id: Date.now(),
+        dialogueId: state.dialogueId,
+        parentDialogueId: state.parentDialogueId || null,
+        originatingQuestionText: state.continuitySeed ? state.continuitySeed.originatingQuestionText : null,
         timestamp: Date.now(),
         date: new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
         domain: state.activeDomainLabel !== "rastgele"
           ? state.activeDomainLabel
           : (state.currentDilemma ? state.currentDilemma.domain : "Felsefi Diyalog"),
-        archetypeName: archetype.name,
+        archetypeName: portraitRes.portrait.portraitTitle || archetype.name,
+        portraitVersion: portraitRes.portrait.portraitVersion || "5.5.0",
         greek: archetype.greek,
         consistency,
         axiomCount: state.axioms.length,
         vectors: { ...state.vectors },
         source: state.activeSource
       };
+      // Prevent duplicate archive entries for the same dialogueId (§17)
+      state.savedArchive = state.savedArchive.filter(a => String(a.dialogueId || "") !== String(state.dialogueId));
       state.savedArchive.unshift(entry);
       saveArchiveToStorage();
       clearResultRevealTimers();
@@ -4952,91 +5083,445 @@
         </div>
       `).join("");
 
+      const portraitRes = state.portraitResult || buildCurrentPortraitResult();
+      const portrait = portraitRes.portrait;
+      const portraitValidation = portraitRes.validation || { valid: true, errors: [] };
+      const journey = buildLocalJourneyLineage(state.savedArchive, state.dialogueId);
+      const axisCoverageMap = new Map(((portrait.axisCoverage && portrait.axisCoverage.axes) || []).map(a => [a.key, a]));
+
+      const honestSpectrumBars = AXES.map(ax => {
+        const cov = axisCoverageMap.get(ax.key);
+        const isExplored = cov ? cov.status === "explored" : (Math.abs(state.vectors[ax.key] || 0) >= 12);
+        if (!isExplored) {
+          return `
+            <div>
+              <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                <span style="color: var(--ink-muted);">${ax.neg}</span>
+                <span class="text-[11px] italic" style="color: var(--ink-muted);">Bu eksen henüz yeterince sorgulanmadı.</span>
+                <span style="color: var(--ink-muted);">${ax.pos}</span>
+              </div>
+              <div class="h-2 rounded-full relative overflow-hidden border border-dashed" style="background: var(--bg); border-color: var(--border-strong);"></div>
+            </div>
+          `;
+        }
+        const prof = getAxisProfile(ax);
+        const pct = Math.round(((prof.val + 100) / 200) * 100);
+        return `
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs mb-1">
+              <span style="color: var(--ink-muted);">${ax.neg}</span>
+              <span class="font-semibold text-center ${prof.isCompatibilist ? 'px-2 py-0.5 rounded-full text-[11px]' : ''}" style="${prof.isCompatibilist ? 'background: var(--olive-soft); color: var(--olive);' : 'color: var(--ink);'}">${prof.label}</span>
+              <span style="color: var(--ink-muted);">${ax.pos}</span>
+            </div>
+            <div class="h-2 rounded-full relative overflow-hidden" style="background: var(--bg-accent);">
+              <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
+              ${prof.isCompatibilist ? `<div class="absolute top-0 bottom-0 left-1/4 right-1/4 opacity-35 rounded-full" style="background: var(--olive);"></div>` : ''}
+              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: ${prof.isCompatibilist ? 'var(--olive)' : 'var(--terracotta)'};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const renderClaimWithVoice = (claim) => {
+        const isEvOpen = state.openEvidenceClaimId === claim.claimId;
+        const isCorrOpen = state.openCorrectionClaimId === claim.claimId;
+        const statusLabel = claim.isTentative ? "Geçici yorum" : "Doğrulanmış ifade";
+        return `
+          <div class="p-4 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--border);">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <p class="text-sm leading-relaxed font-medium flex-1" style="color: var(--ink);">${escapeHtml(claim.textTr)}</p>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style="background: ${claim.isTentative ? 'var(--gold-soft)' : 'var(--olive-soft)'}; color: ${claim.isTentative ? 'var(--gold)' : 'var(--olive)'};">${statusLabel}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px]">
+              ${claim.supportingQuote ? `
+                <button type="button" data-evidence-claim="${escapeHtml(claim.claimId)}" class="toggle-evidence-btn font-semibold hover:underline" style="color: var(--gold);" aria-expanded="${isEvOpen ? 'true' : 'false'}">
+                  ${isEvOpen ? 'Dayanağı gizle' : 'Bu çıkarıma nasıl ulaştık?'}
+                </button>
+              ` : ''}
+              <button type="button" data-correct-claim="${escapeHtml(claim.claimId)}" class="toggle-correction-btn hover:underline" style="color: var(--ink-muted);" aria-expanded="${isCorrOpen ? 'true' : 'false'}">
+                Bu yorum beni tam yansıtmıyor
+              </button>
+            </div>
+            ${isEvOpen && claim.supportingQuote ? `
+              <div class="p-3 rounded-xl border text-xs space-y-1.5" style="background: var(--surface); border-color: var(--border);">
+                ${claim.supportingQuestion ? `<div style="color: var(--ink-muted);"><strong>İlgili soru:</strong> ${escapeHtml(claim.supportingQuestion)}</div>` : ''}
+                <div style="color: var(--ink);"><strong>Senin sözün:</strong> “${escapeHtml(claim.supportingQuote)}”</div>
+                <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Bağlam:</strong> ${escapeHtml(claim.relevantContext || 'Diyalog yanıtı')} · <strong>Durum:</strong> ${statusLabel}</div>
+              </div>
+            ` : ''}
+            ${isCorrOpen ? `
+              <div class="p-3.5 rounded-xl border space-y-2.5 text-xs" style="background: var(--surface); border-color: var(--gold);">
+                <div class="font-semibold" style="color: var(--ink);">Bu yorumu nasıl güncellemek istersin?</div>
+                <textarea data-correction-input="${escapeHtml(claim.claimId)}" rows="2" class="w-full rounded-xl border px-3 py-2 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" placeholder="Kendi ifadeni veya açıklamanı yaz...">${escapeHtml(claim.textTr)}</textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-corr-action="edit_statement" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-primary px-3 py-1.5 rounded-full text-[11px] font-semibold">İfadeyi düzelt</button>
+                  <button type="button" data-corr-action="add_user_note" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold">Kendi açıklamamı ekle</button>
+                  <button type="button" data-corr-action="remove_interpretation" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold" style="color: var(--terracotta);">Bu yorumu kaldır</button>
+                  <button type="button" data-probe-topic="${escapeHtml(claim.textTr)}" class="portrait-probe-further-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold">Biraz daha sorgula</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const affinityCardsHTML = (portrait.philosophicalAffinities && portrait.philosophicalAffinities.length > 0)
+        ? `
+          <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="philosophicalAffinitiesSection">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Düşünsel Yakınlıkların</div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Hangi Filozoflarla Ortak Bir Zemin Paylaşıyorsun?</h2>
+              <p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-muted);">Bu yakınlıklar bir kimlik etiketi veya kesin olasılık ölçümü değil; yalnızca bu diyalogda ifade ettiğin kavramlara dayalı düşünsel benzeşimlerdir.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, portrait.philosophicalAffinities.length)} gap-4">
+              ${portrait.philosophicalAffinities.map(aff => {
+                const initials = aff.philosopherName.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+                return `
+                  <article class="p-5 rounded-2xl border flex flex-col justify-between gap-3.5" style="background: var(--bg); border-color: var(--border);">
+                    <div class="space-y-2.5">
+                      <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 shrink-0 flex items-center justify-center relative" style="border-color: var(--gold); background: var(--gold-soft);">
+                          <img src="${SOCRATEST_IMG}" alt="${escapeHtml(aff.philosopherName)} portre simgesi" class="w-full h-full object-cover opacity-25 absolute inset-0" />
+                          <span class="font-serif-display font-bold text-sm relative z-10" style="color: var(--ink);">${escapeHtml(initials)}</span>
+                        </div>
+                        <div>
+                          <h3 class="font-serif-display text-lg font-bold leading-tight" style="color: var(--ink);">${escapeHtml(aff.philosopherName)}</h3>
+                          <div class="text-[11px]" style="color: var(--ink-muted);">${escapeHtml(aff.tradition || aff.era)}</div>
+                        </div>
+                      </div>
+                      <div class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${escapeHtml(aff.affinityBandTr)}</div>
+                      <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(aff.briefSimilarityTr)}</p>
+                      ${aff.briefDifferenceTr ? `<p class="text-[11px] leading-relaxed italic" style="color: var(--ink-muted);">${escapeHtml(aff.briefDifferenceTr)}</p>` : ''}
+                    </div>
+                    <button type="button" data-philosopher-id="${escapeHtml(aff.philosopherId)}" class="open-philosopher-btn text-left text-xs font-semibold inline-flex items-center gap-1.5 pt-2 border-t hover:underline" style="border-color: var(--border); color: var(--terracotta);">
+                      <span>Benzerliklerimizi ve farklılıklarımızı keşfet</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `
+        : `
+          <div class="marble-card rounded-3xl p-5 sm:p-6" id="philosophicalAffinitiesSection">
+            <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Düşünsel Yakınlıkların</div>
+            <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Bu oturumda güvenilir bir filozof yakınlığı kuracak kadar doğrulanmış kişisel görüş birikmedi. Zorlama bir eşleştirme yapmak yerine bu bölümü bilinçli olarak sade bıraktık.</p>
+          </div>
+        `;
+
+      const explorationHTML = (portrait.explorationQuestions && portrait.explorationQuestions.length > 0) ? `
+        <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="explorationEngineSection">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Keşfedilmeyi Bekleyen Düşüncelerin</div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Bu Diyalogdan Doğan Yeni Sorular</h2>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs cursor-pointer select-none px-3 py-1.5 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+              <input id="contextTransferOptInCheckbox" type="checkbox" ${state.contextTransferOptIn ? 'checked' : ''} class="accent-amber-700" />
+              <span>Önceki diyalogdaki ilgili düşüncelerimi de kullan.</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, portrait.explorationQuestions.length)} gap-4">
+            ${portrait.explorationQuestions.map((q, idx) => `
+              <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
+                <div class="space-y-1.5">
+                  <div class="text-[10px] uppercase tracking-[0.16em] font-bold" style="color: var(--gold);">${escapeHtml(q.titleTr || q.originatingConcept)}</div>
+                  <p class="font-serif-display text-lg font-semibold leading-snug" style="color: var(--ink);">“${escapeHtml(q.questionText)}”</p>
+                  <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(q.rationaleTr)}</p>
+                </div>
+                <button type="button" data-explore-idx="${idx}" class="explore-question-launch-btn btn-ghost px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 self-start" style="border-color: var(--gold); color: var(--ink);">
+                  <span>${escapeHtml(q.actionLabelTr || 'Bu konuyu keşfet')}</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      const finalQuestionHTML = portrait.finalQuestion ? `
+        <div class="marble-card rounded-3xl p-6 sm:p-8 text-center space-y-4" id="socratesFinalQuestionSection" style="background: color-mix(in srgb, var(--gold-soft) 35%, var(--surface));">
+          <div class="text-[11px] uppercase tracking-[0.2em] font-semibold" style="color: var(--gold);">${escapeHtml(portrait.finalQuestion.headingTr)}</div>
+          <blockquote class="font-serif-display italic text-xl sm:text-2xl leading-relaxed max-w-2xl mx-auto" style="color: var(--ink);">
+            “${escapeHtml(portrait.finalQuestion.questionText)}”
+          </blockquote>
+          <p class="text-[11px] max-w-xl mx-auto" style="color: var(--ink-muted);">${escapeHtml(portrait.finalQuestion.disclaimerTr)}</p>
+          <div class="pt-1">
+            <button id="launchFinalQuestionBtn" type="button" class="btn-primary px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
+              <i data-lucide="compass" class="w-4 h-4"></i>
+              <span>${escapeHtml(portrait.finalQuestion.actionLabelTr)}</span>
+            </button>
+          </div>
+        </div>
+      ` : "";
+
+      const journeyHTML = journey.hasJourneyConnections ? `
+        <div class="marble-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center gap-2 text-xs" id="philosophicalJourneySection">
+          <span class="font-semibold uppercase tracking-wider text-[10px]" style="color: var(--gold);">Bu diyalogdan doğan keşifler:</span>
+          ${journey.ancestors.map(a => `<span class="px-2.5 py-1 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">${escapeHtml(a.topic)}</span><span style="color: var(--gold);">→</span>`).join("")}
+          <span class="px-2.5 py-1 rounded-full font-semibold" style="background: var(--olive-soft); color: var(--olive);">${escapeHtml(portrait.topic)}</span>
+          ${journey.children.map(c => `<span style="color: var(--gold);">→</span><span class="px-2.5 py-1 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${escapeHtml(c.topic)}</span>`).join("")}
+        </div>
+      ` : "";
+
+      const devInspectorHTML = state.devMode ? `
+        <div class="marble-card rounded-3xl p-5 sm:p-6 border-2" id="devPortraitEvidenceInspector" style="border-color: var(--gold);">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Geliştirici Modu · Portre Kanıt Denetçisi</div>
+              <div class="text-xs" style="color: var(--ink-muted);">Provenance: ${escapeHtml(portrait.generationProvenance.mode)} · Rev: ${portrait.reasoningRevision} · Doğrulama: ${portraitValidation.valid ? 'GEÇTİ' : 'HATA: ' + escapeHtml(portraitValidation.errors.join(', '))}</div>
+            </div>
+          </div>
+          <div class="space-y-2 text-[11px] font-mono">
+            ${(portrait.confirmedPositions || []).map(p => `
+              <div class="p-2.5 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
+                <div><strong>${escapeHtml(p.claimId)}</strong> | cat=${escapeHtml(p.epistemicCategory)} | attr=${escapeHtml(p.attribution)} | rev=${p.sourceRevision} | ev=[${escapeHtml((p.supportingStatementIds || []).join(', '))}]</div>
+                <div style="color: var(--ink-secondary);">${escapeHtml(p.textTr)}</div>
+              </div>
+            `).join("") || '<div style="color: var(--ink-muted);">Doğrulanmış kişisel konum kaydı yok.</div>'}
+          </div>
+        </div>
+      ` : "";
+
       return `
-        <section class="animate-stage space-y-6">
+        <section class="animate-stage space-y-6" id="philosophicalPortraitResult">
+          <!-- 1. Senin Felsefi Portren (Primary Result Hero) -->
           <div class="marble-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
             <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
               <div class="w-24 h-24 rounded-full overflow-hidden border-2 shrink-0 shadow-md" style="border-color: var(--gold);">
                 <img src="${SOCRATEST_IMG}" alt="Socrates" class="w-full h-full object-cover" />
               </div>
-              <div class="text-center sm:text-left flex-1">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold mb-2" style="background: var(--gold-soft); color: var(--gold);">
-                  <span>${archetype.greek}</span>
+              <div class="text-center sm:text-left flex-1 space-y-2.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold" style="background: var(--gold-soft); color: var(--gold);">
+                  <span>Senin Felsefi Portren</span>
                   <span>·</span>
-                  <span>%${archetype.matchPct} UYUM</span>
+                  <span>${escapeHtml(portrait.topic)}</span>
                 </div>
-                <h1 class="font-serif-display text-3xl sm:text-5xl font-bold tracking-tight mb-2" style="color: var(--ink);">
-                  ${archetype.name}
+                <h1 id="portraitMainTitle" class="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--ink);">
+                  ${escapeHtml(portrait.portraitTitle)}
                 </h1>
-                <p class="font-serif-display italic text-lg sm:text-xl mb-3" style="color: var(--terracotta);">
-                  “${archetype.motto}”
+                <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
+                  ${escapeHtml(portrait.portraitSummary)}
                 </p>
-                <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">
-                  ${archetype.summary}
-                </p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t" style="border-color: var(--border);">
-              <div class="text-center sm:text-left">
-                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Tutarlılık</div>
-                <div id="consistencyCounterValue" data-target="${consistency}" class="stat-counter-value font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--olive);">%${state.resultRevealDone ? consistency : 0}</div>
-                <div class="text-[10px] mt-0.5" style="color: var(--ink-muted);">Veri Güveni: <strong style="color: var(--ink);">${consReport.confidenceLabel} (%${consReport.confidencePct})</strong></div>
-              </div>
-              <div class="text-center sm:text-left">
-                <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Aksiyom</div>
-                <div id="axiomCounterValue" data-target="${state.axioms.length}" class="stat-counter-value font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">${state.resultRevealDone ? state.axioms.length : 0}</div>
-              </div>
-              <div class="text-center sm:text-left">
-                <div class="text-[11px] uppercase tracking-wider mb-1.5 flex items-center justify-center sm:justify-start gap-1.5" style="color: var(--ink-muted);">
-                  <span>Yakın Filozoflar</span>
-                  <span id="matchedPhilosophersStatus" class="text-[10px] lowercase italic" style="color: var(--gold);">${(!state.philosopherRevealDone || state.isMatchingPhilosophers) ? `(${state.isMatchingPhilosophers ? 'eşleşme aranıyor...' : 'belirleniyor...'})` : ''}</span>
-                </div>
-                <div id="matchedPhilosophersSlot">
-                  ${(!state.philosopherRevealDone || state.isMatchingPhilosophers)
-                    ? renderPhilosopherBustPreloader()
-                    : renderMatchedPhilosopherChips(archetype, !state.philosopherChipsAnimated)
-                  }
-                </div>
+                ${portrait.uncertaintyWarnings && portrait.uncertaintyWarnings.length ? `
+                  <div class="p-3 rounded-2xl border text-xs leading-relaxed text-left" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-muted);">
+                    ${portrait.uncertaintyWarnings.map(w => `<div>• ${escapeHtml(w.messageTr)}</div>`).join("")}
+                  </div>
+                ` : ''}
+                <p class="text-[11px] italic pt-1" style="color: var(--ink-muted);">${escapeHtml(portrait.disagreementNoticeTr)}</p>
               </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="marble-card rounded-3xl p-5 sm:p-6">
-              <div class="flex items-center justify-between mb-2">
-                <h2 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h2>
-                <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
-              </div>
-              ${radarSVG}
-              <div class="space-y-3 mt-3">
-                ${spectrumBars}
-              </div>
-            </div>
+          ${journeyHTML}
 
-            <div class="marble-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
+          <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Diyalogda Kendin Hakkında Ne Keşfettin?</div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Düşüncelerinin Diyalog Boyunca Gelişimi</h2>
+            </div>
+            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(portrait.maieuticNarrativeTr)}</p>
+
+            ${portrait.philosophicalStrengths && portrait.philosophicalStrengths.length ? `
+              <div class="pt-2 space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--olive);">Gözlemlenen Sorgulama Biçimleri</div>
+                <ul class="space-y-1.5 text-sm" style="color: var(--ink-secondary);">
+                  ${portrait.philosophicalStrengths.map(s => `<li class="flex items-start gap-2"><span style="color: var(--olive);">◆</span><span>${escapeHtml(s.textTr)}</span></li>`).join("")}
+                </ul>
+              </div>
+            ` : ''}
+
+            ${portrait.confirmedPositions && portrait.confirmedPositions.length ? `
+              <div class="pt-3 space-y-3" id="confirmedPositionsVoiceSection">
+                <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--gold);">Düşüncelerinin Dayanakları (Kendi İfadelerin)</div>
+                ${portrait.confirmedPositions.slice(0, 5).map(renderClaimWithVoice).join("")}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 3. İlkeler, Gerilimler ve Açık Meseleler (Only when evidence exists) -->
+          ${(portrait.reasoningPrinciples.length || portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length) ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              ${portrait.reasoningPrinciples.length ? `
+                <div class="marble-card rounded-3xl p-5 sm:p-6 space-y-3">
+                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Düşüncelerini Hangi İlkeler Yönlendiriyor?</div>
+                  <div class="space-y-2.5">
+                    ${portrait.reasoningPrinciples.map(p => `
+                      <div class="p-3.5 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+                        ${escapeHtml(p.textTr)}
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${(portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length) ? `
+                <div class="marble-card rounded-3xl p-5 sm:p-6 space-y-3">
+                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--terracotta);">Düşünsel Gerilimlerin ve Açık Meselelerin</div>
+                  <div class="space-y-2.5">
+                    ${portrait.philosophicalTensions.map(t => `
+                      <div class="p-3.5 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="background: var(--bg); border-color: ${t.isFormalContradiction ? 'var(--terracotta)' : 'var(--border)'}; color: var(--ink-secondary);">
+                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: ${t.isFormalContradiction ? 'var(--terracotta)' : 'var(--gold)'};">${t.isFormalContradiction ? 'Doğrulanmış Biçimsel Çelişki' : 'Değer Gerilimi / Açık Soru (Hata Değil)'}</div>
+                        ${escapeHtml(t.textTr)}
+                      </div>
+                    `).join("")}
+                    ${portrait.hypotheticalInterpretations.map(h => `
+                      <div class="p-3.5 rounded-2xl border border-dashed text-xs leading-relaxed" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-muted);">
+                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--ink-muted);">Varsayımsal İfade (Kişisel İnanç Olarak Kaydedilmedi)</div>
+                        ${escapeHtml(h.textTr)}
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <!-- 4. Düşünsel Yakınlıkların (Illustrated Affinity Cards) -->
+          ${affinityCardsHTML}
+
+          <!-- 5. Keşfedilmeyi Bekleyen Düşüncelerin (Exploration Engine) -->
+          ${explorationHTML}
+
+          <!-- 6. Sokrates'in Sana Bıraktığı Son Soru -->
+          ${finalQuestionHTML}
+
+          <!-- 7. Ayrıntılı Düşünce Analizi (Collapsed by Default, §20) -->
+          <div class="marble-card rounded-3xl overflow-hidden" id="detailedAnalysisContainer">
+            <button id="toggleDetailedAnalysisBtn" type="button" aria-expanded="${state.detailedAnalysisExpanded ? 'true' : 'false'}" class="w-full px-6 py-5 flex items-center justify-between gap-4 text-left transition-colors hover:opacity-90">
               <div>
-                <div class="flex items-center justify-between mb-3">
-                  <h2 class="font-serif-display text-xl font-bold">Kabul Ettiğin Aksiyomlar</h2>
-                  <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
-                </div>
-                <div class="space-y-2 mb-5">
-                  ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
+                <h2 class="font-serif-display text-xl sm:text-2xl font-bold" style="color: var(--ink);">Ayrıntılı Düşünce Analizi</h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Felsefi eksenler, düşünce haritası ve akıl yürütme ayrıntıları.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold border shrink-0" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-secondary);">
+                ${state.detailedAnalysisExpanded ? 'Gizle' : 'İncele'}
+              </span>
+            </button>
+
+            <div id="detailedAnalysisBody" class="${state.detailedAnalysisExpanded ? '' : 'hidden'} px-5 sm:px-6 pb-6 pt-2 space-y-5 border-t" style="border-color: var(--border);">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3">
+                <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h3>
+                    <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
+                  </div>
+                  ${radarSVG}
+                  <div class="space-y-3 mt-3">
+                    ${honestSpectrumBars}
+                  </div>
+                  ${portrait.axisCoverage && portrait.axisCoverage.unexploredNoticeTr ? `<p class="text-[11px] mt-3 italic" style="color: var(--ink-muted);">${escapeHtml(portrait.axisCoverage.unexploredNoticeTr)}</p>` : ''}
                 </div>
 
-                <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
-                  <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
-                  ${elenchusNote}
+                <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
+                  <div>
+                    <div class="flex items-center justify-between mb-3">
+                      <h3 class="font-serif-display text-xl font-bold">Kabul Ettiğin Aksiyomlar &amp; Sezgisel Tutarlılık</h3>
+                      <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
+                      <div>
+                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Sezgisel Tutarlılık</div>
+                        <div id="consistencyCounterValue" data-target="${consistency}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--olive);">%${state.resultRevealDone ? consistency : 0}</div>
+                        <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${portrait.axisCoverage ? portrait.axisCoverage.exploredCount : 0}/6 eksen</div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Kayıtlı Aksiyom</div>
+                        <div id="axiomCounterValue" data-target="${state.axioms.length}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--ink);">${state.resultRevealDone ? state.axioms.length : 0}</div>
+                        <div class="text-[10px]" style="color: var(--ink-muted);">Doğrulanmış çelişki: ${consReport.formalContradictionCount}</div>
+                      </div>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                      ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
+                    </div>
+                    <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
+                      <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
+                      ${elenchusNote}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <blockquote class="pt-4 border-t font-serif-display italic text-base leading-relaxed" style="border-color: var(--border); color: var(--ink-secondary);">
-                “${archetype.quote}”
-                <footer class="not-italic font-sans text-[11px] mt-1 font-medium" style="color: var(--ink-muted);">— ${archetype.quoteAuthor}${archetype.quoteWork ? `, <cite class="italic">${archetype.quoteWork}</cite>` : ''}</footer>
-              </blockquote>
+              ${argumentMapHTML}
+
+              <!-- Filozoflar Arenası -->
+              <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 class="font-serif-display text-xl font-bold flex items-center gap-2">
+                      <i data-lucide="swords" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                      <span>Filozoflar Arenası</span>
+                    </h3>
+                    <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezini farklı felsefi ekollerin süzgecinden geçir.</p>
+                  </div>
+                  ${!state.arenaCritiques && !state.isLoadingArena ? `
+                    <button id="launchArenaBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                      <span>Arenayı Başlat</span>
+                    </button>
+                  ` : ''}
+                </div>
+                ${state.isLoadingArena ? `
+                  <div class="py-6 text-center text-xs" style="color: var(--ink-muted);">Dört filozof tezini kendi sisteminden değerlendiriyor...</div>
+                ` : state.arenaCritiques ? `
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${state.arenaCritiques.map(c => `
+                      <div class="p-4 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                          <span class="font-serif-display text-lg font-bold" style="color: var(--ink);">${escapeHtml(c.name)}</span>
+                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${escapeHtml(c.stance)}</span>
+                        </div>
+                        <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${escapeHtml(c.tradition)}</div>
+                        <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(c.response)}</p>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `
+                  <div class="p-4 rounded-2xl border border-dashed text-xs text-center" style="border-color: var(--border-strong); color: var(--ink-muted);">
+                    “Arenayı Başlat” dediğinde dört farklı felsefi ekol senin diyalog sonucuna kendi perspektifinden yorum üretir.
+                  </div>
+                `}
+              </div>
+
+              <!-- Birincil Felsefi Kaynaklar -->
+              <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+                <h3 class="font-serif-display text-xl font-bold flex items-center gap-2 mb-3">
+                  <i data-lucide="library" class="w-4 h-4" style="color: var(--gold);"></i>
+                  <span>Duruşunla Örtüşen Birincil Eserler</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  ${getRelevantCorpusWorks().map(w => `
+                    <div class="p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5" style="background: var(--surface); border-color: var(--border);">
+                      <div>
+                        <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--gold);">${w.author} · ${w.era}</div>
+                        <div class="font-serif-display text-base font-bold leading-snug mb-1.5" style="color: var(--ink);">${w.work}</div>
+                        <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
+                      </div>
+                      ${w.url ? `<a href="${safeUrl(w.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);"><span>${w.sourceLabel || 'Kaynağı Oku'}</span></a>` : ''}
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+
+              <details class="p-4 rounded-2xl border group" style="background: var(--bg); border-color: var(--border);">
+                <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-lg font-bold select-none">
+                  <span class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4" style="color: var(--gold);"></i>
+                    <span>Diyalog Dökümü (${state.transcript.length} Aşama)</span>
+                  </span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180" style="color: var(--ink-muted);"></i>
+                </summary>
+                <div class="mt-4 space-y-3">
+                  ${transcriptHTML}
+                </div>
+              </details>
             </div>
           </div>
 
+          ${devInspectorHTML}
+
+          <!-- 8. Arşiv ve Gezinme Eylemleri -->
           <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button id="newRandomBtn" type="button" class="btn-primary px-6 py-3 rounded-full text-sm font-semibold flex items-center gap-2">
               <i data-lucide="shuffle" class="w-4 h-4"></i>
@@ -5072,96 +5557,6 @@
               </button>
             </div>
           </div>
-
-          ${argumentMapHTML}
-
-          <!-- Filozoflar Arenası (Faz 3) -->
-          <div class="marble-card rounded-3xl p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="font-serif-display text-xl sm:text-2xl font-bold flex items-center gap-2">
-                  <i data-lucide="swords" class="w-4 h-4" style="color: var(--terracotta);"></i>
-                  <span>Filozoflar Arenası</span>
-                </h2>
-                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezini aynı anda Socrates, Aristoteles, Kant ve Nietzsche'nin süzgecinden geçir.</p>
-              </div>
-              ${!state.arenaCritiques && !state.isLoadingArena ? `
-                <button id="launchArenaBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 self-start sm:self-center">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                  <span>Arenayı Başlat</span>
-                </button>
-              ` : ''}
-            </div>
-
-            ${state.isLoadingArena ? `
-              <div class="py-6 text-center">
-                <div class="w-10 h-10 rounded-full overflow-hidden border-2 mx-auto mb-2.5 thinking-pulse" style="border-color: var(--gold);">
-                  <img src="${SOCRATEST_IMG}" alt="Arena hazırlanıyor" class="w-full h-full object-cover" />
-                </div>
-                <p class="text-xs font-medium" style="color: var(--ink-muted);">Dört filozof tezini kendi sisteminden değerlendiriyor...</p>
-              </div>
-            ` : state.arenaCritiques ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${state.arenaCritiques.map(c => `
-                  <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                      <span class="font-serif-display text-lg font-bold" style="color: var(--ink);">${c.name}</span>
-                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${c.stance}</span>
-                    </div>
-                    <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${c.tradition}</div>
-                    <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(c.response)}</p>
-                  </div>
-                `).join("")}
-              </div>
-            ` : `
-              <div class="p-4 rounded-2xl border border-dashed text-xs text-center" style="border-color: var(--border-strong); color: var(--ink-muted);">
-                “Arenayı Başlat” dediğinde dört farklı felsefi ekol senin diyalog sonucuna kendi perspektifinden eşzamanlı itiraz ve yorum üretir.
-              </div>
-            `}
-          </div>
-
-          <!-- Birincil Felsefi Kaynaklar (Doğrulanabilir Eser Referansları) -->
-          <div class="marble-card rounded-3xl p-5 sm:p-6">
-            <div class="flex items-center justify-between gap-2 mb-3.5">
-              <div>
-                <h2 class="font-serif-display text-xl font-bold flex items-center gap-2">
-                  <i data-lucide="library" class="w-4 h-4" style="color: var(--gold);"></i>
-                  <span>Duruşunla Örtüşen Birincil Eserler</span>
-                </h2>
-                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Aksiyomların ve baskın eksenlerinle doğrudan ilişkili doğrulanmış felsefi kaynaklar.</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              ${getRelevantCorpusWorks().map(w => `
-                <div class="p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5" style="background: var(--bg); border-color: var(--border);">
-                  <div>
-                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--gold);">${w.author} · ${w.era}</div>
-                    <div class="font-serif-display text-base font-bold leading-snug mb-1.5" style="color: var(--ink);">${w.work}</div>
-                    <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
-                  </div>
-                  ${w.url ? `
-                    <a href="${safeUrl(w.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);">
-                      <span>${w.sourceLabel || 'Kaynağı Oku'}</span>
-                      <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
-                    </a>
-                  ` : ''}
-                </div>
-              `).join("")}
-            </div>
-          </div>
-
-          <details class="marble-card rounded-3xl p-5 sm:p-6 group">
-            <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-xl font-bold select-none">
-              <span class="flex items-center gap-2">
-                <i data-lucide="book-open" class="w-4 h-4" style="color: var(--gold);"></i>
-                <span>Diyalog Dökümü (${state.transcript.length} Aşama)</span>
-              </span>
-              <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180" style="color: var(--ink-muted);"></i>
-            </summary>
-            <div class="mt-4 space-y-3">
-              ${transcriptHTML}
-            </div>
-          </details>
         </section>
       `;
     }
@@ -5506,6 +5901,11 @@
     }
 
     function copyResultSummary() {
+      if (state.portraitResult && state.portraitResult.portrait && navigator.clipboard) {
+        const plain = formatPortraitPlainText(state.portraitResult.portrait);
+        navigator.clipboard.writeText(plain).then(() => showToast("Felsefi portren panoya kopyalandı.")).catch(() => {});
+        return;
+      }
       const archetype = computeArchetype();
       const consistency = computeConsistencyScore();
       const text = [
@@ -5826,6 +6226,74 @@
           });
         }
         if (resManualStart) resManualStart.addEventListener("click", submitResultManual);
+        const toggleDetailedBtn = document.getElementById("toggleDetailedAnalysisBtn");
+        if (toggleDetailedBtn) {
+          toggleDetailedBtn.addEventListener("click", () => {
+            state.detailedAnalysisExpanded = !state.detailedAnalysisExpanded;
+            render();
+          });
+        }
+        const ctxCheckbox = document.getElementById("contextTransferOptInCheckbox");
+        if (ctxCheckbox) {
+          ctxCheckbox.addEventListener("change", () => {
+            state.contextTransferOptIn = Boolean(ctxCheckbox.checked);
+          });
+        }
+        main.querySelectorAll(".explore-question-launch-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-explore-idx"), 10);
+            const list = state.portraitResult && state.portraitResult.portrait ? state.portraitResult.portrait.explorationQuestions : [];
+            if (Number.isFinite(idx) && list[idx]) {
+              launchQuestionDialogue(list[idx]);
+            }
+          });
+        });
+        const finalQBtn = document.getElementById("launchFinalQuestionBtn");
+        if (finalQBtn) {
+          finalQBtn.addEventListener("click", () => {
+            const fq = state.portraitResult && state.portraitResult.portrait ? state.portraitResult.portrait.finalQuestion : null;
+            if (fq) launchQuestionDialogue(fq);
+          });
+        }
+        main.querySelectorAll(".toggle-evidence-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const cid = btn.getAttribute("data-evidence-claim");
+            state.openEvidenceClaimId = state.openEvidenceClaimId === cid ? null : cid;
+            render();
+          });
+        });
+        main.querySelectorAll(".toggle-correction-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const cid = btn.getAttribute("data-correct-claim");
+            state.openCorrectionClaimId = state.openCorrectionClaimId === cid ? null : cid;
+            render();
+          });
+        });
+        main.querySelectorAll(".portrait-corr-submit-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const action = btn.getAttribute("data-corr-action");
+            const targetId = btn.getAttribute("data-corr-target");
+            const claimId = btn.getAttribute("data-corr-claim");
+            const orig = btn.getAttribute("data-corr-orig") || "";
+            const sys = btn.getAttribute("data-corr-sys") || "";
+            const ta = main.querySelector(`textarea[data-correction-input="${claimId}"]`);
+            const val = ta ? ta.value.trim() : "";
+            applyPortraitCorrectionAction(action, targetId, orig, sys, val, val);
+          });
+        });
+        main.querySelectorAll(".portrait-probe-further-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const topicTxt = btn.getAttribute("data-probe-topic") || "";
+            if (topicTxt) {
+              launchQuestionDialogue({
+                questionId: "probe_" + Date.now().toString(36),
+                questionText: `“${topicTxt.slice(0, 120)}” düşüncesini farklı bir açıdan yeniden sorgulayalım mı?`,
+                originatingConcept: "Yeniden Sorgulama",
+                relatedUnresolvedIssue: topicTxt
+              });
+            }
+          });
+        });
       }
 
       refreshIcons();
@@ -5919,10 +6387,40 @@
       const subEl = document.getElementById("philosopherModalSub");
       if (!modal || !titleEl || !subEl || !philosopher) return;
 
+      state.lastFocusedElement = document.activeElement;
       titleEl.textContent = philosopher.name;
       subEl.textContent = philosopher.era;
       modal.classList.remove("hidden");
+      const closeBtnEl = document.getElementById("closePhilosopherBtn");
+      if (closeBtnEl && typeof closeBtnEl.focus === "function") closeBtnEl.focus();
       refreshIcons();
+
+      const affinityMatch = (state.portraitResult && state.portraitResult.portrait && state.portraitResult.portrait.philosophicalAffinities || [])
+        .find(a => a.philosopherId === philosopherId);
+      if (affinityMatch) {
+        const body = document.getElementById("philosopherModalContent");
+        if (body) {
+          body.innerHTML = `
+            <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+              <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1.5" style="color: var(--gold);">Filozofun İlgili Görüşü · ${escapeHtml(affinityMatch.tradition || philosopher.era)}</div>
+              <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(affinityMatch.philosopherViewTr)}</p>
+            </div>
+            <div class="p-4 rounded-2xl border" style="background: color-mix(in srgb, var(--olive-soft) 55%, var(--surface)); border-color: var(--border);">
+              <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1.5" style="color: var(--olive);">Senin İfadenle Kesişimi (${escapeHtml(affinityMatch.affinityBandTr)})</div>
+              <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(affinityMatch.userConnectionTr)}</p>
+            </div>
+            <div class="p-4 rounded-2xl border" style="background: color-mix(in srgb, var(--terracotta-soft) 45%, var(--surface)); border-color: var(--border);">
+              <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1.5" style="color: var(--terracotta);">Önemli Farklılıklar ve Bilinmeyenler</div>
+              <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(affinityMatch.differencesAndUnknownsTr)}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl border text-xs flex flex-col gap-1" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+              <div><strong>Önerilen Keşif Kavramı:</strong> ${escapeHtml(affinityMatch.recommendedConceptTr)}</div>
+              <div class="text-[11px] opacity-80">${escapeHtml(affinityMatch.calibrationDisclaimerTr)}</div>
+            </div>
+          `;
+        }
+        return;
+      }
 
       if (state.philosopherInsightCache[philosopher.id]) {
         renderPhilosopherModalBody(state.philosopherInsightCache[philosopher.id], false);
@@ -5975,6 +6473,10 @@
     function closePhilosopherModal() {
       const modal = document.getElementById("philosopherModal");
       if (modal) modal.classList.add("hidden");
+      if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === "function") {
+        state.lastFocusedElement.focus();
+        state.lastFocusedElement = null;
+      }
     }
 
     function initApp() {
@@ -6978,7 +7480,9 @@
         openConceptLab,
         closeConceptLab,
         setEngineMode,
-        renderReasoningDrawer
+        renderReasoningDrawer,
+        finishDialogue,
+        handleCustomAnswerIntent
       };
       function sciBadge(status) {
         const map = {

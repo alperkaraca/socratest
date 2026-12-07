@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "5.1.0",
+  "version": "5.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,7 +28,9 @@
     "test:e2e": "node tests/e2e-browser-s041.mjs",
     "eval:experience": "node evaluation/scientific/experience-runner.mjs",
     "eval:scientific:v2": "node evaluation/scientific/experiment-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/scientific-v2-report.json",
-    "eval:dialogue:v2": "node evaluation/scientific/dialogue-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/dialogue-v2-report.json"
+    "eval:dialogue:v2": "node evaluation/scientific/dialogue-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/dialogue-v2-report.json",
+    "eval:portrait": "node evaluation/scientific/portrait-runner.mjs --out evaluation/portrait-report.json",
+    "eval:journey": "node evaluation/scientific/journey-runner.mjs --out evaluation/journey-report.json"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

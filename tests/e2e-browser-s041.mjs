@@ -605,6 +605,203 @@ async function runE2E() {
     assert.equal(sciLabCheck.hiddenOnExit, true, "Geliştirici Modundan çıkınca Bilimsel Lab düğmesi gizlenmeli");
     console.log("✔ E2E-11: Sprint 05 Bilimsel Değerlendirme Laboratuvarı geliştirici modu izolasyonu ve vaka incelemesi doğrulandı");
 
+
+    // 12. Sprint 05.5 (§33 #1-#11, #20, #23, #24): Complete dialogue in full-local mode -> Philosophical Portrait,
+    // third-party exclusion, XSS safety, philosopher cards & modal with focus restoration, collapsed technical analysis -> expand radar & argument map
+    const s055Portrait = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.disableDevMode();
+      api.setEngineMode("local");
+      let fetchCalls = 0;
+      const origFetch = window.fetch;
+      window.fetch = (...args) => { fetchCalls++; return origFetch(...args); };
+
+      await api.startDialogue(null, "Dürüstlük ve sorumluluk");
+      await new Promise(r => setTimeout(r, 150));
+      await api.handleSubmitCustomAnswer("Yalan söylemek yanlıştır çünkü insanlar arasındaki güveni zedeler.", []);
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Bazı düşünürler kuralların tamamen göreceli olduğunu öne sürüyor.", []);
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Ancak bir insanın hayatını kurtarmak için yalan söyleyebilirim. <img src=x onerror=alert(1)>", []);
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Benim için en önemli şey sorumluluk ve zararı önlemektir.", []);
+      await new Promise(r => setTimeout(r, 120));
+
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 200));
+      window.fetch = origFetch;
+
+      const st = api.getState();
+      const portrait = st.portraitResult?.portrait;
+      const resultEl = document.getElementById("philosophicalPortraitResult");
+      const detailedBody = document.getElementById("detailedAnalysisBody");
+      const collapsedByDefault = detailedBody ? detailedBody.classList.contains("hidden") : false;
+
+      // Verify developer inspector is hidden in normal mode
+      const devInspectorHidden = !document.getElementById("devPortraitEvidenceInspector");
+
+      // Verify XSS safety (no unescaped img/script element inside portrait)
+      const xssInjected = !!resultEl?.querySelector("img[src='x']");
+
+      // Expand evidence drawer ("Bu çıkarıma nasıl ulaştık?")
+      const evBtn = document.querySelector(".toggle-evidence-btn");
+      if (evBtn) evBtn.click();
+      const evExpanded = document.getElementById("confirmedPositionsVoiceSection")?.innerText.includes("Senin sözün:") || false;
+
+      // Check philosopher cards & open detail modal + Escape focus restoration
+      const philBtn = document.querySelector("#philosophicalAffinitiesSection .open-philosopher-btn");
+      const hasPhilCard = !!philBtn;
+      const philCardHasImg = !!document.querySelector("#philosophicalAffinitiesSection img");
+      let modalOpened = false;
+      let modalHasDiffs = false;
+      let modalClosedByEsc = false;
+      if (philBtn) {
+        philBtn.focus();
+        philBtn.click();
+        const modal = document.getElementById("philosopherModal");
+        modalOpened = modal ? !modal.classList.contains("hidden") : false;
+        modalHasDiffs = (document.getElementById("philosopherModalContent")?.innerText || "").includes("Önemli Farklılıklar");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        modalClosedByEsc = modal ? modal.classList.contains("hidden") : false;
+      }
+
+      // Expand detailed technical analysis and verify radar SVG & argument map
+      const toggleDetBtn = document.getElementById("toggleDetailedAnalysisBtn");
+      if (toggleDetBtn) toggleDetBtn.click();
+      const detailedExpanded = !document.getElementById("detailedAnalysisBody")?.classList.contains("hidden");
+      const hasRadarSvg = !!document.querySelector("#detailedAnalysisBody svg");
+      const hasArgMap = (document.getElementById("detailedAnalysisBody")?.innerText || "").includes("Argüman Haritası");
+
+      // User correction ("Bu yorum beni tam yansıtmıyor")
+      const corrToggle = document.querySelector(".toggle-correction-btn");
+      if (corrToggle) corrToggle.click();
+      const corrTa = document.querySelector("textarea[data-correction-input]");
+      if (corrTa) corrTa.value = "Dürüstlük temel bir değerdir ama insan hayatı önceliklidir.";
+      const corrSave = document.querySelector(".portrait-corr-submit-btn[data-corr-action='edit_statement']");
+      if (corrSave) corrSave.click();
+      const updatedAfterCorrection = (document.getElementById("confirmedPositionsVoiceSection")?.innerText || "")
+        .includes("Dürüstlük temel bir değerdir ama insan hayatı önceliklidir.");
+
+      const thirdPartyInConfirmed = (portrait?.confirmedPositions || []).some(p =>
+        (p.textTr || "").includes("Bazı düşünürler")
+      );
+
+      return {
+        fetchCalls,
+        hasPortraitSection: !!resultEl,
+        hasTitle: !!document.getElementById("portraitMainTitle")?.innerText?.trim(),
+        thirdPartyInConfirmed,
+        devInspectorHidden,
+        xssInjected,
+        evExpanded,
+        hasPhilCard,
+        philCardHasImg,
+        modalOpened,
+        modalHasDiffs,
+        modalClosedByEsc,
+        collapsedByDefault,
+        detailedExpanded,
+        hasRadarSvg,
+        hasArgMap,
+        updatedAfterCorrection
+      };
+    })()`);
+    assert.equal(s055Portrait.fetchCalls, 0, "Full-local modda uzak API isteği yapılmamalı");
+    assert.equal(s055Portrait.hasPortraitSection, true, "Sonuç ekranı Felsefi Portreyi göstermeli");
+    assert.equal(s055Portrait.hasTitle, true, "Felsefi Portre başlığı görünmeli");
+    assert.equal(s055Portrait.thirdPartyInConfirmed, false, "Üçüncü kişi görüşü onaylı kişisel konum olmamalı");
+    assert.equal(s055Portrait.devInspectorHidden, true, "Geliştirici portre denetçisi normal modda gizli olmalı");
+    assert.equal(s055Portrait.xssInjected, false, "Kullanıcı HTML girdisi portreye güvenli biçimde kaçırılarak basılmalı");
+    assert.equal(s055Portrait.evExpanded, true, "Bu çıkarıma nasıl ulaştık bölümü genişlemeli");
+    assert.equal(s055Portrait.hasPhilCard, true, "Filozof yakınlık kartları görünmeli");
+    assert.equal(s055Portrait.philCardHasImg, true, "Filozof kartlarında portre görseli bulunmalı");
+    assert.equal(s055Portrait.modalOpened, true, "Filozof detay modalı açılmalı");
+    assert.equal(s055Portrait.modalHasDiffs, true, "Filozof detay modalı benzerlik ve farklılıkları göstermeli");
+    assert.equal(s055Portrait.modalClosedByEsc, true, "Escape tuşu filozof modalını kapatmalı");
+    assert.equal(s055Portrait.collapsedByDefault, true, "Ayrıntılı Düşünce Analizi varsayılan olarak kapalı olmalı");
+    assert.equal(s055Portrait.detailedExpanded, true, "Ayrıntılı Düşünce Analizi tıklanınca açılmalı");
+    assert.equal(s055Portrait.hasRadarSvg, true, "Radar grafiği işlevsel olmalı");
+    assert.equal(s055Portrait.hasArgMap, true, "Argüman Haritası işlevsel olmalı");
+    assert.equal(s055Portrait.updatedAfterCorrection, true, "Kullanıcı düzeltmesi portreyi güncellemeli");
+    console.log("✔ E2E-12: Sprint 05.5 Felsefi Portre, atıf güvenliği, filozof kart/modalı, daraltılmış teknik analiz, düzeltme ve XSS koruması doğrulandı");
+
+    // 13. Sprint 05.5 (§33 #12-#17): Exploration question launch (question_only default), parent archive preserved, new dialogueId, explicit consent opt-in, Final Question launch
+    const s055Launch = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const parentId = api.getState().dialogueId;
+      const archiveCountBefore = api.getState().savedArchive.length;
+      const expectedExploreQ = api.getState().portraitResult.portrait.explorationQuestions[0].questionText;
+
+      // Default (unchecked -> question_only)
+      const chk = document.getElementById("contextTransferOptInCheckbox");
+      const defaultUnchecked = chk ? !chk.checked : false;
+      const expBtn = document.querySelector(".explore-question-launch-btn");
+      if (expBtn) expBtn.click();
+      await new Promise(r => setTimeout(r, 200));
+
+      const afterExp = api.getState();
+      const launchedExploreOk = afterExp.view === "dialogue" &&
+        afterExp.dialogueId !== parentId &&
+        afterExp.parentDialogueId === parentId &&
+        afterExp.continuitySeed?.contextTransferMode === "question_only" &&
+        afterExp.continuitySeed?.relevantConfirmedPropositions.length === 0 &&
+        (afterExp.currentNode?.question || "") === expectedExploreQ &&
+        afterExp.savedArchive.length >= archiveCountBefore;
+
+      // Finish this child dialogue and launch Final Question WITH explicit context transfer consent
+      await api.handleSubmitCustomAnswer("Sorumluluk ve adalet birlikte dengelenmelidir.", []);
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+
+      const midId = api.getState().dialogueId;
+      const expectedFinalQ = api.getState().portraitResult.portrait.finalQuestion.questionText;
+      const chk2 = document.getElementById("contextTransferOptInCheckbox");
+      if (chk2) { chk2.checked = true; chk2.dispatchEvent(new Event("change", { bubbles: true })); }
+      const fqBtn = document.getElementById("launchFinalQuestionBtn");
+      if (fqBtn) fqBtn.click();
+      await new Promise(r => setTimeout(r, 200));
+
+      const afterFinal = api.getState();
+      const launchedFinalWithConsentOk = afterFinal.view === "dialogue" &&
+        afterFinal.dialogueId !== midId &&
+        afterFinal.continuitySeed?.contextTransferMode === "with_verified_context" &&
+        afterFinal.continuitySeed?.consentEvent?.granted === true &&
+        (afterFinal.currentNode?.question || "") === expectedFinalQ;
+
+      return { defaultUnchecked, launchedExploreOk, launchedFinalWithConsentOk };
+    })()`);
+    assert.equal(s055Launch.defaultUnchecked, true, "Bağlam aktarımı varsayılan olarak kapalı (question_only) olmalı");
+    assert.equal(s055Launch.launchedExploreOk, true, "Keşif sorusu tek tıkla tam soruyu yeni diyalog ID ile başlatmalı ve arşivi korumalı");
+    assert.equal(s055Launch.launchedFinalWithConsentOk, true, "Sokrates'in Son Sorusu açık rıza ile yeni diyalog başlatmalı");
+    console.log("✔ E2E-13: Tek tıkla keşif sorusu & Son Soru başlatma, arşiv koruma ve rızaya dayalı bağlam aktarımı doğrulandı");
+
+    // 14. Sprint 05.5 (§33 #5, #19, #21): User termination ("Burada bitirelim.") -> short dialogue limited summary without forced inquiry
+    const s055Term = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Özgürlük");
+      await new Promise(r => setTimeout(r, 150));
+      await api.handleSubmitCustomAnswer("Özgürlük kendi kararlarını verebilmektir.", []);
+      await new Promise(r => setTimeout(r, 120));
+
+      // Trigger explicit user termination via custom answer intent
+      api.handleCustomAnswerIntent("Burada bitirelim.");
+      await new Promise(r => setTimeout(r, 200));
+
+      const st = api.getState();
+      const p = st.portraitResult?.portrait;
+      return {
+        wentToResult: st.view === "result",
+        isShortDialogue: Boolean(p?.isShortDialogue),
+        hasShortWarning: Boolean(p?.uncertaintyWarnings?.some(w => w.code === "short_dialogue_worldview_guard"))
+      };
+    })()`);
+    assert.equal(s055Term.wentToResult, true, "Kullanıcı 'Burada bitirelim.' dediğinde zorunlu soru sormadan sonuç ekranına geçmeli");
+    assert.equal(s055Term.isShortDialogue, true, "Kısa diyalog kısa diyalog olarak işaretlenmeli");
+    assert.equal(s055Term.hasShortWarning, true, "Kısa diyalogda kapsamlı dünya görüşü uyarısı gösterilmeli");
+    console.log("✔ E2E-14: Kullanıcı sonlandırma özerkliği ('Burada bitirelim.') ve kısa diyalog sınırlı özeti doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

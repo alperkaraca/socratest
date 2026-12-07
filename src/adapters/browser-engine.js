@@ -398,3 +398,40 @@ export function createBrowserSadeAdapter(options = {}) {
     }
   };
 }
+
+
+// Sprint 05.5 — Philosophical Portrait, Maieutic Synthesis, Affinities, Exploration & Continuity
+export {
+  PORTRAIT_EPISTEMIC_CATEGORIES,
+  MIN_TURNS_FOR_PORTRAIT_SYNTHESIS,
+  SPRINT_05_5_READINESS_STATUS,
+  CONTEXT_TRANSFER_MODES,
+  createPhilosophicalPortraitContract,
+  validatePortraitEvidenceGrounding,
+  createDialogueContinuitySeed
+} from "../contracts/philosophical-portrait-contract.js";
+
+export {
+  buildPortraitEvidence,
+  buildAxisCoverage,
+  extractPhilosophicalConcepts,
+  validatePortraitOutput,
+  buildMaieuticSynthesis,
+  CURATED_PHILOSOPHERS,
+  analyzePhilosophicalAffinities,
+  buildExplorationQuestions,
+  buildSocratesFinalQuestion,
+  prepareDialogueContinuation,
+  buildLocalJourneyLineage,
+  buildEvolutionReadinessRecord,
+  generatePhilosophicalPortrait,
+  applyBoundedHybridRealization,
+  applyUserCorrectionToPortrait,
+  PLAIN_FINDING_QUESTIONS_TR,
+  translateInternalFindingToPlainTurkish,
+  formatPortraitPlainText
+} from "../experience/index.js";
+
+export {
+  detectTurkishTerminationRequest
+} from "../strategy/ontology.js";

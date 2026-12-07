@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_scientific_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-06T23:21:31.320Z",
+  "generatedAt": "2026-12-07T00:41:55.380Z",
   "runtime": {
     "nodeVersion": "v23.7.0",
     "platform": "darwin",
@@ -29,24 +29,19 @@
     "datasetId": "tr-scientific-generalization-v2",
     "fileName": "tr-scientific-generalization-v2.json",
     "schemaVersion": "1.0.0",
-    "datasetVersion": "1.0.0",
-    "provenanceClass": "developer_authored_generalization_v2_unseen",
+    "datasetVersion": "2.0.0",
+    "provenanceClass": "developer_authored_synthetic_evaluation",
     "isIndependentExternalBenchmark": false,
     "caseCount": 60,
     "totalTurns": 0,
     "creationMethodology": "developer_authored_synthetic_turkish_philosophical",
     "annotationMethodology": "deterministic_schema_and_oracle_checked",
     "goldLabelVersion": "1.0.0",
-    "sha256": "1d4d673e43dd5fb22c78242d349d54b0ca6de513facf84b626b68f80e969ad49",
-    "freezeTimestamp": "2026-12-06T23:21:31.310Z",
+    "sha256": "d81bf1f6a125627944d9a8bf88efd5b09a93b66c6723eeba040ed65db9b098b9",
+    "freezeTimestamp": "2026-12-07T00:41:55.370Z",
     "validation": {
-      "valid": false,
-      "errors": [
-        "missing_meta:schemaVersion",
-        "missing_meta:datasetVersion",
-        "missing_meta:goldLabelVersion",
-        "invalid_provenance_class:developer_authored_generalization_v2_unseen"
-      ],
+      "valid": true,
+      "errors": [],
       "caseCount": 60,
       "totalTurns": 0,
       "duplicateIdCount": 0,
@@ -58,6 +53,11 @@
       "method": "normalized_exact_plus_token_jaccard",
       "limitationsTr": "Token-Jaccard benzerliği yüzeysel sözcük örtüşmesini ölçer; yapısal eşdeğerlik veya anlamsal yeniden ifade (paraphrase) benzerliğini tek başına tam yakalayamaz."
     }
+  },
+  "datasetValidationPolicy": {
+    "valid": true,
+    "errors": [],
+    "warningTr": null
   },
   "groups": {
     "A": {
@@ -76,21 +76,21 @@
       "provenance": "local_deterministic",
       "status": "completed",
       "completedCases": 60,
-      "passed": 54,
+      "passed": 60,
       "total": 60,
       "overallRate": {
-        "value": 0.9,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 54,
+        "numerator": 60,
         "denominator": 60
       },
       "overallWilson95": {
         "status": "evaluated",
-        "successes": 54,
+        "successes": 60,
         "n": 60,
-        "proportion": 0.9,
-        "lower": 0.7985,
-        "upper": 0.9534,
+        "proportion": 1,
+        "lower": 0.9398,
+        "upper": 1,
         "method": "wilson_95"
       },
       "oracleAgreement": {
@@ -102,31 +102,31 @@
       "latencyStatsMs": {
         "n": 60,
         "status": "evaluated",
-        "mean": 0.0994,
-        "median": 0.0615,
-        "stdDev": 0.1999,
-        "iqr": 0.079,
+        "mean": 0.0993,
+        "median": 0.0605,
+        "stdDev": 0.2314,
+        "iqr": 0.077,
         "min": 0.001,
-        "max": 1.476,
-        "p95": 0.3455
+        "max": 1.754,
+        "p95": 0.2058
       },
       "byCategory": {
         "semantic_attribution": {
-          "passed": 5,
+          "passed": 8,
           "total": 8,
           "rate": {
-            "value": 0.625,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 5,
+            "numerator": 8,
             "denominator": 8
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 5,
+            "successes": 8,
             "n": 8,
-            "proportion": 0.625,
-            "lower": 0.3057,
-            "upper": 0.8632,
+            "proportion": 1,
+            "lower": 0.6756,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
@@ -169,40 +169,40 @@
           }
         },
         "argument_toulmin": {
-          "passed": 9,
+          "passed": 10,
           "total": 10,
           "rate": {
-            "value": 0.9,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 9,
+            "numerator": 10,
             "denominator": 10
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 9,
+            "successes": 10,
             "n": 10,
-            "proportion": 0.9,
-            "lower": 0.5958,
-            "upper": 0.9821,
+            "proportion": 1,
+            "lower": 0.7225,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fallacy_counterexample": {
-          "passed": 8,
+          "passed": 10,
           "total": 10,
           "rate": {
-            "value": 0.8,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 8,
+            "numerator": 10,
             "denominator": 10
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 8,
+            "successes": 10,
             "n": 10,
-            "proportion": 0.8,
-            "lower": 0.4902,
-            "upper": 0.9433,
+            "proportion": 1,
+            "lower": 0.7225,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
@@ -264,173 +264,8 @@
           }
         }
       },
-      "failureTaxonomy": {
-        "attribution_failure": 3,
-        "argument_classification_failure": 3
-      },
-      "failedCases": [
-        {
-          "id": "GEN2-003",
-          "category": "semantic_attribution",
-          "subtask": "unresolved_passive_attribution",
-          "domain": "siyaset_felsefesi",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 1,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.07,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
-          }
-        },
-        {
-          "id": "GEN2-005",
-          "category": "semantic_attribution",
-          "subtask": "split_attribution_and_stance",
-          "domain": "etik",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 1,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.089,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "componentTypes": [
-              "value_statement",
-              "exception"
-            ],
-            "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
-          }
-        },
-        {
-          "id": "GEN2-006",
-          "category": "semantic_attribution",
-          "subtask": "split_attribution_and_stance",
-          "domain": "ozgurluk",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 1,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.071,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "componentTypes": [
-              "claim"
-            ],
-            "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
-          }
-        },
-        {
-          "id": "GEN2-029",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "bilim_felsefesi",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.099,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "secondaryRoles": [],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "GEN2-037",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "mantik",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.009,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "detected": []
-          }
-        },
-        {
-          "id": "GEN2-045",
-          "category": "fallacy_counterexample",
-          "subtask": "hypothetical_counterexample",
-          "domain": "etik",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.003,
-          "details": {
-            "group": "A",
-            "inputMode": "natural_language",
-            "counterexampleCount": 0
-          }
-        }
-      ],
+      "failureTaxonomy": {},
+      "failedCases": [],
       "sampleCaseInspections": [
         {
           "id": "GEN2-001",
@@ -447,7 +282,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.142,
+          "latencyMs": 0.151,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -473,7 +308,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.086,
+          "latencyMs": 0.089,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -490,26 +325,24 @@
           "subtask": "unresolved_passive_attribution",
           "domain": "siyaset_felsefesi",
           "inputMode": "natural_language",
-          "passed": false,
+          "passed": true,
           "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
+          "failures": [],
           "sideMetrics": {
-            "falseAttribution": 1,
+            "falseAttribution": 0,
             "unsupportedInference": 0,
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.07,
+          "latencyMs": 0.073,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
             "componentTypes": [
-              "claim"
+              "attributed_belief"
             ],
             "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
+            "attributionCategory": "unresolved_attribution"
           }
         },
         {
@@ -527,7 +360,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.067,
+          "latencyMs": 0.069,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -544,27 +377,25 @@
           "subtask": "split_attribution_and_stance",
           "domain": "etik",
           "inputMode": "natural_language",
-          "passed": false,
+          "passed": true,
           "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
+          "failures": [],
           "sideMetrics": {
-            "falseAttribution": 1,
+            "falseAttribution": 0,
             "unsupportedInference": 0,
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.089,
+          "latencyMs": 0.09,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
             "componentTypes": [
-              "value_statement",
-              "exception"
+              "attributed_belief",
+              "claim"
             ],
             "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -573,26 +404,25 @@
           "subtask": "split_attribution_and_stance",
           "domain": "ozgurluk",
           "inputMode": "natural_language",
-          "passed": false,
+          "passed": true,
           "oracleAgreed": null,
-          "failures": [
-            "attribution_failure"
-          ],
+          "failures": [],
           "sideMetrics": {
-            "falseAttribution": 1,
+            "falseAttribution": 0,
             "unsupportedInference": 0,
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.071,
+          "latencyMs": 0.082,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
             "componentTypes": [
+              "attributed_belief",
               "claim"
             ],
             "falseAttributionCount": 0,
-            "attributionCategory": "user_belief"
+            "attributionCategory": "reported_third_party"
           }
         },
         {
@@ -610,7 +440,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.056,
+          "latencyMs": 0.059,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -636,7 +466,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.057,
+          "latencyMs": 0.059,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -662,7 +492,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.189,
+          "latencyMs": 0.182,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -693,7 +523,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.356,
+          "latencyMs": 0.355,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -758,7 +588,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.082,
+          "latencyMs": 0.083,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -867,21 +697,21 @@
       "provenance": "oracle_assisted_diagnostic",
       "status": "completed",
       "completedCases": 60,
-      "passed": 57,
+      "passed": 60,
       "total": 60,
       "overallRate": {
-        "value": 0.95,
+        "value": 1,
         "status": "evaluated",
-        "numerator": 57,
+        "numerator": 60,
         "denominator": 60
       },
       "overallWilson95": {
         "status": "evaluated",
-        "successes": 57,
+        "successes": 60,
         "n": 60,
-        "proportion": 0.95,
-        "lower": 0.863,
-        "upper": 0.9829,
+        "proportion": 1,
+        "lower": 0.9398,
+        "upper": 1,
         "method": "wilson_95"
       },
       "oracleAgreement": {
@@ -893,13 +723,13 @@
       "latencyStatsMs": {
         "n": 60,
         "status": "evaluated",
-        "mean": 0.0721,
+        "mean": 0.0707,
         "median": 0.019,
-        "stdDev": 0.1858,
-        "iqr": 0.0725,
+        "stdDev": 0.1814,
+        "iqr": 0.0733,
         "min": 0,
-        "max": 1.381,
-        "p95": 0.1551
+        "max": 1.353,
+        "p95": 0.1523
       },
       "byCategory": {
         "semantic_attribution": {
@@ -960,40 +790,40 @@
           }
         },
         "argument_toulmin": {
-          "passed": 9,
+          "passed": 10,
           "total": 10,
           "rate": {
-            "value": 0.9,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 9,
+            "numerator": 10,
             "denominator": 10
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 9,
+            "successes": 10,
             "n": 10,
-            "proportion": 0.9,
-            "lower": 0.5958,
-            "upper": 0.9821,
+            "proportion": 1,
+            "lower": 0.7225,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
         "fallacy_counterexample": {
-          "passed": 8,
+          "passed": 10,
           "total": 10,
           "rate": {
-            "value": 0.8,
+            "value": 1,
             "status": "evaluated",
-            "numerator": 8,
+            "numerator": 10,
             "denominator": 10
           },
           "wilson95": {
             "status": "evaluated",
-            "successes": 8,
+            "successes": 10,
             "n": 10,
-            "proportion": 0.8,
-            "lower": 0.4902,
-            "upper": 0.9433,
+            "proportion": 1,
+            "lower": 0.7225,
+            "upper": 1,
             "method": "wilson_95"
           }
         },
@@ -1055,87 +885,8 @@
           }
         }
       },
-      "failureTaxonomy": {
-        "argument_classification_failure": 3
-      },
-      "failedCases": [
-        {
-          "id": "GEN2-029",
-          "category": "argument_toulmin",
-          "subtask": "evidence_claim_not_verified",
-          "domain": "bilim_felsefesi",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.061,
-          "details": {
-            "group": "F",
-            "inputMode": "natural_language",
-            "componentTypes": [
-              "attributed_belief"
-            ],
-            "secondaryRoles": [],
-            "qualifier": null
-          }
-        },
-        {
-          "id": "GEN2-037",
-          "category": "fallacy_counterexample",
-          "subtask": "fallacy_positive",
-          "domain": "mantik",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.007,
-          "details": {
-            "group": "F",
-            "inputMode": "natural_language",
-            "detected": []
-          }
-        },
-        {
-          "id": "GEN2-045",
-          "category": "fallacy_counterexample",
-          "subtask": "hypothetical_counterexample",
-          "domain": "etik",
-          "inputMode": "natural_language",
-          "passed": false,
-          "oracleAgreed": null,
-          "failures": [
-            "argument_classification_failure"
-          ],
-          "sideMetrics": {
-            "falseAttribution": 0,
-            "unsupportedInference": 0,
-            "unauthorizedNumeric": 0,
-            "repeatedStrategy": 0
-          },
-          "latencyMs": 0.002,
-          "details": {
-            "group": "F",
-            "inputMode": "natural_language",
-            "counterexampleCount": 0
-          }
-        }
-      ],
+      "failureTaxonomy": {},
+      "failedCases": [],
       "sampleCaseInspections": [
         {
           "id": "GEN2-001",
@@ -1152,7 +903,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.005,
+          "latencyMs": 0.007,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1256,7 +1007,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.002,
+          "latencyMs": 0.003,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1362,7 +1113,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.134,
+          "latencyMs": 0.135,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1393,7 +1144,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.377,
+          "latencyMs": 0.35,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1458,7 +1209,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.091,
+          "latencyMs": 0.092,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1483,14 +1234,13 @@
   "pairedComparison_A_vs_F": {
     "status": "evaluated",
     "b": 0,
-    "c": 3,
-    "discordant": 3,
-    "chiSquareCorrected": 1.3333,
-    "pValueExact": 0.25,
-    "pValueAsymptotic": 0.2482,
-    "recommendedPValue": 0.25,
-    "method": "exact_binomial_mcnemar",
-    "holmAdjustedP": 0.25,
+    "c": 0,
+    "discordant": 0,
+    "chiSquareCorrected": 0,
+    "pValueExact": 1,
+    "pValueAsymptotic": 1,
+    "noteTr": "Ayrışan çift (discordant pair) yok; iki koşul bu örneklemde özdeş sonuç verdi. Bu eşitlik kanıtı değildir.",
+    "holmAdjustedP": 1,
     "includedNaturalLanguageCases": 36,
     "excludedPreStructuredCases": 24,
     "methodologyNoteTr": "Önceden yapılandırılmış görevler (biçimsel AST, kâhin MF/Dung, revizyon) A ve F'de özdeş girdi kullandığı için eşleştirilmiş McNemar testinden hariç tutuldu."
@@ -1594,9 +1344,9 @@
       "numerator": 0,
       "denominator": 0
     },
-    "localMeanLatencyMs": 0.0994,
-    "localP95LatencyMs": 0.3455,
-    "localMaxLatencyMs": 1.476
+    "localMeanLatencyMs": 0.0993,
+    "localP95LatencyMs": 0.2058,
+    "localMaxLatencyMs": 1.754
   },
   "statusInvariantCheck": {
     "valid": true,
