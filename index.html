@@ -3075,6 +3075,10 @@
     }
 
     async function getTurnstileTokenPayload() {
+      if (typeof window !== "undefined" && typeof window.__socratestTurnstileTestHook === "function") {
+        const hookToken = await window.__socratestTurnstileTestHook();
+        return hookToken ? { turnstileToken: String(hookToken) } : {};
+      }
       if (!state.turnstileEnabled) {
         return state.turnstileToken ? { turnstileToken: state.turnstileToken } : {};
       }
@@ -3104,17 +3108,91 @@
       return list[Math.floor(Math.random() * list.length)];
     }
 
+    function readFreshMemoryGateState() {
+      try {
+        const currentFullLocal = state.privacyMode === "full_local" || !canReachBackend();
+        if (currentFullLocal) {
+          return {
+            fullLocal: true,
+            allowMemoryToLlm: false,
+            revisionKey: "full_local",
+            activeConfirmedIds: new Set()
+          };
+        }
+        const snap = typeof s06Memory.getSnapshot === "function" ? s06Memory.getSnapshot() : null;
+        const prefs = snap?.preferences || null;
+        // Fail-closed: require explicit boolean true from both stored preference and controller gate
+        const explicitPref = Boolean(prefs && prefs.mode !== "off" && prefs.sendPriorContextToLlm === true);
+        const controllerCheck = typeof s06Memory.canSendPriorContextToLlm === "function"
+          ? s06Memory.canSendPriorContextToLlm(false) === true
+          : false;
+        const allowMemoryToLlm = explicitPref === true && controllerCheck === true;
+
+        const memories = Array.isArray(snap?.memories) ? snap.memories : [];
+        const activeConfirmedIds = new Set();
+        const revParts = [];
+        for (const m of memories) {
+          if (!m || typeof m !== "object") continue;
+          const id = String(m.memoryId || m.id || "");
+          const rev = Number(m.memoryRevision ?? m.revision ?? 0);
+          const st = String(m.status || "");
+          const conf = String(m.confirmationStatus || "");
+          const retracted = m.retracted === true || Boolean(m.deletedAt);
+          revParts.push(`${id}:${rev}:${st}:${conf}:${retracted ? 1 : 0}`);
+          if (id && !retracted && st === "confirmed" && conf === "user_confirmed") {
+            activeConfirmedIds.add(id);
+          }
+        }
+        revParts.sort();
+        const revisionKey = `${prefs?.mode || "unknown"}|${prefs?.usePriorMemoryInDialogues === true ? 1 : 0}|${prefs?.sendPriorContextToLlm === true ? 1 : 0}|${revParts.join(",")}`;
+        return {
+          fullLocal: false,
+          allowMemoryToLlm,
+          revisionKey,
+          activeConfirmedIds
+        };
+      } catch (_) {
+        // Fail-closed on any ambiguous or throwing consent/snapshot state
+        return {
+          fullLocal: false,
+          allowMemoryToLlm: false,
+          revisionKey: "error_fail_closed",
+          activeConfirmedIds: new Set()
+        };
+      }
+    }
+
     async function requestHybridNode(stage, domainLabel, customAnswer, sadeStrategy = null) {
-      if (!canReachBackend()) return null;
+      if (!canReachBackend() || state.privacyMode === "full_local") return null;
 
       const reqEpoch = state.sessionEpoch;
-      const isFullLocal = state.privacyMode === "full_local";
-      const allowMemoryToLlm = !isFullLocal && Boolean(s06Memory.canSendPriorContextToLlm(isFullLocal));
+      const preGate = readFreshMemoryGateState();
+      if (preGate.fullLocal) return null;
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 14000);
 
       try {
+        // 1. Acquire Turnstile token BEFORE assembling outbound memory context or payload
+        const turnstilePayload = await getTurnstileTokenPayload();
+
+        // 2. Immediately before fetch: re-verify session validity, full_local mode,
+        //    live memory consent, and memory revision/deletion state (fail-closed)
+        const postGate = readFreshMemoryGateState();
+        if (
+          state.sessionEpoch !== reqEpoch ||
+          postGate.fullLocal ||
+          state.privacyMode === "full_local" ||
+          !canReachBackend()
+        ) {
+          clearTimeout(timeoutId);
+          return null;
+        }
+
+        const allowMemoryToLlm = postGate.allowMemoryToLlm === true;
+        const isFullLocal = false;
+
+        // Rebuild outbound payload freshly from post-Turnstile consent & memory revision state
         const rawPayload = {
           stage,
           dialogueMode: state.dialogueMode || "classic",
@@ -3150,7 +3228,7 @@
                 currentDialogueId: state.dialogueId || "",
                 isFullLocalMode: isFullLocal
               });
-              return (ctx.llmAuthorized && ctx.boundedLlmContext) ? ctx.boundedLlmContext : null;
+              return (ctx && ctx.llmAuthorized === true && ctx.boundedLlmContext) ? ctx.boundedLlmContext : null;
             } catch (_) {
               return null;
             }
@@ -3168,12 +3246,13 @@
           })(),
           transcript: state.transcript,
           seenThemes: state.seenThemes,
-          ...(await getTurnstileTokenPayload())
+          ...turnstilePayload
         };
 
         const sanitizedPayload = s07Knowledge.sanitizeOutboundPayload(rawPayload, {
           allowHistoricalMemoryToLlm: allowMemoryToLlm,
-          memoryController: s06Memory
+          memoryController: s06Memory,
+          activeConfirmedMemoryIds: postGate.activeConfirmedIds
         });
 
         const res = await fetch(API_ENDPOINT, {
@@ -3184,12 +3263,14 @@
         });
         clearTimeout(timeoutId);
 
-        // Stale async response guard: discard if Undo/new session/full_local/consent revocation occurred in-flight
-        const nowFullLocal = state.privacyMode === "full_local";
+        // 3. Stale async response guard: discard if Undo/new session/full_local/consent revocation/memory revision changed in-flight
+        const afterFetchGate = readFreshMemoryGateState();
         if (
           state.sessionEpoch !== reqEpoch ||
-          nowFullLocal ||
-          (allowMemoryToLlm && !s06Memory.canSendPriorContextToLlm(nowFullLocal))
+          afterFetchGate.fullLocal ||
+          state.privacyMode === "full_local" ||
+          (allowMemoryToLlm && !afterFetchGate.allowMemoryToLlm) ||
+          (allowMemoryToLlm && afterFetchGate.revisionKey !== postGate.revisionKey)
         ) {
           return null;
         }

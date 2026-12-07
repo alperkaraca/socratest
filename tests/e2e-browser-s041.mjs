@@ -1722,7 +1722,7 @@ async function runE2E() {
         await new Promise(r => setTimeout(r, 140));
         authorizedCanaryHits = capturedBodiesOn.filter(b => b.includes(canary)).length;
 
-        // Revoke sendPriorContextToLlm = FALSE again
+        // E2E-35 (expanded): Revoke sendPriorContextToLlm = FALSE again AND send a NEW hybrid request
         document.getElementById("openMemoryModalBtn")?.click();
         await new Promise(r => setTimeout(r, 60));
         const llmToggleOff2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
@@ -1733,6 +1733,97 @@ async function runE2E() {
         document.querySelector("[data-s06-close=memoryModal]")?.click();
         await new Promise(r => setTimeout(r, 60));
 
+        const capturedBodiesPostRevoke = [];
+        captureBucket = capturedBodiesPostRevoke;
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük konusunda izin iptal sonrası yeni tur.", []);
+        await new Promise(r => setTimeout(r, 140));
+        const postRevokeRequestCount = capturedBodiesPostRevoke.length;
+        const postRevokeCanaryHits = capturedBodiesPostRevoke.filter(b => b.includes(canary)).length;
+
+        // E2E-37A: Turnstile-wait consent revocation race (start with sendPriorContextToLlm = TRUE, revoke while Turnstile awaits)
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleRace1 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleRace1 && !llmToggleRace1.checked) {
+          llmToggleRace1.checked = true;
+          llmToggleRace1.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        const capturedTurnstileRevoke = [];
+        captureBucket = capturedTurnstileRevoke;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          // Revoke consent WHILE Turnstile is pending
+          document.getElementById("openMemoryModalBtn")?.click();
+          await new Promise(r => setTimeout(r, 30));
+          const tgl = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+          if (tgl && tgl.checked) {
+            tgl.checked = false;
+            tgl.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          document.querySelector("[data-s06-close=memoryModal]")?.click();
+          await new Promise(r => setTimeout(r, 20));
+          return "mock_ts_token_revoked";
+        };
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 140));
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük Turnstile beklerken izin iptali testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        window.__socratestTurnstileTestHook = null;
+        const tsRevokeRequestCount = capturedTurnstileRevoke.length;
+        const tsRevokeCanaryHits = capturedTurnstileRevoke.filter(b => b.includes(canary)).length;
+
+        // E2E-37B: Turnstile-wait full_local cancellation (switch to full_local while Turnstile awaits -> 0 fetch calls)
+        const capturedTurnstileFullLocal = [];
+        captureBucket = capturedTurnstileFullLocal;
+        const prevPrivacyMode = api.getState().privacyMode;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          api.getState().privacyMode = "full_local";
+          return "mock_ts_token_full_local";
+        };
+        await api.handleSubmitCustomAnswer("Turnstile beklerken full_local geçiş testi.", []);
+        await new Promise(r => setTimeout(r, 150));
+        window.__socratestTurnstileTestHook = null;
+        api.getState().privacyMode = prevPrivacyMode || "hybrid";
+        const tsFullLocalRequestCount = capturedTurnstileFullLocal.length;
+
+        // E2E-37C: Turnstile-wait memory deletion race (start with sendPriorContextToLlm = TRUE, delete canary memory while Turnstile awaits)
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleRace2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleRace2 && !llmToggleRace2.checked) {
+          llmToggleRace2.checked = true;
+          llmToggleRace2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        const capturedTurnstileDelete = [];
+        captureBucket = capturedTurnstileDelete;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          // Delete all memories via Memory Modal UI WHILE Turnstile is pending
+          document.getElementById("openMemoryModalBtn")?.click();
+          await new Promise(r => setTimeout(r, 35));
+          for (let i = 0; i < 12; i++) {
+            const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+            if (!delBtn) break;
+            delBtn.click();
+            await new Promise(r => setTimeout(r, 15));
+          }
+          document.querySelector("[data-s06-close=memoryModal]")?.click();
+          await new Promise(r => setTimeout(r, 20));
+          return "mock_ts_token_deleted";
+        };
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük Turnstile beklerken hafıza silme testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        window.__socratestTurnstileTestHook = null;
+        const tsDeleteRequestCount = capturedTurnstileDelete.length;
+        const tsDeleteCanaryHits = capturedTurnstileDelete.filter(b => b.includes(canary)).length;
+
         // E2E-36: Retrieval abstention on completely unrelated topic (NO .slice(0,3) fallback!)
         api.setEngineMode("local");
         await api.startDialogue(null, "Kuantum bilgisayarlarda hata düzeltme kodları");
@@ -1740,21 +1831,29 @@ async function runE2E() {
         await api.handleSubmitCustomAnswer("Kuantum kübit gürültüsü fiziksel donanım sorunudur.", []);
         await new Promise(r => setTimeout(r, 120));
         abstainedOnIrrelevantCount = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length ?? 0;
+
+        return {
+          tentativeCanaryUsed,
+          offRequestCount: capturedBodiesOff.length,
+          onRequestCount: capturedBodiesOn.length,
+          postRevokeRequestCount,
+          postRevokeCanaryHits,
+          tsRevokeRequestCount,
+          tsRevokeCanaryHits,
+          tsFullLocalRequestCount,
+          tsDeleteRequestCount,
+          tsDeleteCanaryHits,
+          localQuestionHasCanary,
+          unauthorizedCanaryHits,
+          authorizedCanaryHits,
+          abstainedOnIrrelevantCount
+        };
       } finally {
+        window.__socratestTurnstileTestHook = null;
         window.fetch = origFetch;
         window.__socratestMockBackend = prevMockFlag;
         api.setEngineMode("local");
       }
-
-      return {
-        tentativeCanaryUsed,
-        offRequestCount: capturedBodiesOff.length,
-        onRequestCount: capturedBodiesOn.length,
-        localQuestionHasCanary,
-        unauthorizedCanaryHits,
-        authorizedCanaryHits,
-        abstainedOnIrrelevantCount
-      };
     })()`);
 
     assert.equal(s07GateE2E.tentativeCanaryUsed, false, "Onaylanmamış tentative kanarya hafızası asla confirmed olarak terfi ettirilmemeli");
@@ -1764,10 +1863,16 @@ async function runE2E() {
     console.log("✔ E2E-34: Gerçek Chromium çok turlu sentetik kanarya denetimi (0 yetkisiz sızıntı, yerel deneyim korundu) doğrulandı");
 
     assert.ok(s07GateE2E.onRequestCount >= 1 && s07GateE2E.authorizedCanaryHits >= 1, "sendPriorContextToLlm açıkken yetkili sınırlı hafıza aktarımı çalışmalı");
-    console.log("✔ E2E-35: Ayrı sendPriorContextToLlm izniyle yetkili hafıza aktarımı ve anında iptal doğrulandı");
+    assert.ok(s07GateE2E.postRevokeRequestCount >= 1 && s07GateE2E.postRevokeCanaryHits === 0, "İzin iptalinden sonra gönderilen yeni hibrit istekte tüm serialized payload içinde SIFIR kanarya olmalı");
+    console.log("✔ E2E-35: Ayrı sendPriorContextToLlm izniyle yetkili hafıza aktarımı ve iptal sonrası yeni hibrit istekte 0 kanarya doğrulandı");
 
     assert.equal(s07GateE2E.abstainedOnIrrelevantCount, 0, "İlgisiz konuda Sprint 06.1 çekimserliğine uyulmalı (0 hafıza öğesi, keyfi .slice fallback yok)");
     console.log("✔ E2E-36: İlgisiz konuda bellek geri getirme çekimserliği (0 öğe) doğrulandı");
+
+    assert.ok(s07GateE2E.tsRevokeRequestCount >= 1 && s07GateE2E.tsRevokeCanaryHits === 0, "Turnstile beklenirken izin iptal edildiğinde outbound payload içinde SIFIR kanarya olmalı");
+    assert.equal(s07GateE2E.tsFullLocalRequestCount, 0, "Turnstile beklenirken full_local moduna geçildiğinde fetch iptal edilmeli (0 istek)");
+    assert.ok(s07GateE2E.tsDeleteRequestCount >= 1 && s07GateE2E.tsDeleteCanaryHits === 0, "Turnstile beklenirken hafıza silindiğinde outbound payload içinde SIFIR kanarya olmalı");
+    console.log("✔ E2E-37: Turnstile beklenirken izin iptali, hafıza silinmesi ve full_local iptali (0 kanarya, 0 yetkisiz fetch) doğrulandı");
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

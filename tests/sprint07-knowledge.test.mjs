@@ -593,3 +593,104 @@ test("S07-GATE-18 (Final Merge Gate §2): Tentative, retracted, and deleted memo
   assert.equal(resolved.authorizedItems[0].consentEventId, "ce_42");
   assert.equal(resolved.authorizedItems[0].revision, 3);
 });
+
+test("S07-GATE-19 (Pre-Merge Privacy): Provenance-only sanitizer excludes paraphrased memory-derived fields without lexical overlap and fails closed on ambiguous consent", () => {
+  // Paraphrased private statement with ZERO bridge markers and ZERO lexical overlap with historicalMemoryTexts: []
+  const paraphrasedPrivate = "Geçmişte savunduğun gizli ilke bireysel özerkliğin üstünlüğüdür.";
+  const rawPayload = {
+    stage: 3,
+    memoryContext: { consentAuthorized: true, items: [{ id: "m_priv_1", text: paraphrasedPrivate }] },
+    sadeStrategy: {
+      questionId: "s07_custom_q_1",
+      strategyType: "knowledge_conceptual_precision",
+      questionText: paraphrasedPrivate,
+      rationale: "Kişisel tutarlılık analizi",
+      externalSafeQuestionText: "Bireysel özerklik ile toplumsal ödev nasıl dengelenir?",
+      externalSafeRationale: "Genel felsefi kapsam testi",
+      memoryProvenance: { derivedFromHistoricalMemory: true, memoryIds: ["m_priv_1"] }
+    },
+    transcript: [
+      {
+        stage: 1,
+        question: paraphrasedPrivate,
+        reflection: "Özel bağlam yansıması",
+        chosenSub: "Özel alt metin",
+        chosenLabel: "Katılıyorum",
+        sourceOrigin: "historical_memory",
+        externalSafeQuestion: "Özerklik ilkesinin sınırları nelerdir?"
+      }
+    ],
+    knowledgeContext: {
+      strategyId: "conceptual_precision",
+      includesPersonalMemory: true,
+      memoryIds: ["m_priv_1"],
+      retrievedUnits: [
+        { unitId: "u_pub_1", text: "Kant ödev etiği" },
+        { unitId: "u_priv_1", text: paraphrasedPrivate, knowledgeDomain: "personal_knowledge" }
+      ]
+    },
+    formalFindings: [
+      { id: "f1", summary: "Normal bulgu" },
+      { id: "f2", summary: paraphrasedPrivate, provenance: { derivedFromHistoricalMemory: true } }
+    ],
+    tensions: [
+      { title: "Normal gerilim" },
+      { title: paraphrasedPrivate, memoryIds: ["m_priv_1"] }
+    ],
+    reflections: [
+      { text: "Normal yansıma" },
+      { text: paraphrasedPrivate, derivedFromHistoricalMemory: true }
+    ]
+  };
+
+  // Ambiguous / non-boolean consent values MUST all fail closed
+  for (const ambiguousConsent of [false, undefined, null, "true", 1, {}]) {
+    const out = sanitizeOutboundSocratestPayload(rawPayload, {
+      allowHistoricalMemoryToLlm: ambiguousConsent,
+      historicalMemoryTexts: []
+    });
+    const serialized = JSON.stringify(out);
+    assert.equal(out.memoryContext, null, `Consent ${String(ambiguousConsent)} must nullify memoryContext`);
+    assert.equal(serialized.includes(paraphrasedPrivate), false, `Consent ${String(ambiguousConsent)} must exclude paraphrased provenance-tagged text`);
+    assert.equal(out.sadeStrategy.questionText, "Bireysel özerklik ile toplumsal ödev nasıl dengelenir?");
+    assert.equal(out.transcript[0].question, "Özerklik ilkesinin sınırları nelerdir?");
+    assert.equal(out.transcript[0].reflection, "");
+    assert.equal(out.transcript[0].chosenSub, "");
+    assert.equal(out.knowledgeContext.includesPersonalMemory, false);
+    assert.equal(out.knowledgeContext.retrievedUnits.length, 1);
+    assert.equal(out.formalFindings.length, 1);
+    assert.equal(out.tensions.length, 1);
+    assert.equal(out.reflections.length, 1);
+  }
+
+  // Even when allowHistoricalMemoryToLlm === true, referencing a deleted/inactive memory ID downgrades to external-safe
+  const outDeleted = sanitizeOutboundSocratestPayload(rawPayload, {
+    allowHistoricalMemoryToLlm: true,
+    activeConfirmedMemoryIds: new Set(["m_other_active"]),
+    historicalMemoryTexts: []
+  });
+  assert.equal(outDeleted.sadeStrategy.questionText, "Bireysel özerklik ile toplumsal ödev nasıl dengelenir?");
+  assert.equal(outDeleted.transcript[0].question, "Özerklik ilkesinin sınırları nelerdir?");
+});
+
+test("S07-GATE-20 (Pre-Merge Privacy): index.html requestHybridNode acquires Turnstile token before computing live consent, memoryContext, and fetch payload", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+  const start = html.indexOf("async function requestHybridNode(");
+  const end = html.indexOf("function analyzeLocalCustomAnswer(");
+  assert.ok(start > 0 && end > start, "requestHybridNode block must exist in index.html");
+  const fnBody = html.slice(start, end);
+
+  const tsIdx = fnBody.indexOf("await getTurnstileTokenPayload()");
+  const postGateIdx = fnBody.indexOf("const postGate = readFreshMemoryGateState()");
+  const memCtxIdx = fnBody.indexOf("planAuthorizedCrossDialogueContext(");
+  const sanitizeIdx = fnBody.indexOf("sanitizeOutboundPayload(");
+  const fetchIdx = fnBody.indexOf("await fetch(API_ENDPOINT");
+
+  assert.ok(tsIdx > 0, "Turnstile acquisition must be present");
+  assert.ok(postGateIdx > tsIdx, "postGate re-verification must run AFTER Turnstile resolves");
+  assert.ok(memCtxIdx > postGateIdx, "memoryContext must be built AFTER postGate re-verification");
+  assert.ok(sanitizeIdx > memCtxIdx, "sanitizeOutboundPayload must run AFTER fresh memoryContext");
+  assert.ok(fetchIdx > sanitizeIdx, "fetch must run AFTER post-Turnstile sanitization");
+  assert.ok(fnBody.includes("afterFetchGate.revisionKey !== postGate.revisionKey"), "Post-fetch stale guard must check memory revision drift");
+});
