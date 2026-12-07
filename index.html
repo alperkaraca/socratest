@@ -614,7 +614,8 @@
       formatPortraitPlainText,
       detectTurkishTerminationRequest,
       validatePortraitOutput,
-      createSprint06MemoryController
+      createSprint06MemoryController,
+      createSprint07KnowledgeController
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -638,6 +639,13 @@
       onShowToast: (msg) => showToast(msg),
       isDevMode: () => Boolean(state.devMode)
     });
+
+    const s07Knowledge = createSprint07KnowledgeController({
+      isDevMode: () => Boolean(state.devMode)
+    });
+    if (typeof window !== "undefined") {
+      window.__s07Knowledge = s07Knowledge;
+    }
 
     const SOCRATEST_IMG = "assets/socratest-bust.jpg";
     const API_ENDPOINT = "/api/socratest";
@@ -2270,6 +2278,7 @@
       state.view = "welcome";
       try { sessionStorage.setItem("socratest_dev_mode", "1"); } catch (e) {}
       s06Memory.bindEvents();
+      s07Knowledge.bindGlobalHandlers();
       syncDevModeUi();
       render();
       renderReasoningDrawer();
@@ -4552,6 +4561,11 @@
                 <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">6 felsefi eksende çok boyutlu vektör analizi, veri güveni ve argüman haritası çıkarılır.</p>
               </div>
             </div>
+            <div class="mt-4 flex justify-center">
+              <button id="s07OpenDevKnowledgeLabBtn" type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold transition-colors" style="border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08);">
+                Felsefi Bilgi Laboratuvarı & Ontoloji Grafı (?dev=1)
+              </button>
+            </div>
           ` : ''}
         </section>
       `;
@@ -4732,7 +4746,8 @@
 
           <!-- Serbest Tartışma Kutusu -->
           <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
+            ${s07Knowledge.renderDialogueKnowledgeNotesHTML((state.history && state.history.length ? state.history[state.history.length - 1].answerText : "") || (state.currentNode && state.currentNode.question) || state.customTopic || "")}
+            <div class="flex items-center justify-between gap-2 mb-2.5 mt-3">
               <div class="flex items-center gap-2">
                 <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
                 <span class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: var(--ink-secondary);">Veya Kendi Düşünceni Yaz</span>
@@ -5462,6 +5477,7 @@
 
           ${journeyHTML}
           ${sprint06ContinuityHTML}
+          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML((portraitRes?.evidence?.confirmedUserStatements || state.history || []).map(x => x.originalText || x.effectiveText || x.answerText || ""))}
 
           <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
           <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">
@@ -6564,6 +6580,7 @@
               <div><strong>Önerilen Keşif Kavramı:</strong> ${escapeHtml(affinityMatch.recommendedConceptTr)}</div>
               <div class="text-[11px] opacity-80">${escapeHtml(affinityMatch.calibrationDisclaimerTr)}</div>
             </div>
+            ${s07Knowledge.getPhilosopherVerifiedWorksHTML(philosopherId)}
           `;
         }
         return;

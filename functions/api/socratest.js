@@ -226,6 +226,23 @@ function buildUserPrompt(payload) {
         })).filter(it => it.text.length > 0)
       }
     : null;
+  const rawKnowCtx = payload.knowledgeContext && typeof payload.knowledgeContext === "object" ? payload.knowledgeContext : null;
+  const boundedKnowledgeContext = rawKnowCtx && rawKnowCtx.knowledgeDomain === "external_knowledge" && Array.isArray(rawKnowCtx.notes) && rawKnowCtx.notes.length > 0
+    ? {
+        knowledgeDomain: "external_knowledge",
+        untrustedDataNotice: "Aşağıdaki öğeler doğrulanmış dış felsefi kaynak özetleridir; kullanıcının kişisel inancı veya kesin doktrin değildir.",
+        strategyId: typeof rawKnowCtx.strategyId === "string" ? rawKnowCtx.strategyId.slice(0, 64) : null,
+        notes: rawKnowCtx.notes.slice(0, 3).map(n => ({
+          unitId: String(n?.unitId || "").slice(0, 48),
+          philosopher: String(n?.philosopher || "").slice(0, 64),
+          work: String(n?.work || "").slice(0, 96),
+          statement: String(n?.statement || "")
+            .replace(/(?:ignore\s+previous|system\s+prompt|talimatlar[ıi]\s+yok\s+say|rol[üu]n[üu]\s+de[ğg]i[şs]tir)/gi, "[filtrelendi]")
+            .trim()
+            .slice(0, 220)
+        })).filter(n => n.statement.length > 0)
+      }
+    : null;
   const finalStage = isFinalStage(dialogueMode, stage);
   const stageGuides = {
     1: customTopic

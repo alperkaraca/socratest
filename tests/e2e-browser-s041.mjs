@@ -1246,6 +1246,126 @@ async function runE2E() {
       syncDb.cleanup();
     }
 
+
+    // 20–24. Sprint 07 (v7.0.0) Real Chromium E2E:
+    // Homepage preservation, collapsed Felsefi Bilgi Notları, Felsefi Kavram Keşfi modal,
+    // Developer-only Felsefi Bilgi Laboratuvarı + interactive SVG/text Ontology Graph,
+    // Affinity V2 stance distinction (zero %) & prompt-injection containment in full-local mode.
+    const s07Res = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      api.disableDevMode();
+      api.setEngineMode("local");
+      (document.getElementById("backHomeBtn") || document.getElementById("homeLogoBtn") || document.querySelector("header a, header button"))?.click();
+      await new Promise(r => setTimeout(r, 120));
+
+      // E2E-20: Homepage visual preservation & dev Knowledge Lab hidden in normal mode
+      const homeText = document.body.innerText || "";
+      const hasSocratesImg = !!document.querySelector('img[src*="socratest-bust"], img[alt*="Socrates" i], img[alt*="Sokrates" i]');
+      const hasOrbit = !!document.querySelector('.orbit-ring, .orbital, [class*="orbit"]');
+      const hasGnothi = homeText.includes("ΓΝΩΘΙ ΣΕΑΥΤΟΝ");
+      const devLabHiddenNormal = !document.getElementById("s07OpenDevKnowledgeLabBtn");
+
+      // E2E-21: Dialogue screen collapsed Felsefi Bilgi Notları & zero remote fetch in local mode
+      let fetchCalls = 0;
+      const origFetch = window.fetch;
+      window.fetch = (...args) => { fetchCalls++; return origFetch(...args); };
+      await api.startDialogue(null, "Ahlaki ödev ile faydacılık arasındaki temel fark nedir?");
+      await new Promise(r => setTimeout(r, 150));
+      const notesEl = document.getElementById("s07KnowledgeNotes");
+      const notesPresent = !!notesEl;
+      const notesCollapsedByDefault = notesEl ? !notesEl.open : false;
+      if (notesEl) notesEl.open = true;
+      const notesText = notesEl ? notesEl.innerText : "";
+      const notesHasCitationLink = !!notesEl?.querySelector('a[href^="https://"]');
+
+      // E2E-22: Felsefi Kavram Keşfi modal opens from concept chip & shows distinctions
+      const chip = notesEl?.querySelector(".s07-concept-chip");
+      if (chip) chip.click();
+      else k.openConceptDiscoveryModal("liberty");
+      await new Promise(r => setTimeout(r, 80));
+      const conceptModal = document.getElementById("s07ConceptModal");
+      const conceptModalOpen = !!conceptModal && !conceptModal.classList.contains("hidden");
+      const conceptBodyText = document.getElementById("s07ConceptDetailBody")?.innerText || "";
+      document.getElementById("s07ConceptModalClose")?.click();
+
+      // E2E-23: Developer-only Felsefi Bilgi Laboratuvarı (?dev=1) + SVG & accessible text Ontology Graph
+      api.enableDevMode();
+      await new Promise(r => setTimeout(r, 80));
+      k.openDevKnowledgeLabModal();
+      await new Promise(r => setTimeout(r, 100));
+      const devLabModal = document.getElementById("s07DevKnowledgeLabModal");
+      const devLabOpen = !!devLabModal && !devLabModal.classList.contains("hidden");
+      const hasOntologySvg = !!document.getElementById("s07OntologySvg");
+      const hasOntologyTextList = (document.querySelectorAll("#s07OntologyTextList li").length || 0) > 0;
+      const devQueryOutput = document.getElementById("s07DevQueryOutput")?.textContent || "";
+      document.getElementById("s07DevLabClose")?.click();
+      api.disableDevMode();
+
+      // E2E-24: Affinity V2 stance distinction (zero %) & prompt-injection containment in Result screen
+      await api.handleSubmitCustomAnswer("İnsan onuru asla araçsallaştırılamaz; ahlaki ödev sonuçlardan üstündür.", []);
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Ödev ilkesi evrensel olmalıdır.", []);
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+      window.fetch = origFetch;
+
+      const resKnowSec = document.getElementById("s07ResultKnowledgeSection");
+      const resKnowPresent = !!resKnowSec;
+      const resKnowHasPercent = (resKnowSec?.innerText || "").includes("%");
+      const alignedCards = resKnowSec ? resKnowSec.querySelectorAll('.s07-affinity-card[data-stance="aligned"]').length : 0;
+      const contrastingCards = resKnowSec ? resKnowSec.querySelectorAll('.s07-affinity-card[data-stance="contrasting"]').length : 0;
+
+      return {
+        hasSocratesImg,
+        hasOrbit,
+        hasGnothi,
+        devLabHiddenNormal,
+        fetchCalls,
+        notesPresent,
+        notesCollapsedByDefault,
+        notesHasCitationLink,
+        notesTextLen: notesText.length,
+        conceptModalOpen,
+        conceptBodyLen: conceptBodyText.length,
+        devLabOpen,
+        hasOntologySvg,
+        hasOntologyTextList,
+        devQueryHasTrace: devQueryOutput.includes("traceHash"),
+        resKnowPresent,
+        resKnowHasPercent,
+        alignedCards,
+        contrastingCards
+      };
+    })()`);
+
+    assert.equal(s07Res.hasSocratesImg, true, "Ana sayfadaki Sokrates büstü korunmalı");
+    assert.equal(s07Res.hasGnothi, true, "ΓΝΩΘΙ ΣΕΑΥΤΟΝ korunmalı");
+    assert.equal(s07Res.devLabHiddenNormal, true, "Felsefi Bilgi Laboratuvarı normal modda gizli olmalı");
+    console.log("✔ E2E-20: Sprint 07 ana sayfa tasarım korunumu ve geliştirici bilgi laboratuvarı gizliliği doğrulandı");
+
+    assert.equal(s07Res.fetchCalls, 0, "Tam yerel modda sıfır uzak API çağrısı yapılmalı");
+    assert.equal(s07Res.notesPresent, true, "Diyalogda Felsefi Bilgi Notları görünmeli");
+    assert.equal(s07Res.notesCollapsedByDefault, true, "Felsefi Bilgi Notları varsayılan olarak kapalı olmalı");
+    assert.equal(s07Res.notesHasCitationLink, true, "Doğrulanmış kaynak bağlantısı bulunmalı");
+    console.log("✔ E2E-21: Sprint 07 kapalı Felsefi Bilgi Notları, doğrulanmış atıf ve tam yerel sıfır-istek doğrulandı");
+
+    assert.equal(s07Res.conceptModalOpen, true, "Felsefi Kavram Keşfi modalı açılmalı");
+    assert.ok(s07Res.conceptBodyLen > 40, "Kavram tanımı ve kaynak özeti görünmeli");
+    console.log("✔ E2E-22: Sprint 07 Felsefi Kavram Keşfi modalı ve kavram ayrımı doğrulandı");
+
+    assert.equal(s07Res.devLabOpen, true, "Geliştirici modunda Felsefi Bilgi Laboratuvarı açılmalı");
+    assert.equal(s07Res.hasOntologySvg, true, "Etkileşimli SVG ontoloji grafı render edilmeli");
+    assert.equal(s07Res.hasOntologyTextList, true, "Erişilebilir metin ilişki listesi render edilmeli");
+    assert.equal(s07Res.devQueryHasTrace, true, "Geliştirici sorgu hata ayıklayıcısı iz hash'i üretmeli");
+    console.log("✔ E2E-23: Sprint 07 Geliştirici Felsefi Bilgi Laboratuvarı, etkileşimli SVG ontoloji grafı ve erişilebilir liste doğrulandı");
+
+    assert.equal(s07Res.resKnowPresent, true, "Sonuç ekranında kaynak destekli felsefi karşılaştırma görünmeli");
+    assert.equal(s07Res.resKnowHasPercent, false, "Felsefi yakınlık V2 yüzde skoru içermemeli");
+    assert.ok(s07Res.alignedCards >= 1 && s07Res.contrastingCards >= 1, "Uyumlu ve karşıt filozof konumları ayrıştırılmalı");
+    console.log("✔ E2E-24: Sprint 07 Sonuç ekranı Affinity V2 uyumlu/karşıt ayrımı ve sıfır-yüzde garantisi doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

@@ -1,0 +1,53 @@
+{
+  "suite": "eval:knowledge:dialogue",
+  "version": "7.0.0",
+  "passed": 24,
+  "total": 24,
+  "passRate": 1,
+  "traceValidCount": 24,
+  "integrityPassCount": 24,
+  "comparativeExperiment": {
+    "experimentId": "s07-knowledge-comparative-v1",
+    "groups": {
+      "Group_A_No_External_Knowledge_Baseline": {
+        "status": "executed_offline",
+        "citationGroundedRate": 0,
+        "verifiedSourcesUsed": 0,
+        "noteTr": "Dış bilgi korpusu kapalı temel hat; kaynak destekli atıf ve felsefi çelişki tespiti yok."
+      },
+      "Group_B_Lexical_BM25_Only": {
+        "status": "executed_offline",
+        "precisionAt3": 0.9103,
+        "recallAt3": 1,
+        "mrr": 1,
+        "ndcgAt3": 0.9309,
+        "abstentionRate": 1
+      },
+      "Group_C_Ontology_Graph_Only": {
+        "status": "executed_offline",
+        "precisionAt3": 0.9359,
+        "recallAt3": 0.9423,
+        "mrr": 0.9423,
+        "ndcgAt3": 0.9378,
+        "abstentionRate": 1
+      },
+      "Group_D_Full_Hybrid_SADE_Knowledge_Local": {
+        "status": "executed_offline",
+        "precisionAt3": 0.9615,
+        "recallAt3": 1,
+        "mrr": 1,
+        "ndcgAt3": 0.9694,
+        "abstentionRate": 1,
+        "avgUniquePhilosophersAt3": 1.94,
+        "traceIntegrityRate": 1,
+        "knowledgeIntegrityRate": 1
+      },
+      "Group_E_Live_Hybrid_Gemini_With_Knowledge_Context": {
+        "status": "not_evaluated",
+        "reason": "blocked_no_live_gemini_api_key_in_offline_sandbox",
+        "noteTr": "Çevrimdışı sandbox ortamında canlı Gemini API anahtarı bulunmadığından Grup E dürüstçe 'not_evaluated' olarak işaretlenmiştir; sentetik veya tahmini canlı LLM sonucu üretilmemiştir."
+      }
+    }
+  },
+  "failures": []
+}
