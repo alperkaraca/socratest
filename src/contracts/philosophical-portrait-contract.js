@@ -1,10 +1,10 @@
 /**
- * Socratest Sprint 05.5 (v5.5.0) — Philosophical Portrait & Dialogue Continuity Contracts
+ * Socratest Sprint 06 (v6.0.0) — Philosophical Portrait & Dialogue Continuity Contracts
  *
  * Pure, UI-independent, storage-independent data contracts supporting:
- * - Evidence-grounded Philosophical Portrait (Sprint 05.5, §7)
- * - Consent-gated Dialogue Continuity & Philosophical Journey foundation (§18, §27)
- * - Sprint 06 Philosophical Evolution forward compatibility (§28)
+ * - Evidence-grounded Philosophical Portrait (Sprint 05.5 + Sprint 06 Integrity Gate §4.1–§4.5)
+ * - Consent-gated Dialogue Continuity & Philosophical Journey (§18, §27)
+ * - Sprint 06 Persistent Philosophical Memory & Longitudinal Evolution
  */
 
 export const PORTRAIT_EPISTEMIC_CATEGORIES = Object.freeze([
@@ -17,6 +17,33 @@ export const PORTRAIT_EPISTEMIC_CATEGORIES = Object.freeze([
   "insufficient_evidence"
 ]);
 
+/**
+ * §4.1 Mandatory Authorship & Confirmation Taxonomy:
+ * Strictly separates natural-language authorship from formal logical confirmation.
+ */
+export const AUTHORSHIP_CONFIRMATION_CATEGORIES = Object.freeze([
+  "user_authored_statement",
+  "user_selected_answer",
+  "explicitly_endorsed_proposition",
+  "confirmed_semantic_interpretation",
+  "confirmed_formal_ast",
+  "tentative_inference",
+  "third_party_viewpoint",
+  "hypothetical_statement",
+  "rejected_interpretation",
+  "retracted_belief"
+]);
+
+/**
+ * §4.5 Stance relation distinguishing concept mention from philosophical agreement.
+ */
+export const PHILOSOPHICAL_STANCE_RELATIONS = Object.freeze([
+  "aligned",
+  "contrasting",
+  "topic_mention_only",
+  "unknown"
+]);
+
 export const MIN_TURNS_FOR_PORTRAIT_SYNTHESIS = 3;
 
 export const SPRINT_05_5_READINESS_STATUS = Object.freeze({
@@ -27,9 +54,9 @@ export const SPRINT_05_5_READINESS_STATUS = Object.freeze({
   exploreFurtherShortcutsUi: "implemented_v5_5_0",
   socratesFinalQuestionUi: "implemented_v5_5_0",
   directNewDialogueInitiationUi: "implemented_v5_5_0",
-  persistentCrossSessionMemory: "planned_sprint_06",
-  portraitDataContract: "implemented_v5_5_0",
-  continuitySeedContract: "implemented_v5_5_0"
+  persistentCrossSessionMemory: "implemented_v6_0_0_local_and_d1_prepared",
+  portraitDataContract: "implemented_v6_0_0",
+  continuitySeedContract: "implemented_v6_0_0"
 });
 
 export const CONTEXT_TRANSFER_MODES = Object.freeze([
@@ -42,11 +69,7 @@ function normalizeEvidenceIds(arr) {
 }
 
 /**
- * Creates a scientifically bounded Philosophical Portrait data contract (§7, §37).
- * - Enforces explicit epistemic category tagging on every item.
- * - Never labels philosopher similarity scores as calibrated probabilities.
- * - Flags short dialogues (< 3 turns) or insufficient evidence without manufacturing worldview claims.
- * - Always preserves user freedom to disagree (`userCanDisagree: true`).
+ * Creates a scientifically bounded Philosophical Portrait data contract (§7, §37, Sprint 06 §4).
  */
 export function createPhilosophicalPortraitContract(input = {}) {
   const turnCount = Number.isFinite(input.turnCount) ? input.turnCount : 0;
@@ -69,11 +92,19 @@ export function createPhilosophicalPortraitContract(input = {}) {
       ? "insufficient_evidence"
       : category;
 
+    const authorshipCategory = AUTHORSHIP_CONFIRMATION_CATEGORIES.includes(entry?.authorshipCategory)
+      ? entry.authorshipCategory
+      : (finalCategory === "user_confirmed_position" ? "user_authored_statement" : "tentative_inference");
+
     return {
       claimId,
       statementId: entry?.statementId || claimId,
       textTr: String(entry?.textTr || "").trim(),
       epistemicCategory: finalCategory,
+      authorshipCategory,
+      formalConfirmationStatus: entry?.formalConfirmationStatus || (
+        authorshipCategory === "confirmed_formal_ast" ? "confirmed_formal_ast" : "not_formally_confirmed"
+      ),
       supportingStatementIds: evidenceIds,
       supportingPropositionIds: propositionIds,
       evidenceIds,
@@ -113,6 +144,7 @@ export function createPhilosophicalPortraitContract(input = {}) {
     tradition: a.tradition || "",
     portraitAsset: a.portraitAsset || null,
     epistemicCategory: "heuristic_similarity",
+    stanceRelation: PHILOSOPHICAL_STANCE_RELATIONS.includes(a.stanceRelation) ? a.stanceRelation : "unknown",
     affinityBandTr: a.affinityBandTr || "Kısmi kavramsal yakınlık",
     heuristicScore: typeof a.heuristicScore === "number" ? Math.max(0, Math.min(1, a.heuristicScore)) : null,
     isCalibratedProbability: false,
@@ -126,6 +158,7 @@ export function createPhilosophicalPortraitContract(input = {}) {
     sourceNoteTr: a.sourceNoteTr ? String(a.sourceNoteTr).trim() : null,
     similaritiesTr: Array.isArray(a.similaritiesTr) ? a.similaritiesTr : [],
     differencesTr: Array.isArray(a.differencesTr) ? a.differencesTr : [],
+    sharedConcepts: Array.isArray(a.sharedConcepts) ? a.sharedConcepts : [],
     evidenceIds: normalizeEvidenceIds(a.evidenceIds || [])
   }));
 
@@ -148,8 +181,8 @@ export function createPhilosophicalPortraitContract(input = {}) {
   }
 
   return {
-    contractVersion: "2.0.0",
-    portraitVersion: "5.5.0",
+    contractVersion: "2.1.0",
+    portraitVersion: input.portraitVersion || "5.5.0",
     portraitId: input.portraitId || `prt_${Date.now().toString(36)}`,
     dialogueId: input.dialogueId || null,
     reasoningRevision,
@@ -185,9 +218,11 @@ export function createPhilosophicalPortraitContract(input = {}) {
     consistencySummary: input.consistencySummary || null,
     uncertaintyWarnings: insufficientEvidenceWarnings,
     insufficientEvidenceWarnings,
+    validationEnforced: Boolean(input.validationEnforced),
+    restrictedFallbackUsed: Boolean(input.restrictedFallbackUsed),
     generationProvenance: {
       mode: input.generationProvenance?.mode || "deterministic_local",
-      sadeVersion: input.generationProvenance?.sadeVersion || "5.5.0",
+      sadeVersion: input.generationProvenance?.sadeVersion || "6.0.0",
       usedRemoteLlm: Boolean(input.generationProvenance?.usedRemoteLlm),
       fallbackUsed: Boolean(input.generationProvenance?.fallbackUsed),
       validatedAt: input.generationProvenance?.validatedAt || new Date().toISOString()
@@ -230,9 +265,7 @@ export function validatePortraitEvidenceGrounding(portrait) {
 }
 
 /**
- * Creates a consent-gated Dialogue Continuity Seed (§18, §38) so a recommended question
- * or Socrates' Final Question can initiate a new dialogue without silently transferring
- * private data or overwriting the parent dialogue.
+ * Creates a consent-gated Dialogue Continuity Seed (§18, §38, Sprint 06 §4.4).
  */
 export function createDialogueContinuitySeed(input = {}) {
   const consent = Boolean(input.userConsentForContextTransfer || input.contextTransferMode === "with_verified_context");
@@ -241,8 +274,6 @@ export function createDialogueContinuitySeed(input = {}) {
   const concept = String(input.originatingConcept || input.relatedConcept || "").trim();
   const unresolvedIssue = String(input.relatedUnresolvedIssue || input.unresolvedIssue || "").trim();
 
-  // Strictly omit parent confirmed propositions unless explicit user consent is granted
-  // and filter out any third-party, rejected, stale, or unconfirmed propositions.
   const verifiedProps = consent && Array.isArray(input.relevantConfirmedPropositions)
     ? input.relevantConfirmedPropositions
         .filter(p =>
@@ -252,18 +283,20 @@ export function createDialogueContinuitySeed(input = {}) {
           p.isUserConfirmedBelief !== false &&
           p.status !== "rejected" &&
           p.status !== "retracted" &&
-          p.status !== "stale"
+          p.status !== "stale" &&
+          p.status !== "deleted"
         )
         .map(p => ({
-          id: p.id || p.propositionId || null,
-          statement: String(p.statement || p.quote || "").trim(),
-          scope: p.scope || p.contextScope || "genel"
+          id: p.id || p.propositionId || p.memoryId || null,
+          statement: String(p.statement || p.quote || p.position || "").trim(),
+          scope: p.scope || p.contextScope || p.context || "genel",
+          authorshipCategory: p.authorshipCategory || "explicitly_endorsed_proposition"
         }))
         .filter(p => p.statement.length > 0)
     : [];
 
   return {
-    contractVersion: "2.0.0",
+    contractVersion: "2.1.0",
     parentDialogueId: input.parentDialogueId || null,
     childDialogueId: input.childDialogueId || null,
     originatingQuestionId: input.originatingQuestionId || `q_${Date.now().toString(36)}`,

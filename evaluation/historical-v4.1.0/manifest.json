@@ -1,0 +1,26 @@
+{
+  "archiveVersion": "1.0.0",
+  "purpose": "Preservation directory for historical v4.1.0 live semantic evaluation reports removed during Sprint 05.5 cleanup (§29).",
+  "status": "pending_git_recovery_from_local_repo",
+  "honestNote": "The Sprint 06 sandbox workspace does not contain the local .git object store. Original JSON files must be restored verbatim from verified Git history on the developer's repository without modifying or fabricating any recorded numbers.",
+  "sourceCommitCandidates": [
+    "3fc89ecfbebf86e8525ff75421b013c17fd9626b",
+    "c58ac6e8a767d3adca2a3b1233d03a25b6932f50"
+  ],
+  "expectedFiles": [
+    {
+      "historicalPath": "evaluation/semantic-generalization-live-report.json",
+      "targetPath": "evaluation/historical-v4.1.0/semantic-generalization-live-report.json",
+      "provenance": "historical_v4.1.0_live_report_do_not_treat_as_v6_performance"
+    },
+    {
+      "historicalPath": "evaluation/semantic-smoke-report.json",
+      "targetPath": "evaluation/historical-v4.1.0/semantic-smoke-report.json",
+      "provenance": "historical_v4.1.0_live_report_do_not_treat_as_v6_performance"
+    }
+  ],
+  "restorationCommands": [
+    "git show 3fc89ecfbebf86e8525ff75421b013c17fd9626b:evaluation/semantic-generalization-live-report.json > evaluation/historical-v4.1.0/semantic-generalization-live-report.json",
+    "git show 3fc89ecfbebf86e8525ff75421b013c17fd9626b:evaluation/semantic-smoke-report.json > evaluation/historical-v4.1.0/semantic-smoke-report.json"
+  ]
+}

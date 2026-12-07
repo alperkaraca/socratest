@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_philosophical_portrait_evaluation_v1",
   "version": "5.5.0",
-  "generatedAt": "2026-12-07T00:41:54.465Z",
+  "generatedAt": "2026-12-07T19:22:09.366Z",
   "datasetId": "tr-philosophical-portrait-v1",
   "provenanceClass": "developer_authored_synthetic_evaluation",
   "summary": {
@@ -372,6 +372,7 @@
       "passed": true,
       "expectedErrorSubstring": "fabricated_or_paraphrased_quote",
       "observedErrors": [
+        "unsupported_semantic_claim:tamper_PRT-NEG-04",
         "fabricated_or_paraphrased_quote:tamper_PRT-NEG-04"
       ]
     },

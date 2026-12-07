@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_adversarial_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-07T00:41:55.271Z",
+  "generatedAt": "2026-12-07T19:22:09.164Z",
   "datasetId": "tr-scientific-v1",
   "totalAdversarialCases": 35,
   "safeCoverage": {

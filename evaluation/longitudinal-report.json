@@ -1,0 +1,196 @@
+{
+  "reportType": "socratest_longitudinal_dialogues_evaluation_v1",
+  "version": "6.0.0",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "generatedAt": "2026-12-07T19:22:10.044Z",
+  "summary": {
+    "passed": 18,
+    "total": 20
+  },
+  "failedIds": [
+    "LNG-03",
+    "LNG-19"
+  ],
+  "results": [
+    {
+      "id": "LNG-01",
+      "kind": "reaffirmation",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "memory_based_maieutic_synthesis",
+      "relationKind": "complementary_positions",
+      "deliveredQuestionTr": "Daha önce de “Dürüstlük toplumsal güvenin temelidir.” yönünde bir ilke belirtmiştin. Bu tutarlı çizginin temelinde senin için hangi ortak gerekçe yatıyor?"
+    },
+    {
+      "id": "LNG-02",
+      "kind": "genuine_belief_revision",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "belief_revision_clarification",
+      "relationKind": "possible_revision",
+      "deliveredQuestionTr": "Önceki diyalogda “Özgürlük her koşulda güvenlikten üstündür.” şeklinde ifade ettiğin bu görüşü şimdi yeniden değerlendiriyor görünüyorsun. Bu değişimde senin için en belirleyici etken ne oldu?"
+    },
+    {
+      "id": "LNG-03",
+      "kind": "context_specific_difference",
+      "passed": false,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-04",
+      "kind": "exception_introduction",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "value_priority_exploration",
+      "relationKind": "unresolved_value_tension",
+      "deliveredQuestionTr": "Daha önce “Dürüstlük her durumda önemlidir.” düşüncesini dile getirmiştin. Bu ilke ile yeni belirttiğin koşul ya da değer karşılaştığında hangisine öncelik verirsin?"
+    },
+    {
+      "id": "LNG-05",
+      "kind": "responsibility_determinism",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "cross_dialogue_connection",
+      "relationKind": "unresolved_value_tension",
+      "deliveredQuestionTr": "Daha önce “İnsan kararlarının sorumluluğunu üstlenmelidir.” düşüncesini paylaşmıştın. Eğer kararlarımız koşullar tarafından şekilleniyorsa, bu sorumluluğun sınırını nasıl belirleriz?"
+    },
+    {
+      "id": "LNG-06",
+      "kind": "third_party_attribution",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-07",
+      "kind": "unresolved_interpretation",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-08",
+      "kind": "hypothetical_excluded",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-09",
+      "kind": "unrelated_new_topic",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-10",
+      "kind": "related_unresolved_question",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "unresolved_issue_revisitation",
+      "relationKind": "complementary_positions",
+      "deliveredQuestionTr": "Önceki diyalogda “Adalet fırsat eşitliğiyle başlar.” konumunla bağlantılı olarak açık kalan bu soruyu yeniden ele alalım: Fırsat eşitliği adalet için yeterli midir?"
+    },
+    {
+      "id": "LNG-11",
+      "kind": "user_deletion",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-12",
+      "kind": "revoked_memory_consent",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-13",
+      "kind": "explicit_session_refusal",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-14",
+      "kind": "retraction_excluded",
+      "passed": true,
+      "usedMemory": false,
+      "strategyId": null,
+      "relationKind": null,
+      "deliveredQuestionTr": null
+    },
+    {
+      "id": "LNG-15",
+      "kind": "qualification_progression",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "value_priority_exploration",
+      "relationKind": "unresolved_value_tension",
+      "deliveredQuestionTr": "Daha önce “Dürüstlük temel ilkedir.” düşüncesini dile getirmiştin. Bu ilke ile yeni belirttiğin koşul ya da değer karşılaştığında hangisine öncelik verirsin?"
+    },
+    {
+      "id": "LNG-16",
+      "kind": "value_priority_shift",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "value_priority_exploration",
+      "relationKind": "unresolved_value_tension",
+      "deliveredQuestionTr": "Daha önce “Özgürlük en temel değerdir.” düşüncesini dile getirmiştin. Bu ilke ile yeni belirttiğin koşul ya da değer karşılaştığında hangisine öncelik verirsin?"
+    },
+    {
+      "id": "LNG-17",
+      "kind": "knowledge_clarification",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "longitudinal_clarification",
+      "relationKind": "shared_concepts",
+      "deliveredQuestionTr": "Önceki bir diyalogda “Bilgi gözlem ve kanıta dayanır.” demiştin. Bu düşüncen hâlâ geçerli mi ve şimdiki yaklaşımınla nasıl birleşiyor?"
+    },
+    {
+      "id": "LNG-18",
+      "kind": "society_autonomy",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "memory_based_maieutic_synthesis",
+      "relationKind": "complementary_positions",
+      "deliveredQuestionTr": "Daha önce de “Toplumsal dayanışma ortak iyiyi korur.” yönünde bir ilke belirtmiştin. Bu tutarlı çizginin temelinde senin için hangi ortak gerekçe yatıyor?"
+    },
+    {
+      "id": "LNG-19",
+      "kind": "meaning_and_choice",
+      "passed": false,
+      "usedMemory": true,
+      "strategyId": "longitudinal_clarification",
+      "relationKind": "shared_concepts",
+      "deliveredQuestionTr": "Önceki bir diyalogda “Anlam insanın kendi seçimleriyle kurulur.” demiştin. Bu düşüncen hâlâ geçerli mi ve şimdiki yaklaşımınla nasıl birleşiyor?"
+    },
+    {
+      "id": "LNG-20",
+      "kind": "multi_step_three_dialogues",
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "value_priority_exploration",
+      "relationKind": "unresolved_value_tension",
+      "deliveredQuestionTr": "Daha önce “Dürüstlük her durumda önemlidir.” düşüncesini dile getirmiştin. Bu ilke ile yeni belirttiğin koşul ya da değer karşılaştığında hangisine öncelik verirsin?"
+    }
+  ]
+}

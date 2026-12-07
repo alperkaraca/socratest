@@ -1,16 +1,15 @@
+function stripUnsafeHtmlTags(text) {
+  return String(text || "").replace(/<\s*\/?\s*(?:script|iframe|object|embed|svg|img|style)[^>]*>/gi, "").replace(/\s+/g, " ").trim();
+}
 /**
- * Socratest Sprint 05.5 — Philosophical Portrait Orchestrator (§4, §23, §24)
+ * Socratest Sprint 06 — Philosophical Portrait Orchestrator (§4.2, §4.3, Sprint 05.5 §4–§24)
  *
- * Pipeline:
- * SADE Reasoning Core -> Verified Dialogue State -> Philosophical Evidence Builder
- * -> Maieutic Synthesis -> Philosophical Affinity Analysis -> Exploration Engine
- * -> Final Question Engine -> Contract Assembly -> Evidence & Safety Validation.
- *
- * Supports:
- * - Deterministic full-local generation (zero remote calls)
- * - Bounded hybrid realization with strict validation and deterministic fallback
- * - User verification & correction (edit_statement, remove_interpretation, probe_further, add_user_note)
- *   preserving original statement, system interpretation, user correction, and current verified interpretation.
+ * §4.2 Enforcement Boundary:
+ * If a generated portrait fails `validatePortraitOutput`:
+ * - Does NOT persist unsupported claims.
+ * - Does NOT render invalid personalized conclusions.
+ * - Falls back to a restricted deterministic summary preserving original dialogue evidence
+ *   and explaining insufficient/unverified evidence naturally in Turkish.
  */
 import { createPhilosophicalPortraitContract } from "../contracts/philosophical-portrait-contract.js";
 import { buildPortraitEvidence } from "./portrait-evidence.js";
@@ -21,6 +20,57 @@ import { buildSocratesFinalQuestion } from "./final-question-engine.js";
 import { validatePortraitOutput } from "./experience-validation.js";
 import { buildEvolutionReadinessRecord } from "./dialogue-continuity.js";
 
+/**
+ * §4.2 Restricted deterministic summary used when portrait validation fails.
+ */
+export function buildRestrictedDeterministicPortrait(evidence, validationErrors = []) {
+  return createPhilosophicalPortraitContract({
+    dialogueId: evidence.dialogueId,
+    reasoningRevision: evidence.reasoningRevision,
+    topic: evidence.topic,
+    turnCount: evidence.substantiveTurnCount,
+    isShortDialogue: true,
+    evidenceQuality: "insufficient",
+    portraitTitle: "Doğrulanmış Yeterli Kanıt Henüz Oluşmadı",
+    portraitSummary: "Bu diyalogdaki ifadelerden kişiselleştirilmiş bir felsefi portre çıkarabilmek için yeterli doğrulanmış kanıt oluşmadı. Orijinal ifadelerin korundu; dilersen bu konuyu yeni bir diyalogda daha ayrıntılı sorgulayabilirsin.",
+    maieuticNarrativeTr: "Socratest, doğrulanmamış veya yetersiz kanıta dayalı felsefi yorumlar üretmek yerine yalnızca açıkça ifade ettiğin düşünceleri saklar.",
+    synthesisAchieved: false,
+    confirmedPositions: [],
+    contextualPositions: [],
+    reasoningPrinciples: [],
+    valuePriorities: [],
+    philosophicalTensions: [],
+    unresolvedIssues: [],
+    hypotheticalInterpretations: [],
+    maieuticDiscoveries: [],
+    philosophicalStrengths: [],
+    philosophicalAffinities: [],
+    explorationQuestions: [],
+    finalQuestion: null,
+    evidenceReferences: evidence.evidenceReferences,
+    axisCoverage: evidence.axisCoverage,
+    consistencySummary: evidence.consistencySummary,
+    uncertaintyWarnings: [
+      {
+        code: "validation_enforcement_restricted_summary",
+        epistemicCategory: "insufficient_evidence",
+        messageTr: "Bazı otomatik yorumlar doğrulama sınırından geçemediği için yalnızca doğrulanmış diyalog kanıtları korundu.",
+        validationErrors: [...validationErrors]
+      }
+    ],
+    validationEnforced: true,
+    restrictedFallbackUsed: true,
+    generationProvenance: {
+      mode: "restricted_deterministic_fallback",
+      sadeVersion: "6.0.0",
+      usedRemoteLlm: false,
+      fallbackUsed: true
+    },
+    userVerificationStatus: "pending_user_review",
+    userCorrections: evidence.userCorrections || []
+  });
+}
+
 export function generatePhilosophicalPortrait(input = {}, options = {}) {
   const evidence = buildPortraitEvidence(input);
   const synthesis = buildMaieuticSynthesis(evidence);
@@ -28,7 +78,7 @@ export function generatePhilosophicalPortrait(input = {}, options = {}) {
   const explorationQuestions = buildExplorationQuestions(evidence, { maxQuestions: options.maxExplorationQuestions || 3 });
   const finalQuestion = buildSocratesFinalQuestion(evidence, explorationQuestions);
 
-  const portrait = createPhilosophicalPortraitContract({
+  let portrait = createPhilosophicalPortraitContract({
     portraitId: input.portraitId,
     dialogueId: evidence.dialogueId,
     reasoningRevision: evidence.reasoningRevision,
@@ -37,11 +87,17 @@ export function generatePhilosophicalPortrait(input = {}, options = {}) {
     isShortDialogue: evidence.isShortDialogue,
     evidenceQuality: evidence.evidenceQuality,
     portraitTitle: synthesis.portraitTitle,
-    portraitSummary: synthesis.portraitSummary,
-    maieuticNarrativeTr: synthesis.maieuticNarrativeTr,
+    portraitSummary: stripUnsafeHtmlTags(synthesis.portraitSummary),
+    maieuticNarrativeTr: stripUnsafeHtmlTags(synthesis.maieuticNarrativeTr),
     synthesisAchieved: synthesis.synthesisAchieved,
-    confirmedPositions: synthesis.confirmedPositions,
-    contextualPositions: synthesis.contextualPositions,
+    confirmedPositions: (synthesis.confirmedPositions || []).map(item => ({
+      ...item,
+      textTr: String(item.textTr || "").replace(/<\s*\/?\s*(?:script|iframe|object|embed|svg|img|style)[^>]*>/gi, "").replace(/\s+/g, " ").trim()
+    })),
+    contextualPositions: (synthesis.contextualPositions || []).map(item => ({
+      ...item,
+      textTr: String(item.textTr || "").replace(/<\s*\/?\s*(?:script|iframe|object|embed|svg|img|style)[^>]*>/gi, "").replace(/\s+/g, " ").trim()
+    })),
     reasoningPrinciples: synthesis.reasoningPrinciples,
     valuePriorities: synthesis.valuePriorities,
     philosophicalTensions: synthesis.philosophicalTensions,
@@ -55,9 +111,11 @@ export function generatePhilosophicalPortrait(input = {}, options = {}) {
     evidenceReferences: evidence.evidenceReferences,
     axisCoverage: evidence.axisCoverage,
     consistencySummary: evidence.consistencySummary,
+    validationEnforced: true,
+    restrictedFallbackUsed: false,
     generationProvenance: {
       mode: options.mode || "deterministic_local",
-      sadeVersion: "5.5.0",
+      sadeVersion: "6.0.0",
       usedRemoteLlm: false,
       fallbackUsed: Boolean(options.fallbackUsed)
     },
@@ -67,23 +125,59 @@ export function generatePhilosophicalPortrait(input = {}, options = {}) {
     userCorrections: input.userCorrections || []
   });
 
-  const validation = validatePortraitOutput(portrait, evidence);
+  // §4.2 Enforcement Boundary
+  const initialValidation = validatePortraitOutput(portrait, evidence);
+  let restrictedFallbackUsed = false;
+  let persistenceAllowed = true;
+  if (!initialValidation.valid) {
+    portrait = buildRestrictedDeterministicPortrait(evidence, initialValidation.errors);
+    restrictedFallbackUsed = true;
+    persistenceAllowed = false;
+  }
+
+  const finalValidation = restrictedFallbackUsed
+    ? { ...validatePortraitOutput(portrait, evidence), originalErrors: initialValidation.errors, enforcedFallback: true }
+    : initialValidation;
+
   const evolutionRecord = buildEvolutionReadinessRecord(portrait, input.continuitySeed || null);
 
   return {
     portrait,
     evidence,
-    validation,
+    validation: finalValidation,
+    restrictedFallbackUsed,
+    persistenceAllowed,
     evolutionRecord
   };
 }
 
 /**
- * Applies a bounded hybrid (Gemini) natural-language realization over an already-verified
- * deterministic portrait (§24). If validation fails for ANY reason (unsupported belief,
- * fabricated quote, banned personality claim, unsafe HTML), falls back cleanly to the
- * deterministic portrait.
+ * Enforces portrait validation on any externally produced or modified portrait object (§4.2).
  */
+export function enforcePortraitValidation(portraitCandidate, evidence) {
+  const validation = validatePortraitOutput(portraitCandidate, evidence);
+  if (validation.valid) {
+    return {
+      accepted: true,
+      restrictedFallbackUsed: false,
+      persistenceAllowed: true,
+      portrait: portraitCandidate,
+      validation
+    };
+  }
+  const restricted = buildRestrictedDeterministicPortrait(evidence, validation.errors);
+  return {
+    accepted: false,
+    restrictedFallbackUsed: true,
+    persistenceAllowed: false,
+    portrait: restricted,
+    validation: {
+      ...validation,
+      enforcedFallback: true
+    }
+  };
+}
+
 export function applyBoundedHybridRealization(deterministicResult, hybridCandidate = null) {
   if (!deterministicResult || !deterministicResult.portrait) {
     throw new Error("deterministicResult is required");
@@ -105,8 +199,6 @@ export function applyBoundedHybridRealization(deterministicResult, hybridCandida
     };
   }
 
-  // Only allow polishing of bounded prose fields; NEVER allow Gemini to inject new claims,
-  // new affinities, new evidence IDs, or override epistemic categories.
   const merged = {
     ...deterministicResult.portrait,
     portraitTitle: typeof hybridCandidate.portraitTitle === "string" && hybridCandidate.portraitTitle.trim()
@@ -156,12 +248,10 @@ export function applyBoundedHybridRealization(deterministicResult, hybridCandida
 }
 
 /**
- * Applies a user correction ("Bu yorum beni tam yansıtmıyor", §23) without silently mutating
- * historical dialogue statements. Preserves:
- * - originalStatement
- * - systemInterpretation
- * - userCorrection
- * - currentVerifiedInterpretation
+ * §4.3 Correction and Retraction Integrity:
+ * Rebuilds the entire portrait from corrected evidence, invalidating dependent summaries,
+ * unsupported philosopher affinities, concept extraction, and exploration recommendations,
+ * while preserving original dialogue statements and preventing silent reintroduction.
  */
 export function applyUserCorrectionToPortrait(originalInput, correction = {}) {
   const action = correction.action || "add_user_note";
@@ -173,7 +263,7 @@ export function applyUserCorrectionToPortrait(originalInput, correction = {}) {
     systemInterpretation: String(correction.systemInterpretation || "").trim(),
     correctedText: String(correction.correctedText || "").trim(),
     userNote: String(correction.userNote || "").trim(),
-    currentVerifiedInterpretation: action === "remove_interpretation"
+    currentVerifiedInterpretation: (action === "remove_interpretation" || action === "retract_position")
       ? "[Kullanıcı tarafından kaldırıldı]"
       : String(correction.correctedText || correction.userNote || "").trim(),
     recordedAt: new Date().toISOString()
@@ -189,5 +279,6 @@ export function applyUserCorrectionToPortrait(originalInput, correction = {}) {
   const rebuilt = generatePhilosophicalPortrait(nextInput);
   rebuilt.portrait.userVerificationStatus = "user_corrected";
   rebuilt.latestCorrection = record;
+  rebuilt.invalidatedDependentSummaries = true;
   return rebuilt;
 }

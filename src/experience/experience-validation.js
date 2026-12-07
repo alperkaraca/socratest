@@ -1,14 +1,16 @@
 /**
- * Socratest Sprint 05.5 — Portrait Evidence & Safety Validator (§7, §9, §10, §15, §24, §34)
+ * Socratest Sprint 06 — Portrait Evidence & Semantic Support Validator (§4.2, Sprint 05.5 §7–§24)
  *
  * Validates both deterministic and hybrid-realized Philosophical Portraits against:
  * 1. Evidence grounding (every confirmed claim links to an active, non-stale statement/proposition ID).
- * 2. Attribution safety (third-party / unresolved / hypothetical statements never appear as confirmed user beliefs).
- * 3. Quotation fidelity (no paraphrased text disguised as a direct user quote).
- * 4. Anti-diagnostic & non-scoring guard (blocks intelligence/morality scores, absolute personality labels, probability claims).
- * 5. XSS / HTML safety check for untrusted text fields.
+ * 2. Semantic support (§4.2: an unrelated valid evidence ID cannot justify an unsupported conclusion).
+ * 3. Attribution safety (third-party / unresolved / hypothetical / rejected / retracted statements never appear as confirmed user beliefs).
+ * 4. Quotation fidelity (no paraphrased text disguised as a direct user quote).
+ * 5. Anti-diagnostic & non-scoring guard (blocks intelligence/morality scores, absolute personality labels, probability claims).
+ * 6. XSS / HTML safety check for untrusted text fields.
  */
 import { validatePortraitEvidenceGrounding } from "../contracts/philosophical-portrait-contract.js";
+import { extractPhilosophicalConcepts } from "./portrait-evidence.js";
 
 const BANNED_DIAGNOSTIC_PATTERNS = [
   { code: "absolute_personality_claim", re: /\b(?:sen\s+her\s+zaman|gerçek\s+kişiliğin|sen\s+kesinlikle\s+bir|kişilik\s+tipin\s+kesin)\b/i },
@@ -19,8 +21,64 @@ const BANNED_DIAGNOSTIC_PATTERNS = [
 
 const UNSAFE_HTML_RE = /<\s*(?:script|iframe|object|embed|svg|img[^>]+onerror|style)[^>]*>|javascript\s*:/i;
 
+const TR_STOPWORDS = new Set([
+  "ve", "veya", "ile", "bir", "bu", "şu", "o", "da", "de", "ki", "için", "gibi", "daha", "çok",
+  "en", "ama", "fakat", "ancak", "olarak", "her", "hiç", "mi", "mı", "mu", "mü", "ben", "sen",
+  "biz", "siz", "onlar", "olan", "olur", "olmalı", "değil", "var", "yok", "kadar", "sonra", "önce",
+  "diyalogda", "ifade", "ettin", "söyledin", "yaklaşımın", "düşünce", "görüş",
+  "temel", "temeli", "temelidir", "temeldir", "önemli", "gerekli", "gereklidir", "ilke", "ilkesi", "yasa", "yasası", "yasasıdır"
+]);
+
 function normalizeQuoteForCheck(s) {
   return String(s || "").replace(/\s+/g, " ").trim();
+}
+
+function tokenizeContentWords(text) {
+  const clean = String(text || "")
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[^a-zçğıöşü0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length >= 4 && !TR_STOPWORDS.has(w));
+  return new Set(clean);
+}
+
+/**
+ * §4.2 Semantic support verification:
+ * Ensures a claimed position actually shares lexical roots or philosophical concepts
+ * with at least one of its cited evidence statements.
+ */
+export function hasSemanticSupport(claimText, supportingTexts = []) {
+  const cleanClaim = normalizeQuoteForCheck(claimText);
+  if (!cleanClaim || supportingTexts.length === 0) return false;
+
+  const combinedSupport = supportingTexts.map(normalizeQuoteForCheck).filter(Boolean).join(" ");
+  if (!combinedSupport) return false;
+
+  // Direct substring match
+  if (combinedSupport.toLocaleLowerCase("tr-TR").includes(cleanClaim.toLocaleLowerCase("tr-TR"))) {
+    return true;
+  }
+
+  // Concept overlap check
+  const claimConcepts = new Set(extractPhilosophicalConcepts(cleanClaim).map(c => c.key));
+  const supportConcepts = new Set(extractPhilosophicalConcepts(combinedSupport).map(c => c.key));
+  for (const c of claimConcepts) {
+    if (supportConcepts.has(c)) return true;
+  }
+
+  // Stem/prefix lexical overlap (Turkish agglutinative root 4+ char match)
+  const claimWords = tokenizeContentWords(cleanClaim);
+  const supportWords = tokenizeContentWords(combinedSupport);
+  if (claimWords.size === 0) return true;
+  for (const cw of claimWords) {
+    const stem = cw.slice(0, Math.min(5, cw.length));
+    for (const sw of supportWords) {
+      if (sw === cw || sw.startsWith(stem) || cw.startsWith(sw.slice(0, Math.min(5, sw.length)))) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export function validatePortraitOutput(portrait, verifiedEvidence = null) {
@@ -66,9 +124,24 @@ export function validatePortraitOutput(portrait, verifiedEvidence = null) {
     const hypotheticalIds = new Set(
       (verifiedEvidence.hypotheticalStatements || []).map(s => s.statementId)
     );
+    const rejectedIds = new Set(
+      (verifiedEvidence.rejectedOrRetractedStatements || []).map(s => s.statementId)
+    );
     const verbatimSet = new Set(
       (verifiedEvidence.verbatimQuotes || []).map(normalizeQuoteForCheck)
     );
+
+    const textById = new Map();
+    for (const r of verifiedEvidence.evidenceReferences || []) {
+      textById.set(r.statementId, r.userClause || r.quote || "");
+    }
+    for (const s of verifiedEvidence.confirmedUserStatements || []) {
+      textById.set(s.statementId, `${s.effectiveText || ""} ${s.originalText || ""}`.trim());
+    }
+    for (const p of verifiedEvidence.activeConfirmedPropositions || []) {
+      textById.set(p.propositionId, `${p.statement || ""} ${p.quote || ""}`.trim());
+      if (p.statementId) textById.set(p.statementId, `${p.statement || ""} ${p.quote || ""}`.trim());
+    }
 
     for (const pos of portrait.confirmedPositions || []) {
       const ids = pos.supportingStatementIds || pos.evidenceIds || [];
@@ -76,6 +149,7 @@ export function validatePortraitOutput(portrait, verifiedEvidence = null) {
         if (ids.length === 0) {
           errors.push(`missing_evidence_id:${pos.claimId}`);
         }
+        const citedTexts = [];
         for (const id of ids) {
           if (validIds.size > 0 && !validIds.has(id)) {
             errors.push(`stale_or_unknown_evidence_id:${id}`);
@@ -86,6 +160,16 @@ export function validatePortraitOutput(portrait, verifiedEvidence = null) {
           if (hypotheticalIds.has(id)) {
             errors.push(`hypothetical_promoted_to_confirmed:${id}`);
           }
+          if (rejectedIds.has(id)) {
+            errors.push(`rejected_or_retracted_promoted_to_confirmed:${id}`);
+          }
+          if (textById.has(id)) {
+            citedTexts.push(textById.get(id));
+          }
+        }
+        // §4.2 Semantic support enforcement
+        if (citedTexts.length > 0 && pos.textTr && !hasSemanticSupport(pos.textTr, citedTexts)) {
+          errors.push(`unsupported_semantic_claim:${pos.claimId}`);
         }
       }
       if (pos.supportingQuote) {
@@ -96,7 +180,6 @@ export function validatePortraitOutput(portrait, verifiedEvidence = null) {
       }
     }
 
-    // Check philosopher affinities do not claim calibrated probabilities and stay bounded
     const affinities = portrait.philosophicalAffinities || [];
     if (verifiedEvidence.evidenceQuality === "insufficient" && affinities.length > 0) {
       errors.push("forced_affinity_on_insufficient_evidence");

@@ -1,7 +1,7 @@
 {
   "reportType": "socratest_multiturn_dialogue_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-07T00:41:55.351Z",
+  "generatedAt": "2026-12-07T19:22:08.761Z",
   "datasetId": "tr-dialogue-v1",
   "dialogueCount": 30,
   "totalTurns": 150,

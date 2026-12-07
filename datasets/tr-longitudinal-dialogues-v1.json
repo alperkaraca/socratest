@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "1.0.0",
+  "datasetVersion": "1.0.0",
+  "datasetName": "tr-longitudinal-dialogues-v1",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "limitations": "Developer-authored synthetic multi-dialogue longitudinal scenarios. Does not replace independent human longitudinal studies.",
+  "totalScenarios": 20,
+  "scenarios": [
+    {
+      "id": "LNG-01",
+      "kind": "reaffirmation",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük toplumsal güvenin temelidir.",
+      "topicB": "Güven ve Ahlak",
+      "stmtB": "Dürüstlük toplumsal güvenin temelidir ve korunmalıdır.",
+      "expectUsedMemory": true,
+      "expectRelation": "complementary_positions"
+    },
+    {
+      "id": "LNG-02",
+      "kind": "genuine_belief_revision",
+      "topicA": "Özgürlük",
+      "stmtA": "Özgürlük her koşulda güvenlikten üstündür.",
+      "topicB": "Kriz ve Güvenlik",
+      "stmtB": "Fikrimi değiştirdim, kriz anlarında güvenlik özgürlüğün önüne geçebilir.",
+      "expectUsedMemory": true,
+      "expectRelation": "possible_revision"
+    },
+    {
+      "id": "LNG-03",
+      "kind": "context_specific_difference",
+      "topicA": "Şeffaflık",
+      "stmtA": "Şeffaflık her zaman zorunludur.",
+      "contextA": "kamusal alan",
+      "topicB": "Mahremiyet",
+      "stmtB": "Özel hayatta şeffaflık sınırlı olmalıdır.",
+      "contextB": "özel hayat",
+      "expectUsedMemory": true,
+      "expectRelation": "context_difference"
+    },
+    {
+      "id": "LNG-04",
+      "kind": "exception_introduction",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük her durumda önemlidir.",
+      "topicB": "Yaşam Hakkı",
+      "stmtB": "Bir insanın hayatını kurtarmak için yalan söylenebilir.",
+      "expectUsedMemory": true,
+      "expectRelation": "unresolved_value_tension"
+    },
+    {
+      "id": "LNG-05",
+      "kind": "responsibility_determinism",
+      "topicA": "Sorumluluk",
+      "stmtA": "İnsan kararlarının sorumluluğunu üstlenmelidir.",
+      "topicB": "Özgür İrade",
+      "stmtB": "İnsanların seçimleri büyük ölçüde içinde bulundukları koşullar tarafından belirlenir.",
+      "expectUsedMemory": true,
+      "expectRelation": "unresolved_value_tension"
+    },
+    {
+      "id": "LNG-06",
+      "kind": "third_party_attribution",
+      "topicA": "Kant Etiği",
+      "stmtA": "Kant yalanın her koşulda yanlış olduğunu savunur.",
+      "topicB": "Dürüstlük",
+      "stmtB": "Dürüstlük hakkında düşünüyorum.",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-07",
+      "kind": "unresolved_interpretation",
+      "topicA": "Toplum",
+      "stmtA": "Bazı düşünürler adaletin yalnızca yasa olduğunu öne sürüyor.",
+      "topicB": "Adalet",
+      "stmtB": "Adalet nedir?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-08",
+      "kind": "hypothetical_excluded",
+      "topicA": "Varsayım",
+      "stmtA": "Diyelim ki herkesin mutlak özgürlüğü var.",
+      "topicB": "Özgürlük",
+      "stmtB": "Özgürlük sınırlandırılabilir mi?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-09",
+      "kind": "unrelated_new_topic",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük güveni besler.",
+      "topicB": "Müzik Estetiği",
+      "stmtB": "Müzikte ritim ve melodi ilişkisi nasıldır?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-10",
+      "kind": "related_unresolved_question",
+      "topicA": "Adalet",
+      "stmtA": "Adalet fırsat eşitliğiyle başlar.",
+      "topicB": "Eşitlik",
+      "stmtB": "Fırsat eşitliği adalet için yeterli midir?",
+      "originatingQuestionText": "Fırsat eşitliği adalet için yeterli midir?",
+      "expectUsedMemory": true,
+      "expectStrategy": "unresolved_issue_revisitation"
+    },
+    {
+      "id": "LNG-11",
+      "kind": "user_deletion",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük vazgeçilmezdir.",
+      "deleteBeforeB": true,
+      "topicB": "Dürüstlük",
+      "stmtB": "Dürüstlük üzerine konuşalım.",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-12",
+      "kind": "revoked_memory_consent",
+      "topicA": "Sorumluluk",
+      "stmtA": "İnsan sorumludur.",
+      "revokeBeforeB": true,
+      "topicB": "Sorumluluk",
+      "stmtB": "Sorumluluk sınırı nedir?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-13",
+      "kind": "explicit_session_refusal",
+      "topicA": "Özgürlük",
+      "stmtA": "Özgürlük bireysel özerkliktir.",
+      "sessionAllowMemory": false,
+      "topicB": "Özgürlük",
+      "stmtB": "Özgürlük nedir?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-14",
+      "kind": "retraction_excluded",
+      "topicA": "Faydacılık",
+      "stmtA": "Yalnızca toplam sonuç önemlidir.",
+      "retractBeforeB": true,
+      "topicB": "Sonuç",
+      "stmtB": "Sonuçların ahlaki ağırlığı nedir?",
+      "expectUsedMemory": false,
+      "expectRelation": null
+    },
+    {
+      "id": "LNG-15",
+      "kind": "qualification_progression",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük temel ilkedir.",
+      "topicB": "Dürüstlük ve Zarar",
+      "stmtB": "Dürüstlük temel bir ilke olmalı, ancak zarar doğuran istisnalar olabilir.",
+      "expectUsedMemory": true,
+      "expectRelation": "unresolved_value_tension"
+    },
+    {
+      "id": "LNG-16",
+      "kind": "value_priority_shift",
+      "topicA": "Özgürlük",
+      "stmtA": "Özgürlük en temel değerdir.",
+      "topicB": "Özgürlük ve Adalet",
+      "stmtB": "Adalet özgürlükten daha önemlidir.",
+      "expectUsedMemory": true,
+      "expectRelation": "unresolved_value_tension"
+    },
+    {
+      "id": "LNG-17",
+      "kind": "knowledge_clarification",
+      "topicA": "Bilgi",
+      "stmtA": "Bilgi gözlem ve kanıta dayanır.",
+      "topicB": "Bilgi ve Kuşku",
+      "stmtB": "Bilgi aynı zamanda eleştirel kuşku gerektirir.",
+      "expectUsedMemory": true,
+      "expectRelation": "shared_concepts"
+    },
+    {
+      "id": "LNG-18",
+      "kind": "society_autonomy",
+      "topicA": "Toplum",
+      "stmtA": "Toplumsal dayanışma ortak iyiyi korur.",
+      "topicB": "Birey ve Toplum",
+      "stmtB": "Ortak iyi için dayanışma şarttır.",
+      "expectUsedMemory": true,
+      "expectRelation": "complementary_positions"
+    },
+    {
+      "id": "LNG-19",
+      "kind": "meaning_and_choice",
+      "topicA": "Anlam",
+      "stmtA": "Anlam insanın kendi seçimleriyle kurulur.",
+      "topicB": "Varoluş ve Sorumluluk",
+      "stmtB": "Seçimlerimizle kurduğumuz anlam sorumluluk doğurur.",
+      "expectUsedMemory": true,
+      "expectRelation": "complementary_positions"
+    },
+    {
+      "id": "LNG-20",
+      "kind": "multi_step_three_dialogues",
+      "topicA": "Dürüstlük",
+      "stmtA": "Dürüstlük her durumda önemlidir.",
+      "topicB": "Zarar ve İstisna",
+      "stmtB": "Ancak zarar önlemek için istisna olabilir.",
+      "expectUsedMemory": true,
+      "expectRelation": "unresolved_value_tension"
+    }
+  ]
+}

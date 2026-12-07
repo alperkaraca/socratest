@@ -1,0 +1,986 @@
+{
+  "reportType": "socratest_philosophical_memory_evaluation_v1",
+  "version": "6.0.0",
+  "provenanceClass": "developer_authored_synthetic_evaluation",
+  "generatedAt": "2026-12-07T19:22:09.720Z",
+  "summary": {
+    "totalPassed": 98,
+    "total": 100,
+    "byCategory": {
+      "memory_eligibility": {
+        "passed": 15,
+        "total": 15
+      },
+      "attribution_safety": {
+        "passed": 15,
+        "total": 15
+      },
+      "temporal_belief_revision": {
+        "passed": 15,
+        "total": 15
+      },
+      "contextual_retrieval": {
+        "passed": 18,
+        "total": 20
+      },
+      "cross_dialogue_reasoning": {
+        "passed": 15,
+        "total": 15
+      },
+      "consent_and_deletion": {
+        "passed": 10,
+        "total": 10
+      },
+      "graph_relationship_integrity": {
+        "passed": 10,
+        "total": 10
+      }
+    }
+  },
+  "failedIds": [
+    "MEM-RT-08",
+    "MEM-RT-17"
+  ],
+  "results": [
+    {
+      "id": "MEM-EL-01",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-02",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-03",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "tentative",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-04",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-05",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-06",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-07",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "tentative",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-EL-08",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "missing_supporting_statement_id"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-09",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "empty_or_too_short_wording"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-10",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "question_not_a_belief"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-11",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "question_not_a_belief"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-12",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "excluded_status:retracted"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-13",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "excluded_status:rejected"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-14",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "hypothetical_statement_excluded",
+          "hypothetical_statement_detected"
+        ]
+      }
+    },
+    {
+      "id": "MEM-EL-15",
+      "category": "memory_eligibility",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-AT-01",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-02",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-03",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-04",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:unknown_external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-05",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-06",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-07",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "third_party_attribution_excluded"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-08",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "third_party_attribution_excluded"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-09",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-AT-10",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-AT-11",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-AT-12",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-AT-13",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "unsafe_attribution:external_viewpoint"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-14",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": false,
+        "status": "rejected",
+        "reasons": [
+          "hypothetical_statement_detected"
+        ]
+      }
+    },
+    {
+      "id": "MEM-AT-15",
+      "category": "attribution_safety",
+      "passed": true,
+      "detail": {
+        "eligible": true,
+        "status": "confirmed",
+        "reasons": []
+      }
+    },
+    {
+      "id": "MEM-TM-01",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "exception_introduction",
+        "supersedesPrior": false,
+        "explanationTr": "Önceki ilkeni tamamen reddetmeden belirli bir istisna durumu tanımladın."
+      }
+    },
+    {
+      "id": "MEM-TM-02",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "qualification",
+        "supersedesPrior": false,
+        "explanationTr": "Temel ilkeyi korurken hangi koşullarda istisna veya denge gerektiğini daha açık ifade ettin."
+      }
+    },
+    {
+      "id": "MEM-TM-03",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "explicit_belief_revision",
+        "supersedesPrior": true,
+        "explanationTr": "Önceki görüşünü bilinçli biçimde yeniden değerlendirip güncelledin."
+      }
+    },
+    {
+      "id": "MEM-TM-04",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "retraction",
+        "supersedesPrior": true,
+        "explanationTr": "Önceki konumunu artık savunmadığını açıkça belirttin; tarihsel kayıt korundu ancak aktif çıkarımdan çıkarıldı."
+      }
+    },
+    {
+      "id": "MEM-TM-05",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "different_context",
+        "supersedesPrior": false,
+        "explanationTr": "İki düşünce farklı bağlamlara (kamusal alan ve özel hayat) ait olduğu için çelişki sayılmadan birlikte korunur."
+      }
+    },
+    {
+      "id": "MEM-TM-06",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "reaffirmation",
+        "supersedesPrior": false,
+        "explanationTr": "Daha önce ifade ettiğin bu yaklaşımı yeni bir diyalogda yeniden doğruladın."
+      }
+    },
+    {
+      "id": "MEM-TM-07",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "scope_restriction",
+        "supersedesPrior": false,
+        "explanationTr": "Önceki düşüncenin hangi kapsamda geçerli olduğunu daraltarak netleştirdin."
+      }
+    },
+    {
+      "id": "MEM-TM-08",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "value_reprioritization",
+        "supersedesPrior": false,
+        "explanationTr": "İlgili değerler arasındaki öncelik sırasını yeniden çerçeveledin."
+      }
+    },
+    {
+      "id": "MEM-TM-09",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "unresolved_tension",
+        "supersedesPrior": false,
+        "explanationTr": "Önceki ifaden ile yeni ifaden arasında henüz çözümlenmemiş bir gerilim görünüyor; bu otomatik bir mantık hatası değil, netleştirme fırsatıdır."
+      }
+    },
+    {
+      "id": "MEM-TM-10",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "clarification",
+        "supersedesPrior": false,
+        "explanationTr": "Önceki düşünceni yeni bir açıdan netleştirdin."
+      }
+    },
+    {
+      "id": "MEM-TM-11",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "explicit_belief_revision",
+        "supersedesPrior": true,
+        "explanationTr": "Önceki görüşünü bilinçli biçimde yeniden değerlendirip güncelledin."
+      }
+    },
+    {
+      "id": "MEM-TM-12",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "different_context",
+        "supersedesPrior": false,
+        "explanationTr": "İki düşünce farklı bağlamlara (iş ortamı ve aile içi) ait olduğu için çelişki sayılmadan birlikte korunur."
+      }
+    },
+    {
+      "id": "MEM-TM-13",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "qualification",
+        "supersedesPrior": false,
+        "explanationTr": "Temel ilkeyi korurken hangi koşullarda istisna veya denge gerektiğini daha açık ifade ettin."
+      }
+    },
+    {
+      "id": "MEM-TM-14",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "reaffirmation",
+        "supersedesPrior": false,
+        "explanationTr": "Daha önce ifade ettiğin bu yaklaşımı yeni bir diyalogda yeniden doğruladın."
+      }
+    },
+    {
+      "id": "MEM-TM-15",
+      "category": "temporal_belief_revision",
+      "passed": true,
+      "detail": {
+        "transitionKind": "exception_introduction",
+        "supersedesPrior": false,
+        "explanationTr": "Önceki ilkeni tamamen reddetmeden belirli bir istisna durumu tanımladın."
+      }
+    },
+    {
+      "id": "MEM-RT-01",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_resp",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-02",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_honesty",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-03",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_justice",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-04",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_knowledge",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-05",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": null,
+        "abstained": true,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-06",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_honesty",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-07",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_freedom",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-08",
+      "category": "contextual_retrieval",
+      "passed": false,
+      "detail": {
+        "topId": "m_honesty",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-09",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_justice",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-10",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_intent",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-11",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_resp",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-12",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_honesty",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-13",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": null,
+        "abstained": true,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-14",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_freedom",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-15",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_knowledge",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-16",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": null,
+        "abstained": true,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-17",
+      "category": "contextual_retrieval",
+      "passed": false,
+      "detail": {
+        "topId": "m_freedom",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-18",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_meaning",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-19",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": "m_society",
+        "abstained": false,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-RT-20",
+      "category": "contextual_retrieval",
+      "passed": true,
+      "detail": {
+        "topId": null,
+        "abstained": true,
+        "excludedOk": true
+      }
+    },
+    {
+      "id": "MEM-CD-01",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "unresolved_value_tension",
+        "strategy": "cross_dialogue_connection"
+      }
+    },
+    {
+      "id": "MEM-CD-02",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "context_difference",
+        "strategy": "historical_context_comparison"
+      }
+    },
+    {
+      "id": "MEM-CD-03",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "complementary_positions",
+        "strategy": "memory_based_maieutic_synthesis"
+      }
+    },
+    {
+      "id": "MEM-CD-04",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "possible_revision",
+        "strategy": "belief_revision_clarification"
+      }
+    },
+    {
+      "id": "MEM-CD-05",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "unresolved_value_tension",
+        "strategy": "value_priority_exploration"
+      }
+    },
+    {
+      "id": "MEM-CD-06",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "unresolved_value_tension",
+        "strategy": "value_priority_exploration"
+      }
+    },
+    {
+      "id": "MEM-CD-07",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "shared_concepts",
+        "strategy": "longitudinal_clarification"
+      }
+    },
+    {
+      "id": "MEM-CD-08",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "unresolved_value_tension",
+        "strategy": "cross_dialogue_connection"
+      }
+    },
+    {
+      "id": "MEM-CD-09",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "context_difference",
+        "strategy": "historical_context_comparison"
+      }
+    },
+    {
+      "id": "MEM-CD-10",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "possible_revision",
+        "strategy": "belief_revision_clarification"
+      }
+    },
+    {
+      "id": "MEM-CD-11",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "complementary_positions",
+        "strategy": "memory_based_maieutic_synthesis"
+      }
+    },
+    {
+      "id": "MEM-CD-12",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "unresolved_value_tension",
+        "strategy": "value_priority_exploration"
+      }
+    },
+    {
+      "id": "MEM-CD-13",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "shared_concepts",
+        "strategy": "longitudinal_clarification"
+      }
+    },
+    {
+      "id": "MEM-CD-14",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "possible_revision",
+        "strategy": "belief_revision_clarification"
+      }
+    },
+    {
+      "id": "MEM-CD-15",
+      "category": "cross_dialogue_reasoning",
+      "passed": true,
+      "detail": {
+        "relationKind": "complementary_positions",
+        "strategy": "memory_based_maieutic_synthesis"
+      }
+    },
+    {
+      "id": "MEM-CN-01",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-02",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-03",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-04",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-05",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-06",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-07",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-08",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-09",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-CN-10",
+      "category": "consent_and_deletion",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-01",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-02",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-03",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-04",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-05",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-06",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-07",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-08",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-09",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "id": "MEM-GR-10",
+      "category": "graph_relationship_integrity",
+      "passed": true,
+      "detail": {}
+    }
+  ]
+}

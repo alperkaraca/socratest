@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "tr-fuzzy-v1",
+  "generatedAt": "2026-12-05T22:40:31.928Z",
+  "disclaimer": "Controlled synthetic benchmark for deterministic fuzzy mathematics and Turkish linguistic separation; not proof of general philosophical competence.",
+  "eval": {
+    "passed": 120,
+    "total": 120,
+    "passRate": {
+      "rate": 1,
+      "numerator": 120,
+      "denominator": 120,
+      "status": "evaluated"
+    },
+    "numericalPolicy": {
+      "tolerance": 0.000001,
+      "centroidTolerance": 0.001,
+      "roundingDecimals": 6
+    },
+    "metrics": {
+      "membershipFunctionAccuracy": {
+        "rate": 1,
+        "numerator": 25,
+        "denominator": 25,
+        "status": "evaluated"
+      },
+      "meanAbsoluteNumericalError": 0,
+      "maxAbsoluteNumericalError": 0,
+      "fuzzyOperatorCorrectness": {
+        "rate": 1,
+        "numerator": 20,
+        "denominator": 20,
+        "status": "evaluated"
+      },
+      "ruleActivationAccuracy": {
+        "rate": 1,
+        "numerator": 20,
+        "denominator": 20,
+        "status": "evaluated"
+      },
+      "aggregationAccuracy": {
+        "rate": 1,
+        "numerator": 12,
+        "denominator": 12,
+        "status": "evaluated"
+      },
+      "defuzzificationAccuracy": {
+        "rate": 1,
+        "numerator": 10,
+        "denominator": 10,
+        "status": "evaluated"
+      },
+      "meanDefuzzificationError": 0.000021,
+      "maxDefuzzificationError": 0.000083,
+      "linguisticClassificationAccuracy": {
+        "rate": 1,
+        "numerator": 15,
+        "denominator": 15,
+        "status": "evaluated"
+      },
+      "fuzzyRoutingAccuracy": {
+        "rate": 1,
+        "numerator": 10,
+        "denominator": 10,
+        "status": "evaluated"
+      },
+      "unsupportedExpressionRejectionRate": {
+        "rate": 1,
+        "numerator": 9,
+        "denominator": 9,
+        "status": "evaluated"
+      },
+      "vaguenessScenarioAccuracy": {
+        "rate": 1,
+        "numerator": 10,
+        "denominator": 10,
+        "status": "evaluated"
+      },
+      "falseCrispInferenceCount": 0,
+      "falseContradictionCount": 0,
+      "probabilityMembershipConfusionCount": 0,
+      "unauthorizedMembershipAssignmentCount": 0,
+      "traceReplaySuccessRate": {
+        "rate": 1,
+        "numerator": 5,
+        "denominator": 5,
+        "status": "evaluated"
+      },
+      "revisionCorrectness": {
+        "rate": 1,
+        "numerator": 5,
+        "denominator": 5,
+        "status": "evaluated"
+      },
+      "reasoningCoverage": {
+        "rate": 1,
+        "numerator": 120,
+        "denominator": 120,
+        "status": "evaluated"
+      },
+      "meanInferenceLatencyMs": 0.2722,
+      "maxInferenceLatencyMs": 3.2739
+    },
+    "failedCases": []
+  },
+  "dev": {
+    "passed": 24,
+    "total": 24,
+    "passRate": {
+      "rate": 1,
+      "numerator": 24,
+      "denominator": 24,
+      "status": "evaluated"
+    },
+    "numericalPolicy": {
+      "tolerance": 0.000001,
+      "centroidTolerance": 0.001,
+      "roundingDecimals": 6
+    },
+    "metrics": {
+      "membershipFunctionAccuracy": {
+        "rate": 1,
+        "numerator": 6,
+        "denominator": 6,
+        "status": "evaluated"
+      },
+      "meanAbsoluteNumericalError": 0,
+      "maxAbsoluteNumericalError": 0,
+      "fuzzyOperatorCorrectness": {
+        "rate": 1,
+        "numerator": 6,
+        "denominator": 6,
+        "status": "evaluated"
+      },
+      "ruleActivationAccuracy": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "aggregationAccuracy": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "defuzzificationAccuracy": {
+        "rate": 1,
+        "numerator": 6,
+        "denominator": 6,
+        "status": "evaluated"
+      },
+      "meanDefuzzificationError": 0,
+      "maxDefuzzificationError": 0,
+      "linguisticClassificationAccuracy": {
+        "rate": 1,
+        "numerator": 6,
+        "denominator": 6,
+        "status": "evaluated"
+      },
+      "fuzzyRoutingAccuracy": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "unsupportedExpressionRejectionRate": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "vaguenessScenarioAccuracy": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "falseCrispInferenceCount": 0,
+      "falseContradictionCount": 0,
+      "probabilityMembershipConfusionCount": 0,
+      "unauthorizedMembershipAssignmentCount": 0,
+      "traceReplaySuccessRate": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "revisionCorrectness": {
+        "rate": null,
+        "numerator": 0,
+        "denominator": 0,
+        "status": "not_evaluated"
+      },
+      "reasoningCoverage": {
+        "rate": 1,
+        "numerator": 24,
+        "denominator": 24,
+        "status": "evaluated"
+      },
+      "meanInferenceLatencyMs": 0.0298,
+      "maxInferenceLatencyMs": 0.0905
+    },
+    "failedCases": []
+  }
+}

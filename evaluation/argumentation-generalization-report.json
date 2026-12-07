@@ -3,7 +3,7 @@
   "version": "4.1.0",
   "mode": "full_argumentation_and_strategy",
   "syntheticDisclaimer": "Independent Sprint 04.1 generalization benchmark separated from tr-argumentation-v1 regression set. Controlled synthetic evaluation; suitable for subsequent human audit.",
-  "timestamp": "2026-12-07T00:41:52.182Z",
+  "timestamp": "2026-12-07T19:22:07.743Z",
   "eval": {
     "passed": 59,
     "total": 60,
@@ -84,8 +84,8 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.5128,
-      "maxMs": 10.1705
+      "avgMs": 0.5207,
+      "maxMs": 10.3688
     },
     "failures": [
       {
