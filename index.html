@@ -3079,12 +3079,17 @@
             } : null,
             memoryContext: (() => {
               try {
+                const isFullLocal = state.privacyMode === "full_local";
+                if (isFullLocal || !s06Memory.canSendPriorContextToLlm(isFullLocal)) {
+                  return null;
+                }
                 const ctx = s06Memory.planAuthorizedCrossDialogueContext({
-                  currentText: customAnswer || domainLabel || "",
-                  currentTopic: domainLabel || "",
-                  currentDialogueId: state.dialogueId || ""
+                  currentText: customAnswer || state.customTopic || domainLabel || "",
+                  currentTopic: state.customTopic || domainLabel || "",
+                  currentDialogueId: state.dialogueId || "",
+                  isFullLocalMode: isFullLocal
                 });
-                return ctx.boundedLlmContext || null;
+                return (ctx.llmAuthorized && ctx.boundedLlmContext) ? ctx.boundedLlmContext : null;
               } catch (_) {
                 return null;
               }
@@ -4170,6 +4175,7 @@
           dialogueId: state.dialogueId,
           action,
           targetId,
+          originalStatement,
           correctedText,
           userNote
         });

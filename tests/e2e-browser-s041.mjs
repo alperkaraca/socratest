@@ -22,12 +22,18 @@
  *     - Step Back (Undo) restores previous stage/session state cleanly
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import net from "node:net";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import http from "node:http";
+import { webcrypto } from "node:crypto";
+import { createLocalSqliteD1 } from "./helpers/sqlite-d1-harness.mjs";
+import { handleMemoryApiRequest } from "../src/server/memory-api.js";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -208,9 +214,10 @@ class MinimalCdpClient {
     this.listeners.get(method).push(fn);
   }
 
-  send(method, params = {}) {
+  send(method, params = {}, sessionId = undefined) {
     const id = this.nextId++;
-    const payload = Buffer.from(JSON.stringify({ id, method, params }), "utf8");
+    const msg = sessionId ? { id, method, params, sessionId } : { id, method, params };
+    const payload = Buffer.from(JSON.stringify(msg), "utf8");
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       this._sendRaw(0x1, payload);
@@ -931,6 +938,313 @@ async function runE2E() {
     assert.equal(mobileOk.noOverflow, true, "Mobil (390x844) görünümde yatay taşma olmamalı");
     assert.equal(mobileOk.hasHero, true, "Mobil görünümde Socrates büstü görünmeli");
     console.log("✔ E2E-17: Mobil (390x844) düzen ve yatay taşma kontrolü doğrulandı");
+
+    // 18. Sprint 06.1 (§4 & §5): Actual /api/socratest request-payload consent gate & /api/memory/status contract
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    const s061ConsentPayload = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedUrls = [];
+      const capturedPayloads = [];
+      window.fetch = async (url, opts = {}) => {
+        const u = String(url);
+        capturedUrls.push(u);
+        if (u.includes("/api/memory/status")) {
+          return new Response(JSON.stringify({ ok: true, readiness: { hasD1Binding: false, hasAuthConfig: false, cloudMemoryFlagEnabled: false, ready: false, statusTr: "Kapalı" } }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        if (u.includes("/api/socratest")) {
+          const parsed = opts.body ? JSON.parse(opts.body) : {};
+          capturedPayloads.push(parsed);
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              stageLabel: "Sorgulama",
+              reflection: "Düşünceni inceliyorum.",
+              question: "Dürüstlük hangi durumda sınanır?",
+              context: "Bağlam.",
+              options: [
+                { label: "Seçenek A", intent: "a", delta: {} },
+                { label: "Seçenek B", intent: "b", delta: {} },
+                { label: "Seçenek C", intent: "c", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+      try {
+        // Seed local memory with 1 completed dialogue, usePriorMemoryInDialogues=true, sendPriorContextToLlm=false
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 80));
+        document.querySelector("[data-s06-mode=local_only]")?.click();
+        await new Promise(r => setTimeout(r, 80));
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+
+        api.setEngineMode("local");
+        await api.startDialogue(null, "Dürüstlük");
+        await new Promise(r => setTimeout(r, 100));
+        await api.openOmegaDraftPreview("Dürüstlük toplumsal güvenin temelidir.");
+        await new Promise(r => setTimeout(r, 100));
+        await api.confirmOmegaDraftAndSubmit();
+        await new Promise(r => setTimeout(r, 120));
+        await api.openOmegaDraftPreview("Çünkü dürüstlük olmadan toplumsal güven kurulamaz.");
+        await new Promise(r => setTimeout(r, 100));
+        await api.confirmOmegaDraftAndSubmit();
+        await new Promise(r => setTimeout(r, 120));
+        api.finishDialogue();
+        await new Promise(r => setTimeout(r, 150));
+
+        // Now start a 2nd dialogue in HYBRID mode with sendPriorContextToLlm=FALSE
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Dürüstlük");
+        await new Promise(r => setTimeout(r, 120));
+        const payloadLlmOff = capturedPayloads[capturedPayloads.length - 1] || null;
+
+        // Enable sendPriorContextToLlm=TRUE via UI toggle
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 80));
+        const llmToggle = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggle && !llmToggle.checked) {
+          llmToggle.checked = true;
+          llmToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 80));
+
+        await api.startDialogue(null, "Dürüstlük ve güven");
+        await new Promise(r => setTimeout(r, 120));
+        const payloadLlmOn = capturedPayloads[capturedPayloads.length - 1] || null;
+
+        // Revoke sendPriorContextToLlm back to FALSE -> immediately invalidated
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 80));
+        const llmToggle2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggle2 && llmToggle2.checked) {
+          llmToggle2.checked = false;
+          llmToggle2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 80));
+
+        await api.startDialogue(null, "Dürüstlük ve güven");
+        await new Promise(r => setTimeout(r, 120));
+        const payloadAfterRevoke = capturedPayloads[capturedPayloads.length - 1] || null;
+
+        // Full-local mode -> ZERO /api/socratest requests
+        const countBeforeFullLocal = capturedPayloads.length;
+        api.setEngineMode("local");
+        const privSel = document.getElementById("privacyModeSelect");
+        if (privSel) { privSel.value = "full_local"; privSel.dispatchEvent(new Event("change", { bubbles: true })); }
+        await api.startDialogue(null, "Dürüstlük");
+        await new Promise(r => setTimeout(r, 120));
+        const countAfterFullLocal = capturedPayloads.length;
+        if (privSel) { privSel.value = "hybrid"; privSel.dispatchEvent(new Event("change", { bubbles: true })); }
+
+        return {
+          queriedOldConsentRoute: capturedUrls.some(u => u.includes("/api/memory/consent")),
+          payloadLlmOffHasMemory: Boolean(payloadLlmOff && payloadLlmOff.memoryContext),
+          payloadLlmOnHasAuthorizedMemory: Boolean(payloadLlmOn && payloadLlmOn.memoryContext && payloadLlmOn.memoryContext.consentAuthorized === true && Array.isArray(payloadLlmOn.memoryContext.items) && payloadLlmOn.memoryContext.items.length > 0),
+          payloadAfterRevokeHasMemory: Boolean(payloadAfterRevoke && payloadAfterRevoke.memoryContext),
+          fullLocalDelta: countAfterFullLocal - countBeforeFullLocal
+        };
+      } finally {
+        window.__socratestMockBackend = prevMockFlag;
+        window.fetch = origFetch;
+      }
+    })()`);
+    assert.equal(s061ConsentPayload.queriedOldConsentRoute, false, "Eski /api/memory/consent ucu asla çağrılmamalı");
+    assert.equal(s061ConsentPayload.payloadLlmOffHasMemory, false, "sendPriorContextToLlm kapalıyken /api/socratest gövdesine geçmiş hafıza gönderilmemeli");
+    assert.equal(s061ConsentPayload.payloadLlmOnHasAuthorizedMemory, true, "sendPriorContextToLlm açıkken yetkili sınırlı hafıza bağlamı gönderilmeli");
+    assert.equal(s061ConsentPayload.payloadAfterRevokeHasMemory, false, "Rıza geri alındığında bekleyen LLM hafıza bağlamı anında geçersizleşmeli");
+    assert.equal(s061ConsentPayload.fullLocalDelta, 0, "Tam yerel modda sıfır uzak /api/socratest isteği yapılmalı");
+    console.log("✔ E2E-18: Sprint 06.1 gerçek /api/socratest gövde incelemesi, sendPriorContextToLlm kapısı, anında iptal ve tam-yerel sıfır istek doğrulandı");
+
+    // 19. Sprint 06.1 (§6 & §8): Two independent Chromium browser profiles authenticated sync via local SQLite-backed Worker handler
+    const syncDb = createLocalSqliteD1("e2e-s061-sync");
+    try {
+      syncDb.applyMigrationFile(path.resolve(REPO_ROOT, "migrations/0001_socratest_philosophical_memory.sql"));
+      const syncSecret = "e2e-synthetic-hmac-secret-sprint06-1-0123456789abcdef";
+      const syncEnv = {
+        SOCRATEST_DB: syncDb,
+        CLOUD_MEMORY_ENABLED: "true",
+        AUTH_PROVIDER_ENABLED: "true",
+        AUTH_ISSUER: "https://e2e-auth.socratest.local",
+        AUTH_AUDIENCE: "socratest-e2e-sync",
+        AUTH_HMAC_SECRET: syncSecret
+      };
+      const toB64Url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const hPart = toB64Url(Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+      const pPart = toB64Url(Buffer.from(JSON.stringify({
+        iss: syncEnv.AUTH_ISSUER,
+        aud: syncEnv.AUTH_AUDIENCE,
+        sub: "e2e_synthetic_profile_user",
+        exp: Math.floor(Date.now() / 1000) + 600,
+        name: "Sentetik Test Kullanıcısı"
+      })));
+      const hmacKey = await globalThis.crypto.subtle.importKey("raw", new TextEncoder().encode(syncSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sigPart = toB64Url(new Uint8Array(await globalThis.crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(`${hPart}.${pPart}`))));
+      const syntheticJwt = `${hPart}.${pPart}.${sigPart}`;
+      const syncOrigin = "https://socratest-sync.local";
+
+      const launchIsolatedProfile = async (label, port) => {
+        const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), `socratest-e2e-${label}-`));
+        const proc = spawn(chromiumBin, [
+          "--headless=new",
+          "--no-sandbox",
+          "--disable-gpu",
+          "--disable-dev-shm-usage",
+          `--user-data-dir=${userDataDir}`,
+          `--remote-debugging-port=${port}`,
+          "about:blank"
+        ], { stdio: "ignore" });
+        const list = await waitForJson(`http://127.0.0.1:${port}/json/list`);
+        const page = list.find(t => t.type === "page") || list[0];
+        assert.ok(page?.webSocketDebuggerUrl, `CDP target bulunamadı (${label})`);
+        const client = new MinimalCdpClient(page.webSocketDebuggerUrl);
+        await client.connect();
+        await client.send("Page.enable");
+        await client.send("Runtime.enable");
+        await client.send("Fetch.enable", { patterns: [{ urlPattern: `${syncOrigin}/*` }] });
+
+        // Bridge real Chromium network requests (with real per-profile cookies) to handleMemoryApiRequest
+        client.on("Fetch.requestPaused", async (ev) => {
+          try {
+            const reqUrl = ev.request.url;
+            if (reqUrl === `${syncOrigin}/sync-test`) {
+              await client.send("Fetch.fulfillRequest", {
+                requestId: ev.requestId,
+                responseCode: 200,
+                responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }],
+                body: Buffer.from("<!doctype html><html><body><h1>Socratest Sync Profile Harness</h1></body></html>", "utf8").toString("base64")
+              });
+              return;
+            }
+            const headers = new Headers();
+            for (const [k, v] of Object.entries(ev.request.headers || {})) {
+              if (v !== undefined) headers.set(k, String(v));
+            }
+            const webReq = new Request(reqUrl, {
+              method: ev.request.method,
+              headers,
+              body: (ev.request.method === "GET" || ev.request.method === "HEAD") ? undefined : ev.request.postData
+            });
+            const webRes = await handleMemoryApiRequest({ request: webReq, env: syncEnv });
+            const responseHeaders = [];
+            webRes.headers.forEach((val, key) => {
+              responseHeaders.push({ name: key, value: val });
+            });
+            const bodyB64 = Buffer.from(await webRes.arrayBuffer()).toString("base64");
+            await client.send("Fetch.fulfillRequest", {
+              requestId: ev.requestId,
+              responseCode: webRes.status,
+              responseHeaders,
+              body: bodyB64
+            });
+          } catch (bridgeErr) {
+            await client.send("Fetch.failRequest", { requestId: ev.requestId, errorReason: "Failed" }).catch(() => {});
+          }
+        });
+
+        await client.send("Page.navigate", { url: `${syncOrigin}/sync-test` });
+        for (let i = 0; i < 40; i++) {
+          const loc = await client.send("Runtime.evaluate", { expression: "window.location.href", returnByValue: true });
+          if (loc?.result?.value === `${syncOrigin}/sync-test`) break;
+          await new Promise(r => setTimeout(r, 80));
+        }
+        return { proc, client, userDataDir };
+      };
+
+      const evalInClient = async (client, expr) => {
+        const res = await client.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+        if (res.exceptionDetails) throw new Error(res.exceptionDetails.text + " " + (res.exceptionDetails.exception?.description || ""));
+        return res.result?.value;
+      };
+
+      let instA = null;
+      let instB = null;
+      try {
+        instA = await launchIsolatedProfile("profileA", cdpPort + 101);
+        instB = await launchIsolatedProfile("profileB", cdpPort + 102);
+
+        // Profile A: verify /api/memory/status, login, save consent & synthetic position
+        const profA = await evalInClient(instA.client, `(async () => {
+          const st = await (await fetch("/api/memory/status")).json();
+          const login = await (await fetch("/api/memory/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ identityToken: ${JSON.stringify(syntheticJwt)} })
+          })).json();
+          const csrf = login.session.csrfToken;
+          await fetch("/api/memory/settings", {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+            body: JSON.stringify({ mode: "account_cloud", savePhilosophicalPositions: true, usePriorMemoryInDialogues: true })
+          });
+          const created = await (await fetch("/api/memory/positions", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, "Idempotency-Key": "e2e-pos-1" },
+            body: JSON.stringify({ originatingDialogueId: "e2e_dlg_1", supportingStatementIds: ["s1"], originalUserWording: "Dürüstlük toplumsal güvenin temelidir.", explicitConfirmation: true })
+          })).json();
+          return { ready: st.readiness.ready, ok: created.ok, memoryId: created.position?.memoryId, csrf };
+        })()`);
+        assert.equal(profA.ready, true);
+        assert.equal(profA.ok, true);
+
+        // Profile B (completely separate Chromium process + user-data-dir): login with same identity, retrieve Profile A's position, test conflict & deletion
+        const profB = await evalInClient(instB.client, `(async () => {
+          const unauthBefore = await fetch("/api/memory/positions", { credentials: "same-origin" });
+          const login = await (await fetch("/api/memory/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ identityToken: ${JSON.stringify(syntheticJwt)} })
+          })).json();
+          const csrf = login.session.csrfToken;
+          const list = await (await fetch("/api/memory/positions", { credentials: "same-origin" })).json();
+          const found = (list.positions || []).some(p => p.memoryId === ${JSON.stringify(profA.memoryId)});
+          const upd1 = await fetch("/api/memory/positions/" + ${JSON.stringify(profA.memoryId)}, {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+            body: JSON.stringify({ position: "Dürüstlük temeldir, zarar istisnası saklıdır.", expectedRevision: 1 })
+          });
+          const staleConflict = await fetch("/api/memory/positions/" + ${JSON.stringify(profA.memoryId)}, {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+            body: JSON.stringify({ position: "Bayat revizyon denemesi", expectedRevision: 1 })
+          });
+          await fetch("/api/memory", { method: "DELETE", credentials: "same-origin", headers: { "X-CSRF-Token": csrf } });
+          const afterDel = await (await fetch("/api/memory/positions", { credentials: "same-origin" })).json();
+          return { unauthStatus: unauthBefore.status, found, upd1Status: upd1.status, conflictStatus: staleConflict.status, remaining: (afterDel.positions || []).length };
+        })()`);
+        assert.equal(profB.unauthStatus, 401, "Profil B oturum açmadan Profil A çerezine erişememeli");
+        assert.equal(profB.found, true, "İkinci tarayıcı profili birinci profilin kaydettiği konumu senkronize etmeli");
+        assert.equal(profB.upd1Status, 200);
+        assert.equal(profB.conflictStatus, 409, "Bayat revizyon güncellemesi 409 çakışma döndürmeli");
+        assert.equal(profB.remaining, 0, "Tam silme diğer profilde de temizlenmeli");
+
+        console.log("✔ E2E-19: İki bağımsız Chromium tarayıcı profili arasında kimlik doğrulamalı senkronizasyon, çakışma tespiti (409) ve silme yayılımı doğrulandı");
+      } finally {
+        for (const inst of [instA, instB]) {
+          if (!inst) continue;
+          try { inst.client.close(); } catch {}
+          try { inst.proc.kill("SIGTERM"); } catch {}
+        }
+        await new Promise(r => setTimeout(r, 200));
+        for (const inst of [instA, instB]) {
+          if (!inst) continue;
+          try { fs.rmSync(inst.userDataDir, { recursive: true, force: true }); } catch {}
+        }
+      }
+    } finally {
+      syncDb.cleanup();
+    }
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

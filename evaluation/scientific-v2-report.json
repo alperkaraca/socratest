@@ -1,11 +1,11 @@
 {
   "reportType": "socratest_scientific_evaluation_v2",
   "version": "5.1.0",
-  "generatedAt": "2026-12-07T19:22:08.490Z",
+  "generatedAt": "2026-12-07T02:23:27.757Z",
   "runtime": {
-    "nodeVersion": "v23.7.0",
-    "platform": "darwin",
-    "arch": "arm64"
+    "nodeVersion": "v18.20.4",
+    "platform": "linux",
+    "arch": "x64"
   },
   "config": {
     "configVersion": "1.0.0",
@@ -38,7 +38,7 @@
     "annotationMethodology": "deterministic_schema_and_oracle_checked",
     "goldLabelVersion": "1.0.0",
     "sha256": "d81bf1f6a125627944d9a8bf88efd5b09a93b66c6723eeba040ed65db9b098b9",
-    "freezeTimestamp": "2026-12-07T19:22:08.433Z",
+    "freezeTimestamp": "2026-12-07T02:23:27.732Z",
     "validation": {
       "valid": true,
       "errors": [],
@@ -102,13 +102,13 @@
       "latencyStatsMs": {
         "n": 60,
         "status": "evaluated",
-        "mean": 0.7897,
-        "median": 0.191,
-        "stdDev": 1.8696,
-        "iqr": 0.6375,
-        "min": 0.003,
-        "max": 11.038,
-        "p95": 3.2102
+        "mean": 0.2435,
+        "median": 0.128,
+        "stdDev": 0.4758,
+        "iqr": 0.2045,
+        "min": 0.002,
+        "max": 3.288,
+        "p95": 0.7758
       },
       "byCategory": {
         "semantic_attribution": {
@@ -282,7 +282,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 11.038,
+          "latencyMs": 0.239,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -308,7 +308,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 7.259,
+          "latencyMs": 0.161,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -334,7 +334,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 1.179,
+          "latencyMs": 0.152,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -360,7 +360,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.158,
+          "latencyMs": 0.123,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -386,7 +386,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.849,
+          "latencyMs": 1.381,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -413,7 +413,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.416,
+          "latencyMs": 0.236,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -440,7 +440,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.302,
+          "latencyMs": 0.151,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -466,7 +466,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.132,
+          "latencyMs": 0.119,
           "details": {
             "group": "A",
             "inputMode": "natural_language",
@@ -492,7 +492,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 3.03,
+          "latencyMs": 0.533,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -523,7 +523,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 1.231,
+          "latencyMs": 0.754,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -554,7 +554,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.275,
+          "latencyMs": 0.18,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -588,7 +588,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.587,
+          "latencyMs": 0.167,
           "details": {
             "group": "A",
             "inputMode": "pre_structured",
@@ -723,13 +723,13 @@
       "latencyStatsMs": {
         "n": 60,
         "status": "evaluated",
-        "mean": 0.1231,
-        "median": 0.046,
-        "stdDev": 0.3228,
-        "iqr": 0.1053,
-        "min": 0.001,
-        "max": 2.409,
-        "p95": 0.454
+        "mean": 0.1594,
+        "median": 0.0445,
+        "stdDev": 0.3909,
+        "iqr": 0.1635,
+        "min": 0.002,
+        "max": 2.907,
+        "p95": 0.395
       },
       "byCategory": {
         "semantic_attribution": {
@@ -903,7 +903,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.039,
+          "latencyMs": 0.019,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -929,7 +929,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.003,
+          "latencyMs": 0.005,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -955,7 +955,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.002,
+          "latencyMs": 0.007,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -981,7 +981,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.001,
+          "latencyMs": 0.004,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1007,7 +1007,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.009,
+          "latencyMs": 0.011,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1034,7 +1034,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.004,
+          "latencyMs": 0.005,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1061,7 +1061,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.002,
+          "latencyMs": 0.005,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1087,7 +1087,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.001,
+          "latencyMs": 0.004,
           "details": {
             "group": "F",
             "inputMode": "natural_language",
@@ -1113,7 +1113,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.251,
+          "latencyMs": 0.327,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1144,7 +1144,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.453,
+          "latencyMs": 0.789,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1175,7 +1175,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.115,
+          "latencyMs": 0.171,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1209,7 +1209,7 @@
             "unauthorizedNumeric": 0,
             "repeatedStrategy": 0
           },
-          "latencyMs": 0.1,
+          "latencyMs": 0.171,
           "details": {
             "group": "F",
             "inputMode": "pre_structured",
@@ -1344,9 +1344,9 @@
       "numerator": 0,
       "denominator": 0
     },
-    "localMeanLatencyMs": 0.7897,
-    "localP95LatencyMs": 3.2102,
-    "localMaxLatencyMs": 11.038
+    "localMeanLatencyMs": 0.2435,
+    "localP95LatencyMs": 0.7758,
+    "localMaxLatencyMs": 3.288
   },
   "statusInvariantCheck": {
     "valid": true,

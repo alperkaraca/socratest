@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "mode": "strategy_only",
   "syntheticDisclaimer": "Bu veri seti kontrollü sentetik Türkçe argümantasyon ve Sokratik strateji test vakalarından oluşur; gerçek dünya serbest diyalog performansı olarak yorumlanmamalıdır.",
-  "timestamp": "2026-12-07T19:22:07.904Z",
+  "timestamp": "2026-12-07T02:23:16.271Z",
   "eval": {
     "passed": 40,
     "total": 40,
@@ -84,8 +84,8 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.2444,
-      "maxMs": 2.009
+      "avgMs": 0.5464,
+      "maxMs": 4.9284
     },
     "failures": []
   },
@@ -169,8 +169,8 @@
       "unconfirmedImplicitAdoptedCount": 0
     },
     "latency": {
-      "avgMs": 0.1059,
-      "maxMs": 0.1616
+      "avgMs": 0.392,
+      "maxMs": 0.7548
     },
     "failures": []
   }

@@ -2,15 +2,12 @@
   "reportType": "socratest_longitudinal_dialogues_evaluation_v1",
   "version": "6.0.0",
   "provenanceClass": "developer_authored_synthetic_evaluation",
-  "generatedAt": "2026-12-07T19:22:10.044Z",
+  "generatedAt": "2026-12-07T20:36:09.125Z",
   "summary": {
-    "passed": 18,
+    "passed": 20,
     "total": 20
   },
-  "failedIds": [
-    "LNG-03",
-    "LNG-19"
-  ],
+  "failedIds": [],
   "results": [
     {
       "id": "LNG-01",
@@ -33,11 +30,11 @@
     {
       "id": "LNG-03",
       "kind": "context_specific_difference",
-      "passed": false,
-      "usedMemory": false,
-      "strategyId": null,
-      "relationKind": null,
-      "deliveredQuestionTr": null
+      "passed": true,
+      "usedMemory": true,
+      "strategyId": "historical_context_comparison",
+      "relationKind": "context_difference",
+      "deliveredQuestionTr": "Önceki bir diyalogda (kamusal alan bağlamında) “Şeffaflık her zaman zorunludur.” demiştin. Şimdiki bağlamda (özel hayat) bu iki yaklaşımın birlikte nasıl işlediğini düşünüyorsun?"
     },
     {
       "id": "LNG-04",
@@ -177,11 +174,11 @@
     {
       "id": "LNG-19",
       "kind": "meaning_and_choice",
-      "passed": false,
+      "passed": true,
       "usedMemory": true,
-      "strategyId": "longitudinal_clarification",
-      "relationKind": "shared_concepts",
-      "deliveredQuestionTr": "Önceki bir diyalogda “Anlam insanın kendi seçimleriyle kurulur.” demiştin. Bu düşüncen hâlâ geçerli mi ve şimdiki yaklaşımınla nasıl birleşiyor?"
+      "strategyId": "memory_based_maieutic_synthesis",
+      "relationKind": "complementary_positions",
+      "deliveredQuestionTr": "Daha önce de “Anlam insanın kendi seçimleriyle kurulur.” yönünde bir ilke belirtmiştin. Bu tutarlı çizginin temelinde senin için hangi ortak gerekçe yatıyor?"
     },
     {
       "id": "LNG-20",

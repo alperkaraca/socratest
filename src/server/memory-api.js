@@ -1,8 +1,15 @@
 /**
- * Socratest Sprint 06 — Versioned Worker Memory API Router (§9, §34)
+ * Socratest Sprint 06.1 (v6.1.0) — Versioned Worker Memory API Router (§2, §3, §5, §6, §9, §34)
  *
- * Routes:
+ * Public Route (no private data):
  * - GET    /api/memory/status
+ *
+ * Auth Routes (gated by full readiness):
+ * - POST   /api/memory/auth/login
+ * - GET    /api/memory/auth/session
+ * - POST   /api/memory/auth/logout
+ *
+ * Private Authenticated Memory Routes (strictly gated by full readiness):
  * - GET    /api/memory/settings
  * - PATCH  /api/memory/settings
  * - GET    /api/memory/dialogues
@@ -14,10 +21,18 @@
  * - GET    /api/memory/journey
  * - GET    /api/memory/evolution
  * - POST   /api/memory/retrieve
+ * - POST   /api/memory/import
  * - GET    /api/memory/export
  * - DELETE /api/memory
  */
-import { authenticateRequest, verifyCsrf, getCloudMemoryReadiness } from "./auth.js";
+import {
+  authenticateRequest,
+  verifyCsrf,
+  getCloudMemoryReadiness,
+  loginWithVerifiedIdentity,
+  revokeSession,
+  buildClearSessionCookie
+} from "./auth.js";
 import { D1MemoryRepository } from "./d1-memory-repository.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -25,13 +40,14 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 120;
 const rateBuckets = new Map();
 
-function jsonResponse(payload, status = 200) {
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders
     }
   });
 }
@@ -65,36 +81,110 @@ async function readBoundedJsonBody(request) {
   }
 }
 
-export async function handleMemoryApiRequest({ request, env }) {
+export async function handleMemoryApiRequest({ request, env, nowMs = Date.now(), fetchImpl = globalThis.fetch }) {
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = (request.method || "GET").toUpperCase();
 
-  // Safe public status check (no private data exposed)
+  // Safe public readiness check (zero private account data exposed, §5)
   if (pathname === "/api/memory/status" && method === "GET") {
     return jsonResponse({ ok: true, readiness: getCloudMemoryReadiness(env) }, 200);
   }
 
-  // Fail-closed if cloud memory D1/auth is not provisioned
+  // §2 CRITICAL API SECURITY GATE:
+  // Enforce FULL cloud readiness (D1 + AUTH_PROVIDER_ENABLED + real auth config + CLOUD_MEMORY_ENABLED)
+  // before ANY private cloud memory operation.
   const readiness = getCloudMemoryReadiness(env);
+  const isPrivacySelfServiceRoute =
+    (pathname === "/api/memory/export" && method === "GET") ||
+    (pathname === "/api/memory" && method === "DELETE");
+
   if (!readiness.hasD1Binding) {
     return jsonResponse({ ok: false, error: "cloud_memory_not_configured", messageTr: readiness.statusTr }, 503);
   }
+  if (!readiness.hasAuthConfig) {
+    return jsonResponse({ ok: false, error: "auth_provider_not_configured", messageTr: readiness.statusTr }, 503);
+  }
+  if (!readiness.cloudMemoryFlagEnabled) {
+    // Only allow explicit opt-in privacy self-service (export/delete) if separately enabled AND authenticated
+    if (!(isPrivacySelfServiceRoute && readiness.privacySelfServiceEnabled)) {
+      return jsonResponse({ ok: false, error: "cloud_memory_disabled", messageTr: readiness.statusTr }, 503);
+    }
+  }
 
-  // Strict server-side authentication (§8, §9)
-  const auth = await authenticateRequest(request, env);
+  // §3 Authenticated login via verified external identity token (OIDC / Cloudflare Access JWT)
+  if (pathname === "/api/memory/auth/login") {
+    if (method !== "POST") {
+      return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+    }
+    const parsed = await readBoundedJsonBody(request);
+    if (!parsed.ok) {
+      return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+    }
+    const authHeader = request.headers.get("Authorization") || "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const cfAccessJwt = request.headers.get("Cf-Access-Jwt-Assertion") || "";
+    const identityToken = cfAccessJwt || bearer || parsed.body.identityToken || "";
+
+    const login = await loginWithVerifiedIdentity(env.SOCRATEST_DB, env, {
+      identityToken,
+      nowMs,
+      fetchImpl
+    });
+    if (!login.ok) {
+      return jsonResponse({ ok: false, error: login.error }, login.status || 401);
+    }
+    return jsonResponse(
+      {
+        ok: true,
+        authenticated: true,
+        session: {
+          expiresAt: login.expiresAt,
+          csrfToken: login.csrfToken
+        },
+        account: {
+          displayName: login.displayName,
+          isNewAccount: login.isNewAccount
+        }
+      },
+      200,
+      { "Set-Cookie": login.setCookieHeader }
+    );
+  }
+
+  // Strict server-side session authentication (§8, §9)
+  const auth = await authenticateRequest(request, env, nowMs);
   if (!auth.authenticated) {
     return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
   }
 
-  // CSRF check for mutating routes
+  // CSRF check for all mutating routes
   const csrf = verifyCsrf(request, auth);
   if (!csrf.ok) {
     return jsonResponse({ ok: false, error: csrf.error }, csrf.status || 403);
   }
 
+  // Session inspection & logout routes
+  if (pathname === "/api/memory/auth/session" && method === "GET") {
+    return jsonResponse({
+      ok: true,
+      authenticated: true,
+      csrfToken: auth.csrfToken,
+      expiresAt: auth.expiresAt
+    }, 200);
+  }
+
+  if (pathname === "/api/memory/auth/logout" && method === "POST") {
+    await revokeSession(env.SOCRATEST_DB, auth.sessionId, auth.accountId);
+    return jsonResponse(
+      { ok: true, loggedOut: true },
+      200,
+      { "Set-Cookie": buildClearSessionCookie() }
+    );
+  }
+
   // Per-account rate limit
-  if (!checkRateLimit(auth.accountId)) {
+  if (!checkRateLimit(auth.accountId, nowMs)) {
     return jsonResponse({ ok: false, error: "rate_limit_exceeded" }, 429);
   }
 
@@ -181,6 +271,33 @@ export async function handleMemoryApiRequest({ request, env }) {
 
     if (pathname === "/api/memory/retrieve" && method === "POST") {
       return jsonResponse({ ok: true, retrieval: await repo.retrieve(accountId, body) });
+    }
+
+    // §6 Explicit opt-in legacy archive import (never automatic)
+    if (pathname === "/api/memory/import" && method === "POST") {
+      if (body.explicitUserOptIn !== true) {
+        return jsonResponse({ ok: false, error: "explicit_import_consent_required" }, 400);
+      }
+      const dialogues = Array.isArray(body.dialogues) ? body.dialogues.slice(0, 50) : [];
+      const positions = Array.isArray(body.positions) ? body.positions.slice(0, 100) : [];
+      let importedDialogues = 0;
+      let importedPositions = 0;
+      for (const d of dialogues) {
+        const key = idempotencyKey ? `${idempotencyKey}:dlg:${d.dialogueId || importedDialogues}` : (d.idempotencyKey || null);
+        const r = await repo.saveDialogue(accountId, { ...d, sourceOrigin: "legacy_local_import" }, key);
+        if (r.ok && !r.idempotentHit) importedDialogues++;
+      }
+      for (const p of positions) {
+        const key = idempotencyKey ? `${idempotencyKey}:pos:${p.memoryId || importedPositions}` : (p.idempotencyKey || null);
+        // Never manufacture confirmed status for legacy imports (§21)
+        const r = await repo.createPosition(accountId, {
+          ...p,
+          status: p.explicitConfirmation ? "confirmed" : "tentative",
+          confirmationStatus: p.explicitConfirmation ? "confirmed" : "tentative"
+        }, key);
+        if (r.ok && !r.idempotentHit) importedPositions++;
+      }
+      return jsonResponse({ ok: true, importedDialogues, importedPositions }, 200);
     }
 
     if (pathname === "/api/memory/export" && method === "GET") {

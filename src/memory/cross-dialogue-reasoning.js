@@ -133,7 +133,12 @@ export function analyzeCrossDialogueRelation(priorMemory, currentStatement = "",
     };
   }
 
-  if (tempRel.transitionKind === "reaffirmation") {
+  const COMPLEMENTARY_EXT_RE = /(?:doğurur|gerektirir|besler|tamamlar|güçlendirir|birlikte|beraberinde\s+getirir|destekler)/i;
+  const isComplementaryExtension = tempRel.transitionKind === "clarification"
+    && COMPLEMENTARY_EXT_RE.test(currentText)
+    && !/(?:değil|ancak|fakat|ama|aksine|vazgeç|yanılmış)/i.test(currentText);
+
+  if (tempRel.transitionKind === "reaffirmation" || isComplementaryExtension) {
     return {
       relationKind: "complementary_positions",
       graphRelationType: "supports",

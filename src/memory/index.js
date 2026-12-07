@@ -1,5 +1,5 @@
 /**
- * Socratest Sprint 06 (v6.0.0) — Philosophical Memory Layer Barrel Export
+ * Socratest Sprint 06.1 (v6.1.0) — Philosophical Memory Layer Barrel Export
  */
 export * from "./memory-model.js";
 export * from "./memory-provenance.js";
@@ -18,3 +18,4 @@ export * from "./memory-reconciliation.js";
 export * from "./memory-export.js";
 export * from "./local-memory-adapter.js";
 export * from "./memory-repository.js";
+export * from "./cloud-memory-client.js";

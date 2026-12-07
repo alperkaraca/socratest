@@ -3,12 +3,12 @@
   "version": "6.0.0",
   "provenanceClass": "developer_authored_synthetic_evaluation",
   "k": 3,
-  "generatedAt": "2026-12-07T19:22:09.881Z",
+  "generatedAt": "2026-12-07T20:36:08.960Z",
   "metrics": {
     "precisionAtK": {
-      "value": 0.5119,
+      "value": 0.9643,
       "status": "evaluated",
-      "numerator": 7.166666666666666,
+      "numerator": 13.5,
       "denominator": 14
     },
     "recallAtK": {
@@ -30,22 +30,22 @@
       "denominator": 14
     },
     "irrelevantRetrievalRate": {
-      "value": 0.1081,
+      "value": 0,
       "status": "evaluated",
-      "numerator": 4,
-      "denominator": 37
+      "numerator": 0,
+      "denominator": 15
     },
     "unauthorizedRetrievalRate": {
       "value": 0,
       "status": "evaluated",
       "numerator": 0,
-      "denominator": 37
+      "denominator": 15
     },
     "supersededMemoryRetrievalRate": {
       "value": 0,
       "status": "evaluated",
       "numerator": 0,
-      "denominator": 37
+      "denominator": 15
     },
     "relevantMemoryOmissionRate": {
       "value": 0,
@@ -54,9 +54,9 @@
       "denominator": 14
     },
     "correctAbstentionRate": {
-      "value": 0.6667,
+      "value": 1,
       "status": "evaluated",
-      "numerator": 4,
+      "numerator": 6,
       "denominator": 6
     }
   },

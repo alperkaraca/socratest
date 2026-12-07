@@ -2,9 +2,9 @@
   "reportType": "socratest_philosophical_memory_evaluation_v1",
   "version": "6.0.0",
   "provenanceClass": "developer_authored_synthetic_evaluation",
-  "generatedAt": "2026-12-07T19:22:09.720Z",
+  "generatedAt": "2026-12-07T20:36:08.808Z",
   "summary": {
-    "totalPassed": 98,
+    "totalPassed": 100,
     "total": 100,
     "byCategory": {
       "memory_eligibility": {
@@ -20,7 +20,7 @@
         "total": 15
       },
       "contextual_retrieval": {
-        "passed": 18,
+        "passed": 20,
         "total": 20
       },
       "cross_dialogue_reasoning": {
@@ -37,10 +37,7 @@
       }
     }
   },
-  "failedIds": [
-    "MEM-RT-08",
-    "MEM-RT-17"
-  ],
+  "failedIds": [],
   "results": [
     {
       "id": "MEM-EL-01",
@@ -600,10 +597,10 @@
     {
       "id": "MEM-RT-08",
       "category": "contextual_retrieval",
-      "passed": false,
+      "passed": true,
       "detail": {
-        "topId": "m_honesty",
-        "abstained": false,
+        "topId": null,
+        "abstained": true,
         "excludedOk": true
       }
     },
@@ -690,10 +687,10 @@
     {
       "id": "MEM-RT-17",
       "category": "contextual_retrieval",
-      "passed": false,
+      "passed": true,
       "detail": {
-        "topId": "m_freedom",
-        "abstained": false,
+        "topId": null,
+        "abstained": true,
         "excludedOk": true
       }
     },
