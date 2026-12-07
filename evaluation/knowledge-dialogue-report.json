@@ -1,11 +1,23 @@
 {
   "suite": "eval:knowledge:dialogue",
   "version": "7.0.0",
-  "passed": 10,
-  "total": 10,
+  "regressionCoverageMapping": {
+    "preAuditCaseCount": 24,
+    "currentTotalCases": 24,
+    "breakdown": {
+      "multiTurnStatefulTurns": 9,
+      "multiTurnScenarios": 3,
+      "singleTurnRegressionAndSecurityCases": 14,
+      "serverSideHybridValidationCases": 1
+    }
+  },
+  "passed": 24,
+  "total": 24,
   "passRate": 1,
   "multiTurnScenariosPassed": 3,
   "multiTurnScenariosTotal": 3,
+  "singleTurnRegressionPassed": 14,
+  "singleTurnRegressionTotal": 14,
   "traceValidCount": 9,
   "nonRepeatingPass": 9,
   "serverSideHybridValidationPassed": true,
@@ -314,8 +326,10 @@
     }
   ],
   "comparativeExperiment": {
-    "experimentId": "s07-knowledge-comparative-v2-non-circular",
+    "experimentId": "s07-knowledge-comparative-v2-developer-challenge",
     "dataset": "tr-knowledge-challenge-holdout-v1",
+    "datasetProvenance": "developer_authored_challenge_set",
+    "isExternalIndependentValidation": false,
     "groups": {
       "Group_A_No_External_Knowledge_Baseline": {
         "status": "executed_offline",

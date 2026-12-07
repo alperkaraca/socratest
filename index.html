@@ -2521,6 +2521,9 @@
         ? {
             ...rawNode,
             question: strategyForTurn.selected.questionText,
+            containsHistoricalMemory: Boolean(strategyForTurn.selected.containsHistoricalMemory),
+            externalSafeQuestion: strategyForTurn.selected.externalSafeQuestionText || null,
+            memoryProvenance: strategyForTurn.selected.memoryProvenance || null,
             sadeStrategyMeta: {
               ...strategyForTurn.selected,
               knowledgeStrategyActive: true,
@@ -3104,69 +3107,92 @@
     async function requestHybridNode(stage, domainLabel, customAnswer, sadeStrategy = null) {
       if (!canReachBackend()) return null;
 
+      const reqEpoch = state.sessionEpoch;
+      const isFullLocal = state.privacyMode === "full_local";
+      const allowMemoryToLlm = !isFullLocal && Boolean(s06Memory.canSendPriorContextToLlm(isFullLocal));
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 14000);
 
       try {
+        const rawPayload = {
+          stage,
+          dialogueMode: state.dialogueMode || "classic",
+          domain: domainLabel || "rastgele",
+          customTopic: state.customTopic || "",
+          customAnswer: customAnswer || "",
+          vectors: state.vectors,
+          axioms: state.axioms,
+          tensions: state.tensionsDetected.map(t => ({
+            title: t.title,
+            a: AXIOM_LABELS[t.a] || t.a,
+            b: AXIOM_LABELS[t.b] || t.b
+          })),
+          formalFindings: state.formalFindings.slice(-3),
+          sadeStrategy: sadeStrategy ? {
+            questionId: sadeStrategy.questionId,
+            strategyType: sadeStrategy.strategyType,
+            questionText: sadeStrategy.questionText,
+            rationale: sadeStrategy.rationale || "",
+            externalSafeQuestionText: sadeStrategy.externalSafeQuestionText || null,
+            externalSafeRationale: sadeStrategy.externalSafeRationale || "",
+            containsHistoricalMemory: Boolean(sadeStrategy.containsHistoricalMemory),
+            memoryProvenance: sadeStrategy.memoryProvenance || null
+          } : null,
+          memoryContext: (() => {
+            try {
+              if (!allowMemoryToLlm) {
+                return null;
+              }
+              const ctx = s06Memory.planAuthorizedCrossDialogueContext({
+                currentText: customAnswer || state.customTopic || domainLabel || "",
+                currentTopic: state.customTopic || domainLabel || "",
+                currentDialogueId: state.dialogueId || "",
+                isFullLocalMode: isFullLocal
+              });
+              return (ctx.llmAuthorized && ctx.boundedLlmContext) ? ctx.boundedLlmContext : null;
+            } catch (_) {
+              return null;
+            }
+          })(),
+          knowledgeContext: (() => {
+            try {
+              return s07Knowledge.buildHybridKnowledgePayload({
+                statementText: customAnswer || state.customTopic || domainLabel || "",
+                isFullLocalMode: isFullLocal,
+                existingTurn: state.lastKnowledgePlan?.knowledgeTurn || null
+              });
+            } catch (_) {
+              return null;
+            }
+          })(),
+          transcript: state.transcript,
+          seenThemes: state.seenThemes,
+          ...(await getTurnstileTokenPayload())
+        };
+
+        const sanitizedPayload = s07Knowledge.sanitizeOutboundPayload(rawPayload, {
+          allowHistoricalMemoryToLlm: allowMemoryToLlm,
+          memoryController: s06Memory
+        });
+
         const res = await fetch(API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            stage,
-            dialogueMode: state.dialogueMode || "classic",
-            domain: domainLabel || "rastgele",
-            customTopic: state.customTopic || "",
-            customAnswer: customAnswer || "",
-            vectors: state.vectors,
-            axioms: state.axioms,
-            tensions: state.tensionsDetected.map(t => ({
-              title: t.title,
-              a: AXIOM_LABELS[t.a] || t.a,
-              b: AXIOM_LABELS[t.b] || t.b
-            })),
-            formalFindings: state.formalFindings.slice(-3),
-            sadeStrategy: sadeStrategy ? {
-              questionId: sadeStrategy.questionId,
-              strategyType: sadeStrategy.strategyType,
-              questionText: sadeStrategy.questionText,
-              rationale: sadeStrategy.rationale || ""
-            } : null,
-            memoryContext: (() => {
-              try {
-                const isFullLocal = state.privacyMode === "full_local";
-                if (isFullLocal || !s06Memory.canSendPriorContextToLlm(isFullLocal)) {
-                  return null;
-                }
-                const ctx = s06Memory.planAuthorizedCrossDialogueContext({
-                  currentText: customAnswer || state.customTopic || domainLabel || "",
-                  currentTopic: state.customTopic || domainLabel || "",
-                  currentDialogueId: state.dialogueId || "",
-                  isFullLocalMode: isFullLocal
-                });
-                return (ctx.llmAuthorized && ctx.boundedLlmContext) ? ctx.boundedLlmContext : null;
-              } catch (_) {
-                return null;
-              }
-            })(),
-            knowledgeContext: (() => {
-              try {
-                const isFullLocal = state.privacyMode === "full_local";
-                return s07Knowledge.buildHybridKnowledgePayload({
-                  statementText: customAnswer || state.customTopic || domainLabel || "",
-                  isFullLocalMode: isFullLocal,
-                  existingTurn: state.lastKnowledgePlan?.knowledgeTurn || null
-                });
-              } catch (_) {
-                return null;
-              }
-            })(),
-            transcript: state.transcript,
-            seenThemes: state.seenThemes,
-            ...(await getTurnstileTokenPayload())
-          })
+          body: JSON.stringify(sanitizedPayload)
         });
         clearTimeout(timeoutId);
+
+        // Stale async response guard: discard if Undo/new session/full_local/consent revocation occurred in-flight
+        const nowFullLocal = state.privacyMode === "full_local";
+        if (
+          state.sessionEpoch !== reqEpoch ||
+          nowFullLocal ||
+          (allowMemoryToLlm && !s06Memory.canSendPriorContextToLlm(nowFullLocal))
+        ) {
+          return null;
+        }
 
         let data = null;
         try { data = await res.json(); } catch (e) {}
@@ -3261,6 +3287,8 @@
         isCustom: true,
         rawText: text,
         question: state.currentNode.question,
+        containsHistoricalMemory: Boolean(state.currentNode?.containsHistoricalMemory || state.currentNode?.sadeStrategyMeta?.containsHistoricalMemory),
+        externalSafeQuestion: state.currentNode?.externalSafeQuestion || state.currentNode?.sadeStrategyMeta?.externalSafeQuestionText || null,
         chosenLabel: `“${text}”`,
         chosenSub: "Kullanıcının kendi ifadesi",
         effects: { ...localAnalysis.effects },
@@ -3926,6 +3954,8 @@
         roleName: currentStageInfo.name,
         isCustom: false,
         question: state.currentNode.question,
+        containsHistoricalMemory: Boolean(state.currentNode?.containsHistoricalMemory || state.currentNode?.sadeStrategyMeta?.containsHistoricalMemory),
+        externalSafeQuestion: state.currentNode?.externalSafeQuestion || state.currentNode?.sadeStrategyMeta?.externalSafeQuestionText || null,
         chosenLabel: opt.label,
         chosenSub: opt.sub || "",
         effects: opt.effects ? { ...opt.effects } : {},
@@ -4004,6 +4034,7 @@
       state.fallaciesDetected = prev.fallaciesDetected || [];
       state.lastFallacyNote = prev.lastFallacyNote || null;
       state.pendingOmegaDraft = null;
+      state.lastKnowledgePlan = null;
       state.axiomSources = prev.axiomSources ? { ...prev.axiomSources } : {};
       if (prev.sadeSnapshot) {
         sade.restore(prev.sadeSnapshot);

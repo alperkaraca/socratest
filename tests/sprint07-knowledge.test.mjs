@@ -22,6 +22,7 @@ import {
   verifyCitationSupport,
   buildVerifiedCitations,
   runKnowledgeReasoningTurn,
+  sanitizeOutboundSocratestPayload,
   verifyKnowledgeTraceIntegrity,
   analyzePhilosophicalAffinitiesV2,
   scanExternalTextSecurity,
@@ -32,7 +33,8 @@ import {
   getSourceCoverageSummary,
   selectKnowledgeEnhancedSadeStrategy
 } from "../src/knowledge/index.js";
-import { resolveTrustedServerKnowledgeContext } from "../functions/api/socratest.js";
+import { resolveTrustedServerKnowledgeContext, buildUserPrompt } from "../functions/api/socratest.js";
+import { resolveAuthorizedSprint06Memory } from "../src/adapters/sprint07-ui-controller.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -393,4 +395,201 @@ test("S07-AUDIT-14 (Pre-Merge §13): Server-side /api/socratest rejects forged c
     unitIds: ["ku_nonexistent_999"]
   });
   assert.equal(unknownUnit, null);
+});
+
+
+test("S07-GATE-15 (Final Merge Gate §1): Outbound /api/socratest sanitizer blocks ALL indirect memory disclosure across strategy, transcript, rationale, knowledgeContext & traces", () => {
+  const canary = "CANARY_HIST_MEM_9921_GIZLI_ILKE";
+  const plan = selectKnowledgeEnhancedSadeStrategy({
+    userStatement: "Ahlaki ödev ve insan onuru sonuç hesabından önce gelir mi?",
+    privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+    personalMemoryItems: [
+      { memoryId: "mem_canary_1", summaryTr: canary, confirmed: true, status: "confirmed", confirmationStatus: "user_confirmed", attribution: "self" }
+    ]
+  });
+
+  // Local experience MUST preserve the memory-grounded question & provenance
+  assert.ok(plan.effectiveStrategy.selected.questionText.includes(canary), "Local question should include authorized local memory");
+  assert.equal(plan.effectiveStrategy.selected.containsHistoricalMemory, true);
+  assert.equal(plan.effectiveStrategy.selected.memoryProvenance.derivedFromHistoricalMemory, true);
+  assert.equal(plan.effectiveStrategy.selected.memoryProvenance.localDisplayAllowed, true);
+  assert.equal(plan.effectiveStrategy.selected.memoryProvenance.externalLlmTransmissionAllowed, false);
+
+  // Outbound payload when sendPriorContextToLlm === false MUST have ZERO canary occurrences anywhere
+  const rawPayload = {
+    stage: 2,
+    customAnswer: "Ahlaki ödev sonuçtan üstündür.",
+    sadeStrategy: plan.effectiveStrategy.selected,
+    memoryContext: { consentAuthorized: true, items: [{ id: "mem_canary_1", text: canary }] },
+    knowledgeContext: { ...plan.knowledgeTurn.boundedLlmKnowledgeContext, includesPersonalMemory: true },
+    transcript: [
+      {
+        stage: 1,
+        question: plan.effectiveStrategy.selected.questionText,
+        containsHistoricalMemory: true,
+        externalSafeQuestion: plan.effectiveStrategy.selected.externalSafeQuestionText,
+        reflection: `Önceki kaydında ${canary} demiştin.`,
+        chosenLabel: "Ödev ilkesi önceliklidir."
+      }
+    ],
+    formalFindings: [{ id: "f1", note: canary, containsHistoricalMemory: true }],
+    traces: { rawMemory: canary }
+  };
+
+  const sanitizedOff = sanitizeOutboundSocratestPayload(rawPayload, {
+    allowHistoricalMemoryToLlm: false,
+    historicalMemoryTexts: [canary]
+  });
+  const serializedOff = JSON.stringify(sanitizedOff);
+  assert.equal(sanitizedOff.memoryContext, null);
+  assert.equal(sanitizedOff.knowledgeContext.includesPersonalMemory, false);
+  assert.equal(serializedOff.includes(canary), false, "ZERO canary occurrences allowed when sendPriorContextToLlm is false");
+  assert.equal(serializedOff.includes("Önceki onaylı kaydında"), false, "Memory bridge framing must not leak");
+  assert.ok(sanitizedOff.sadeStrategy && sanitizedOff.sadeStrategy.questionText.length > 15, "External-safe fallback question should remain intact");
+
+  // Authorized transmission when sendPriorContextToLlm === true
+  const sanitizedOn = sanitizeOutboundSocratestPayload(rawPayload, {
+    allowHistoricalMemoryToLlm: true,
+    historicalMemoryTexts: [canary]
+  });
+  assert.equal(sanitizedOn.memoryContext.items[0].text, canary);
+  assert.equal(JSON.stringify(sanitizedOn).includes(canary), true);
+});
+
+test("S07-GATE-16 (Final Merge Gate §1): Server-side buildUserPrompt strips memory-derived sadeStrategy and transcript questions when memoryContext is unauthorized", () => {
+  const canary = "CANARY_SERVER_GUARD_5512";
+  const promptUnauthorized = buildUserPrompt({
+    stage: 2,
+    memoryContext: null,
+    sadeStrategy: {
+      questionId: "s07_continuity_with_tradition_bridge_abc",
+      strategyType: "knowledge_continuity_with_tradition_bridge",
+      questionText: `Önceki onaylı kaydında “${canary}” çizgisini savunmuştun. Bu ilke geçerli mi?`,
+      externalSafeQuestionText: "Ahlaki ödev ile sonuç çatıştığında hangisi önceliklidir?",
+      containsHistoricalMemory: true,
+      rationale: "Kişisel hafıza köprüsü"
+    },
+    transcript: [
+      {
+        stage: 1,
+        question: `Önceki onaylı kaydında “${canary}” çizgisini savunmuştun.`,
+        containsHistoricalMemory: true,
+        externalSafeQuestion: "İnsan onuru araçsallaştırılabilir mi?",
+        chosenLabel: "Hayır"
+      }
+    ]
+  });
+  assert.equal(promptUnauthorized.includes(canary), false, "Server buildUserPrompt must strip unauthorized memory-derived strategy & transcript");
+  assert.equal(promptUnauthorized.includes("Ahlaki ödev ile sonuç çatıştığında hangisi önceliklidir?"), true);
+  assert.equal(promptUnauthorized.includes("İnsan onuru araçsallaştırılabilir mi?"), true);
+
+  const promptAuthorized = buildUserPrompt({
+    stage: 2,
+    memoryContext: { consentAuthorized: true, items: [{ id: "m1", text: canary }] },
+    sadeStrategy: {
+      questionId: "s07_continuity_with_tradition_bridge_abc",
+      strategyType: "knowledge_continuity_with_tradition_bridge",
+      questionText: `Önceki onaylı kaydında “${canary}” çizgisini savunmuştun.`,
+      containsHistoricalMemory: true
+    },
+    transcript: []
+  });
+  assert.equal(promptAuthorized.includes(canary), true, "Authorized memoryContext allows bounded transmission");
+});
+
+test("S07-GATE-17 (Final Merge Gate §2): resolveAuthorizedSprint06Memory strictly respects planner abstention and empty retrieval (no arbitrary .slice fallback)", () => {
+  const confirmedIrrelevant = {
+    memoryId: "mem_irrel_1",
+    originalUserWording: "Müzikte polifoni estetik derinlik yaratır.",
+    status: "confirmed",
+    confirmationStatus: "user_confirmed",
+    attribution: "self",
+    memoryRevision: 1
+  };
+
+  // Case A: Planner abstains on irrelevant topic -> MUST return 0 items (no .slice(0,3) fallback!)
+  const mockAbstainController = {
+    getSnapshot: () => ({
+      preferences: { mode: "local_only", usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+      memories: [confirmedIrrelevant]
+    }),
+    canSendPriorContextToLlm: () => false,
+    planAuthorizedCrossDialogueContext: () => ({
+      authorized: true,
+      llmAuthorized: false,
+      trace: { abstained: true, reason: "no_relevant_memory_above_threshold", retrieved: [] },
+      retrievedItems: []
+    })
+  };
+  const resAbstain = resolveAuthorizedSprint06Memory(mockAbstainController, { currentText: "Ahlaki ödev nedir?" });
+  assert.equal(resAbstain.authorizedItems.length, 0);
+  assert.equal(resAbstain.abstained, true);
+
+  // Case B: Planner returns empty retrieved array -> MUST return 0 items
+  const mockEmptyController = {
+    getSnapshot: () => ({
+      preferences: { mode: "local_only", usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+      memories: [confirmedIrrelevant]
+    }),
+    canSendPriorContextToLlm: () => false,
+    planAuthorizedCrossDialogueContext: () => ({
+      authorized: true,
+      llmAuthorized: false,
+      trace: { abstained: false, retrieved: [] }
+    })
+  };
+  const resEmpty = resolveAuthorizedSprint06Memory(mockEmptyController, { currentText: "Ahlaki ödev nedir?" });
+  assert.equal(resEmpty.authorizedItems.length, 0);
+  assert.equal(resEmpty.abstained, true);
+});
+
+test("S07-GATE-18 (Final Merge Gate §2): Tentative, retracted, and deleted memories are NEVER promoted to confirmed", () => {
+  const tentativeRecord = {
+    memoryId: "mem_tent_1",
+    originalUserWording: "Ödev belki de sonuçtan önemlidir ama emin değilim.",
+    status: "tentative",
+    confirmationStatus: "tentative_user_statement",
+    attribution: "self",
+    memoryRevision: 1
+  };
+  const retractedRecord = {
+    memoryId: "mem_retr_1",
+    originalUserWording: "Yalnızca fayda önemlidir.",
+    status: "retracted",
+    retracted: true,
+    confirmationStatus: "user_confirmed",
+    attribution: "self",
+    memoryRevision: 2
+  };
+  const confirmedRecord = {
+    memoryId: "mem_conf_1",
+    originalUserWording: "İnsan onuru asla araçsallaştırılamaz.",
+    status: "confirmed",
+    confirmationStatus: "user_confirmed",
+    attribution: "self",
+    ownerUserId: "user_1",
+    consentEventId: "ce_42",
+    memoryRevision: 3
+  };
+
+  const mockMixedController = {
+    getSnapshot: () => ({
+      preferences: { mode: "local_only", usePriorMemoryInDialogues: true, sendPriorContextToLlm: false },
+      memories: [tentativeRecord, retractedRecord, confirmedRecord]
+    }),
+    canSendPriorContextToLlm: () => false,
+    planAuthorizedCrossDialogueContext: () => ({
+      authorized: true,
+      llmAuthorized: false,
+      trace: { abstained: false, retrieved: ["mem_tent_1", "mem_retr_1", "mem_conf_1"] }
+    })
+  };
+
+  const resolved = resolveAuthorizedSprint06Memory(mockMixedController, { currentText: "İnsan onuru ve ödev" });
+  assert.equal(resolved.authorizedItems.length, 1, "Only the explicitly confirmed non-retracted record may pass");
+  assert.equal(resolved.authorizedItems[0].memoryId, "mem_conf_1");
+  assert.equal(resolved.authorizedItems[0].confirmationStatus, "user_confirmed");
+  assert.equal(resolved.authorizedItems[0].ownerUserId, "user_1");
+  assert.equal(resolved.authorizedItems[0].consentEventId, "ce_42");
+  assert.equal(resolved.authorizedItems[0].revision, 3);
 });

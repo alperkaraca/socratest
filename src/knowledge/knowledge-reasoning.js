@@ -204,11 +204,19 @@ export function filterAuthorizedMemoryItems(rawItems = [], privacyPreferences = 
       continue;
     }
 
+    const confStatus = String(m.confirmationStatus || "").toLowerCase();
+    // Never promote tentative or LLM-only unconfirmed memories to confirmed
+    if (status === "tentative" || confStatus === "tentative_user_statement" || confStatus === "llm_tentative_unconfirmed" || m.llmGeneratedOnly === true) {
+      rejectedItems.push({ memoryId: mid, reason: "tentative_unconfirmed_memory" });
+      continue;
+    }
+
     // Require explicit user confirmation
     const isConfirmed =
       m.confirmed === true ||
-      m.confirmationStatus === "confirmed" ||
-      m.confirmationStatus === "user_confirmed" ||
+      confStatus === "confirmed" ||
+      confStatus === "user_confirmed" ||
+      confStatus === "user_corrected_and_confirmed" ||
       status === "confirmed" ||
       status === "active_confirmed";
     if (!isConfirmed) {
@@ -425,6 +433,33 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     options.previouslyAskedQuestions || []
   );
 
+  // Always compute a strictly external-only question & rationale with ZERO historical memory
+  // so outbound /api/socratest payloads never leak local memory when sendPriorContextToLlm !== true.
+  const externalOnlyStrategySelection = selectKnowledgeSocraticStrategy({
+    retrieval: { ...retrieval, abstained: failClosedAbstained },
+    admissibleUnits,
+    conflictAnalysis,
+    authorizedMemoryItems: []
+  });
+  const externalSafeQuestionTr = buildKnowledgeGroundedQuestion(
+    externalOnlyStrategySelection.strategy.id,
+    retrieval,
+    admissibleUnits,
+    conflictAnalysis,
+    [],
+    options.previouslyAskedQuestions || []
+  );
+  const externalSafeRationaleTr = externalOnlyStrategySelection.rationaleTr;
+  const containsHistoricalMemory =
+    strategySelection.strategy.id === "continuity_with_tradition_bridge" ||
+    (authorizedMemoryItems.length > 0 && socraticQuestionTr !== externalSafeQuestionTr);
+  const memoryProvenance = {
+    derivedFromHistoricalMemory: containsHistoricalMemory,
+    memoryIds: containsHistoricalMemory ? authorizedMemoryItems.map(m => m.memoryId) : [],
+    localDisplayAllowed: allowMemoryInDialogue && containsHistoricalMemory,
+    externalLlmTransmissionAllowed: allowMemoryToLlm && containsHistoricalMemory
+  };
+
   // Dynamic integrity verification (never hardcoded blindly)
   const externalDomainPure = admissibleUnits.every(r => r.knowledgeDomain === KNOWLEDGE_DOMAINS.EXTERNAL);
   const memoryDomainPure = authorizedMemoryItems.every(m => m.knowledgeDomain === KNOWLEDGE_DOMAINS.PERSONAL);
@@ -472,7 +507,7 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     : {
         knowledgeDomain: KNOWLEDGE_DOMAINS.EXTERNAL,
         corpusVersion: index.ingestion.corpusVersion,
-        strategyId: strategySelection.strategy.id,
+        strategyId: (containsHistoricalMemory && !allowMemoryToLlm) ? externalOnlyStrategySelection.strategy.id : strategySelection.strategy.id,
         unitIds: admissibleUnits.slice(0, 3).map(r => r.unitId),
         notes: admissibleUnits.slice(0, 3).map(r => ({
           unitId: r.unitId,
@@ -504,6 +539,10 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     rejectedMemoryItems: memoryGate.rejectedItems,
     strategySelection,
     socraticQuestionTr,
+    externalSafeQuestionTr,
+    externalSafeRationaleTr,
+    containsHistoricalMemory,
+    memoryProvenance,
     authorizedMemoryItems,
     integrityAudit,
     strategyTrace,
@@ -570,10 +609,14 @@ export function selectKnowledgeEnhancedSadeStrategy({
     strategyType: `knowledge_${knowledgeTurn.strategySelection.strategy.id}`,
     questionText: knowledgeTurn.socraticQuestionTr,
     rationale: knowledgeTurn.strategySelection.rationaleTr,
+    externalSafeQuestionText: knowledgeTurn.externalSafeQuestionTr,
+    externalSafeRationale: knowledgeTurn.externalSafeRationaleTr,
+    containsHistoricalMemory: Boolean(knowledgeTurn.containsHistoricalMemory),
+    memoryProvenance: knowledgeTurn.memoryProvenance,
     plainUserExplanationTr: `${knowledgeTurn.strategySelection.strategy.labelTr}: doğrulanmış felsefi kaynaklardaki ilkesel ayrımı sınamak için seçildi.`,
     groundingRefs: knowledgeTurn.citations.map(c => c.unitId),
     traceId: knowledgeTurn.strategyTrace.traceHash,
-    knowledgeDomain: KNOWLEDGE_DOMAINS.EXTERNAL,
+    knowledgeDomain: knowledgeTurn.containsHistoricalMemory ? KNOWLEDGE_DOMAINS.DERIVED : KNOWLEDGE_DOMAINS.EXTERNAL,
     targetPropositionIds: [],
     targetFindingIds: []
   };
@@ -633,4 +676,161 @@ export function verifyKnowledgeTraceIntegrity(trace, currentIndex = null) {
     tampered,
     issues
   };
+}
+
+
+const MEMORY_BRIDGE_MARKERS = [
+  "önceki onaylı kaydında",
+  "önceki diyalogdan",
+  "continuity_with_tradition_bridge"
+];
+
+function containsMemoryMarkerOrSnippet(text, memorySnippets = []) {
+  if (typeof text !== "string" || !text.trim()) return false;
+  const lower = text.toLocaleLowerCase("tr-TR");
+  for (const marker of MEMORY_BRIDGE_MARKERS) {
+    if (lower.includes(marker)) return true;
+  }
+  for (const snip of memorySnippets) {
+    if (snip && lower.includes(snip)) return true;
+  }
+  return false;
+}
+
+/**
+ * Final Merge Gate §1: Comprehensive Outbound Payload Sanitizer for `/api/socratest`.
+ *
+ * Enforces the separate historical-memory LLM transmission permission (`allowHistoricalMemoryToLlm`)
+ * across the ENTIRE outbound request — covering `memoryContext`, `sadeStrategy`, `transcript`,
+ * `knowledgeContext`, `reflections`, `formalFindings`, `tensions`, and `traces`.
+ * Local memory-grounded questions remain intact for local UI display, while outbound payloads
+ * never leak historical memory directly or indirectly when `sendPriorContextToLlm !== true`.
+ */
+export function sanitizeOutboundSocratestPayload(rawPayload = {}, options = {}) {
+  const allowLlm = options.allowHistoricalMemoryToLlm === true;
+  const payload = (rawPayload && typeof rawPayload === "object") ? { ...rawPayload } : {};
+
+  // Build normalized historical memory snippets (>8 chars) for defense-in-depth scrubbing
+  const rawSnippets = Array.isArray(options.historicalMemoryTexts) ? options.historicalMemoryTexts : [];
+  const memorySnippets = rawSnippets
+    .map(s => String(s || "").trim().toLocaleLowerCase("tr-TR"))
+    .filter(s => s.length >= 8)
+    .flatMap(s => s.length > 107 ? [s, s.slice(0, 107)] : [s]);
+
+  if (allowLlm) {
+    // Still strip internal-only helper keys from sadeStrategy & transcript
+    if (payload.sadeStrategy && typeof payload.sadeStrategy === "object") {
+      payload.sadeStrategy = {
+        questionId: payload.sadeStrategy.questionId,
+        strategyType: payload.sadeStrategy.strategyType,
+        questionText: payload.sadeStrategy.questionText,
+        rationale: payload.sadeStrategy.rationale || ""
+      };
+    }
+    if (Array.isArray(payload.transcript)) {
+      payload.transcript = payload.transcript.map(t => {
+        if (!t || typeof t !== "object") return t;
+        const { containsHistoricalMemory: _c, externalSafeQuestion: _e, memoryProvenance: _m, ...rest } = t;
+        return rest;
+      });
+    }
+    return payload;
+  }
+
+  // 1. Strictly nullify memoryContext
+  payload.memoryContext = null;
+
+  // 2. Sanitize sadeStrategy (questionText & rationale)
+  if (payload.sadeStrategy && typeof payload.sadeStrategy === "object") {
+    const strat = payload.sadeStrategy;
+    const isMemoryDerived =
+      strat.containsHistoricalMemory === true ||
+      strat.memoryProvenance?.derivedFromHistoricalMemory === true ||
+      String(strat.strategyType || "").includes("continuity_with_tradition_bridge") ||
+      containsMemoryMarkerOrSnippet(strat.questionText, memorySnippets) ||
+      containsMemoryMarkerOrSnippet(strat.rationale, memorySnippets);
+
+    if (isMemoryDerived) {
+      const safeQ = typeof strat.externalSafeQuestionText === "string" &&
+        strat.externalSafeQuestionText.trim().length > 0 &&
+        !containsMemoryMarkerOrSnippet(strat.externalSafeQuestionText, memorySnippets)
+        ? strat.externalSafeQuestionText.trim()
+        : null;
+      const safeRationale = typeof strat.externalSafeRationale === "string" &&
+        !containsMemoryMarkerOrSnippet(strat.externalSafeRationale, memorySnippets)
+        ? strat.externalSafeRationale
+        : "";
+      if (safeQ) {
+        payload.sadeStrategy = {
+          questionId: String(strat.questionId || "").replace(/continuity_with_tradition_bridge/g, "external_safe"),
+          strategyType: String(strat.strategyType || "").includes("continuity_with_tradition_bridge")
+            ? "knowledge_scope_and_exception_test"
+            : strat.strategyType,
+          questionText: safeQ,
+          rationale: safeRationale
+        };
+      } else {
+        payload.sadeStrategy = null;
+      }
+    } else {
+      payload.sadeStrategy = {
+        questionId: strat.questionId,
+        strategyType: strat.strategyType,
+        questionText: strat.questionText,
+        rationale: strat.rationale || ""
+      };
+    }
+  }
+
+  // 3. Sanitize transcript across all prior turns in the current dialogue
+  if (Array.isArray(payload.transcript)) {
+    payload.transcript = payload.transcript.map(entry => {
+      if (!entry || typeof entry !== "object") return entry;
+      const { containsHistoricalMemory: hasMemFlag, externalSafeQuestion: extSafeQ, memoryProvenance: _mp, ...rest } = entry;
+      const qHasMem = Boolean(hasMemFlag) || containsMemoryMarkerOrSnippet(rest.question, memorySnippets);
+      const safeQuestion = qHasMem
+        ? (typeof extSafeQ === "string" && extSafeQ.trim() && !containsMemoryMarkerOrSnippet(extSafeQ, memorySnippets)
+            ? extSafeQ.trim()
+            : "Önceki felsefi soru (yerel hafıza bağlamı dış aktarımdan çıkarıldı)")
+        : rest.question;
+
+      const cleaned = {
+        ...rest,
+        question: safeQuestion
+      };
+      if (typeof cleaned.reflection === "string" && (hasMemFlag || containsMemoryMarkerOrSnippet(cleaned.reflection, memorySnippets))) {
+        cleaned.reflection = "";
+      }
+      if (typeof cleaned.chosenSub === "string" && containsMemoryMarkerOrSnippet(cleaned.chosenSub, memorySnippets)) {
+        cleaned.chosenSub = "";
+      }
+      return cleaned;
+    });
+  }
+
+  // 4. Sanitize knowledgeContext
+  if (payload.knowledgeContext && typeof payload.knowledgeContext === "object") {
+    const kc = { ...payload.knowledgeContext, includesPersonalMemory: false };
+    if (String(kc.strategyId || "").includes("continuity_with_tradition_bridge")) {
+      kc.strategyId = "scope_and_exception_test";
+    }
+    delete kc.personalMemoryItems;
+    delete kc.memoryIds;
+    payload.knowledgeContext = kc;
+  }
+
+  // 5. Defensively scrub traces, reflections, formalFindings if tagged or leaking memory snippets
+  if (Array.isArray(payload.formalFindings)) {
+    payload.formalFindings = payload.formalFindings.filter(f =>
+      !(f && typeof f === "object" && (f.containsHistoricalMemory || containsMemoryMarkerOrSnippet(JSON.stringify(f), memorySnippets)))
+    );
+  }
+  if (payload.traces) {
+    delete payload.traces;
+  }
+  if (typeof payload.reflection === "string" && containsMemoryMarkerOrSnippet(payload.reflection, memorySnippets)) {
+    payload.reflection = "";
+  }
+
+  return payload;
 }

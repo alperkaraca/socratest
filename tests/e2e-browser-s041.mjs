@@ -1446,10 +1446,18 @@ async function runE2E() {
       api.finishDialogue();
       await new Promise(r => setTimeout(r, 150));
 
+      // Explicitly confirm the saved tentative memory records via the real Memory Modal UI ("Onayla")
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
       // Start dialogue 2 on a related topic so live index.html calls planKnowledgeStrategyForTurn with real Sprint 06.1 s06Memory
-      await api.startDialogue(null, "Ahlaki ödev ve faydacılık");
+      await api.startDialogue(null, "Dürüstlük ve ahlaki ödev");
       await new Promise(r => setTimeout(r, 120));
-      await api.handleSubmitCustomAnswer("Ahlaki ödev ve insan onuru sonuç hesabından önce gelir.", []);
+      await api.handleSubmitCustomAnswer("Dürüstlük, toplumsal güven ve ahlaki ödev sonuç hesabından önce gelir.", []);
       await new Promise(r => setTimeout(r, 140));
       const memCountWhenAuthorized = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length || 0;
 
@@ -1583,6 +1591,183 @@ async function runE2E() {
 
     assert.equal(s07AuditE2E.absHasCitationLink, false, "Yetersiz kanıt/alan dışı sorguda sıfır kaynak atfı üretilmeli");
     console.log("✔ E2E-33: Yetersiz kanıt durumunda çekimserlik ve sıfır bilgi iddiası doğrulandı");
+
+    // 34–36. Sprint 07 Final Merge Gate Real Chromium E2E:
+    // E2E-34: Multi-turn synthetic canary outbound /api/socratest inspection (0 unauthorized occurrences)
+    // E2E-35: Separate authorized transmission test & immediate revocation/deletion guard
+    // E2E-36: Retrieval abstention on irrelevant/tentative memories (0 items, no .slice fallback)
+    const s07GateE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      const canary = "CANARY_E2E_ZETA_8421";
+
+      // Delete prior test memories via UI so CANARY_E2E_ZETA_8421 is isolated, then enable local_only + usePriorMemoryInDialogues=true, sendPriorContextToLlm=false
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      for (let i = 0; i < 12; i++) {
+        const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+        if (!delBtn) break;
+        delBtn.click();
+        await new Promise(r => setTimeout(r, 30));
+      }
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+      const useToggle = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useToggle && !useToggle.checked) {
+        useToggle.checked = true;
+        useToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const llmToggle = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+      if (llmToggle && llmToggle.checked) {
+        llmToggle.checked = false;
+        llmToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+
+      // Dialogue 1 (local): store confirmed memory containing unique synthetic canary on "ahlaki ödev ve dürüstlük"
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview(canary + " ahlaki ödev ve dürüstlük sonuçtan üstündür.");
+      await new Promise(r => setTimeout(r, 80));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview("Çünkü " + canary + " insan onuru ve ahlaki ödev evrenseldir.");
+      await new Promise(r => setTimeout(r, 80));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 140));
+
+      // Verify tentative canary is NOT promoted before explicit confirmation
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük her koşulda korunmalıdır.", []);
+      await new Promise(r => setTimeout(r, 110));
+      const tentativeCanaryUsed = (k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems || []).some(m => String(m.summaryTr || "").includes(canary));
+
+      // Explicitly confirm canary memory in Memory Modal UI ("Onayla")
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Intercept /api/socratest in hybrid mode across MULTIPLE turns with sendPriorContextToLlm = FALSE
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedBodiesOff = [];
+      const capturedBodiesOn = [];
+      let captureBucket = capturedBodiesOff;
+
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const rawBody = String(opts.body || "");
+          captureBucket.push(rawBody);
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              stageLabel: "Sorgulama",
+              reflection: "Ödev ve dürüstlük ilkesini inceliyoruz.",
+              question: "Ödev ile sonuç çatıştığında hangi ilke önceliklidir?",
+              context: "Bağlam.",
+              options: [
+                { label: "Ödev önceliklidir", intent: "a", delta: {} },
+                { label: "Sonuç önceliklidir", intent: "b", delta: {} },
+                { label: "Bağlama bağlıdır", intent: "c", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+
+      let localQuestionHasCanary = false;
+      let unauthorizedCanaryHits = 0;
+      let authorizedCanaryHits = 0;
+      let abstainedOnIrrelevantCount = -1;
+
+      try {
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 130));
+        // Turn 1: triggers memory-grounded local question AND sends hybrid request
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük her koşulda korunmalıdır.", []);
+        await new Promise(r => setTimeout(r, 140));
+        const qAfterTurn1 = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+        localQuestionHasCanary = qAfterTurn1.includes(canary) || String(k.lastKnowledgePlan?.effectiveStrategy?.selected?.questionText || "").includes(canary);
+
+        // Turn 2: Turn 1's memory-grounded question is now in state.transcript! Outbound payload MUST STILL have ZERO canary occurrences!
+        await api.handleSubmitCustomAnswer("İnsan onuru çoğunluk yararı için feda edilemez.", []);
+        await new Promise(r => setTimeout(r, 140));
+
+        unauthorizedCanaryHits = capturedBodiesOff.filter(b => b.includes(canary)).length;
+
+        // E2E-35: Enable sendPriorContextToLlm = TRUE -> authorized transmission MUST include canary in bounded memoryContext
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleOn = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleOn && !llmToggleOn.checked) {
+          llmToggleOn.checked = true;
+          llmToggleOn.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        captureBucket = capturedBodiesOn;
+        await api.handleSubmitCustomAnswer("Dürüstlük ve ahlaki ödev ilkesini sürdürüyorum.", []);
+        await new Promise(r => setTimeout(r, 140));
+        authorizedCanaryHits = capturedBodiesOn.filter(b => b.includes(canary)).length;
+
+        // Revoke sendPriorContextToLlm = FALSE again
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleOff2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleOff2 && llmToggleOff2.checked) {
+          llmToggleOff2.checked = false;
+          llmToggleOff2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        // E2E-36: Retrieval abstention on completely unrelated topic (NO .slice(0,3) fallback!)
+        api.setEngineMode("local");
+        await api.startDialogue(null, "Kuantum bilgisayarlarda hata düzeltme kodları");
+        await new Promise(r => setTimeout(r, 120));
+        await api.handleSubmitCustomAnswer("Kuantum kübit gürültüsü fiziksel donanım sorunudur.", []);
+        await new Promise(r => setTimeout(r, 120));
+        abstainedOnIrrelevantCount = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length ?? 0;
+      } finally {
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+
+      return {
+        tentativeCanaryUsed,
+        offRequestCount: capturedBodiesOff.length,
+        onRequestCount: capturedBodiesOn.length,
+        localQuestionHasCanary,
+        unauthorizedCanaryHits,
+        authorizedCanaryHits,
+        abstainedOnIrrelevantCount
+      };
+    })()`);
+
+    assert.equal(s07GateE2E.tentativeCanaryUsed, false, "Onaylanmamış tentative kanarya hafızası asla confirmed olarak terfi ettirilmemeli");
+    assert.ok(s07GateE2E.offRequestCount >= 2, "Çok turlu hibrit istekler yakalanmalı");
+    assert.equal(s07GateE2E.localQuestionHasCanary, true, "Yerel diyalog deneyimi izinli hafıza sorusunu korumalı");
+    assert.equal(s07GateE2E.unauthorizedCanaryHits, 0, "sendPriorContextToLlm kapalıyken tüm çok turlu /api/socratest gövdelerinde SIFIR kanarya sızıntısı olmalı");
+    console.log("✔ E2E-34: Gerçek Chromium çok turlu sentetik kanarya denetimi (0 yetkisiz sızıntı, yerel deneyim korundu) doğrulandı");
+
+    assert.ok(s07GateE2E.onRequestCount >= 1 && s07GateE2E.authorizedCanaryHits >= 1, "sendPriorContextToLlm açıkken yetkili sınırlı hafıza aktarımı çalışmalı");
+    console.log("✔ E2E-35: Ayrı sendPriorContextToLlm izniyle yetkili hafıza aktarımı ve anında iptal doğrulandı");
+
+    assert.equal(s07GateE2E.abstainedOnIrrelevantCount, 0, "İlgisiz konuda Sprint 06.1 çekimserliğine uyulmalı (0 hafıza öğesi, keyfi .slice fallback yok)");
+    console.log("✔ E2E-36: İlgisiz konuda bellek geri getirme çekimserliği (0 öğe) doğrulandı");
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

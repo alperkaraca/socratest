@@ -22,6 +22,7 @@ import {
   retrievePhilosophicalKnowledge,
   runKnowledgeReasoningTurn,
   selectKnowledgeEnhancedSadeStrategy,
+  sanitizeOutboundSocratestPayload,
   analyzePhilosophicalAffinitiesV2,
   verifyCitationSupport,
   scanExternalTextSecurity,
@@ -44,13 +45,18 @@ function safeUrl(url = "") {
 
 /**
  * Extract strictly authorized personal memory items from the live Sprint 06.1 memory controller.
- * Respects current consent, confirmation, retraction, deletion, supersession, revision, and full_local mode.
+ * Final Merge Gate §2:
+ *  - STRICTLY respects Sprint 06.1 retrieval planner abstention (NO arbitrary `.slice(0, 3)` fallback).
+ *  - Preserves exact ownership, attribution, confirmation, revision, and consent metadata.
+ *  - NEVER promotes `tentative` or unconfirmed memories to `confirmed`.
  */
-function resolveAuthorizedSprint06Memory(memoryController, { currentText = "", currentTopic = "", currentDialogueId = "", isFullLocalMode = false } = {}) {
+export function resolveAuthorizedSprint06Memory(memoryController, { currentText = "", currentTopic = "", currentDialogueId = "", isFullLocalMode = false } = {}) {
   if (!memoryController || typeof memoryController.getSnapshot !== "function") {
     return {
       privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
-      authorizedItems: []
+      authorizedItems: [],
+      abstained: true,
+      abstentionReason: "missing_memory_controller"
     };
   }
 
@@ -66,7 +72,9 @@ function resolveAuthorizedSprint06Memory(memoryController, { currentText = "", c
     if (!allowDialogue) {
       return {
         privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
-        authorizedItems: []
+        authorizedItems: [],
+        abstained: true,
+        abstentionReason: "dialogue_memory_consent_disabled"
       };
     }
 
@@ -74,65 +82,128 @@ function resolveAuthorizedSprint06Memory(memoryController, { currentText = "", c
       ? snap.memories
       : (Array.isArray(snap?.positions) ? snap.positions : []);
 
-    const isEligibleRecord = (p) => {
-      if (!p || typeof p !== "object") return false;
-      const st = String(p.status || "").toLowerCase();
-      if (p.deleted === true || p.retracted === true || Boolean(p.supersededBy) || Boolean(p.supersededByMemoryId)) return false;
-      if (["deleted", "retracted", "superseded", "archived", "rejected", "unconfirmed"].includes(st)) return false;
-      const conf = String(p.confirmationStatus || "").toLowerCase();
-      const confirmedOk = p.confirmed === true || conf === "user_confirmed" || conf === "confirmed" || conf === "user_corrected_and_confirmed" || (conf === "tentative_user_statement" && !p.llmGeneratedOnly && p.attribution === "self") || st === "confirmed" || st === "active_confirmed";
-      return confirmedOk;
-    };
+    // Strictly rely on Sprint 06.1's actual cross-dialogue planner; if it abstains or returns nothing, return [].
+    if (typeof memoryController.planAuthorizedCrossDialogueContext !== "function") {
+      return {
+        privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: allowLlm },
+        authorizedItems: [],
+        abstained: true,
+        abstentionReason: "missing_cross_dialogue_planner"
+      };
+    }
 
-    // Use Sprint 06.1's actual cross-dialogue planner to enforce retraction, deletion, revision & consent
+    const ctx = memoryController.planAuthorizedCrossDialogueContext({
+      currentText,
+      currentTopic,
+      currentDialogueId,
+      isFullLocalMode
+    });
+
+    if (!ctx || ctx.authorized !== true || ctx.trace?.abstained === true) {
+      return {
+        privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: allowLlm },
+        authorizedItems: [],
+        abstained: true,
+        abstentionReason: ctx?.trace?.reason || "planner_abstained"
+      };
+    }
+
     let plannedItems = [];
-    if (typeof memoryController.planAuthorizedCrossDialogueContext === "function") {
-      const ctx = memoryController.planAuthorizedCrossDialogueContext({
-        currentText,
-        currentTopic,
-        currentDialogueId,
-        isFullLocalMode
-      });
-      if (ctx && ctx.authorized) {
-        if (Array.isArray(ctx.retrievedItems) && ctx.retrievedItems.length > 0) {
-          plannedItems = ctx.retrievedItems;
-        } else if (Array.isArray(ctx.trace?.retrieved) && ctx.trace.retrieved.length > 0) {
-          const idSet = new Set(ctx.trace.retrieved);
-          plannedItems = allRecords.filter(r => idSet.has(r.memoryId || r.positionId || r.id) && isEligibleRecord(r));
-        }
-      }
+    if (Array.isArray(ctx.retrievedItems) && ctx.retrievedItems.length > 0) {
+      plannedItems = ctx.retrievedItems;
+    } else if (Array.isArray(ctx.trace?.retrieved) && ctx.trace.retrieved.length > 0) {
+      const idSet = new Set(ctx.trace.retrieved);
+      plannedItems = allRecords.filter(r => r && idSet.has(r.memoryId || r.positionId || r.id));
     }
 
-    // Fallback to active confirmed non-retracted memories in repo snapshot when consent is active
-    if (plannedItems.length === 0 && allRecords.length > 0) {
-      plannedItems = allRecords.filter(isEligibleRecord).slice(0, 3);
+    if (plannedItems.length === 0) {
+      return {
+        privacyPreferences: { usePriorMemoryInDialogues: true, sendPriorContextToLlm: allowLlm },
+        authorizedItems: [],
+        abstained: true,
+        abstentionReason: "planner_returned_empty"
+      };
     }
 
-    const normalized = plannedItems.map(item => ({
-      memoryId: item.memoryId || item.positionId || item.id,
-      summaryTr: item.originalUserWording || item.position || item.normalizedInterpretation || item.effectiveText || item.textTr || item.text || item.summaryTr || "",
-      confirmed: true,
-      confirmationStatus: "confirmed",
-      status: "confirmed",
-      retracted: Boolean(item.retracted),
-      deleted: Boolean(item.deleted),
-      supersededBy: item.supersededBy || null,
-      attribution: item.attribution || "user",
-      revision: item.revision ?? item.sourceRevision ?? 1
-    })).filter(it => it.summaryTr.length > 0 && !it.retracted && !it.deleted && !it.supersededBy);
+    // Preserve exact confirmation/status/attribution/ownership/revision/consent metadata — NEVER promote tentative!
+    const normalized = plannedItems
+      .filter(item => item && typeof item === "object")
+      .map(item => {
+        const rawStatus = String(item.status || "").toLowerCase();
+        const rawConf = String(item.confirmationStatus || "").toLowerCase();
+        const isTentative =
+          rawStatus === "tentative" ||
+          rawConf === "tentative_user_statement" ||
+          rawConf === "llm_tentative_unconfirmed" ||
+          item.llmGeneratedOnly === true;
+        const isExplicitlyConfirmed = !isTentative && (
+          item.confirmed === true ||
+          rawStatus === "confirmed" ||
+          rawStatus === "active_confirmed" ||
+          rawConf === "confirmed" ||
+          rawConf === "user_confirmed" ||
+          rawConf === "user_corrected_and_confirmed"
+        );
+        return {
+          memoryId: item.memoryId || item.positionId || item.id,
+          summaryTr: String(item.originalUserWording || item.position || item.normalizedInterpretation || item.effectiveText || item.textTr || item.text || item.summaryTr || "").trim(),
+          confirmed: isExplicitlyConfirmed,
+          confirmationStatus: item.confirmationStatus || (isExplicitlyConfirmed ? "user_confirmed" : "tentative_user_statement"),
+          status: item.status || (isExplicitlyConfirmed ? "confirmed" : "tentative"),
+          retracted: Boolean(item.retracted) || rawStatus === "retracted",
+          deleted: Boolean(item.deleted) || rawStatus === "deleted",
+          supersededBy: item.supersededBy || item.supersededByMemoryId || null,
+          supersededByMemoryId: item.supersededByMemoryId || item.supersededBy || null,
+          attribution: item.attribution || "self",
+          ownerUserId: item.ownerUserId || null,
+          accountScope: item.accountScope || "local_device",
+          consentEventId: item.consentEventId || null,
+          epistemicCategory: item.epistemicCategory || null,
+          llmGeneratedOnly: Boolean(item.llmGeneratedOnly),
+          revision: item.memoryRevision ?? item.revision ?? item.sourceRevision ?? 1,
+          currentRevision: item.currentRevision ?? item.memoryRevision ?? item.revision ?? 1
+        };
+      })
+      .filter(it => it.summaryTr.length > 0 && it.confirmed === true && !it.retracted && !it.deleted && !it.supersededBy);
 
     return {
       privacyPreferences: {
         usePriorMemoryInDialogues: true,
         sendPriorContextToLlm: allowLlm
       },
-      authorizedItems: normalized
+      authorizedItems: normalized,
+      abstained: normalized.length === 0,
+      abstentionReason: normalized.length === 0 ? "no_eligible_confirmed_items" : null
     };
   } catch (_) {
     return {
       privacyPreferences: { usePriorMemoryInDialogues: false, sendPriorContextToLlm: false },
-      authorizedItems: []
+      authorizedItems: [],
+      abstained: true,
+      abstentionReason: "memory_resolution_error"
     };
+  }
+}
+
+function collectHistoricalMemoryTexts(memoryController) {
+  if (!memoryController || typeof memoryController.getSnapshot !== "function") return [];
+  try {
+    const snap = memoryController.getSnapshot();
+    const records = Array.isArray(snap?.memories)
+      ? snap.memories
+      : (Array.isArray(snap?.positions) ? snap.positions : []);
+    const texts = [];
+    for (const r of records) {
+      if (!r || typeof r !== "object") continue;
+      for (const field of [r.originalUserWording, r.position, r.normalizedInterpretation, r.effectiveText, r.summaryTr, r.text]) {
+        if (typeof field === "string" && field.trim().length >= 8) {
+          texts.push(field.trim());
+        }
+      }
+    }
+    return texts;
+  } catch (_) {
+    return [];
   }
 }
 
@@ -695,6 +766,11 @@ export function createSprint07KnowledgeController(options = {}) {
     ontology,
     planKnowledgeStrategyForTurn,
     buildHybridKnowledgePayload,
+    sanitizeOutboundPayload: (payload, { allowHistoricalMemoryToLlm = false, memoryController = null } = {}) =>
+      sanitizeOutboundSocratestPayload(payload, {
+        allowHistoricalMemoryToLlm,
+        historicalMemoryTexts: collectHistoricalMemoryTexts(memoryController)
+      }),
     renderDialogueKnowledgeNotesHTML,
     renderResultKnowledgeEnrichmentHTML,
     getPhilosopherVerifiedWorksHTML,

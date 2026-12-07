@@ -1,10 +1,21 @@
 {
   "suite": "eval:knowledge:retrieval",
   "version": "7.0.0",
-  "methodologyNoteTr": "Metrikler birim (unitId) düzeyinde altın yargılarla hesaplanmıştır. Hit Rate@K, Precision@K, Precision-over-Returned, gerçek Recall@K (hitCount / |goldUnitIds|), MRR, IDCG(|goldUnitIds|) tabanlı NDCG@K, Doğru Çekimserlik ve Desteksiz Atıf Oranı ayrı ayrı raporlanır. Önceki (hatalı Recall@3) raporlar evaluation/historical-v7.0.0-pre-audit/ altında korunmaktadır.",
+  "datasetProvenance": {
+    "challengeSetType": "developer_authored_challenge_set",
+    "isExternalIndependentValidation": false,
+    "authorshipDisclosureTr": "tr-knowledge-challenge-holdout-v1.json korpus ifadelerinden ayrı yazılmış geliştirici kaynaklı dahili bir zorlu test paketidir; bağımsız dış uzman değerlendirmesi (independent external validation) değildir."
+  },
+  "verificationLevelsDistinction": {
+    "bibliographicVerification": "28 kaynağın yazar, eser adı, sürüm, çevirmen, lisans ve canlı URL hedefi doğrulandı (19 birincil kamu malı / 9 ikincil SEP).",
+    "structuredCorpusIdentityVerification": "unitId + passageId + sourceId + attributedAuthor + bibliographicMetadataHash + analyticalSummaryHash ve ters anlam/niceleyici/kip reddi doğrulandı.",
+    "originalTextSemanticSupport": "Orijinal tam metinler henüz hash'lenmemiştir (sourceDocumentHash: null, originalFullTextsHashed: 0) ve tam metin anlamsal gerektirimi (semanticEntailmentVerified: false) henüz doğrulanmamıştır."
+  },
+  "methodologyNoteTr": "Metrikler birim (unitId) düzeyinde altın yargılarla hesaplanmıştır. Hit Rate@K, Precision@K, Precision-over-Returned, gerçek Recall@K (hitCount / |goldUnitIds|), MRR, IDCG(|goldUnitIds|) tabanlı NDCG@K, Doğru Çekimserlik ve Desteksiz Atıf Oranı ayrı ayrı raporlanır. Mevcut geri getirme sınırlamaları (ör. sert negatif çekimserlik 7/10, P@3 0.3889, R@3 0.6222) olduğu gibi şeffaf biçimde korunur. Önceki (hatalı Recall@3) raporlar evaluation/historical-v7.0.0-pre-audit/ altında saklanmaktadır.",
   "tracks": {
     "corpus_lookup_regression": {
-      "isIndependentEvidence": false,
+      "trackNature": "corpus_lookup_regression",
+      "isExternalIndependentValidation": false,
       "hybrid": {
         "mode": "hybrid",
         "k": 3,
@@ -25,7 +36,8 @@
       }
     },
     "paraphrase_generalization": {
-      "isIndependentEvidence": true,
+      "trackNature": "developer_authored_paraphrase_challenge",
+      "isExternalIndependentValidation": false,
       "hybrid": {
         "mode": "hybrid",
         "k": 3,
@@ -257,7 +269,8 @@
       }
     },
     "hard_negative_retrieval": {
-      "isIndependentEvidence": true,
+      "trackNature": "developer_authored_hard_negative_challenge",
+      "isExternalIndependentValidation": false,
       "hybrid": {
         "mode": "hybrid",
         "k": 3,
@@ -386,8 +399,9 @@
         ]
       }
     },
-    "independent_holdout": {
-      "isIndependentEvidence": true,
+    "developer_holdout_challenge": {
+      "trackNature": "developer_authored_holdout_challenge",
+      "isExternalIndependentValidation": false,
       "hybrid": {
         "mode": "hybrid",
         "k": 3,
