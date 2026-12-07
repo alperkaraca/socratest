@@ -1,5 +1,4 @@
-import { webcrypto as nodeWebCrypto } from "node:crypto";
-const activeCrypto = globalThis.crypto || nodeWebCrypto;
+const activeCrypto = globalThis.crypto;
 /**
  * Socratest Sprint 06 — Server-Side Account & Session Authentication Architecture (§8, §34)
  *
