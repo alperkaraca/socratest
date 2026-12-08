@@ -130,6 +130,7 @@ import {
   selectSocraticStrategy,
   isActionableLiveStrategy,
   applySadeStrategyToDialogueNode,
+  requiresWrittenExample,
   buildAlignedOptionsForStrategyQuestion,
   buildAlignedStageTagForStrategy,
   verifyStrategyTraceReplay
@@ -249,6 +250,7 @@ export {
   isActionableLiveStrategy,
   applySadeStrategyToDialogueNode,
   buildAlignedOptionsForStrategyQuestion,
+  requiresWrittenExample,
   buildAlignedStageTagForStrategy,
   verifyStrategyTraceReplay
 };
@@ -545,6 +547,7 @@ export {
   REASONING_MODES,
   KNOWLEDGE_SOCRATIC_STRATEGIES,
   selectKnowledgeSocraticStrategy,
+  pickNonRepeatingQuestion,
   runKnowledgeReasoningTurn,
   verifyKnowledgeTraceIntegrity,
   AFFINITY_ENGINE_V2_VERSION,

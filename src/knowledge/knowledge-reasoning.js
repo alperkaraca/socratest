@@ -311,12 +311,14 @@ export function selectKnowledgeSocraticStrategy({ retrieval, admissibleUnits = [
   };
 }
 
-function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []) {
+export function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []) {
+  const normalize = (question) => String(question || "").normalize("NFKC")
+    .replace(/\s+/gu, " ").replace(/[.?!]+\s*$/u, "").trim().toLocaleLowerCase("tr-TR");
   const askedSet = new Set(
-    (previouslyAskedQuestions || []).map(q => String(typeof q === "string" ? q : (q?.questionText || "")).trim().toLocaleLowerCase("tr-TR"))
+    previouslyAskedQuestions.map(q => normalize(typeof q === "string" ? q : q?.questionText))
   );
   for (const cand of candidates) {
-    const norm = String(cand || "").trim().toLocaleLowerCase("tr-TR");
+    const norm = normalize(cand);
     if (norm && !askedSet.has(norm)) return cand;
   }
   const fallbackPool = [
@@ -326,9 +328,9 @@ function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []
     "Bu ilkenin istisnasız geçerli olamayacağı somut bir durum düşünülebilir mi?"
   ];
   for (const fb of fallbackPool) {
-    if (!askedSet.has(fb.toLocaleLowerCase("tr-TR"))) return fb;
+    if (!askedSet.has(normalize(fb))) return fb;
   }
-  return candidates[0] || fallbackPool[0];
+  return null;
 }
 
 /**
@@ -338,7 +340,9 @@ function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []
 function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, conflictAnalysis, authorizedMemoryItems = [], previouslyAskedQuestions = []) {
   const top = admissibleUnits[0];
   if (!top) {
-    return "Bu kavramı kendi yaşam deneyimin açısından nasıl tanımlarsın ve bu tanımın sınırları nerede başlar?";
+    return pickNonRepeatingQuestion([
+      "Bu kavramı kendi yaşam deneyimin açısından nasıl tanımlarsın ve bu tanımın sınırları nerede başlar?"
+    ], previouslyAskedQuestions);
   }
 
   const axis = conflictAnalysis?.conflicts?.[0]?.stanceAxis || top.stanceAxis || null;
@@ -614,10 +618,12 @@ export function selectKnowledgeEnhancedSadeStrategy({
     };
   }
 
-  if (knowledgeTurn.abstained || knowledgeTurn.citations.length === 0) {
+  if (knowledgeTurn.abstained || knowledgeTurn.citations.length === 0 || !knowledgeTurn.socraticQuestionTr) {
     return {
       precedenceWinner: baseStrategy ? "base_sade_fallback" : "none",
-      reason: "no_admissible_verified_knowledge",
+      reason: knowledgeTurn.abstained || knowledgeTurn.citations.length === 0
+        ? "no_admissible_verified_knowledge"
+        : "knowledge_questions_exhausted",
       effectiveStrategy: baseStrategy,
       knowledgeInfluencedQuestion: false,
       knowledgeTurn

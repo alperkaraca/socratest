@@ -1,4 +1,4 @@
-import { runKnowledgeReasoningTurn } from "../src/knowledge/knowledge-reasoning.js";
+import { runKnowledgeReasoningTurn, selectKnowledgeEnhancedSadeStrategy } from "../src/knowledge/knowledge-reasoning.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -177,25 +177,21 @@ test("P1-1 & P1-2: Normal kullanıcı bağlamında s06Memory.bindEvents, mobil m
   );
 });
 
-test("P0-1.2: Bilgi tabanlı ardışık turlarda aynı karşı-örnek sorusu asla tekrar etmez", () => {
+test("P0-1.2: Bilgiye dayalı adaylar ve yedekler tükenince soru tekrarlanmaz", () => {
   const statement = "Yaşamın anlamını insan kendi eylemleri ve seçimleriyle bizzat kurar.";
-  const t1 = runKnowledgeReasoningTurn(statement, { previouslyAskedQuestions: [] });
-  assert.ok(t1.socraticQuestionTr && t1.socraticQuestionTr.length > 20);
-
-  const t2 = runKnowledgeReasoningTurn(statement, {
-    previouslyAskedQuestions: [t1.socraticQuestionTr]
-  });
-  assert.ok(t2.socraticQuestionTr && t2.socraticQuestionTr.length > 20);
-  assert.notEqual(
-    t2.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"),
-    t1.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"),
-    "2. turda 1. turdaki soru birebir tekrar etmemeli"
-  );
-
-  const t3 = runKnowledgeReasoningTurn(statement, {
-    previouslyAskedQuestions: [t1.socraticQuestionTr, t2.socraticQuestionTr]
-  });
-  assert.ok(t3.socraticQuestionTr && t3.socraticQuestionTr.length > 20);
-  assert.notEqual(t3.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"), t1.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"));
-  assert.notEqual(t3.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"), t2.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"));
+  const history = [];
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { socraticQuestionTr } = runKnowledgeReasoningTurn(statement, { previouslyAskedQuestions: history });
+    if (socraticQuestionTr === null) break;
+    assert.ok(!history.includes(socraticQuestionTr), "Geçmişteki bir soru yeniden seçilmemeli");
+    history.push(socraticQuestionTr);
+  }
+  assert.ok(history.length >= 4 && history.length < 12, "Aday havuzu sonlu olmalı ve birden fazla soru üretmeli");
+  const baseStrategy = { selected: { strategyType: "clarify_scope", questionText: "Burada temel ilken nedir?" } };
+  const plan = selectKnowledgeEnhancedSadeStrategy({ userStatement: statement, baseStrategy, previouslyAskedQuestions: history });
+  assert.equal(plan.knowledgeTurn.socraticQuestionTr, null);
+  assert.equal(plan.knowledgeTurn.externalSafeQuestionTr, null);
+  assert.equal(plan.knowledgeInfluencedQuestion, false);
+  assert.equal(plan.reason, "knowledge_questions_exhausted");
+  assert.equal(plan.effectiveStrategy, baseStrategy);
 });
