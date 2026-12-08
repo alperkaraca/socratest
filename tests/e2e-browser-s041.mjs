@@ -2909,6 +2909,116 @@ async function runE2E() {
     assert.equal(learnedFlow.apiCalls, 2);
     console.log("✔ E2E-49: Öğrenen modelin seçimi, dayanaklar, geri alma, tekrar/düzeltme önceliği ve yerel/hibrit akış doğrulandı");
 
+    // An HTTP origin is required to exercise actual Chromium sessionStorage.
+    const feedbackServer = http.createServer((request, response) => {
+      if (request.url !== "/") {
+        response.writeHead(204).end();
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(standaloneHtml);
+    });
+    await new Promise(resolve => feedbackServer.listen(0, "127.0.0.1", resolve));
+    const feedbackOrigin = `http://127.0.0.1:${feedbackServer.address().port}/`;
+    const feedbackFlow = await (async () => {
+      try {
+        await cdp.send("Page.navigate", { url: feedbackOrigin });
+        const ready = await evalJs(`(async () => {
+          for (let i = 0; i < 60; i++) {
+            if (location.href === ${JSON.stringify(feedbackOrigin)} && window.__socratestTestApi) return true;
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          return false;
+        })()`);
+        assert.equal(ready, true);
+        return await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const opening = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const originalFetch = window.fetch;
+      let requests = 0;
+      const readStore = () => JSON.parse(sessionStorage.getItem("socratest_follow_up_feedback_v1"));
+      const feedbackButtons = () => [...document.querySelectorAll("[data-follow-up-rating]")];
+      const report = () => {
+        api.renderReasoningDrawer();
+        const details = document.getElementById("followUpQualitySummary");
+        details.querySelector("summary").click();
+        return [...details.querySelectorAll("li")].map(li => li.innerText.replace(/\\s+/g, " ").trim());
+      };
+      const start = async () => {
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+        api.getState().dialogueMode = "quick";
+        await api.startDialogue(null, opening);
+      };
+
+      try {
+        window.fetch = (...args) => {
+          requests++;
+          return originalFetch(...args);
+        };
+        await start();
+        await api.handleSubmitCustomAnswer("Dün okulda ciddi zarar doğduğu için bunu önemsiyorum.", []);
+        const single = feedbackButtons().length;
+        const unvoted = readStore();
+        await api.handleSubmitCustomAnswer("Bugün hastanede bekleme riski arttı. Bu yüzden kararı erteledim.", []);
+        const model = api.getState().currentNode.adaptiveFollowUp?.modelVersion;
+        const editor = document.getElementById("customAnswerInput");
+        editor.value = "Kaybolmaması gereken taslak";
+        const [helpful, unhelpful] = feedbackButtons();
+        helpful.click();
+        helpful.click();
+        const duplicate = readStore();
+        const draftPreserved = document.getElementById("customAnswerInput").value === "Kaybolmaması gereken taslak";
+        unhelpful.click();
+        const changed = readStore();
+        const pressed = unhelpful.getAttribute("aria-pressed");
+        api.handleStepBack();
+        const undone = readStore();
+
+        await api.handleSubmitCustomAnswer("Dürüstlük ve güven zarar görür, dolayısıyla bunu istemem.", []);
+        const mixedQuestion = api.getState().currentNode.question;
+        const mixedProfile = document.getElementById("dialogueReasoningProfile").textContent;
+        const mixedButtons = feedbackButtons().length;
+
+        await start();
+        await api.handleSubmitCustomAnswer("Gerçeği söylemek ciddi zarar doğurabilir. Bu yüzden beklerim.", []);
+        await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
+        const standard = api.getState().currentNode.question;
+        feedbackButtons()[0].click();
+        const stored = readStore();
+        return { single, unvoted, model, duplicate, draftPreserved, changed, pressed, undone, mixedQuestion,
+          mixedProfile, mixedButtons, standard, stored, report: report(), requests };
+      } finally {
+        window.fetch = originalFetch;
+      }
+        })()`);
+      } finally {
+        feedbackServer.close();
+        feedbackServer.closeAllConnections();
+      }
+    })();
+    assert.equal(feedbackFlow.single, 0);
+    assert.equal(feedbackFlow.unvoted, null);
+    assert.equal(feedbackFlow.model, "follow-up-selection-v1");
+    assert.deepEqual(feedbackFlow.duplicate.model, { helpful: 1, unhelpful: 0 });
+    assert.equal(feedbackFlow.draftPreserved, true);
+    assert.deepEqual(feedbackFlow.changed.model, { helpful: 0, unhelpful: 1 });
+    assert.equal(feedbackFlow.pressed, "true");
+    assert.deepEqual(feedbackFlow.undone.model, { helpful: 0, unhelpful: 0 });
+    assert.match(feedbackFlow.mixedQuestion, /farklı dayanaklar/);
+    assert.match(feedbackFlow.mixedProfile, /Birden çok gerekçe türü/);
+    assert.equal(feedbackFlow.mixedButtons, 0);
+    assert.match(feedbackFlow.standard, /hangisine öncelik/);
+    assert.deepEqual(feedbackFlow.stored, {
+      model: { helpful: 0, unhelpful: 0 },
+      standard: { helpful: 1, unhelpful: 0 }
+    });
+    assert.deepEqual(feedbackFlow.report, [
+      "Modelin seçtiği soru · Henüz değerlendirme yok",
+      "08.4 örüntü sorusu · 1/1 yararlı · 0 yararlı değil"
+    ]);
+    assert.equal(feedbackFlow.requests, 0);
+    console.log("✔ E2E-50: Doğal gerekçeler, iki soru yolunda değerlendirme, taslak, geri alma, yerel özet ve sıfır ağ isteği doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

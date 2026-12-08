@@ -300,6 +300,12 @@
       .welcome-hero .welcome-intro { margin-bottom: 1.25rem; }
       .welcome-hero .welcome-modes { margin-bottom: 1rem; }
     }
+
+    [data-follow-up-rating][aria-pressed="true"] {
+      background: var(--gold-soft);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--gold);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-hidden">
@@ -659,6 +665,8 @@
       pickNonRepeatingQuestion,
       buildAnswerGroundedFollowUp,
       buildPatternGroundedCandidates,
+      createFollowUpFeedback,
+      followUpFeedbackPath,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
       buildAlignedStageTagForStrategy,
@@ -4320,11 +4328,23 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    const followUpFeedback = createFollowUpFeedback((() => {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return null;
+      }
+    })());
+
     function handleStepBack() {
       if (state.isLoading || !state.historySnapshots.length) return;
       state.sessionEpoch += 1;
       state.semanticRequestSeq += 1;
       const prev = state.historySnapshots.pop();
+      const abandonedNode = state.currentNode;
+      if (abandonedNode?.followUpRating) {
+        followUpFeedback.change(followUpFeedbackPath(abandonedNode.adaptiveFollowUp), abandonedNode.followUpRating, null);
+      }
       state.stage = prev.stage;
       state.currentNode = prev.currentNode;
       state.vectors = prev.vectors;
@@ -4351,6 +4371,7 @@
       state.transcript = prev.transcript;
       updateAxiomBadge();
       render();
+      renderReasoningDrawer();
     }
 
     function clearResultRevealTimers() {
@@ -4999,6 +5020,22 @@
       `;
     }
 
+    function renderFollowUpFeedback(node) {
+      if (!followUpFeedbackPath(node.adaptiveFollowUp)) return "";
+
+      const rating = node.followUpRating;
+      return `
+        <div class="mt-4 pt-3 border-t text-xs" style="border-color: var(--border); color: var(--ink-secondary);">
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Bu takip sorusu yararlı mıydı?">
+            <span>Bu takip sorusu yararlı mıydı?</span>
+            <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="helpful" aria-pressed="${rating === "helpful"}">Yararlı</button>
+            <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="unhelpful" aria-pressed="${rating === "unhelpful"}">Yararlı değil</button>
+          </div>
+          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${rating ? "Geri bildirimin bu sekmeye kaydedildi." : "Geri bildirimin bu sekmede kalır."}</p>
+        </div>
+      `;
+    }
+
     function renderDialogueReasoningProfile() {
       const profile = buildDialogueReasoningProfile(state.transcript);
       if (!profile.length) return "";
@@ -5011,7 +5048,7 @@
             ${profile.map(group => `
               <div>
                 <h3 class="font-semibold" style="color: var(--ink);">${group.label} · ${group.evidence.length} yanıt</h3>
-                ${hasRecurringReasons(group.evidence) ? '<p class="mt-1 text-xs">Bu gerekçe türünü farklı adımlarda tekrar kullandın.</p>' : ""}
+                ${!group.mixed && hasRecurringReasons(group.evidence) ? '<p class="mt-1 text-xs">Bu gerekçe türünü farklı adımlarda tekrar kullandın.</p>' : ""}
                 <ul class="mt-1 space-y-1">
                   ${group.evidence.map(item => `
                     <li class="text-xs break-words">
@@ -5214,6 +5251,7 @@
                 <p class="mt-2">${escapeHtml(node.adaptiveFollowUp.explanation)}</p>
               </details>
             ` : ''}
+            ${renderFollowUpFeedback(node)}
           </div>
 
           ${optionsHTML ? `<div class="space-y-3 mb-5">
@@ -6410,6 +6448,13 @@
                   <div><strong>Argüman:</strong> Bileşen: ${arg?.components?.length || 0} · Toulmin: ${arg?.toulmin?.length || 0} · İlişki: ${arg?.relations?.length || 0} · Şema: ${arg?.schemes?.length || 0} · Safsata Riski: ${arg?.fallacies?.findings?.length || 0} · Karşı-Örnek: ${(arg?.counterexamples?.hypothetical?.length || 0) + (arg?.counterexamples?.formal?.countermodels?.length || 0)}</div>
                   ${arg?.grounded ? `<div><strong>Grounded Semantics:</strong> IN=${(arg.grounded.groundedExtension || []).length}, OUT=${(arg.grounded.outNodes || []).length}, UNDEC=${(arg.grounded.undecidedNodes || []).length}</div>` : ''}
                   ${(() => {
+                    const adaptive = state.currentNode?.adaptiveFollowUp;
+                    if (adaptive) {
+                      const label = adaptive.modelVersion ? "Model seçimi" : adaptive.kind === "reason_pattern" ? "Örüntü stratejisi" : "Yanıta dayalı takip";
+                      return `<div data-dev-active-strategy="true"><strong>Ekrandaki Strateji:</strong> ${label}</div>
+                        <div data-dev-active-question="true"><strong>Ekrandaki Soru:</strong> ${escapeHtml(adaptive.question)}</div>
+                        <div><strong>Gerekçe:</strong> ${escapeHtml(adaptive.explanation)}</div>`;
+                    }
                     const liveMeta = state.currentNode?.sadeStrategyMeta || state.activeStrategyTurn || null;
                     const shownSel = liveMeta || sel;
                     const shownLabel = liveMeta ? (STRATEGY_LABELS_TR[liveMeta.strategyType] || liveMeta.strategyLabelTr || liveMeta.strategyType) : stratLabel;
@@ -6437,7 +6482,23 @@
         </div>
       ` : "");
 
+      const feedback = followUpFeedback.summary();
+      const feedbackRows = [
+        ["Modelin seçtiği soru", feedback.model],
+        ["08.4 örüntü sorusu", feedback.standard]
+      ].map(([label, row]) => `
+        <li>
+          <span class="font-semibold">${label}</span> ·
+          ${row.rated ? `${row.helpful}/${row.rated} yararlı · ${row.unhelpful} yararlı değil` : "Henüz değerlendirme yok"}
+        </li>
+      `).join("");
+
       container.innerHTML = `
+        <details id="followUpQualitySummary" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
+          <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi</summary>
+          <ul class="space-y-1">${feedbackRows}</ul>
+          <p>Yalnızca bu sekmedeki gönüllü değerlendirmeler sayılır.</p>
+        </details>
         ${devPanelHTML}
         ${sadeGraphSummaryHTML}
 
@@ -6776,6 +6837,19 @@
         });
       } else if (state.view === "dialogue") {
         main.innerHTML = renderDialogue();
+        const ratingButtons = main.querySelectorAll("[data-follow-up-rating]");
+        const feedbackNode = state.currentNode;
+        ratingButtons.forEach(button => {
+          button.addEventListener("click", () => {
+            if (state.isLoading || state.currentNode !== feedbackNode) return;
+            const nextRating = button.dataset.followUpRating;
+            followUpFeedback.change(followUpFeedbackPath(feedbackNode.adaptiveFollowUp), feedbackNode.followUpRating, nextRating);
+            feedbackNode.followUpRating = nextRating;
+            ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+            document.getElementById("followUpFeedbackStatus").textContent = "Geri bildirimin bu sekmeye kaydedildi.";
+            renderReasoningDrawer();
+          });
+        });
         main.querySelectorAll("[data-option-index]").forEach(btn => {
           btn.addEventListener("click", () => {
             const idx = parseInt(btn.getAttribute("data-option-index"), 10);

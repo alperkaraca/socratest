@@ -1,4 +1,4 @@
-const REASON_MARKER = /(?:^|[^\p{L}])(?:(?:çünkü|zira)(?!\p{L})\s*:?|gerekçem(?:\s+şu)?\s*:)\s*/giu;
+const REASON_MARKER = /(?<!\p{L})(?:(?<after>(?:çünkü|zira)(?!\p{L})\s*:?|gerekçem(?:\s+şu)?\s*:)|(?<before>bu yüzden|dolayısıyla|nedeniyle|sebebiyle)|(?<suffix>\p{L}+[dt][ıiuü](?:ğ[ıiuü]\p{L}*|kl[ae]r[ıi])\s+için))(?!\p{L})\s*/giu;
 const WORD = /\p{L}+/gu;
 const REPORTED_SPEECH = /(?:dedi|diyor|der|söyler|söylüyor|savunur|savunuyor|öne sürer|ileri sürer|iddia eder)[\s,:;]*$/u;
 
@@ -11,22 +11,41 @@ const CLARIFICATION = {
 const REASON_PATTERNS = {
   evidence: /(?:gözlem|deneyim|kanıt|(?<!\p{L})veri(?:yi|ye|nin|den|de|ler\p{L}*)?(?!\p{L})|araştırma|ölçüm)/u,
   consequence: /(?:zarar|yarar|sonuç|risk|üzül|üzm|güven|acı çek)/u,
-  principle: /(?:dürüst|ahlak|adalet|ödev|ilke|yükümlülük|sorumluluk|insan onuru|hakk(?!ında)|haklar)/u
+  principle: /(?:dürüst|ahlak|adalet|ödev|ilke|yükümlülük|sorumluluk|insan onuru|(?<!\p{L})hak(?!\p{L})|hakk(?!ında)|haklar)/u
 };
 
 function findExplicitReason(answer) {
-  const markers = [...answer.matchAll(REASON_MARKER)];
+  const markers = [...answer.toLocaleLowerCase("tr-TR").matchAll(REASON_MARKER)];
   if (markers.length !== 1) return null;
 
   const [marker] = markers;
-  const precedingText = answer.slice(0, marker.index + 1);
+  const precedingText = answer.slice(0, marker.index);
   if (/“[^”]*$/u.test(precedingText)
     || /‘[^’]*$/u.test(precedingText)
     || (precedingText.match(/"/g)?.length || 0) % 2 !== 0
     || REPORTED_SPEECH.test(precedingText.toLocaleLowerCase("tr-TR"))) {
     return null;
   }
-  const quote = answer.slice(marker.index + marker[0].length).split(/[.!?;\n]/u, 1)[0].trim();
+
+  const followingText = answer.slice(marker.index + marker[0].length);
+  let quote;
+  if (marker.groups.after) {
+    quote = followingText.split(/[.!?;\n]/u, 1)[0].trim();
+  } else {
+    // A preceding cause must be followed by a conclusion in the same answer.
+    if (!/^\p{L}/u.test(followingText.replace(/^[,:;]\s*/u, ""))) return null;
+    const before = precedingText.trim().replace(/[.,;]+$/u, "").trimEnd();
+    if (before.endsWith("?")) return null;
+    const clause = before.split(/[.!?;\n,]/u).at(-1).trim();
+    const causalVerbLength = marker.groups.suffix?.match(/^\p{L}+/u)?.[0].length ?? 0;
+    quote = causalVerbLength
+      ? answer.slice(clause ? precedingText.lastIndexOf(clause) : marker.index, marker.index + causalVerbLength).trim()
+      : clause;
+    if (/[“”‘"«»]/u.test(quote)
+      || /(?:['’]?[ae] göre|\b(?:diyor|dedi|savunuyor|savunur)\b)/u.test(quote.toLocaleLowerCase("tr-TR"))) {
+      return null;
+    }
+  }
   const normalized = quote.toLocaleLowerCase("tr-TR");
   if ((quote.match(WORD)?.length || 0) < 2 || /^[“"‘]/u.test(quote)
     || /^(?:öyle|böyle|bence|herkes öyle|bilmiyorum)(?:\s|$)/u.test(normalized)) {
@@ -46,12 +65,20 @@ export function buildAnswerGroundedFollowUp(answerText, { clarifyUnmarked = fals
 
   const reason = findExplicitReason(answer);
   if (!reason) {
-    const hasMarker = answer.search(REASON_MARKER) !== -1;
+    const hasMarker = answer.toLocaleLowerCase("tr-TR").search(REASON_MARKER) !== -1;
     return hasMarker || clarifyUnmarked || (answer.match(WORD)?.length ?? 0) <= 4 ? CLARIFICATION : null;
   }
 
   const { quote, types: [type] } = reason;
   const basis = `“${quote}”`;
+  if (reason.types.length > 1) {
+    return {
+      kind: "reason",
+      quote,
+      question: `${basis} gerekçendeki farklı dayanaklar kararını nasıl etkiliyor?`,
+      explanation: "Yanıtındaki farklı dayanakların kararında nasıl rol oynadığını anlamak için soruyorum."
+    };
+  }
   if (type === "evidence") {
     return {
       kind: "reason",

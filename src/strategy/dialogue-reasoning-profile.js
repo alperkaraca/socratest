@@ -3,7 +3,8 @@ import { readExplicitReason } from "./answer-grounded-followup.js";
 const REASON_LABELS = {
   evidence: "Kanıt ve gözlem",
   consequence: "Sonuç ve etkiler",
-  principle: "İlke ve haklar"
+  principle: "İlke ve haklar",
+  mixed: "Birden çok gerekçe türü"
 };
 
 function readDialogueReason(turn) {
@@ -11,9 +12,10 @@ function readDialogueReason(turn) {
     || !Number.isInteger(turn.stage) || turn.stage < 1) return null;
 
   const reason = readExplicitReason(turn.rawText);
-  if (reason?.types.length !== 1) return null;
+  if (!reason?.types.length) return null;
 
-  return { type: reason.types[0], stage: turn.stage, quote: reason.quote };
+  const type = reason.types.length === 1 ? reason.types[0] : "mixed";
+  return { type, stage: turn.stage, quote: reason.quote };
 }
 
 function normalizeReasonQuote(quote) {
@@ -29,7 +31,7 @@ export function buildDialogueReasoningProfile(transcript) {
 
     const { type, stage, quote } = reason;
     if (!groups.has(type)) {
-      groups.set(type, { label: REASON_LABELS[type], evidence: [] });
+      groups.set(type, { label: REASON_LABELS[type], evidence: [], ...(type === "mixed" ? { mixed: true } : {}) });
     }
     groups.get(type).evidence.push({ stage, quote });
   }
@@ -47,7 +49,7 @@ export function hasRecurringReasons(evidence) {
 
 export function getRecurringReasonPair(transcript) {
   const latest = readDialogueReason(transcript.at(-1));
-  if (!latest) return null;
+  if (!latest || latest.type === "mixed") return null;
 
   const earlier = transcript.slice(0, -1)
     .map(readDialogueReason)

@@ -1,4 +1,4 @@
-const CONTEXT = /(?:geçen (?:hafta|ay|yıl)|bu (?:olayda|vakada|sınıfta|toplantıda)|şu (?:örnekte|vakada)|örneğin|mesela|dün|bugün|hastanede|okulda|mahkemede|işyerinde|otobüste|parkta|sınıfta|toplantıda)/u;
+const CONTEXT = /(?:geçen (?:hafta|ay|yıl)|bu (?:olayda|vakada)|şu (?:örnekte|vakada)|örneğin|mesela|dün|bugün|hastanede|okulda|mahkemede|işyerinde|otobüste|parkta|sınıfta|toplantıda)/u;
 const CONDITIONS = /(?:eğer|olursa|gerekirse|kalırsa|olduğunda|söz konusuysa|bir durumda)/u;
 const TRADEOFF = /(?:hangisi|öncelik|denge|karşılaştır|ağır bas|bir yandan|öte yandan|çatış)/u;
 const GENERAL = /(?:^|\s)(?:her|herkes|daima|genelde|genel olarak|istisnasız|hiçbir)(?!\p{L})/u;

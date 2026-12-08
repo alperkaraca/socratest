@@ -40,7 +40,6 @@ test("profil belirsiz, alıntılanan ve eski yapıdaki yanıtlardan gerekçe tü
     written(5, "Sanırım, çünkü öyle."),
     written(6, "Sartre böyle der, çünkü dürüstlük önemlidir."),
     written(7, "Öğretmen ‘çünkü dürüstlük önemlidir’ dedi."),
-    written(8, "Olabilir, çünkü adalet önemli ama zarar görülebilir."),
     written(9, "Doğru, çünkü deneyime dayanıyorum, çünkü adalet önemlidir."),
     written(10, "Henüz, çünkü buna cevap veriyorum."),
     written(11, "Emin değilim, çünkü konu hakkında düşünmem gerekir."),
