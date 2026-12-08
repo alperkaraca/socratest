@@ -740,6 +740,7 @@ function referencesInactiveMemory(obj, activeConfirmedIdSet) {
 export function sanitizeOutboundSocratestPayload(rawPayload = {}, options = {}) {
   // Strict fail-closed boolean check: undefined, null, "true", 1, or false all fail closed
   const allowLlm = options && options.allowHistoricalMemoryToLlm === true;
+  const memoryRevisionChanged = Boolean(options && options.memoryRevisionChanged === true);
   const activeConfirmedIdSet = options && options.activeConfirmedMemoryIds
     ? (options.activeConfirmedMemoryIds instanceof Set
         ? options.activeConfirmedMemoryIds
@@ -759,7 +760,7 @@ export function sanitizeOutboundSocratestPayload(rawPayload = {}, options = {}) 
     // downgrade any sadeStrategy / transcript item whose referenced memory was deleted/retracted
     if (payload.sadeStrategy && typeof payload.sadeStrategy === "object") {
       const strat = payload.sadeStrategy;
-      if (hasHistoricalMemoryProvenance(strat) && referencesInactiveMemory(strat, activeConfirmedIdSet)) {
+      if (hasHistoricalMemoryProvenance(strat) && (memoryRevisionChanged || referencesInactiveMemory(strat, activeConfirmedIdSet))) {
         const safeQ = typeof strat.externalSafeQuestionText === "string" && strat.externalSafeQuestionText.trim().length > 0
           ? strat.externalSafeQuestionText.trim()
           : null;
@@ -783,7 +784,7 @@ export function sanitizeOutboundSocratestPayload(rawPayload = {}, options = {}) 
     if (Array.isArray(payload.transcript)) {
       payload.transcript = payload.transcript.map(t => {
         if (!t || typeof t !== "object") return t;
-        const staleRef = hasHistoricalMemoryProvenance(t) && referencesInactiveMemory(t, activeConfirmedIdSet);
+        const staleRef = hasHistoricalMemoryProvenance(t) && (memoryRevisionChanged || referencesInactiveMemory(t, activeConfirmedIdSet));
         const {
           containsHistoricalMemory: _c,
           externalSafeQuestion: extSafeQ,

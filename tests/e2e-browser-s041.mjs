@@ -1874,6 +1874,168 @@ async function runE2E() {
     assert.ok(s07GateE2E.tsDeleteRequestCount >= 1 && s07GateE2E.tsDeleteCanaryHits === 0, "Turnstile beklenirken hafıza silindiğinde outbound payload içinde SIFIR kanarya olmalı");
     console.log("✔ E2E-37: Turnstile beklenirken izin iptali, hafıza silinmesi ve full_local iptali (0 kanarya, 0 yetkisiz fetch) doğrulandı");
 
+    // E2E-38: Pre-Release Check — Same-ID in-place memory edit during Turnstile wait & post-response.json() stale response guard
+    const s07PreReleaseE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const oldCanary = "OLD_CANARY_INPLACE_9911";
+      const updatedSafeText = "Ahlaki ödev ve dürüstlük güncellenmiş güvenli ilke.";
+      const staleSentinel = "STALE_JSON_RESPONSE_MUST_NOT_APPLY";
+
+      // Clean slate & store confirmed memory with oldCanary
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 70));
+      for (let i = 0; i < 12; i++) {
+        const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+        if (!delBtn) break;
+        delBtn.click();
+        await new Promise(r => setTimeout(r, 25));
+      }
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const uTgl = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (uTgl && !uTgl.checked) { uTgl.checked = true; uTgl.dispatchEvent(new Event("change", { bubbles: true })); }
+      const lTgl = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+      if (lTgl && !lTgl.checked) { lTgl.checked = true; lTgl.dispatchEvent(new Event("change", { bubbles: true })); }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 50));
+
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 90));
+      await api.openOmegaDraftPreview(oldCanary + " ahlaki ödev ve dürüstlük esastır.");
+      await new Promise(r => setTimeout(r, 70));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 90));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 120));
+
+      // Confirm memory in UI
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 70));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 70));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+
+      const beforeSnap = api.s06Memory.getSnapshot();
+      const targetMem = (beforeSnap.memories || []).find(m => String(m.originalUserWording || m.position || "").includes(oldCanary));
+      const origMemId = targetMem?.memoryId || null;
+      const origDialogueId = targetMem?.originatingDialogueId || null;
+
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedEditBodies = [];
+      let editMode = "inplace";
+
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const rawBody = String(opts.body || "");
+          if (editMode === "inplace") {
+            capturedEditBodies.push(rawBody);
+            return new Response(JSON.stringify({
+              ok: true,
+              node: {
+                stageLabel: "Sorgulama",
+                reflection: "Güncel bağlam yansıması.",
+                question: "Güncellenmiş ilke hangi istisnalara açıktır?",
+                context: "Bağlam.",
+                options: [
+                  { label: "İstisna yoktur", intent: "a", delta: {} },
+                  { label: "Koşullu istisna vardır", intent: "b", delta: {} }
+                ]
+              }
+            }), { status: 200, headers: { "Content-Type": "application/json" } });
+          }
+          // editMode === "stale_json": mutate sessionEpoch WHILE res.json() is awaiting!
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ "Content-Type": "application/json" }),
+            json: async () => {
+              await new Promise(r => setTimeout(r, 35));
+              api.getState().sessionEpoch += 1;
+              return {
+                ok: true,
+                node: {
+                  stageLabel: "Bayat",
+                  reflection: staleSentinel,
+                  question: staleSentinel,
+                  context: "Bayat bağlam.",
+                  options: [
+                    { label: "A", intent: "a", delta: {} },
+                    { label: "B", intent: "b", delta: {} }
+                  ]
+                }
+              };
+            }
+          };
+        }
+        return origFetch(url, opts);
+      };
+
+      let sameIdPreserved = false;
+      let oldCanaryInEditPayload = -1;
+      let staleJsonApplied = true;
+
+      try {
+        // E2E-38A: Edit the SAME memoryId in-place while Turnstile is awaiting
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 110));
+
+        capturedEditBodies.length = 0;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          if (origMemId && origDialogueId) {
+            api.s06Memory.syncPortraitCorrection({
+              dialogueId: origDialogueId,
+              action: "edit_statement",
+              targetId: origMemId,
+              originalStatement: targetMem.originalUserWording || targetMem.position,
+              correctedText: updatedSafeText
+            });
+          }
+          return "mock_ts_inplace_edit";
+        };
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük konusunda aynı kayıt kimliğiyle düzenleme testi.", []);
+        await new Promise(r => setTimeout(r, 160));
+        window.__socratestTurnstileTestHook = null;
+
+        const afterSnap = api.s06Memory.getSnapshot();
+        const editedMem = (afterSnap.memories || []).find(m => m.memoryId === origMemId);
+        sameIdPreserved = Boolean(origMemId && editedMem && editedMem.memoryId === origMemId && (String(editedMem.normalizedInterpretation || "").includes(updatedSafeText) || String(editedMem.position || "").includes(updatedSafeText) || String(editedMem.originalUserWording || "").includes(updatedSafeText)));
+        oldCanaryInEditPayload = capturedEditBodies.filter(b => b.includes(oldCanary)).length;
+
+        // E2E-38B: Mutate sessionEpoch while res.json() is awaiting -> stale response MUST NOT apply
+        editMode = "stale_json";
+        await api.handleSubmitCustomAnswer("Asenkron response.json sonrası bayat yanıt koruması testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        const domText = document.body.innerText || "";
+        const lastTranscriptQ = (api.getState().transcript || []).map(t => t.question || "").join(" ");
+        staleJsonApplied = domText.includes(staleSentinel) || lastTranscriptQ.includes(staleSentinel);
+      } finally {
+        window.__socratestTurnstileTestHook = null;
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+
+      return {
+        origMemId: Boolean(origMemId),
+        sameIdPreserved,
+        editRequestCount: capturedEditBodies.length,
+        oldCanaryInEditPayload,
+        staleJsonApplied
+      };
+    })()`);
+
+    assert.equal(s07PreReleaseE2E.origMemId, true, "Başlangıç kanarya hafıza kaydı oluşturulmalı");
+    assert.equal(s07PreReleaseE2E.sameIdPreserved, true, "Aynı memoryId korunarak içerik güncellenmiş olmalı");
+    assert.ok(s07PreReleaseE2E.editRequestCount >= 1 && s07PreReleaseE2E.oldCanaryInEditPayload === 0, "Aynı kayıt kimliğiyle içerik değiştiğinde eski strateji/kanarya metni dışarı gönderilmemeli (0 kanarya)");
+    assert.equal(s07PreReleaseE2E.staleJsonApplied, false, "Asenkron response.json() sonrası bayat yanıt oturuma veya arayüze uygulanmamalı");
+    console.log("✔ E2E-38: Aynı ID ile hafıza düzenleme revizyon koruması (0 eski kanarya) ve post-response.json() bayat yanıt reddi doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

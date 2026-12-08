@@ -3138,8 +3138,16 @@
           const st = String(m.status || "");
           const conf = String(m.confirmationStatus || "");
           const retracted = m.retracted === true || Boolean(m.deletedAt);
-          revParts.push(`${id}:${rev}:${st}:${conf}:${retracted ? 1 : 0}`);
-          if (id && !retracted && st === "confirmed" && conf === "user_confirmed") {
+          const updatedAt = String(m.updatedAt || "");
+          const wording = `${m.originalUserWording || ""}|${m.normalizedInterpretation || ""}|${m.summaryTr || ""}|${m.position || ""}`;
+          let h = 2166136261;
+          for (let i = 0; i < wording.length; i++) {
+            h ^= wording.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          const contentDigest = (h >>> 0).toString(16);
+          revParts.push(`${id}:${rev}:${st}:${conf}:${retracted ? 1 : 0}:${updatedAt}:${contentDigest}`);
+          if (id && !retracted && (st === "confirmed" || st === "active_confirmed") && conf === "user_confirmed") {
             activeConfirmedIds.add(id);
           }
         }
@@ -3191,6 +3199,43 @@
 
         const allowMemoryToLlm = postGate.allowMemoryToLlm === true;
         const isFullLocal = false;
+        const revisionChangedDuringTurnstile = postGate.revisionKey !== preGate.revisionKey;
+
+        // If memory revision changed while Turnstile awaited (e.g. same-ID in-place edit or deletion),
+        // never reuse stale pre-Turnstile historical strategy content: rebuild fresh or fall back safely.
+        let effectiveStrategy = sadeStrategy;
+        if (revisionChangedDuringTurnstile && sadeStrategy) {
+          let rebuilt = null;
+          try {
+            const freshPlan = s07Knowledge.planKnowledgeStrategyForTurn({
+              statementText: customAnswer || state.customTopic || domainLabel || "",
+              sadeSession: sade?.session || null,
+              sadeStrategy: null,
+              memoryController: s06Memory,
+              dialogueId: state.dialogueId || "",
+              isFullLocalMode: isFullLocal
+            });
+            rebuilt = freshPlan?.effectiveStrategy?.selected || null;
+          } catch (_) {
+            rebuilt = null;
+          }
+          if (rebuilt && !rebuilt.containsHistoricalMemory && !rebuilt.memoryProvenance?.derivedFromHistoricalMemory) {
+            effectiveStrategy = rebuilt;
+          } else if (sadeStrategy.containsHistoricalMemory || sadeStrategy.memoryProvenance?.derivedFromHistoricalMemory) {
+            effectiveStrategy = sadeStrategy.externalSafeQuestionText ? {
+              questionId: String(sadeStrategy.questionId || "").replace(/continuity_with_tradition_bridge/g, "external_safe"),
+              strategyType: String(sadeStrategy.strategyType || "").includes("continuity_with_tradition_bridge")
+                ? "knowledge_scope_and_exception_test"
+                : sadeStrategy.strategyType,
+              questionText: sadeStrategy.externalSafeQuestionText,
+              rationale: sadeStrategy.externalSafeRationale || "",
+              externalSafeQuestionText: sadeStrategy.externalSafeQuestionText,
+              externalSafeRationale: sadeStrategy.externalSafeRationale || "",
+              containsHistoricalMemory: false,
+              memoryProvenance: null
+            } : null;
+          }
+        }
 
         // Rebuild outbound payload freshly from post-Turnstile consent & memory revision state
         const rawPayload = {
@@ -3207,15 +3252,15 @@
             b: AXIOM_LABELS[t.b] || t.b
           })),
           formalFindings: state.formalFindings.slice(-3),
-          sadeStrategy: sadeStrategy ? {
-            questionId: sadeStrategy.questionId,
-            strategyType: sadeStrategy.strategyType,
-            questionText: sadeStrategy.questionText,
-            rationale: sadeStrategy.rationale || "",
-            externalSafeQuestionText: sadeStrategy.externalSafeQuestionText || null,
-            externalSafeRationale: sadeStrategy.externalSafeRationale || "",
-            containsHistoricalMemory: Boolean(sadeStrategy.containsHistoricalMemory),
-            memoryProvenance: sadeStrategy.memoryProvenance || null
+          sadeStrategy: effectiveStrategy ? {
+            questionId: effectiveStrategy.questionId,
+            strategyType: effectiveStrategy.strategyType,
+            questionText: effectiveStrategy.questionText,
+            rationale: effectiveStrategy.rationale || "",
+            externalSafeQuestionText: effectiveStrategy.externalSafeQuestionText || null,
+            externalSafeRationale: effectiveStrategy.externalSafeRationale || "",
+            containsHistoricalMemory: Boolean(effectiveStrategy.containsHistoricalMemory),
+            memoryProvenance: effectiveStrategy.memoryProvenance || null
           } : null,
           memoryContext: (() => {
             try {
@@ -3238,7 +3283,7 @@
               return s07Knowledge.buildHybridKnowledgePayload({
                 statementText: customAnswer || state.customTopic || domainLabel || "",
                 isFullLocalMode: isFullLocal,
-                existingTurn: state.lastKnowledgePlan?.knowledgeTurn || null
+                existingTurn: revisionChangedDuringTurnstile ? null : (state.lastKnowledgePlan?.knowledgeTurn || null)
               });
             } catch (_) {
               return null;
@@ -3252,7 +3297,8 @@
         const sanitizedPayload = s07Knowledge.sanitizeOutboundPayload(rawPayload, {
           allowHistoricalMemoryToLlm: allowMemoryToLlm,
           memoryController: s06Memory,
-          activeConfirmedMemoryIds: postGate.activeConfirmedIds
+          activeConfirmedMemoryIds: postGate.activeConfirmedIds,
+          memoryRevisionChanged: revisionChangedDuringTurnstile
         });
 
         const res = await fetch(API_ENDPOINT, {
@@ -3277,6 +3323,19 @@
 
         let data = null;
         try { data = await res.json(); } catch (e) {}
+
+        // 4. Post-response.json() stale async guard: re-verify session, full_local, consent & memory revision
+        //    so a response parsed after an in-flight state mutation is NEVER applied to the session
+        const afterJsonGate = readFreshMemoryGateState();
+        if (
+          state.sessionEpoch !== reqEpoch ||
+          afterJsonGate.fullLocal ||
+          state.privacyMode === "full_local" ||
+          (allowMemoryToLlm && !afterJsonGate.allowMemoryToLlm) ||
+          afterJsonGate.revisionKey !== postGate.revisionKey
+        ) {
+          return null;
+        }
 
         if (res.status === 429 || (data && data.rateLimited)) {
           const waitSec = (data && data.retryAfter) ? data.retryAfter : 30;
@@ -7805,6 +7864,7 @@
       window.__socratestTestApi = {
         getState: () => state,
         sade,
+        s06Memory,
         startDialogue: startDialogueFlow,
         handleSelectOption,
         handleSubmitCustomAnswer,

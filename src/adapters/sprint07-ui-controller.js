@@ -766,11 +766,12 @@ export function createSprint07KnowledgeController(options = {}) {
     ontology,
     planKnowledgeStrategyForTurn,
     buildHybridKnowledgePayload,
-    sanitizeOutboundPayload: (payload, { allowHistoricalMemoryToLlm = false, memoryController = null, activeConfirmedMemoryIds = null } = {}) =>
+    sanitizeOutboundPayload: (payload, { allowHistoricalMemoryToLlm = false, memoryController = null, activeConfirmedMemoryIds = null, memoryRevisionChanged = false } = {}) =>
       sanitizeOutboundSocratestPayload(payload, {
         allowHistoricalMemoryToLlm: allowHistoricalMemoryToLlm === true,
         historicalMemoryTexts: collectHistoricalMemoryTexts(memoryController),
-        activeConfirmedMemoryIds
+        activeConfirmedMemoryIds,
+        memoryRevisionChanged: memoryRevisionChanged === true
       }),
     renderDialogueKnowledgeNotesHTML,
     renderResultKnowledgeEnrichmentHTML,

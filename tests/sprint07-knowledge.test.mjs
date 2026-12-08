@@ -694,3 +694,61 @@ test("S07-GATE-20 (Pre-Merge Privacy): index.html requestHybridNode acquires Tur
   assert.ok(fetchIdx > sanitizeIdx, "fetch must run AFTER post-Turnstile sanitization");
   assert.ok(fnBody.includes("afterFetchGate.revisionKey !== postGate.revisionKey"), "Post-fetch stale guard must check memory revision drift");
 });
+
+test("S07-GATE-21 (Pre-Release Check): Same-ID in-place memory revision change strips stale strategy/transcript and post-response.json() stale guard is enforced", async () => {
+  const oldWording = "OLD_CANARY_SAME_ID_7731";
+  const rawPayload = {
+    stage: 3,
+    memoryContext: { consentAuthorized: true, items: [{ id: "mem_same_1", text: "Güncellenmiş güvenli metin." }] },
+    sadeStrategy: {
+      questionId: "s07_continuity_with_tradition_bridge_sameid",
+      strategyType: "knowledge_continuity_with_tradition_bridge",
+      questionText: `Önceki kaydında ${oldWording} demiştin; bunu hâlâ savunuyor musun?`,
+      rationale: "Hafıza köprüsü",
+      externalSafeQuestionText: "Ahlaki ödev ilkesi hangi durumlarda istisna kabul eder?",
+      externalSafeRationale: "Genel felsefi kapsam testi",
+      containsHistoricalMemory: true,
+      memoryProvenance: { derivedFromHistoricalMemory: true, memoryIds: ["mem_same_1"] }
+    },
+    transcript: [
+      {
+        stage: 1,
+        question: `Önceki turda ${oldWording} bağlamını tartışmıştık.`,
+        containsHistoricalMemory: true,
+        memoryProvenance: { derivedFromHistoricalMemory: true, memoryIds: ["mem_same_1"] },
+        externalSafeQuestion: "Ödev ve sonuç gerilimi nasıl çözümlenir?",
+        chosenLabel: "Ödev önceliklidir"
+      }
+    ]
+  };
+
+  // Same memoryId ("mem_same_1") is STILL active/confirmed, allowHistoricalMemoryToLlm is TRUE,
+  // but memoryRevisionChanged === true because the record's content was edited in-place during Turnstile wait!
+  const out = sanitizeOutboundSocratestPayload(rawPayload, {
+    allowHistoricalMemoryToLlm: true,
+    activeConfirmedMemoryIds: new Set(["mem_same_1"]),
+    memoryRevisionChanged: true,
+    historicalMemoryTexts: []
+  });
+  const serialized = JSON.stringify(out);
+  assert.equal(serialized.includes(oldWording), false, "In-place same-ID edit must strip pre-edit wording from strategy and transcript");
+  assert.equal(out.sadeStrategy.questionText, "Ahlaki ödev ilkesi hangi durumlarda istisna kabul eder?");
+  assert.equal(out.transcript[0].question, "Ödev ve sonuç gerilimi nasıl çözümlenir?");
+
+  // Structural verification of index.html preGate/postGate revisionKey comparison & post-response.json() guard
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+  const start = html.indexOf("async function requestHybridNode(");
+  const end = html.indexOf("function analyzeLocalCustomAnswer(");
+  const fnBody = html.slice(start, end);
+
+  const revCmpIdx = fnBody.indexOf("const revisionChangedDuringTurnstile = postGate.revisionKey !== preGate.revisionKey");
+  const jsonIdx = fnBody.indexOf("data = await res.json()");
+  const afterJsonIdx = fnBody.indexOf("const afterJsonGate = readFreshMemoryGateState()");
+  const applyIdx = fnBody.indexOf('state.activeSource = "gemini"');
+
+  assert.ok(revCmpIdx > 0, "requestHybridNode must compare preGate.revisionKey and postGate.revisionKey");
+  assert.ok(fnBody.includes("memoryRevisionChanged: revisionChangedDuringTurnstile"), "sanitizeOutboundPayload must receive memoryRevisionChanged");
+  assert.ok(jsonIdx > 0 && afterJsonIdx > jsonIdx, "afterJsonGate must run AFTER await res.json()");
+  assert.ok(applyIdx > afterJsonIdx, "afterJsonGate must run BEFORE applying response node to session");
+});
