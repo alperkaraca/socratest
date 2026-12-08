@@ -3036,10 +3036,15 @@ async function runE2E() {
             const ordinaryBefore = readOrdinary();
             const unchecked = await start(false);
             const optedOut = await completePair();
+            api.finishDialogue();
+            const optOutDownload = !!document.getElementById("followUpPilotResultDownload");
             await start(true);
             await api.handleSubmitCustomAnswer("Duruma göre risk değişir, bu yüzden kabul etmem.", []);
             await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
             const belowThreshold = api.getState().currentNode.followUpPilotArm;
+            api.finishDialogue();
+            const zeroExport = document.getElementById("followUpPilotResultDownload");
+            const zeroReport = JSON.parse(decodeURIComponent(zeroExport.getAttribute("href").split(",")[1]));
             await start(true, "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?");
             const repeated = await completePair();
             const beforeFirstEligible = { draws, storage: readPilot() };
@@ -3059,19 +3064,82 @@ async function runE2E() {
             await start(true);
             const model = await completePair();
             rating("unhelpful");
-            api.goHome();
+            const resultHiddenDuringDialogue = !document.getElementById("followUpPilotResultDownload");
+            await api.handleSubmitCustomAnswer("Dürüstlük temel bir haktır, bu yüzden gerçeği söylerim.", []);
             api.renderReasoningDrawer();
             const report = document.getElementById("followUpPilotReport");
             const href = report.querySelector("a[download]").getAttribute("href");
             const exported = JSON.parse(decodeURIComponent(href.split(",")[1]));
-            return { unchecked, consentReset, optedOut, belowThreshold, repeated, beforeFirstEligible, standard,
-              ratedStandard, afterUndo, sameArm, replay, model, hiddenDuringDialogue, exported, draws, requests,
+            return { unchecked, consentReset, optedOut, optOutDownload, belowThreshold, zeroReport, repeated, beforeFirstEligible, standard,
+              ratedStandard, afterUndo, sameArm, replay, model, hiddenDuringDialogue, resultHiddenDuringDialogue,
+              inResult: api.getState().view === "result", exported, draws, requests,
               ordinaryUnchanged: ordinaryBefore === readOrdinary() };
           } finally {
             crypto.getRandomValues = oldRandom;
             window.fetch = oldFetch;
           }
         })()`);
+        assert.equal(pilotFlow.inResult, true);
+        assert.equal(pilotFlow.resultHiddenDuringDialogue, true);
+        for (const [label, width, height, mobile] of [
+          ["masaüstü", 1280, 800, false], ["mobil", 390, 844, true]
+        ]) {
+          await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+          const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), "socratest-pilot-download-"));
+          try {
+            await cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloadDir });
+            const link = await evalJs(`(() => {
+              const element = document.getElementById("followUpPilotResultDownload");
+              element.scrollIntoView({ block: "center", behavior: "instant" });
+              const { left, right, top, width, height } = element.getBoundingClientRect();
+              return { text: element.textContent.trim(), name: element.download,
+                visible: left >= 0 && right <= innerWidth && width > 0 && height > 0 && getComputedStyle(element).visibility === "visible",
+                help: document.getElementById("followUpPilotShareHelp").innerText,
+                x: left + width / 2, y: top + height / 2 };
+            })()`);
+            assert.equal(link.text, "Pilot raporunu indir");
+            assert.equal(link.name, "socratest-soru-pilotu.json");
+            assert.equal(link.visible, true);
+            assert.match(link.help, /Dosyalar → İndirilenler/);
+            assert.match(link.help, /pilot davetine özelden ekle/i);
+            await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: link.x, y: link.y, button: "left", clickCount: 1 });
+            await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: link.x, y: link.y, button: "left", clickCount: 1 });
+            const downloaded = path.join(downloadDir, link.name);
+            for (let i = 0; i < 60 && !fs.existsSync(downloaded); i++) {
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            const jsonText = fs.readFileSync(downloaded, "utf8");
+            assert.deepEqual(JSON.parse(jsonText), pilotFlow.exported);
+            assert(!jsonText.includes("Dürüstlük temel bir haktır"));
+
+            // Simulate attaching the actual downloaded file to a message without contacting a service.
+            await evalJs(`(() => {
+              const form = document.createElement("form");
+              form.id = "pilotAttachmentTest";
+              form.innerHTML = '<input type="file" name="report" accept=".json">';
+              document.body.append(form);
+            })()`);
+            const { root } = await cdp.send("DOM.getDocument");
+            const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#pilotAttachmentTest input" });
+            await cdp.send("DOM.setFileInputFiles", { nodeId, files: [downloaded] });
+            const attachment = await evalJs(`(async () => {
+              const form = document.getElementById("pilotAttachmentTest");
+              const file = new FormData(form).get("report");
+              form.remove();
+              return { name: file.name, contents: await file.text() };
+            })()`);
+            assert.deepEqual(attachment, { name: link.name, contents: jsonText });
+            console.log(`✔ E2E-52 (${label}): Sonuçtan gerçek JSON indirme ve dosyayı ek olarak seçme doğrulandı`);
+          } finally {
+            fs.rmSync(downloadDir, { recursive: true, force: true });
+          }
+        }
+        const drawerHref = await evalJs(`(() => {
+          window.__socratestTestApi.goHome();
+          window.__socratestTestApi.renderReasoningDrawer();
+          return document.querySelector("#followUpPilotReport a[download]").href;
+        })()`);
+        assert.deepEqual(JSON.parse(decodeURIComponent(drawerHref.split(",")[1])), pilotFlow.exported);
         return { feedbackFlow, pilotFlow };
       } finally {
         feedbackServer.close();
@@ -3110,8 +3178,10 @@ async function runE2E() {
     assert.equal(pilotFlow.unchecked, true);
     assert.equal(pilotFlow.consentReset, true);
     assert.equal(pilotFlow.optedOut.arm, undefined);
+    assert.equal(pilotFlow.optOutDownload, false);
     assert.match(pilotFlow.optedOut.question, /somut bir durumda/);
     assert.equal(pilotFlow.belowThreshold, undefined);
+    assert.equal(pilotFlow.zeroReport.model.exposed + pilotFlow.zeroReport.standard.exposed, 0);
     assert.equal(pilotFlow.repeated.arm, undefined);
     assert.deepEqual(pilotFlow.beforeFirstEligible, { draws: 0, storage: null });
     assert.equal(pilotFlow.standard.arm, "standard");

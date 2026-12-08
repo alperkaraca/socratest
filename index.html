@@ -4357,6 +4357,11 @@
     })();
     const followUpFeedback = createFollowUpFeedback(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
     const followUpPilotMetrics = createFollowUpPilotMetrics(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
+    const followUpPilotReportFilename = "socratest-soru-pilotu.json";
+
+    function followUpPilotReportHref(report) {
+      return `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(report, null, 2))}`;
+    }
 
     function changeFollowUpVote(node, nextRating) {
       if (node.followUpPilotArm) {
@@ -6045,6 +6050,7 @@
                 <h1 id="portraitMainTitle" class="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--ink);">
                   ${escapeHtml(portrait.portraitTitle)}
                 </h1>
+                ${state.followUpPilot ? renderFollowUpPilotResultDownload() : ""}
                 <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
                   ${escapeHtml(portrait.portraitSummary)}
                 </p>
@@ -6308,6 +6314,19 @@
       `;
     }
 
+    function renderFollowUpPilotResultDownload() {
+      return `
+        <div class="space-y-2">
+          <a id="followUpPilotResultDownload" href="${followUpPilotReportHref(followUpPilotMetrics.report())}"
+            download="${followUpPilotReportFilename}" aria-describedby="followUpPilotShareHelp"
+            class="btn-primary inline-block rounded-xl px-4 py-3 text-sm font-semibold">Pilot raporunu indir</a>
+          <p id="followUpPilotShareHelp" class="text-xs leading-relaxed" style="color: var(--ink-secondary);">
+            İnen JSON dosyasını pilot davetine özelden ekle. Telefonda dosyayı <strong>Dosyalar → İndirilenler</strong> bölümünde bulabilirsin.
+          </p>
+        </div>
+      `;
+    }
+
     function renderFollowUpPilotReport() {
       // Avoid revealing the assigned arm before the participant leaves the dialogue.
       if (state.view === "dialogue" && state.followUpPilot?.assignment) return "";
@@ -6331,8 +6350,8 @@
           <p>${difference === null
             ? `İnsan incelemesi için her kolda en az ${pilotReport.minimumRatingsPerArm} oy gerekiyor.`
             : `İnsan incelemesine hazır. Yararlı oy / gösterim farkı (model − 08.4) ${difference} yüzde puan.`}</p>
-          <a href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(pilotReport, null, 2))}"
-            download="socratest-soru-pilotu.json" class="btn-ghost inline-block rounded-full px-3 py-2">Pilot toplamlarını indir</a>
+          <a href="${followUpPilotReportHref(pilotReport)}"
+            download="${followUpPilotReportFilename}" class="btn-ghost inline-block rounded-full px-3 py-2">Pilot toplamlarını indir</a>
         </details>
       `;
     }
