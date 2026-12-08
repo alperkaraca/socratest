@@ -659,6 +659,7 @@
       pickNonRepeatingQuestion,
       buildAnswerGroundedFollowUp,
       buildDialogueReasoningProfile,
+      hasRecurringReasons,
       buildAlignedStageTagForStrategy,
       generatePhilosophicalPortrait,
       applyBoundedHybridRealization,
@@ -5002,6 +5003,7 @@
             ${profile.map(group => `
               <div>
                 <h3 class="font-semibold" style="color: var(--ink);">${group.label} · ${group.evidence.length} yanıt</h3>
+                ${hasRecurringReasons(group.evidence) ? '<p class="mt-1 text-xs">Bu gerekçe türünü farklı adımlarda tekrar kullandın.</p>' : ""}
                 <ul class="mt-1 space-y-1">
                   ${group.evidence.map(item => `
                     <li class="text-xs break-words">

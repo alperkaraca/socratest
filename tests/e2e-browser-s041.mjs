@@ -2675,7 +2675,16 @@ async function runE2E() {
       const inResult = Boolean(document.querySelector("#philosophicalPortraitResult #dialogueReasoningProfile"));
       const result = readProfile();
       await start();
-      return { initial, draft, duringDraft, first, second, afterUndo, afterUnclear, inResult, result, newDialogue: readProfile() };
+      const newDialogue = readProfile();
+      await api.handleSubmitCustomAnswer(consequence, []);
+      await api.handleSubmitCustomAnswer("Beklerim, çünkü risk zamanla azalabilir.", []);
+      const recurrenceNotice = "Bu gerekçe türünü farklı adımlarda tekrar kullandın.";
+      panel().querySelector("summary").click();
+      const recurrenceVisible = panel().innerText.includes(recurrenceNotice);
+      document.getElementById("stepBackBtn").click();
+      panel().querySelector("summary").click();
+      const recurrenceAfterUndo = panel().innerText.includes(recurrenceNotice);
+      return { initial, draft, duringDraft, first, second, afterUndo, afterUnclear, inResult, result, newDialogue, recurrenceVisible, recurrenceAfterUndo };
     })()`);
     assert.equal(profileFlow.initial, null);
     assert.equal(profileFlow.draft, true);
@@ -2695,6 +2704,8 @@ async function runE2E() {
     assert.deepEqual(profileFlow.result.labels, ["Sonuç ve etkiler · 1 yanıt", "Kanıt ve gözlem · 1 yanıt"]);
     assert.deepEqual(profileFlow.result.sources[1], { step: "3. adım", quote: "deneyim bunu destekliyor" });
     assert.equal(profileFlow.newDialogue, null);
+    assert.equal(profileFlow.recurrenceVisible, true);
+    assert.equal(profileFlow.recurrenceAfterUndo, false);
     console.log("✔ E2E-47: Diyalog profili gerçek yanıt akışında, geri almada, portrede ve yeni diyalogda doğrulandı");
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);

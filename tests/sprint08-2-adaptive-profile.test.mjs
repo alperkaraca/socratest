@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDialogueReasoningProfile } from "../src/strategy/dialogue-reasoning-profile.js";
+import { buildDialogueReasoningProfile, hasRecurringReasons } from "../src/strategy/dialogue-reasoning-profile.js";
 
 const written = (stage, rawText) => ({ stage, rawText, isCustom: true });
 
@@ -46,4 +46,19 @@ test("profil belirsiz, alıntılanan ve eski yapıdaki yanıtlardan gerekçe tü
     written(11, "Emin değilim, çünkü konu hakkında düşünmem gerekir."),
     written(12, "Böyle düşünüyorum çünkü bunu tercih ederim.")
   ]), []);
+});
+
+test("tekrar gözlemi farklı adımlardaki ayrı gerekçelere dayanır", () => {
+  const initial = written(1, "Bence, çünkü ciddi zarar doğabilir.");
+  const copied = written(2, "Yine aynı düşünüyorum, çünkü CİDDİ  ZARAR DOĞABİLİR.");
+  const different = written(3, "Duruma bağlı, çünkü risk artabilir.");
+  const differentType = written(2, "Kararım belli, çünkü insanların doğruyu bilme hakkı vardır.");
+  const firstGroupRecurs = (turns) => hasRecurringReasons(buildDialogueReasoningProfile(turns)[0].evidence);
+
+  assert.equal(firstGroupRecurs([initial]), false);
+  assert.equal(firstGroupRecurs([initial, copied]), false);
+  assert.equal(firstGroupRecurs([initial, differentType]), false);
+  assert.equal(firstGroupRecurs([initial, { ...different, stage: 1 }]), false);
+  assert.equal(firstGroupRecurs([initial, copied, different]), true);
+  assert.equal(firstGroupRecurs([initial, different]), true);
 });

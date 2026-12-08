@@ -25,3 +25,11 @@ export function buildDialogueReasoningProfile(transcript) {
 
   return [...groups.values()];
 }
+
+export function hasRecurringReasons(evidence) {
+  const stages = new Set(evidence.map(item => item.stage));
+  if (stages.size < 2) return false;
+
+  const quotes = new Set(evidence.map(item => item.quote.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ")));
+  return quotes.size >= 2;
+}
