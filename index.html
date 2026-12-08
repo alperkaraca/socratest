@@ -2551,7 +2551,11 @@
             currentTopic: state.customTopic || state.activeDomainLabel || "",
             currentDialogueId: state.dialogueId || "",
             isFullLocalMode: state.privacyMode === "full_local",
-            previouslyAskedQuestions: sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || []
+            previouslyAskedQuestions: [
+              ...(sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || []),
+              ...(Array.isArray(state.transcript) ? state.transcript.map(t => t?.question).filter(Boolean) : []),
+              ...(state.currentNode?.question ? [state.currentNode.question] : [])
+            ]
           });
           state.lastKnowledgePlan = kPlan;
           if (kPlan && kPlan.knowledgeInfluencedQuestion && kPlan.effectiveStrategy) {

@@ -1,3 +1,4 @@
+import { runKnowledgeReasoningTurn } from "../src/knowledge/knowledge-reasoning.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -174,4 +175,27 @@ test("P1-1 & P1-2: Normal kullanıcı bağlamında s06Memory.bindEvents, mobil m
     false,
     "Aşama sayıları mobilde gizlenmemeli"
   );
+});
+
+test("P0-1.2: Bilgi tabanlı ardışık turlarda aynı karşı-örnek sorusu asla tekrar etmez", () => {
+  const statement = "Yaşamın anlamını insan kendi eylemleri ve seçimleriyle bizzat kurar.";
+  const t1 = runKnowledgeReasoningTurn(statement, { previouslyAskedQuestions: [] });
+  assert.ok(t1.socraticQuestionTr && t1.socraticQuestionTr.length > 20);
+
+  const t2 = runKnowledgeReasoningTurn(statement, {
+    previouslyAskedQuestions: [t1.socraticQuestionTr]
+  });
+  assert.ok(t2.socraticQuestionTr && t2.socraticQuestionTr.length > 20);
+  assert.notEqual(
+    t2.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"),
+    t1.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"),
+    "2. turda 1. turdaki soru birebir tekrar etmemeli"
+  );
+
+  const t3 = runKnowledgeReasoningTurn(statement, {
+    previouslyAskedQuestions: [t1.socraticQuestionTr, t2.socraticQuestionTr]
+  });
+  assert.ok(t3.socraticQuestionTr && t3.socraticQuestionTr.length > 20);
+  assert.notEqual(t3.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"), t1.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"));
+  assert.notEqual(t3.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"), t2.socraticQuestionTr.trim().toLocaleLowerCase("tr-TR"));
 });
