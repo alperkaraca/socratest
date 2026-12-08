@@ -109,7 +109,7 @@ test("2. Canlı diyalog bağlantısı: Yerel ve hibrit modda aynı onaylı girdi
   assert.equal(localFinal.sadeStrategyMeta.strategyType, strategyResult.selected.strategyType);
   assert.equal(localFinal.sadeStrategyMeta.geminiQuestionOverridden, false);
 
-  // Hibrit mod: Gemini farklı soru döndürdüğünde SADE sorusu üzerine yazar, geçiş metni ve şıklar korunur
+  // Hibrit mod: Gemini farklı soru döndürdüğünde SADE sorusu üzerine yazar ve şıklar yeni soruyla uyumlu şekilde güncellenir (P0-1)
   const geminiDifferentNode = {
     tag: "SORU · HİBRİT",
     reflection: "Gemini tarafından üretilen bağlamsal geçiş.",
@@ -124,7 +124,8 @@ test("2. Canlı diyalog bağlantısı: Yerel ve hibrit modda aynı onaylı girdi
   });
   assert.equal(hybridFinal.question, expectedQuestion);
   assert.equal(hybridFinal.reflection, "Gemini tarafından üretilen bağlamsal geçiş.");
-  assert.deepEqual(hybridFinal.options, ["Gemini Şık 1", "Gemini Şık 2", "Gemini Şık 3"]);
+  assert.notDeepEqual(hybridFinal.options, ["Gemini Şık 1", "Gemini Şık 2", "Gemini Şık 3"]);
+  assert.ok(Array.isArray(hybridFinal.options) && hybridFinal.options.length >= 3);
   assert.equal(hybridFinal.sadeStrategyMeta.geminiQuestionOverridden, true);
   assert.equal(hybridFinal.sadeStrategyMeta.questionId, localFinal.sadeStrategyMeta.questionId);
 

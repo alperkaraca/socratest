@@ -162,7 +162,11 @@ test("S01-14, 15, 16. Hızlı (3), Klasik (5) ve Devil's Advocate (7) modları f
     await eng.startDialogueFlow(eng.OPENING_DILEMMAS[0]);
     const steps = eng.getMaxStages();
     for (let i = 0; i < steps; i++) {
-      await eng.handleSelectOption(0);
+      if (eng.state.currentNode?.options?.length) {
+        await eng.handleSelectOption(0);
+      } else {
+        await eng.handleSubmitCustomAnswer("Somut bir örnek olarak bir insanın hayatını korumak için kurala istisna tanınabilir.", []);
+      }
     }
     assert.equal(eng.state.view, "result", `${mode} modu sonuç ekranına ulaşmalı`);
     assert.equal(eng.state.transcript.length, steps);

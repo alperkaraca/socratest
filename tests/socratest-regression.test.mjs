@@ -77,9 +77,13 @@ test("4. Sonuç ekranı, Argüman Haritası, Filozoflar Arenası ve Birincil Ese
   const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
   eng.state.dialogueMode = "quick";
   await eng.startDialogueFlow(null, "");
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(1);
-  await eng.handleSelectOption(0);
+  for (const idx of [0, 1, 0]) {
+    if (eng.state.currentNode?.options?.length) {
+      await eng.handleSelectOption(Math.min(idx, eng.state.currentNode.options.length - 1));
+    } else {
+      await eng.handleSubmitCustomAnswer("Somut bir örnek olarak dürüstlük ve sorumluluk bağlamı birlikte düşünülmelidir.", []);
+    }
+  }
 
   assert.equal(eng.state.view, "result");
   const html = eng.renderResult();
@@ -97,9 +101,13 @@ test("5. Yerel arşiv kaydı ve 30/90/365 gün filtresi", async () => {
   const { exports: eng, storage } = loadSocratestBrowserEngine(repoRoot);
   eng.state.dialogueMode = "quick";
   await eng.startDialogueFlow(null, "");
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(0);
+  for (let i = 0; i < 3; i++) {
+    if (eng.state.currentNode?.options?.length) {
+      await eng.handleSelectOption(0);
+    } else {
+      await eng.handleSubmitCustomAnswer("Somut bir örnek olarak dürüstlük ve sorumluluk bağlamı birlikte düşünülmelidir.", []);
+    }
+  }
 
   assert.equal(eng.state.savedArchive.length, 1);
   assert.ok(typeof eng.state.savedArchive[0].timestamp === "number");
