@@ -14,10 +14,12 @@ function sanitizeCounts(stored) {
   }))]));
 }
 
-export function createFollowUpFeedback(storage) {
+export function createFollowUpFeedback(storage, modelVersion = "follow-up-selection-v1") {
+  // 08.6 stored the v1 model's votes under the unversioned key.
+  const key = modelVersion === "follow-up-selection-v1" ? STORAGE_KEY : `${STORAGE_KEY}:${modelVersion}`;
   let counts = sanitizeCounts();
   try {
-    counts = sanitizeCounts(JSON.parse(storage?.getItem(STORAGE_KEY) ?? "null"));
+    counts = sanitizeCounts(JSON.parse(storage?.getItem(key) ?? "null"));
   } catch {
     // Feedback still works for the open page when browser storage is unavailable.
   }
@@ -28,7 +30,7 @@ export function createFollowUpFeedback(storage) {
       if (RATINGS.includes(previous) && counts[path][previous] > 0) counts[path][previous]--;
       if (RATINGS.includes(next) && counts[path][next] < Number.MAX_SAFE_INTEGER) counts[path][next]++;
       try {
-        storage?.setItem(STORAGE_KEY, JSON.stringify(counts));
+        storage?.setItem(key, JSON.stringify(counts));
       } catch {
         // Keep the aggregate in memory if storage is blocked or full.
       }

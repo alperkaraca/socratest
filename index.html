@@ -666,6 +666,8 @@
       buildAnswerGroundedFollowUp,
       buildPatternGroundedCandidates,
       createFollowUpFeedback,
+      buildFollowUpQualityReview,
+      FOLLOW_UP_MODEL,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
@@ -4334,7 +4336,7 @@
       } catch {
         return null;
       }
-    })());
+    })(), FOLLOW_UP_MODEL.version);
 
     function handleStepBack() {
       if (state.isLoading || !state.historySnapshots.length) return;
@@ -6483,6 +6485,13 @@
       ` : "");
 
       const feedback = followUpFeedback.summary();
+      const qualityReview = buildFollowUpQualityReview(feedback, FOLLOW_UP_MODEL.version);
+      const feedbackStatus = qualityReview.status === "manual_review"
+        ? "İnsan incelemesine hazır. Yararlılık farkı (model − 08.4): "
+          + new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(qualityReview.differenceInPercentagePoints)
+          + " yüzde puan."
+        : `Karşılaştırma için her soru yolunda en az ${qualityReview.minimumRatingsPerPath} oy gerekiyor.`;
+      const feedbackExport = encodeURIComponent(JSON.stringify(qualityReview, null, 2));
       const feedbackRows = [
         ["Modelin seçtiği soru", feedback.model],
         ["08.4 örüntü sorusu", feedback.standard]
@@ -6498,6 +6507,12 @@
           <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi</summary>
           <ul class="space-y-1">${feedbackRows}</ul>
           <p>Yalnızca bu sekmedeki gönüllü değerlendirmeler sayılır.</p>
+          <p class="font-medium" id="followUpQualityStatus">${escapeHtml(feedbackStatus)}</p>
+          <p>Farklı diyaloglara verilen gönüllü oylar modelin etkisini tek başına ölçmez.</p>
+          ${feedback.model.rated || feedback.standard.rated ? `
+            <a href="data:application/json;charset=utf-8,${feedbackExport}" download="socratest-soru-kalitesi.json"
+              class="btn-ghost inline-block rounded-full px-3 py-2">Toplamları indir</a>
+          ` : ""}
         </details>
         ${devPanelHTML}
         ${sadeGraphSummaryHTML}

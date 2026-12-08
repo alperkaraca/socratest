@@ -1,5 +1,6 @@
 const REASON_MARKER = /(?<!\p{L})(?:(?<after>(?:çünkü|zira)(?!\p{L})\s*:?|gerekçem(?:\s+şu)?\s*:)|(?<before>bu yüzden|dolayısıyla|nedeniyle|sebebiyle)|(?<suffix>\p{L}+[dt][ıiuü](?:ğ[ıiuü]\p{L}*|kl[ae]r[ıi])\s+için))(?!\p{L})\s*/giu;
 const WORD = /\p{L}+/gu;
+const ATTRIBUTED_CLAUSE = /(?:\p{L}+['’][ae]|(?<!\p{L})(?:ona|onlara|kendisine|filozofa|yazara|rapora|makaleye|metne|teoriye|görüşe))\s+göre(?!\p{L})|(?<!\p{L})(?:diyor|dedi|savunuyor|savunur)(?!\p{L})/u;
 const REPORTED_SPEECH = /(?:dedi|diyor|der|söyler|söylüyor|savunur|savunuyor|öne sürer|ileri sürer|iddia eder)[\s,:;]*$/u;
 
 const CLARIFICATION = {
@@ -22,6 +23,8 @@ function findExplicitReason(answer) {
   const precedingText = answer.slice(0, marker.index);
   if (/“[^”]*$/u.test(precedingText)
     || /‘[^’]*$/u.test(precedingText)
+    || /«[^»]*$/u.test(precedingText)
+    || /(?:^|[^\p{L}])'[^']*$/u.test(precedingText)
     || (precedingText.match(/"/g)?.length || 0) % 2 !== 0
     || REPORTED_SPEECH.test(precedingText.toLocaleLowerCase("tr-TR"))) {
     return null;
@@ -42,7 +45,7 @@ function findExplicitReason(answer) {
       ? answer.slice(clause ? precedingText.lastIndexOf(clause) : marker.index, marker.index + causalVerbLength).trim()
       : clause;
     if (/[“”‘"«»]/u.test(quote)
-      || /(?:['’]?[ae] göre|\b(?:diyor|dedi|savunuyor|savunur)\b)/u.test(quote.toLocaleLowerCase("tr-TR"))) {
+      || ATTRIBUTED_CLAUSE.test(quote.toLocaleLowerCase("tr-TR"))) {
       return null;
     }
   }

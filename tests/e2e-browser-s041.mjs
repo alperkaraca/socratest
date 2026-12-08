@@ -2980,13 +2980,17 @@ async function runE2E() {
         const mixedButtons = feedbackButtons().length;
 
         await start();
-        await api.handleSubmitCustomAnswer("Gerçeği söylemek ciddi zarar doğurabilir. Bu yüzden beklerim.", []);
+        await api.handleSubmitCustomAnswer("Duruma göre risk değişir, bu yüzden kabul etmem.", []);
         await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
         const standard = api.getState().currentNode.question;
         feedbackButtons()[0].click();
         const stored = readStore();
+        const summary = report();
+        const status = document.getElementById("followUpQualityStatus").textContent.trim();
+        const download = document.querySelector("#followUpQualitySummary a[download]");
+        const exported = JSON.parse(decodeURIComponent(download.getAttribute("href").split(",")[1]));
         return { single, unvoted, model, duplicate, draftPreserved, changed, pressed, undone, mixedQuestion,
-          mixedProfile, mixedButtons, standard, stored, report: report(), requests };
+          mixedProfile, mixedButtons, standard, stored, report: summary, status, exported, requests };
       } finally {
         window.fetch = originalFetch;
       }
@@ -3016,6 +3020,12 @@ async function runE2E() {
       "Modelin seçtiği soru · Henüz değerlendirme yok",
       "08.4 örüntü sorusu · 1/1 yararlı · 0 yararlı değil"
     ]);
+    assert.match(feedbackFlow.status, /her soru yolunda en az 20 oy/);
+    assert.equal(feedbackFlow.exported.status, "insufficient_feedback");
+    assert.equal(feedbackFlow.exported.modelVersion, "follow-up-selection-v1");
+    assert.equal(feedbackFlow.exported.differenceInPercentagePoints, null);
+    assert.equal(feedbackFlow.exported.standard.helpful, 1);
+    assert(!JSON.stringify(feedbackFlow.exported).includes("Duruma göre risk değişir"));
     assert.equal(feedbackFlow.requests, 0);
     console.log("✔ E2E-50: Doğal gerekçeler, iki soru yolunda değerlendirme, taslak, geri alma, yerel özet ve sıfır ağ isteği doğrulandı");
 
