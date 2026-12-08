@@ -658,6 +658,7 @@
       requiresWrittenExample,
       pickNonRepeatingQuestion,
       buildAnswerGroundedFollowUp,
+      buildPatternGroundedFollowUp,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
       buildAlignedStageTagForStrategy,
@@ -2631,12 +2632,19 @@
         || ["contradiction_probe", "contradiction_clarification", "elenchus_conflict", "user_correction", "repair_misinterpretation"].includes(
           boundNode.sadeStrategyMeta?.strategyType
         );
-      const adaptiveFollowUp = lastAnswer?.isCustom && !hasPriority
-        ? buildAnswerGroundedFollowUp(lastAnswer.rawText, {
-            clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
-          })
+      const adaptiveCandidates = lastAnswer?.isCustom && !hasPriority
+        ? [
+            buildPatternGroundedFollowUp(state.transcript),
+            buildAnswerGroundedFollowUp(lastAnswer.rawText, {
+              clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
+            })
+          ].filter(Boolean)
+        : [];
+      const adaptiveQuestion = adaptiveCandidates.length
+        ? pickNonRepeatingQuestion(adaptiveCandidates.map(candidate => candidate.question), askedQuestions)
         : null;
-      if (adaptiveFollowUp && pickNonRepeatingQuestion([adaptiveFollowUp.question], askedQuestions) === adaptiveFollowUp.question) {
+      const adaptiveFollowUp = adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
+      if (adaptiveFollowUp) {
         boundNode = {
           tag: buildAlignedStageTagForStrategy(nextStage),
           question: adaptiveFollowUp.question,
@@ -5190,7 +5198,15 @@
             ${node.adaptiveFollowUp ? `
               <details id="adaptiveFollowUpReason" class="mt-3 text-sm" style="color: var(--ink-secondary);">
                 <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Neden bu soru?</summary>
-                ${node.adaptiveFollowUp.quote ? `
+                ${node.adaptiveFollowUp.sources ? `
+                  <ul class="mt-2 space-y-1">
+                    ${node.adaptiveFollowUp.sources.map(source => `
+                      <li class="border-l-2 pl-3 break-words" style="border-color: var(--gold);">
+                        <span class="font-semibold">${source.stage}. adım</span> · <q>${escapeHtml(source.quote)}</q>
+                      </li>
+                    `).join("")}
+                  </ul>
+                ` : node.adaptiveFollowUp.quote ? `
                   <blockquote class="mt-2 border-l-2 pl-3" style="border-color: var(--gold);">
                     <span class="font-semibold">Yanıtındaki gerekçe</span> · “${escapeHtml(node.adaptiveFollowUp.quote)}”
                   </blockquote>

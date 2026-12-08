@@ -2708,6 +2708,110 @@ async function runE2E() {
     assert.equal(profileFlow.recurrenceAfterUndo, false);
     console.log("✔ E2E-47: Diyalog profili gerçek yanıt akışında, geri almada, portrede ve yeni diyalogda doğrulandı");
 
+    const patternFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const question = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const first = "Duruma bakarım, çünkü gerçeği söylemek ciddi zarar doğurabilir.";
+      const second = "Beklerim, çünkü risk zamanla azalabilir.";
+      const originalFetch = window.fetch;
+      const originalMock = window.__socratestMockBackend;
+      let dialogueCalls = 0;
+
+      const inspect = () => {
+        const node = api.getState().currentNode;
+        const panel = document.getElementById("adaptiveFollowUpReason");
+        const summary = panel?.querySelector("summary");
+        summary?.click();
+        return {
+          text: node.question,
+          kind: node.adaptiveFollowUp?.kind,
+          choices: node.options?.length,
+          title: summary?.textContent.trim(),
+          open: panel?.open,
+          sources: [...(panel?.querySelectorAll("li") || [])].map(item => ({
+            stage: item.querySelector("span").textContent.trim(),
+            quote: item.querySelector("q").textContent.trim()
+          })),
+          explanation: panel?.querySelector("p")?.innerText.trim()
+        };
+      };
+      const start = async (opening = question) => {
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+        api.getState().dialogueMode = "quick";
+        await api.startDialogue(null, opening);
+      };
+
+      try {
+        await start();
+        await api.handleSubmitCustomAnswer(first, []);
+        const single = inspect();
+        await api.handleSubmitCustomAnswer(second, []);
+        const pattern = inspect();
+        document.getElementById("stepBackBtn").click();
+        const undo = inspect();
+        await api.handleSubmitCustomAnswer(first, []);
+        const duplicate = inspect();
+
+        await start(pattern.text);
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+        const alreadyAsked = inspect();
+
+        await start();
+        await api.handleSubmitCustomAnswer(first, []);
+        api.getState().lastUserCorrectionStage = 3;
+        await api.handleSubmitCustomAnswer(second, []);
+        const correction = inspect();
+        delete api.getState().lastUserCorrectionStage;
+
+        await start();
+        window.__socratestMockBackend = true;
+        window.fetch = async (url, options) => {
+          if (!String(url).includes("/api/socratest")) return originalFetch(url, options);
+          dialogueCalls++;
+          return Response.json({
+            ok: true,
+            node: {
+              question: "Bu örnek sana hangi olasılıkları düşündürüyor?",
+              options: [{ label: "İlk yaklaşım." }, { label: "İkinci yaklaşım." }]
+            }
+          });
+        };
+        api.setPrivacyMode("hybrid");
+        api.setEngineMode("hybrid");
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+        return { single, pattern, undo, duplicate, alreadyAsked, correction, hybrid: inspect(), dialogueCalls };
+      } finally {
+        delete api.getState().lastUserCorrectionStage;
+        window.fetch = originalFetch;
+        window.__socratestMockBackend = originalMock;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+    })()`);
+    assert.equal(patternFlow.single.kind, "reason");
+    assert.deepEqual(patternFlow.undo, patternFlow.single);
+    assert.equal(patternFlow.duplicate.sources.length, 0);
+    assert.equal(patternFlow.pattern.kind, "reason_pattern");
+    assert.match(patternFlow.pattern.text, /hangi.*öncelik/);
+    assert.equal(patternFlow.pattern.choices, 0);
+    assert.equal(patternFlow.pattern.title, "Neden bu soru?");
+    assert.equal(patternFlow.pattern.open, true);
+    assert.match(patternFlow.pattern.explanation, /İki ayrı adımda beklenen sonuçlara/);
+    assert.deepEqual(patternFlow.pattern.sources, [
+      { stage: "1. adım", quote: "gerçeği söylemek ciddi zarar doğurabilir" },
+      { stage: "2. adım", quote: "risk zamanla azalabilir" }
+    ]);
+    assert.equal(patternFlow.alreadyAsked.kind, "reason");
+    assert.match(patternFlow.alreadyAsked.text, /beklediğin sonuç gerçekleşmezse/);
+    assert.equal(patternFlow.correction.sources.length, 0);
+    assert.equal(patternFlow.correction.kind, undefined);
+    assert.equal(patternFlow.dialogueCalls, 2);
+    assert.deepEqual(patternFlow.hybrid, patternFlow.pattern);
+    console.log("✔ E2E-48: Örüntü stratejisi, iki dayanak, kopya, geri alma, tekrar koruması ve hibrit akış doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");
