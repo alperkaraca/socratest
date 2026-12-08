@@ -5093,9 +5093,9 @@
             ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(node.context)}</p>` : ''}
           </div>
 
-          <div class="space-y-3 mb-5">
+          ${optionsHTML ? `<div class="space-y-3 mb-5">
             ${optionsHTML}
-          </div>
+          </div>` : ""}
 
           <!-- Serbest Tartışma Kutusu -->
           <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
@@ -5103,7 +5103,7 @@
             <div class="flex items-center justify-between gap-2 mb-2.5 mt-3">
               <div class="flex items-center gap-2">
                 <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
-                <span class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: var(--ink-secondary);">Veya Kendi Düşünceni Yaz</span>
+                <span class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: var(--ink-secondary);">${optionsHTML ? "Veya Kendi Düşünceni Yaz" : "Kendi Yanıtını Yaz"}</span>
               </div>
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
@@ -5126,7 +5126,7 @@
                     : "Hibrit mod: Metnin hem önerme netleştirme hem de sonraki Sokratik soru üretimi için sunucuya gönderilebilir.")}
             </p>
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
+              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="${optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
                 <button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>

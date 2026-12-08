@@ -86,11 +86,26 @@ test("P0-1.1: applySadeStrategyToDialogueNode atomik olarak soru, şık, etiket 
 
   const alignedTag = buildAlignedStageTagForStrategy(3, strategyResult.selected);
   assert.ok(alignedTag.includes("SORU III"));
-  const directOpts = buildAlignedOptionsForStrategyQuestion("Bu görüşü destekleyen bir örnek verebilir misin?", {
+});
+
+test("P0-1.2: Açık uçlu örnek sorularında hazır görüşler gösterilmez", () => {
+  assert.deepEqual(buildAlignedOptionsForStrategyQuestion("Bu görüşü destekleyen bir örnek verebilir misin?", {
     strategyType: "evidence_request",
     stage: 2
-  });
-  assert.ok(directOpts.length >= 3);
+  }), []);
+  assert.deepEqual(buildAlignedOptionsForStrategyQuestion(
+    "“Aristoteles doğru sözlülüğü bir erdem olarak değerlendirir.” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?",
+    { strategyType: "knowledge_scope_and_exception_test", stage: 2 }
+  ), []);
+});
+
+test("P0-1.3: Dürüstlük sorusundaki 'insanı' sözcüğü anı ve kimlik şıklarını seçmez", () => {
+  const ethicalOptions = buildAlignedOptionsForStrategyQuestion(
+    "Masum bir insanı açık bir tehlikeden korumak için gerçeği gizlemek, evrensel bir dürüstlük ilkesini ihlal ettiği için yine de yanlış sayılır mı?"
+  );
+  assert.deepEqual(ethicalOptions.map(option => option.id), ["strat_eth_a", "strat_eth_b", "strat_eth_c"]);
+  const identityOptions = buildAlignedOptionsForStrategyQuestion("Anıların değişirse aynı kişi olabilir misin?");
+  assert.deepEqual(identityOptions.map(option => option.id), ["strat_id_a", "strat_id_b", "strat_id_c"]);
 });
 
 test("P0-2.1: Canlı bulgu serbest yanıtı dayanaksız 'radical_freedom' / 'mutlak fail' atfı ve sahte çelişki üretmez", () => {

@@ -192,6 +192,11 @@ export function buildAlignedOptionsForStrategyQuestion(questionText, meta = {}) 
   const q = String(questionText || "").toLocaleLowerCase("tr-TR");
   const stType = String(meta.strategyType || "").toLocaleLowerCase("tr-TR");
 
+  // Requests for a concrete example need the user's own example.
+  if (/(?:karşı[- ]örnek ne olurdu|bir örnek verebilir misin)\s*\?\s*$/.test(q)) {
+    return [];
+  }
+
   // 1. Sensory experience / a priori / certainty / rationalism vs empiricism
   if (/(duyusal deneyim|sınanamayan|kesin bilgi|a priori|gözlem.*bilgi|bilgi.*deney|akıl.*deney)/.test(q)) {
     return [
@@ -247,7 +252,7 @@ export function buildAlignedOptionsForStrategyQuestion(questionText, meta = {}) 
   }
 
   // 3. Personal identity / memory / continuity of self
-  if (/(hafıza|anı|kimlik|özdeşlik|aynı kişi|benlik)/.test(q)) {
+  if (/(hafıza|kimlik|özdeşlik|aynı kişi|benlik)|(?:^|[^\p{L}])(?:anı(?!\p{L})|anılar)/u.test(q)) {
     return [
       {
         id: "strat_id_a",

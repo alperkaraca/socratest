@@ -13,6 +13,16 @@ async function loadWorkerApi() {
   return import("../functions/api/socratest.js");
 }
 
+async function answerQuickDialogue(eng, preferredOptions) {
+  for (const index of preferredOptions) {
+    if (eng.state.currentNode.options.length) {
+      await eng.handleSelectOption(index);
+    } else {
+      await eng.handleSubmitCustomAnswer("Genel ilkeyi korurum ama ağır zarar doğuran bir durumda istisnayı gerekçelendirmek gerekir.", []);
+    }
+  }
+}
+
 test("1. Diyalog başlatma (klasik, hızlı, devil's advocate ve özel konu)", async () => {
   const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
 
@@ -77,9 +87,7 @@ test("4. Sonuç ekranı, Argüman Haritası, Filozoflar Arenası ve Birincil Ese
   const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
   eng.state.dialogueMode = "quick";
   await eng.startDialogueFlow(null, "");
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(1);
-  await eng.handleSelectOption(0);
+  await answerQuickDialogue(eng, [0, 1, 0]);
 
   assert.equal(eng.state.view, "result");
   const html = eng.renderResult();
@@ -97,9 +105,7 @@ test("5. Yerel arşiv kaydı ve 30/90/365 gün filtresi", async () => {
   const { exports: eng, storage } = loadSocratestBrowserEngine(repoRoot);
   eng.state.dialogueMode = "quick";
   await eng.startDialogueFlow(null, "");
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(0);
-  await eng.handleSelectOption(0);
+  await answerQuickDialogue(eng, [0, 0, 0]);
 
   assert.equal(eng.state.savedArchive.length, 1);
   assert.ok(typeof eng.state.savedArchive[0].timestamp === "number");

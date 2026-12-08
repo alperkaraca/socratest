@@ -2152,7 +2152,14 @@ async function runE2E() {
         await new Promise(r => setTimeout(r, 160));
         const stage2Node = api.getState().currentNode;
         const stage2Opts = Array.isArray(stage2Node?.options) ? stage2Node.options : [];
-        fallbackAligned = Boolean(stage2Node?.question) && stage2Opts.length >= 2 && !stage2Opts.some(o => /Kendini bil ve ölçüyü koru/.test(o));
+        const stage2Question = stage2Node?.question || "";
+        const needsWrittenExample = /karşı[- ]örnek ne olurdu|bir örnek verebilir misin/i.test(stage2Question);
+        const usesWrittenResponse = stage2Opts.length === 0
+          && document.querySelectorAll("[data-option-index]").length === 0
+          && document.getElementById("customAnswerInput")?.placeholder === "Bu soruya kendi cümlelerinle yanıt ver...";
+        const hasReadyOptions = stage2Opts.length >= 2
+          && !stage2Opts.some(o => /Kendini bil ve ölçüyü koru/.test(typeof o === "string" ? o : o.label));
+        fallbackAligned = Boolean(stage2Question) && (needsWrittenExample ? usesWrittenResponse : hasReadyOptions);
 
         // Önceki Adım ile geri al ve farklı şık seç
         api.handleStepBack();
