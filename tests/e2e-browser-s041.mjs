@@ -2621,6 +2621,82 @@ async function runE2E() {
     }
     console.log("✔ E2E-46: İki farklı gerekçe, yazılı açıklama, belirsiz yanıt ve geri alma yerel ve hibrit akışta doğrulandı");
 
+    const profileFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const question = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const consequence = "Duruma bakarım, çünkü gerçeği söylemek ciddi zarar doğurabilir.";
+      const principle = "Fikrimi korurum, çünkü insanların doğruyu bilme hakkı vardır.";
+      const evidence = "Gözden geçiririm, çünkü deneyim bunu destekliyor.";
+      const panel = () => document.getElementById("dialogueReasoningProfile");
+      const readProfile = () => {
+        const details = panel();
+        if (!details) return null;
+        const summary = details.querySelector("summary");
+        const initiallyClosed = !details.open;
+        summary.click();
+        return {
+          initiallyClosed,
+          opened: details.open,
+          controls: summary.textContent.trim(),
+          labels: [...details.querySelectorAll("h3")].map(el => el.textContent.trim()),
+          sources: [...details.querySelectorAll("li")].map(el => ({
+            step: el.querySelector("span").textContent.trim(),
+            quote: el.querySelector("q").textContent.trim()
+          }))
+        };
+      };
+      const start = async () => {
+        api.getState().dialogueMode = "quick";
+        await api.startDialogue(null, question);
+      };
+      api.setPrivacyMode("full_local");
+      api.setEngineMode("local");
+      await start();
+      const initial = readProfile();
+      const input = document.getElementById("customAnswerInput");
+      input.value = consequence;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("submitCustomBtn").click();
+      const draft = Boolean(document.getElementById("confirmDraftSendBtn"));
+      const duringDraft = readProfile();
+      document.getElementById("confirmDraftSendBtn").click();
+      const panelDeadline = Date.now() + 3000;
+      while (!panel() && Date.now() < panelDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      const first = readProfile();
+      await api.handleSubmitCustomAnswer(principle, []);
+      const second = readProfile();
+      document.getElementById("stepBackBtn").click();
+      const afterUndo = readProfile();
+      await api.handleSubmitCustomAnswer("Emin değilim.", []);
+      const afterUnclear = readProfile();
+      await api.handleSubmitCustomAnswer(evidence, []);
+      const inResult = Boolean(document.querySelector("#philosophicalPortraitResult #dialogueReasoningProfile"));
+      const result = readProfile();
+      await start();
+      return { initial, draft, duringDraft, first, second, afterUndo, afterUnclear, inResult, result, newDialogue: readProfile() };
+    })()`);
+    assert.equal(profileFlow.initial, null);
+    assert.equal(profileFlow.draft, true);
+    assert.equal(profileFlow.duringDraft, null);
+    assert.deepEqual(profileFlow.first, {
+      initiallyClosed: true,
+      opened: true,
+      controls: "Bu diyalogdaki gerekçelerin",
+      labels: ["Sonuç ve etkiler · 1 yanıt"],
+      sources: [{ step: "1. adım", quote: "gerçeği söylemek ciddi zarar doğurabilir" }]
+    });
+    assert.deepEqual(profileFlow.second.labels, ["Sonuç ve etkiler · 1 yanıt", "İlke ve haklar · 1 yanıt"]);
+    assert.deepEqual(profileFlow.second.sources[1], { step: "2. adım", quote: "insanların doğruyu bilme hakkı vardır" });
+    assert.deepEqual(profileFlow.afterUndo, profileFlow.first);
+    assert.deepEqual(profileFlow.afterUnclear, profileFlow.first);
+    assert.equal(profileFlow.inResult, true);
+    assert.deepEqual(profileFlow.result.labels, ["Sonuç ve etkiler · 1 yanıt", "Kanıt ve gözlem · 1 yanıt"]);
+    assert.deepEqual(profileFlow.result.sources[1], { step: "3. adım", quote: "deneyim bunu destekliyor" });
+    assert.equal(profileFlow.newDialogue, null);
+    console.log("✔ E2E-47: Diyalog profili gerçek yanıt akışında, geri almada, portrede ve yeni diyalogda doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

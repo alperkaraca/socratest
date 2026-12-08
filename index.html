@@ -658,6 +658,7 @@
       requiresWrittenExample,
       pickNonRepeatingQuestion,
       buildAnswerGroundedFollowUp,
+      buildDialogueReasoningProfile,
       buildAlignedStageTagForStrategy,
       generatePhilosophicalPortrait,
       applyBoundedHybridRealization,
@@ -4989,6 +4990,32 @@
       `;
     }
 
+    function renderDialogueReasoningProfile() {
+      const profile = buildDialogueReasoningProfile(state.transcript);
+      if (!profile.length) return "";
+
+      return `
+        <details id="dialogueReasoningProfile" class="marble-card rounded-2xl p-4 sm:p-5 text-sm min-w-0" style="color: var(--ink-secondary);">
+          <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Bu diyalogdaki gerekçelerin</summary>
+          <div class="mt-3 space-y-3">
+            <p class="text-xs">Bu özet yalnızca bu diyalogdaki açık yazılı gerekçelerine dayanır.</p>
+            ${profile.map(group => `
+              <div>
+                <h3 class="font-semibold" style="color: var(--ink);">${group.label} · ${group.evidence.length} yanıt</h3>
+                <ul class="mt-1 space-y-1">
+                  ${group.evidence.map(item => `
+                    <li class="text-xs break-words">
+                      <span class="font-semibold">${item.stage}. adım</span> · <q>${escapeHtml(item.quote)}</q>
+                    </li>
+                  `).join("")}
+                </ul>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `;
+    }
+
     function renderDialogue() {
       const consReport = computeConsistencyReport();
       const consistency = consReport.score;
@@ -5379,7 +5406,9 @@
             ` : ''}
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+          ${renderDialogueReasoningProfile()}
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
             <div class="flex items-center gap-3 flex-wrap">
               <span class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full" style="background: var(--olive);"></span>
@@ -5934,6 +5963,7 @@
 
           ${journeyHTML}
           ${sprint06ContinuityHTML}
+          ${renderDialogueReasoningProfile()}
           ${s07Knowledge.renderResultKnowledgeEnrichmentHTML(portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({ statementId: `tr_${idx + 1}`, text: t.rawText || t.chosenLabel || "", confirmed: true, status: "confirmed", attribution: "user" })))}
 
           <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->

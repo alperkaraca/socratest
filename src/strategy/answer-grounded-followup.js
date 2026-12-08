@@ -8,32 +8,51 @@ const CLARIFICATION = {
   explanation: "Son yanıtındaki gerekçeyi netleştirmek için soruyorum."
 };
 
-export function buildAnswerGroundedFollowUp(answerText, { clarifyUnmarked = false } = {}) {
-  const answer = String(answerText || "").normalize("NFC").trim();
-  if (!answer) return null;
+const REASON_PATTERNS = {
+  evidence: /(?:gözlem|deneyim|kanıt|(?<!\p{L})veri(?:yi|ye|nin|den|de|ler\p{L}*)?(?!\p{L})|araştırma|ölçüm)/u,
+  consequence: /(?:zarar|yarar|sonuç|risk|üzül|üzm|güven|acı çek)/u,
+  principle: /(?:dürüst|ahlak|adalet|ödev|ilke|yükümlülük|sorumluluk|insan onuru|hakk(?!ında)|haklar)/u
+};
 
+function findExplicitReason(answer) {
   const markers = [...answer.matchAll(REASON_MARKER)];
-  if (!markers.length) {
-    return clarifyUnmarked || (answer.match(WORD)?.length ?? 0) <= 4 ? CLARIFICATION : null;
-  }
-  if (markers.length !== 1) return CLARIFICATION;
+  if (markers.length !== 1) return null;
 
   const [marker] = markers;
   const precedingText = answer.slice(0, marker.index + 1);
   if (/“[^”]*$/u.test(precedingText)
+    || /‘[^’]*$/u.test(precedingText)
     || (precedingText.match(/"/g)?.length || 0) % 2 !== 0
     || REPORTED_SPEECH.test(precedingText.toLocaleLowerCase("tr-TR"))) {
-    return CLARIFICATION;
+    return null;
   }
   const quote = answer.slice(marker.index + marker[0].length).split(/[.!?;\n]/u, 1)[0].trim();
   const normalized = quote.toLocaleLowerCase("tr-TR");
   if ((quote.match(WORD)?.length || 0) < 2 || /^[“"‘]/u.test(quote)
     || /^(?:öyle|böyle|bence|herkes öyle|bilmiyorum)(?:\s|$)/u.test(normalized)) {
-    return CLARIFICATION;
+    return null;
+  }
+  const types = Object.keys(REASON_PATTERNS).filter(type => REASON_PATTERNS[type].test(normalized));
+  return { quote, types };
+}
+
+export function readExplicitReason(answerText) {
+  return findExplicitReason(answerText.normalize("NFC").trim());
+}
+
+export function buildAnswerGroundedFollowUp(answerText, { clarifyUnmarked = false } = {}) {
+  const answer = String(answerText || "").normalize("NFC").trim();
+  if (!answer) return null;
+
+  const reason = findExplicitReason(answer);
+  if (!reason) {
+    const hasMarker = answer.search(REASON_MARKER) !== -1;
+    return hasMarker || clarifyUnmarked || (answer.match(WORD)?.length ?? 0) <= 4 ? CLARIFICATION : null;
   }
 
+  const { quote, types: [type] } = reason;
   const basis = `“${quote}”`;
-  if (/(?:gözlem|deneyim|kanıt|veri|araştırma|ölçüm)/u.test(normalized)) {
+  if (type === "evidence") {
     return {
       kind: "reason",
       quote,
@@ -41,7 +60,7 @@ export function buildAnswerGroundedFollowUp(answerText, { clarifyUnmarked = fals
       explanation: "Gerekçeni hangi gözlemin sınayabileceğini anlamak için soruyorum."
     };
   }
-  if (/(?:zarar|yarar|sonuç|risk|üzül|üzm|güven|acı çek)/u.test(normalized)) {
+  if (type === "consequence") {
     return {
       kind: "reason",
       quote,
@@ -49,7 +68,7 @@ export function buildAnswerGroundedFollowUp(answerText, { clarifyUnmarked = fals
       explanation: "Beklediğin sonuç değişirse görüşünün sürüp sürmeyeceğini sınamak için soruyorum."
     };
   }
-  if (/(?:dürüst|ahlak|adalet|ödev|ilke|yükümlülük|sorumluluk|insan onuru|hakk|haklar)/u.test(normalized)) {
+  if (type === "principle") {
     return {
       kind: "reason",
       quote,
