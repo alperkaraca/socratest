@@ -130,6 +130,8 @@ import {
   selectSocraticStrategy,
   isActionableLiveStrategy,
   applySadeStrategyToDialogueNode,
+  buildAlignedOptionsForStrategyQuestion,
+  buildAlignedStageTagForStrategy,
   verifyStrategyTraceReplay
 } from "../strategy/index.js";
 
@@ -246,6 +248,8 @@ export {
   selectSocraticStrategy,
   isActionableLiveStrategy,
   applySadeStrategyToDialogueNode,
+  buildAlignedOptionsForStrategyQuestion,
+  buildAlignedStageTagForStrategy,
   verifyStrategyTraceReplay
 };
 

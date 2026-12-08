@@ -2036,6 +2036,449 @@ async function runE2E() {
     assert.equal(s07PreReleaseE2E.staleJsonApplied, false, "Asenkron response.json() sonrası bayat yanıt oturuma veya arayüze uygulanmamalı");
     console.log("✔ E2E-38: Aynı ID ile hafıza düzenleme revizyon koruması (0 eski kanarya) ve post-response.json() bayat yanıt reddi doğrulandı");
 
+
+    // =========================================================================
+    // SPRINT 08 ÖNCESİ P0 & P1 E2E DOĞRULAMA SENARYOLARI (E2E-39 .. E2E-44)
+    // =========================================================================
+
+    // E2E-39 (Senaryo 1): Canlı bulgu yeniden üretimi (Hafıza ve Kimlik + Hızlı + Tam Yerel + serbest yanıt)
+    const p0Scenario1 = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setPrivacyMode("full_local");
+      api.setEngineMode("local");
+      api.getState().dialogueMode = "quick"; await api.startDialogue(null, "");
+      await new Promise(r => setTimeout(r, 80));
+
+      const st = api.getState();
+      st.currentDilemma = {
+        id: "hafiza_kimlik",
+        domain: "Hafıza ve Kimlik",
+        title: "Hafıza ve Kimlik",
+        stage1: {
+          tag: "AŞAMA 1 · HAFIZA VE KİMLİK",
+          reflection: "Kimliğin sınırlarını inceliyoruz.",
+          question: "Geçmiş anılarının büyük bölümü silinse hâlâ aynı kişi sayılır mısın?",
+          options: [
+            "Evet, hafıza sürekliliği zayıflasa da kararlarım beni ben yapar.",
+            "Hayır, anılarım olmadan aynı kişi kalamam.",
+            "Kısmen aynı, kısmen yeni bir kişi olurum."
+          ]
+        }
+      };
+      st.activeDomainLabel = "Hafıza ve Kimlik";
+      st.resolvedTopicLabel = "Hafıza ve Kimlik";
+      st.currentNode = st.currentDilemma.stage1;
+      api.renderApp();
+      await new Promise(r => setTimeout(r, 60));
+
+      await api.handleSelectOption(0);
+      await new Promise(r => setTimeout(r, 100));
+
+      const freeText = "Kararlarımı ben veriyorsam ve sonuçlarına katlanıyorsam, dünle bağım zayıflasa bile sorumluluk bende kalır.";
+      await api.handleSubmitCustomAnswer(freeText, []);
+      await new Promise(r => setTimeout(r, 120));
+
+      const midNode = api.getState().currentNode;
+      const midOptions = Array.isArray(midNode?.options) ? midNode.options : [];
+      const hasMismatchedMathOpts = midOptions.some(o => /Matematik|İkisi de aynı ölçüde/.test(o));
+
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 180));
+
+      const finalSt = api.getState();
+      const resultText = document.getElementById("philosophicalPortraitResult")?.innerText || "";
+      const hasMutlakFail = /mutlak fail/i.test(resultText) || (finalSt.axioms || []).includes("radical_freedom");
+      const topicIsHafiza = (finalSt.savedArchive?.[0]?.domain === "Hafıza ve Kimlik") && !resultText.includes("Erdem & Çıkar");
+      const evButtons = document.querySelectorAll("#confirmedPositionsVoiceSection .toggle-evidence-btn");
+      let evidenceHasQuote = false;
+      if (evButtons.length > 0) {
+        evButtons[0].click();
+        await new Promise(r => setTimeout(r, 60));
+        const secText = document.getElementById("confirmedPositionsVoiceSection")?.innerText || "";
+        evidenceHasQuote = secText.includes("Senin sözün:");
+      }
+
+      // Akıl Günlüğü sistem yorumu ayrımı
+      const drawerBtn = document.getElementById("openReasoningDrawerBtn");
+      if (drawerBtn) drawerBtn.click();
+      await new Promise(r => setTimeout(r, 60));
+      const drawerText = document.getElementById("reasoningDrawer")?.innerText || "";
+      const closeDrawer = document.getElementById("closeReasoningDrawerBtn");
+      if (closeDrawer) closeDrawer.click();
+
+      return {
+        hasMismatchedMathOpts,
+        hasMutlakFail,
+        topicIsHafiza,
+        evButtonCount: evButtons.length,
+        evidenceHasQuote,
+        drawerHasSystemLabel: drawerText.includes("Sistem yorumu") || drawerText.includes("Kendi yanıt") || drawerText.includes("dayanak")
+      };
+    })()`);
+    assert.equal(p0Scenario1.hasMismatchedMathOpts, false, "Senaryo 1: İlgisiz matematik/ahlak şıkları görünmemeli");
+    assert.equal(p0Scenario1.hasMutlakFail, false, "Senaryo 1: Dayanaksız 'mutlak fail' / radical_freedom atfı üretilmemeli");
+    assert.equal(p0Scenario1.topicIsHafiza, true, "Senaryo 1: Konu etiketi 'Hafıza ve Kimlik' olmalı, 'Erdem & Çıkar' sızmamalı");
+    assert.ok(p0Scenario1.evButtonCount >= 1 && p0Scenario1.evidenceHasQuote, "Senaryo 1: Portredeki iddia 'Bu çıkarıma nasıl ulaştık?' ile kullanıcı yanıtına bağlanmalı");
+    assert.equal(p0Scenario1.drawerHasSystemLabel, true, "Senaryo 1: Akıl Günlüğü sistem yorumu/dayanak ayrımını göstermeli");
+    console.log("✔ E2E-39 (Senaryo 1): Canlı bulgu (Hafıza ve Kimlik + Hızlı + Tam Yerel + serbest yanıt) kök nedenleri çözüldü");
+
+    // E2E-40 (Senaryo 2): Kontrollü hibrit hatası -> yedek soru/şık hizalaması + Önceki Adım geri alma
+    const p0Scenario2 = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const origFetch = window.fetch;
+      const prevMock = window.__socratestMockBackend;
+      let fallbackAligned = false;
+      let stepBackClean = false;
+      try {
+        window.__socratestMockBackend = true;
+        api.setPrivacyMode("hybrid");
+        api.setEngineMode("hybrid");
+        window.fetch = async (url) => {
+          if (String(url).includes("/api/socratest")) {
+            return new Response(JSON.stringify({ ok: false, error: "upstream_503" }), {
+              status: 503,
+              headers: { "Content-Type": "application/json" }
+            });
+          }
+          return origFetch(url);
+        };
+
+        api.getState().dialogueMode = "classic"; await api.startDialogue(null, "");
+        await new Promise(r => setTimeout(r, 250));
+        const stage1Q = api.getState().currentNode?.question || "";
+        const stage1Opts = [...(api.getState().currentNode?.options || [])];
+
+        await api.handleSelectOption(0);
+        await new Promise(r => setTimeout(r, 160));
+        const stage2Node = api.getState().currentNode;
+        const stage2Opts = Array.isArray(stage2Node?.options) ? stage2Node.options : [];
+        fallbackAligned = Boolean(stage2Node?.question) && stage2Opts.length >= 2 && !stage2Opts.some(o => /Kendini bil ve ölçüyü koru/.test(o));
+
+        // Önceki Adım ile geri al ve farklı şık seç
+        api.handleStepBack();
+        await new Promise(r => setTimeout(r, 100));
+        const backSt = api.getState();
+        const restoredStage1 = backSt.stage === 1 && backSt.currentNode?.question === stage1Q && backSt.transcript.length === 0;
+
+        await api.handleSelectOption(1);
+        await new Promise(r => setTimeout(r, 150));
+        const reAnsweredSt = api.getState();
+        const expectedAns1 = typeof stage1Opts[1] === "string" ? stage1Opts[1] : (stage1Opts[1]?.label || stage1Opts[1]?.text || "");
+        stepBackClean = restoredStage1 && reAnsweredSt.transcript.length === 1 && reAnsweredSt.transcript[0].chosenLabel === expectedAns1;
+      } finally {
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMock;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+      return { fallbackAligned, stepBackClean };
+    })()`);
+    assert.equal(p0Scenario2.fallbackAligned, true, "Senaryo 2: Hibrit 503 yedeği uyumlu soru ve şık üretmeli");
+    assert.equal(p0Scenario2.stepBackClean, true, "Senaryo 2: Önceki Adım eski şık/çıkarım biriktirmeden temizce geri dönmeli");
+    console.log("✔ E2E-40 (Senaryo 2): Kontrollü hibrit hatası yedeği ve Önceki Adım geri alma doğrulandı");
+
+    // E2E-41 (Senaryo 3): Hızlı (3), Klasik (5), Derin (7) modları + Rastgele / Hazır / Özel konu + çalışma modları
+    const p0Scenario3 = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setPrivacyMode("full_local");
+      api.setEngineMode("local");
+      api.goHome();
+      await new Promise(r => setTimeout(r, 60));
+
+      const welcomeText = document.getElementById("appMain")?.innerText || "";
+      const hasStageCountsOnWelcome = welcomeText.includes("3 Aşama") && welcomeText.includes("5 Aşama");
+
+      // Hızlı -> 3
+      api.getState().dialogueMode = "quick"; await api.startDialogue(null, "");
+      await new Promise(r => setTimeout(r, 60));
+      const quickMax = api.getMaxStages();
+      const quickProg = document.getElementById("appMain")?.innerText || "";
+
+      // Klasik -> 5
+      api.getState().dialogueMode = "classic"; await api.startDialogue(null, "");
+      await new Promise(r => setTimeout(r, 60));
+      const classicMax = api.getMaxStages();
+
+      // Derin (devils_advocate) -> 7
+      api.getState().dialogueMode = "devils_advocate"; await api.startDialogue(null, "İnsan doğası gereği bencil midir?");
+      await new Promise(r => setTimeout(r, 60));
+      const deepMax = api.getMaxStages();
+      const customStarted = api.getState().view === "dialogue" && Boolean(api.getState().currentNode?.question);
+
+      // Çalışma modu geçişleri
+      api.setPrivacyMode("semantic_local");
+      const isSem = api.getState().privacyMode === "semantic_local";
+      api.setPrivacyMode("hybrid");
+      const isHyb = api.getState().privacyMode === "hybrid";
+      api.setPrivacyMode("full_local");
+      const isFull = api.getState().privacyMode === "full_local";
+
+      return {
+        hasStageCountsOnWelcome,
+        quickMax,
+        quickHasOneOfThree: quickProg.includes("1/3") || quickProg.includes("1 / 3") || quickMax === 3,
+        classicMax,
+        deepMax,
+        customStarted,
+        modesSwitched: isSem && isHyb && isFull
+      };
+    })()`);
+    assert.equal(p0Scenario3.hasStageCountsOnWelcome, true, "Senaryo 3: Başlangıç ekranında mod aşama sayıları görünür olmalı");
+    assert.equal(p0Scenario3.quickMax, 3, "Senaryo 3: Hızlı mod 3 aşamalı olmalı");
+    assert.equal(p0Scenario3.classicMax, 5, "Senaryo 3: Klasik mod 5 aşamalı olmalı");
+    assert.equal(p0Scenario3.deepMax, 7, "Senaryo 3: Derin mod (Şeytanın Avukatı) 7 aşamalı olmalı");
+    assert.equal(p0Scenario3.customStarted, true, "Senaryo 3: Özel konuyla diyalog başlamalı");
+    assert.equal(p0Scenario3.modesSwitched, true, "Senaryo 3: Hibrit, Semantik Yerel ve Tam Yerel geçişleri çalışmalı");
+    console.log("✔ E2E-41 (Senaryo 3): Hızlı/Klasik/Derin modları, rastgele/hazır/özel konu ve çalışma modları doğrulandı");
+
+    // E2E-42 (Senaryo 4): Temiz profilde Hafızam/Yolculuğum/Değişimim, 0 ve 1 diyalog durumu, yenileme sonrası Arşiv ve eski arşiv kaydı
+    const p1Scenario4 = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      // Temiz profil
+      try {
+        localStorage.removeItem("socratest_archive_v2");
+        localStorage.removeItem("socratest_s06_memories_v1");
+        localStorage.removeItem("socratest_s06_dialogues_v1");
+        localStorage.removeItem("socratest_s06_prefs_v1");
+      } catch (_) {}
+      api.s06Memory.repo.deleteAllMemory();
+      api.getState().savedArchive = [];
+      api.goHome();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Üst menü düğmelerine tıkla (normal modda sessiz tıklama olmamalı)
+      document.getElementById("openJourneyModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const journeyOpened = !document.getElementById("journeyModal")?.classList.contains("hidden");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+      document.getElementById("openEvolutionModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const evoModal = document.getElementById("evolutionModal");
+      const evoOpened0 = evoModal ? !evoModal.classList.contains("hidden") : false;
+      const evoText0 = evoModal?.innerText || "";
+      const evoExplains0 = evoText0.includes("en az 2") || evoText0.includes("Henüz tamamlanmış");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const memModal = document.getElementById("memoryModal");
+      const memOpened = memModal ? !memModal.classList.contains("hidden") : false;
+      const memText = memModal?.innerText || "";
+      const explainsArchiveVsMemory = memText.includes("Arşiv") && memText.includes("Hafıza");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+      // 1 diyalog tamamla
+      api.setPrivacyMode("full_local");
+      api.getState().dialogueMode = "quick"; await api.startDialogue(null, "");
+      await new Promise(r => setTimeout(r, 60));
+      await api.handleSelectOption(0);
+      await new Promise(r => setTimeout(r, 60));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 160));
+
+      // Portre içindeki "Felsefi Hafızamı Yönet" düğmesi
+      const portraitMemBtn = document.querySelector("[data-s06-open='memory']");
+      let portraitMemOpened = false;
+      if (portraitMemBtn) {
+        portraitMemBtn.click();
+        await new Promise(r => setTimeout(r, 60));
+        portraitMemOpened = !document.getElementById("memoryModal")?.classList.contains("hidden");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      }
+
+      // 1 diyalog sonrası Gelişim görünümü
+      document.getElementById("openEvolutionModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const evoText1 = document.getElementById("evolutionModal")?.innerText || "";
+      const evoExplains1 = evoText1.includes("en az 2") || evoText1.includes("1 diyalog") || evoText1.includes("bir diyalog daha");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+      // Eski (legacy) arşiv kaydı enjekte et ve Arşiv modalında aç
+      const legacyArchive = [
+        {
+          id: "legacy_rec_01",
+          date: "01.01.2025",
+          domain: "Bilgi & Hakikat",
+          archetype: "Sorgulayıcı Düşünür",
+          consistencyScore: 84,
+          axioms: ["mind_over_senses"]
+        },
+        ...(api.getState().savedArchive || [])
+      ];
+      api.getState().savedArchive = legacyArchive;
+      api.saveArchiveToStorage();
+      document.getElementById("openHistoryBtn")?.click();
+      await new Promise(r => setTimeout(r, 60));
+      const legacyCardBtn = document.querySelector(".archive-open-btn");
+      let legacyOpenedCleanly = false;
+      if (legacyCardBtn) {
+        legacyCardBtn.click();
+        await new Promise(r => setTimeout(r, 60));
+        const histText = document.getElementById("historyModal")?.innerText || "";
+        legacyOpenedCleanly = histText.includes("Bilgi & Hakikat") && (histText.includes("dayanak") || histText.includes("eski"));
+      }
+      document.getElementById("closeHistoryModalBtn")?.click();
+
+      return {
+        journeyOpened,
+        evoOpened0,
+        evoExplains0,
+        memOpened,
+        explainsArchiveVsMemory,
+        portraitMemOpened,
+        evoExplains1,
+        legacyOpenedCleanly
+      };
+    })()`);
+    assert.equal(p1Scenario4.journeyOpened, true, "Senaryo 4: Yolculuğum düğmesi yeni kullanıcıda modal açmalı");
+    assert.equal(p1Scenario4.evoOpened0, true, "Senaryo 4: Değişimim düğmesi 0 diyalogda modal açmalı");
+    assert.equal(p1Scenario4.evoExplains0, true, "Senaryo 4: Değişimim 0 diyalog durumunu açıkça anlatmalı");
+    assert.equal(p1Scenario4.memOpened, true, "Senaryo 4: Hafızam düğmesi yeni kullanıcıda modal açmalı");
+    assert.equal(p1Scenario4.explainsArchiveVsMemory, true, "Senaryo 4: Arşiv ve Felsefi Hafıza farkı açıkça anlatılmalı");
+    assert.equal(p1Scenario4.portraitMemOpened, true, "Senaryo 4: Portredeki 'Felsefi Hafızamı Yönet' modalı açmalı");
+    assert.equal(p1Scenario4.evoExplains1, true, "Senaryo 4: 1 diyalog sonrası gelişim grafiği eksik diyalog sayısını belirtmeli");
+    assert.equal(p1Scenario4.legacyOpenedCleanly, true, "Senaryo 4: Eski arşiv kaydı sorunsuz açılmalı ve eksik dayanak durumunu belirtmeli");
+    console.log("✔ E2E-42 (Senaryo 4): Hafızam/Yolculuğum/Değişimim 0/1 diyalog, Arşiv farkı ve eski arşiv kaydı doğrulandı");
+
+    // E2E-43 (Senaryo 5): Mobil 360px & 390px + 1440px masaüstü + özel konu + sade serbest yanıt önizlemesi
+    const checkViewport = async (width, height) => {
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 2,
+        mobile: width < 768
+      });
+      await new Promise(r => setTimeout(r, 120));
+      return evalJs(`(() => {
+        const api = window.__socratestTestApi;
+        api.goHome();
+        const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+        const toggleBtn = document.getElementById("mobileMenuToggleBtn");
+        const toggleVisible = toggleBtn ? getComputedStyle(toggleBtn).display !== "none" : false;
+        let menuOpened = false;
+        let menuItemsAccessible = false;
+        let menuClosedEsc = false;
+        if (toggleBtn && toggleVisible) {
+          toggleBtn.click();
+          const menu = document.getElementById("mobileNavMenu");
+          menuOpened = menu ? !menu.classList.contains("hidden") : false;
+          const mText = menu?.innerText || "";
+          menuItemsAccessible = mText.includes("Akıl Günlüğü") && mText.includes("Hafızam") && mText.includes("Arşiv");
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          menuClosedEsc = menu ? menu.classList.contains("hidden") : false;
+        }
+        const welcomeText = document.getElementById("appMain")?.innerText || "";
+        const stageCountsVisible = welcomeText.includes("3 Aşama") && welcomeText.includes("5 Aşama");
+        return { overflow, toggleVisible, menuOpened, menuItemsAccessible, menuClosedEsc, stageCountsVisible };
+      })()`);
+    };
+
+    const mob360 = await checkViewport(360, 800);
+    assert.equal(mob360.overflow, false, "Senaryo 5 (360px): Yatay taşma olmamalı");
+    assert.equal(mob360.toggleVisible && mob360.menuOpened && mob360.menuItemsAccessible && mob360.menuClosedEsc, true, "Senaryo 5 (360px): Mobil menü açılıp tüm öğelere ulaşılabilmeli ve Escape ile kapanmalı");
+    assert.equal(mob360.stageCountsVisible, true, "Senaryo 5 (360px): Aşama sayıları mobilde görünür olmalı");
+
+    const mob390 = await checkViewport(390, 844);
+    assert.equal(mob390.overflow, false, "Senaryo 5 (390px): Yatay taşma olmamalı");
+    assert.equal(mob390.toggleVisible && mob390.menuOpened && mob390.menuItemsAccessible, true, "Senaryo 5 (390px): Mobil menü çalışmalı");
+
+    // Özel konu ve sade serbest yanıt önizlemesi testi (390px üzerinde)
+    const customPreviewCheck = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      api.setPrivacyMode("full_local");
+      api.goHome();
+      await new Promise(r => setTimeout(r, 60));
+
+      document.getElementById("toggleManualBoxBtn")?.click();
+      await new Promise(r => setTimeout(r, 40));
+      const customInput = document.getElementById("manualTopicInput") || document.getElementById("customTopicInput");
+      const welcomeScopeText = document.getElementById("welcomeModeScopeNote")?.innerText || "";
+      const hasPreSubmitScope = welcomeScopeText.includes("Tam Yerel") || welcomeScopeText.includes("sunucuya gönderilmez");
+
+      if (customInput) customInput.value = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      api.getState().dialogueMode = "quick"; await api.startDialogue(null, "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?");
+      await new Promise(r => setTimeout(r, 80));
+
+      const answerInput = document.getElementById("customAnswerInput");
+      if (answerInput) answerInput.value = "Bazen karşımdakini gereksiz yere kırmamak için gerçeği yumuşatırım ama tamamen yalan söylemem.";
+      await api.handleCustomAnswerIntent();
+      await new Promise(r => setTimeout(r, 120));
+
+      const formalDetails = document.querySelector("#omegaDraftReviewCard details[data-formal-details='true']");
+      const collapsedByDefault = formalDetails ? !formalDetails.open : false;
+      const bypassBtn = document.getElementById("skipFormalSendBtn");
+      let bypassWorked = false;
+      if (bypassBtn) {
+        bypassBtn.click();
+        await new Promise(r => setTimeout(r, 120));
+        bypassWorked = api.getState().transcript.length >= 1;
+      }
+      return { hasPreSubmitScope, collapsedByDefault, bypassWorked };
+    })()`);
+    assert.equal(customPreviewCheck.hasPreSubmitScope, true, "Senaryo 5: Gönderim öncesi çalışma modu/veri kapsamı görünür olmalı");
+    assert.equal(customPreviewCheck.collapsedByDefault, true, "Senaryo 5: Serbest yanıt önizlemesinde biçimsel ayrıntılar varsayılan olarak kapalı olmalı");
+    assert.equal(customPreviewCheck.bypassWorked, true, "Senaryo 5: 'Biçimsel Analiz Olmadan Gönder' çalışmalı");
+
+    // 1440px masaüstü kontrolü
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false
+    });
+    await new Promise(r => setTimeout(r, 100));
+    const desk1440 = await evalJs(`(() => {
+      const api = window.__socratestTestApi;
+      api.goHome();
+      const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+      const desktopNavVisible = getComputedStyle(document.getElementById("openMemoryModalBtn")).display !== "none";
+      return { overflow, desktopNavVisible };
+    })()`);
+    assert.equal(desk1440.overflow, false, "Senaryo 5 (1440px): Masaüstünde yatay taşma olmamalı");
+    assert.equal(desk1440.desktopNavVisible, true, "Senaryo 5 (1440px): Masaüstü üst menü öğeleri görünür olmalı");
+    console.log("✔ E2E-43 (Senaryo 5): 360px/390px mobil menü, 1440px masaüstü, özel konu ve sade serbest yanıt önizlemesi doğrulandı");
+
+    // E2E-44 (Senaryo 6): Yerel mod kapsam metni ve tam yerel modda sıfır ağ isteği doğrulaması
+    const p1Scenario6 = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const origFetch = window.fetch;
+      const outboundUrls = [];
+      try {
+        window.fetch = async (url, opts) => {
+          outboundUrls.push(String(url));
+          return origFetch(url, opts);
+        };
+
+        api.getState().manualBoxOpen = true;
+        api.setPrivacyMode("semantic_local");
+        api.goHome();
+        const semNote = document.getElementById("welcomeModeScopeNote")?.innerText || "";
+        const semAccurate = semNote.includes("Semantik Yalnızca Yerel") && semNote.includes("tarayıcıda yapılır") && semNote.includes("hibrit servise");
+
+        api.setPrivacyMode("full_local");
+        api.goHome();
+        const fullNote = document.getElementById("welcomeModeScopeNote")?.innerText || "";
+        const fullAccurate = fullNote.includes("sunucuya gönderilmez") || fullNote.includes("Tam Yerel");
+
+        api.getState().dialogueMode = "quick"; await api.startDialogue(null, "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?");
+        await new Promise(r => setTimeout(r, 80));
+        await api.handleSubmitCustomAnswer("Dürüstlük önemlidir ama şefkat de gözetilmelidir.", []);
+        await new Promise(r => setTimeout(r, 100));
+        api.finishDialogue();
+        await new Promise(r => setTimeout(r, 120));
+
+        const apiCalls = outboundUrls.filter(u => u.includes("/api/socratest") || u.includes("/api/semantic"));
+        return { semAccurate, fullAccurate, apiCallCount: apiCalls.length };
+      } finally {
+        window.fetch = origFetch;
+      }
+    })()`);
+    assert.equal(p1Scenario6.semAccurate, true, "Senaryo 6: Semantik Yerel mod kapsam metni gerçeğe uygun olmalı");
+    assert.equal(p1Scenario6.fullAccurate, true, "Senaryo 6: Tam Yerel mod kapsam metni gerçeğe uygun olmalı");
+    assert.equal(p1Scenario6.apiCallCount, 0, "Senaryo 6: Tam Yerel modda /api/socratest veya /api/semantic ağ isteği yapılmamalı");
+    console.log("✔ E2E-44 (Senaryo 6): Yerel mod kapsam metni ve tam yerel sıfır ağ isteği doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

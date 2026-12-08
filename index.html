@@ -295,18 +295,18 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--border);">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
-        <div class="w-9 h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0 shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
           <img src="assets/socratest-bust.jpg" alt="Socrates büstü" class="w-full h-full object-cover" />
         </div>
-        <div class="leading-tight">
-          <div class="font-serif-display text-2xl font-bold tracking-tight" style="color: var(--ink);">Socratest</div>
+        <div class="leading-tight min-w-0">
+          <div class="font-serif-display text-xl sm:text-2xl font-bold tracking-tight" style="color: var(--ink);">Socratest</div>
           <div class="text-[10px] uppercase tracking-[0.18em] font-medium hidden sm:block" style="color: var(--ink-muted);">Hibrit Diyalektik Motor</div>
         </div>
       </button>
 
-      <nav class="flex items-center gap-1.5 sm:gap-2">
+      <nav class="flex items-center gap-1 sm:gap-2 shrink-0" aria-label="Ana gezinme">
         <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Kavram Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color: var(--olive);"></i>
           <span class="hidden sm:inline">Kavram Lab</span>
@@ -322,36 +322,71 @@
           <span class="hidden sm:inline">Hafıza Lab</span>
         </button>
 
-        <button id="openReasoningBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele">
+        <button id="openReasoningBtn" type="button" class="btn-ghost px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele" aria-label="Akıl Günlüğü">
           <i data-lucide="brain-circuit" class="w-4 h-4" style="color: var(--terracotta);"></i>
           <span class="hidden sm:inline">Akıl Günlüğü</span>
           <span id="axiomCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full font-semibold" style="background: var(--gold-soft); color: var(--gold);">0</span>
         </button>
 
-        <button id="openJourneyModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Felsefi Yolculuğum">
+        <button id="openJourneyModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5" title="Felsefi Yolculuğum" aria-label="Felsefi Yolculuğum">
           <i data-lucide="compass" class="w-4 h-4" style="color: var(--olive);"></i>
           <span class="hidden lg:inline">Yolculuğum</span>
         </button>
 
-        <button id="openEvolutionModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Düşüncelerimin Zaman İçindeki Değişimi">
+        <button id="openEvolutionModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5" title="Düşüncelerimin Zaman İçindeki Değişimi" aria-label="Değişimim">
           <i data-lucide="git-branch" class="w-4 h-4" style="color: var(--gold);"></i>
           <span class="hidden lg:inline">Değişimim</span>
         </button>
 
-        <button id="openMemoryModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Felsefi Hafızam ve Gizlilik Kontrolleri">
+        <button id="openMemoryModalBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5" title="Felsefi Hafızam ve Gizlilik Kontrolleri" aria-label="Felsefi Hafızam">
           <i data-lucide="bookmark-check" class="w-4 h-4" style="color: var(--terracotta);"></i>
           <span class="hidden md:inline">Hafızam</span>
         </button>
 
-        <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Önceki diyaloglar">
+        <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5" title="Önceki diyaloglar" aria-label="Diyalog Arşivi">
           <i data-lucide="scroll-text" class="w-4 h-4" style="color: var(--gold);"></i>
           <span class="hidden sm:inline">Arşiv</span>
         </button>
 
-        <button id="themeToggleBtn" type="button" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center" title="Temayı değiştir" aria-label="Temayı değiştir">
+        <button id="themeToggleBtn" type="button" class="btn-ghost w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0" title="Temayı değiştir" aria-label="Temayı değiştir">
           <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
+
+        <button id="mobileMenuToggleBtn" type="button" class="btn-ghost sm:hidden px-2.5 h-8 rounded-full text-xs font-semibold flex items-center gap-1 shrink-0" aria-expanded="false" aria-controls="mobileNavMenu" aria-label="Menüyü aç veya kapat">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+          <span>Menü</span>
+        </button>
       </nav>
+    </div>
+
+    <!-- Mobile Navigation Panel (<640px) -->
+    <div id="mobileNavMenu" class="sm:hidden hidden border-t px-3 py-2.5" style="background: var(--surface); border-color: var(--border);" role="region" aria-label="Mobil gezinme menüsü">
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-mobile-nav="reasoning" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="brain-circuit" class="w-4 h-4 shrink-0" style="color: var(--terracotta);"></i>
+          <span>Akıl Günlüğü</span>
+        </button>
+        <button type="button" data-mobile-nav="journey" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="compass" class="w-4 h-4 shrink-0" style="color: var(--olive);"></i>
+          <span>Yolculuğum</span>
+        </button>
+        <button type="button" data-mobile-nav="evolution" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="git-branch" class="w-4 h-4 shrink-0" style="color: var(--gold);"></i>
+          <span>Değişimim</span>
+        </button>
+        <button type="button" data-mobile-nav="memory" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="bookmark-check" class="w-4 h-4 shrink-0" style="color: var(--terracotta);"></i>
+          <span>Hafızam</span>
+        </button>
+        <button type="button" data-mobile-nav="archive" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="scroll-text" class="w-4 h-4 shrink-0" style="color: var(--gold);"></i>
+          <span>Arşiv</span>
+        </button>
+        <button type="button" data-mobile-nav="theme" class="btn-ghost px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 justify-start">
+          <i data-lucide="sun-moon" class="w-4 h-4 shrink-0" style="color: var(--ink-secondary);"></i>
+          <span>Tema Değiştir</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -606,6 +641,8 @@
       FUZZY_REPLAY_CAVEAT_TR,
       isActionableLiveStrategy,
       applySadeStrategyToDialogueNode,
+      buildAlignedOptionsForStrategyQuestion,
+      buildAlignedStageTagForStrategy,
       generatePhilosophicalPortrait,
       applyBoundedHybridRealization,
       applyUserCorrectionToPortrait,
@@ -694,7 +731,7 @@
     const DIALOGUE_MODES = CORE_DIALOGUE_MODES.map(m => ({
       id: m.id,
       label: m.label,
-      sub: m.badge,
+      sub: m.id === "devils_advocate" ? `${m.stages} Aşama · ${m.badge}` : m.badge,
       icon: MODE_ICONS[m.id] || "columns-3",
       stageCount: m.stages,
       stages: Array.from({ length: m.stages }, (_, idx) => {
@@ -2054,6 +2091,9 @@
       isLoading: false,
       lastDilemmaId: null,
       activeDomainLabel: "Rastgele",
+      openingTopicLabel: "",
+      topicShiftNote: "",
+      selectedArchiveId: null,
       customTopic: "",
       manualBoxOpen: false,
       stage: 1,
@@ -2517,10 +2557,26 @@
     function finalizeNextDialogueNode(rawNode, strategyForTurn, nextStage, sourceMode) {
       const revId = sade.session?.strategyState?.getRevision?.() ?? 0;
       const turnId = `stage_${nextStage}_t_${state.transcript.length}_r_${revId}`;
-      const boundNode = (strategyForTurn && strategyForTurn.knowledgeStrategyActive && strategyForTurn.selected?.questionText)
+      const kQuestion = (strategyForTurn && strategyForTurn.knowledgeStrategyActive && strategyForTurn.selected?.questionText)
+        ? String(strategyForTurn.selected.questionText).trim()
+        : "";
+      const kQuestionChanged = Boolean(kQuestion) && kQuestion !== String(rawNode?.question || "").trim();
+      const boundNode = kQuestion
         ? {
             ...rawNode,
-            question: strategyForTurn.selected.questionText,
+            tag: kQuestionChanged
+              ? buildAlignedStageTagForStrategy(nextStage, strategyForTurn.selected)
+              : rawNode.tag,
+            question: kQuestion,
+            context: kQuestionChanged
+              ? (strategyForTurn.selected.plainUserExplanationTr || "Bu soru, önceki yanıtındaki ilkeyi doğrudan sınamak için oluşturuldu.")
+              : (rawNode.context || strategyForTurn.selected.plainUserExplanationTr || null),
+            options: kQuestionChanged
+              ? buildAlignedOptionsForStrategyQuestion(kQuestion, {
+                  strategyType: strategyForTurn.selected.strategyType,
+                  stage: nextStage
+                })
+              : rawNode.options,
             containsHistoricalMemory: Boolean(strategyForTurn.selected.containsHistoricalMemory),
             externalSafeQuestion: strategyForTurn.selected.externalSafeQuestionText || null,
             memoryProvenance: strategyForTurn.selected.memoryProvenance || null,
@@ -2528,7 +2584,7 @@
               ...strategyForTurn.selected,
               knowledgeStrategyActive: true,
               knowledgeTraceHash: strategyForTurn.knowledgeTraceHash || null,
-              geminiQuestionOverridden: sourceMode === "gemini" && rawNode.question !== strategyForTurn.selected.questionText
+              geminiQuestionOverridden: sourceMode === "gemini" && rawNode.question !== kQuestion
             }
           }
         : applySadeStrategyToDialogueNode(rawNode, strategyForTurn, {
@@ -3369,19 +3425,16 @@
       if (/ak[ıi]l|mant[ıi]k|kan[ıi]t|tutar|düşün/.test(lower)) { effects.epistemology += 18; addAx("mind_over_senses"); }
       if (/deney|gözlem|somut|hisset|pratik|yaşa/.test(lower)) { effects.epistemology -= 16; addAx("senses_anchor_truth"); }
       if (/ilke|ödev|vicdan|dürüst|adalet|onur|ahlak/.test(lower)) { effects.ethics += 20; addAx("universal_moral_law"); }
-      if (/sonuç|fayda|yarar|zarar|acı|mutlu|huzur/.test(lower)) { effects.ethics -= 18; addAx("outcome_justifies_means"); }
-      if (/özgür|irade|seçim|karar|sorumlu/.test(lower)) { effects.agency += 20; addAx("radical_freedom"); }
+      const isConsequenceResponsibilityOnly = /sonuc(?:u|una|unu|lar[ıi]na|lar[ıi]n[ıi])\s+katlan/.test(lower);
+      if ((!isConsequenceResponsibilityOnly && /\bsonuç(?:lar[ıi])?\b.*(?:meşru|önemli|belirler|haklı|yeter)/.test(lower)) || /fayda|yarar|zarar|acı|mutlu|huzur|çoğunluğun/.test(lower)) { effects.ethics -= 18; addAx("outcome_justifies_means"); }
+      if (/(mutlak özgür|özgür irade|kendi seçimlerinin faili|tamamen özgür)/.test(lower)) { effects.agency += 20; addAx("radical_freedom"); }
+      else if (/özgür|irade|özerk/.test(lower)) { effects.agency += 12; addAx("individual_autonomy"); }
       if (/kader|neden|belirlen|koşul|zorunlu|geçmiş/.test(lower)) { effects.agency -= 18; addAx("causal_determinism"); }
       if (/toplum|ortak|yasa|düzen|barış|insanlık/.test(lower)) { effects.society += 18; addAx("collective_priority"); }
       if (/birey|kendi|özerk|itiraz|isyan|bağımsız/.test(lower)) { effects.society -= 16; addAx("individual_autonomy"); }
       if (/hakikat|gerçek|öz|evrensel|amaç|doğa/.test(lower)) { effects.ontology += 16; effects.meaning += 14; addAx("intrinsic_purpose"); }
       if (/yarat|inşa|uydur|göreli|yorum|etiket/.test(lower)) { effects.ontology -= 16; effects.meaning -= 16; addAx("constructed_meaning"); }
       if (/kuşku|şüphe|bilmi|emin|sorgula|belirsiz/.test(lower)) { effects.epistemology += 8; addAx("skeptical_humility"); }
-
-      if (!axioms.length) {
-        effects.epistemology += 10;
-        addAx("skeptical_humility");
-      }
       return { effects, axioms: axioms.slice(0, 2) };
     }
 
@@ -3407,7 +3460,9 @@
       const customSourceMeta = {
         stage: state.stage,
         stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name} (Serbest Yanıt)`,
+        question: state.currentNode?.question || "",
         quote: text,
+        sourceType: "custom_heuristic",
         confirmedScopes: Array.isArray(confirmedClaims) ? confirmedClaims.map(c => c.scope) : []
       };
       // Apply local analysis immediately if offline or final stage
@@ -3688,6 +3743,25 @@
         const aiNode = await requestHybridNode(1, state.activeDomainLabel);
         state.isLoading = false;
         if (aiNode) {
+          const extractTopicFromTag = (tagStr) => {
+            const raw = String(tagStr || "").trim();
+            if (!raw) return "";
+            const parts = raw.split("·");
+            const candidate = (parts.length > 1 ? parts.slice(1).join("·") : raw).trim();
+            if (!candidate || /^soru\s+[ivx0-9]+$/i.test(candidate)) return "";
+            return candidate
+              .toLocaleLowerCase("tr-TR")
+              .replace(/(^|\s|&\s*)([a-zçğıöşü])/gu, (m, p1, p2) => p1 + p2.toLocaleUpperCase("tr-TR"))
+              .replace(/\bVe\b/g, "ve")
+              .replace(/\bİle\b/g, "ile");
+          };
+          const resolvedTopic = cleanCustomTopic
+            ? state.activeDomainLabel
+            : (aiNode.theme || aiNode.domain || extractTopicFromTag(aiNode.tag) || (preferredDilemma ? preferredDilemma.domain : ""));
+          if (resolvedTopic && resolvedTopic.toLocaleLowerCase("tr-TR") !== "rastgele") {
+            state.activeDomainLabel = resolvedTopic;
+            state.openingTopicLabel = resolvedTopic;
+          }
           state.currentNode = {
             ...aiNode,
             elenchusBadge: null
@@ -3701,9 +3775,12 @@
       // Local built-in rational fallback
       state.activeSource = "local";
       if (cleanCustomTopic) {
+        state.openingTopicLabel = state.activeDomainLabel;
         recordSeenTheme(cleanCustomTopic.slice(0, 40));
         state.currentNode = buildLocalCustomOpening(cleanCustomTopic);
       } else {
+        state.activeDomainLabel = fallbackDilemma.domain;
+        state.openingTopicLabel = fallbackDilemma.domain;
         recordSeenTheme(fallbackDilemma.domain);
         state.currentNode = {
           tag: `SORU I · ${fallbackDilemma.domain.toUpperCase()}`,
@@ -3757,10 +3834,14 @@
       const found = [];
       CONTRADICTION_RULES.forEach(rule => {
         if (state.axioms.includes(rule.a) && state.axioms.includes(rule.b)) {
+          const srcA = state.axiomSources[rule.a] || null;
+          const srcB = state.axiomSources[rule.b] || null;
+          // Only surface tensions that have concrete supporting answer quotes
+          if (!srcA || !srcA.quote || !srcB || !srcB.quote) return;
           found.push({
             ...rule,
-            sourceA: state.axiomSources[rule.a] || null,
-            sourceB: state.axiomSources[rule.b] || null
+            sourceA: srcA,
+            sourceB: srcB
           });
         }
       });
@@ -3952,11 +4033,11 @@
           };
         }
         return {
-          tag: "SORU III · HIZLI MAİOTİK SENTEZ",
+          tag: "SORU III · HIZLI MAİOTİK SENTEZ (İLKE SEÇİMİ)",
           reflection: buildDynamicReflection(prevOption, 5),
           elenchusBadge: null,
           question: STAGE5_SYNTHESIS.question,
-          context: "Bu son seçim, hızlı düşünce portreni kesinleştirecek.",
+          context: "Bu son aşamada diyalogdaki duruşunu özetleyen tek bir yol gösterici felsefi ilke (motto) seçebilir veya kendi ilkeni yazabilirsin.",
           options: STAGE5_SYNTHESIS.options
         };
       }
@@ -4050,7 +4131,7 @@
         reflection: buildDynamicReflection(prevOption, 5),
         elenchusBadge: null,
         question: STAGE5_SYNTHESIS.question,
-        context: "Bu son seçim, diyalektik portreni ve felsefi ekolünü kesinleştirecek.",
+        context: "Bu son aşamada diyalogdaki duruşunu özetleyen tek bir yol gösterici felsefi ilke (motto) seçebilir veya kendi ilkeni yazabilirsin.",
         options: STAGE5_SYNTHESIS.options
       };
     }
@@ -4084,7 +4165,9 @@
       applyChoiceEffects(opt, {
         stage: state.stage,
         stageLabel: `${currentStageInfo.roman}. ${currentStageInfo.name}`,
+        question: state.currentNode?.question || "",
         quote: opt.label,
+        sourceType: "choice",
         confirmedScopes: []
       });
 
@@ -4176,6 +4259,9 @@
       state.pendingOmegaDraft = null;
       state.lastKnowledgePlan = null;
       state.axiomSources = prev.axiomSources ? { ...prev.axiomSources } : {};
+      state.confirmedPropositions = Array.isArray(prev.confirmedPropositions) ? prev.confirmedPropositions.map(p => ({ ...p })) : [];
+      state.formalFindings = Array.isArray(prev.formalFindings) ? prev.formalFindings.map(f => ({ ...f })) : [];
+      state.lastFollowUpHint = prev.lastFollowUpHint || null;
       if (prev.sadeSnapshot) {
         sade.restore(prev.sadeSnapshot);
         syncSadeState();
@@ -4443,7 +4529,24 @@
         consistency,
         axiomCount: state.axioms.length,
         vectors: { ...state.vectors },
-        source: state.activeSource
+        source: state.activeSource,
+        openingTopic: state.openingTopicLabel || null,
+        topicShiftNote: state.topicShiftNote || "",
+        portraitSummary: portraitRes.portrait.portraitSummary || "",
+        confirmedPositions: (portraitRes.portrait.confirmedPositions || []).slice(0, 6).map(cp => ({
+          claimId: cp.claimId,
+          textTr: cp.textTr,
+          supportingQuote: cp.supportingQuote || "",
+          supportingQuestion: cp.supportingQuestion || "",
+          relevantContext: cp.relevantContext || ""
+        })),
+        transcript: (state.transcript || []).map(t => ({
+          stage: t.stage,
+          stageLabel: t.stageLabel,
+          question: t.question,
+          chosenLabel: t.chosenLabel,
+          isCustom: Boolean(t.isCustom)
+        }))
       };
       // Prevent duplicate archive entries for the same dialogueId (§17)
       state.savedArchive = state.savedArchive.filter(a => String(a.dialogueId || "") !== String(state.dialogueId));
@@ -4720,12 +4823,12 @@
           </p>
 
           <!-- Diyalog Modu Seçici -->
-          <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
+          <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
             ${DIALOGUE_MODES.map(m => `
-              <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
+              <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
                 <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
                 <span>${m.label}</span>
-                <span class="opacity-75 text-[10px] hidden sm:inline">· ${m.sub}</span>
+                <span class="opacity-85 text-[10px]">· ${m.sub}</span>
               </button>
             `).join("")}
           </div>
@@ -4752,7 +4855,25 @@
               <span id="manualTopicCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
             </div>
             <p class="text-xs mb-3 leading-relaxed" style="color: var(--ink-muted);">
-              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Socrates tüm 5 aşamayı bu eksende şekillendirecek.
+              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Socrates seçili <strong>${getActiveModeConfig().label} (${getActiveModeConfig().sub})</strong> akışını bu eksende şekillendirecek.
+            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
+              <label for="welcomePrivacyModeSelect" class="font-medium flex items-center gap-1.5" style="color: var(--ink-secondary);">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--olive);"></i>
+                <span>Çalışma Modu:</span>
+              </label>
+              <select id="welcomePrivacyModeSelect" class="rounded-lg border px-2 py-1 text-[11px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
+                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Konu ve yanıtlar soru üretimi için sunucuya gider)</option>
+                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme analizi yerel; diyalog sorusu hibrit)</option>
+                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel (Konu ve yanıtlar sunucuya gönderilmez)</option>
+              </select>
+            </div>
+            <p id="welcomeModeScopeNote" class="text-[11px] mb-3 leading-relaxed" style="color: var(--ink-muted);">
+              ${state.privacyMode === "full_local"
+                ? "Tamamen Yerel mod etkin: Yazdığın konu ve yanıtlar yalnızca tarayıcında işlenir, sunucuya gönderilmez."
+                : (state.privacyMode === "semantic_local"
+                    ? "Semantik Yalnızca Yerel mod etkin: Serbest yanıt önerme ayrıştırması tarayıcıda yapılır; diyalog sorusu üretimi için konu/yanıt hibrit servise gönderilebilir."
+                    : "Hibrit mod etkin: Seçtiğin konu ve yanıtlar soru üretimi için /api/socratest servisine gönderilir.")}
             </p>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <textarea id="manualTopicInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
@@ -4764,9 +4885,9 @@
           </div>
 
           <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div class="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
               <span class="text-xs uppercase tracking-[0.16em] font-semibold" style="color: var(--ink-muted);">Veya Belirli Bir Konuyla Başla</span>
-              <span class="text-xs" style="color: var(--ink-muted);">5 Aşamalı Diyalektik</span>
+              <span id="welcomeModeStageBadge" class="text-xs font-medium" style="color: var(--ink-muted);">${getActiveModeConfig().sub}lı ${getActiveModeConfig().label}</span>
             </div>
             <div class="flex flex-wrap gap-2">
               ${domainPills}
@@ -4817,7 +4938,7 @@
             ? "background: var(--olive); color: #FCF9F2; border-color: var(--olive);"
             : "background: var(--surface); color: var(--ink-muted); border-color: var(--border-strong);";
         return `
-          <div class="flex items-center ${idx < STAGE_NAMES.length - 1 ? 'flex-1' : ''}">
+          <div class="flex items-center ${idx < activeModeCfg.stages.length - 1 ? 'flex-1' : ''}">
             <div class="flex flex-col items-center gap-1">
               <div class="w-7 h-7 rounded-full border text-xs font-serif-display font-bold flex items-center justify-center transition-all" style="${dotStyle}">
                 ${isDone ? '✓' : st.roman}
@@ -4848,7 +4969,9 @@
                 Socrates ilkelerini tartıyor...
               </h2>
               <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--ink-muted);">
-                Önceki yanıtların, kabul ettiğin aksiyomlar ve tema geçmişin ışığında yeni bir soru hazırlanıyor.
+                ${state.transcript.length > 0
+                  ? "Bu oturumdaki önceki yanıtların ışığında yeni bir Sokratik soru hazırlanıyor."
+                  : "Seçtiğin konu için ilk Sokratik soru hazırlanıyor."}
               </p>
             </div>
           </section>
@@ -4990,11 +5113,18 @@
                 <span>Gizlilik & Çalışma Modu:</span>
               </label>
               <select id="privacyModeSelect" class="rounded-lg border px-2 py-1 text-[11px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
-                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Gemini Semantik + Diyalog)</option>
-                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme sunucuya gitmez)</option>
-                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel / Çevrimdışı (Hiçbir veri sunucuya gitmez)</option>
+                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Semantik + Diyalog sunucu destekli)</option>
+                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme analizi yerel; diyalog hibrit)</option>
+                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel (Metin sunucuya gönderilmez)</option>
               </select>
             </div>
+            <p id="dialogueModeScopeNote" class="text-[11px] mb-2.5 leading-relaxed" style="color: var(--ink-muted);">
+              ${state.privacyMode === "full_local"
+                ? "Tamamen Yerel mod: Bu adımdaki serbest yanıtın ve sonraki soru üretimi yalnızca tarayıcında işlenir; metin sunucuya gönderilmez."
+                : (state.privacyMode === "semantic_local"
+                    ? "Semantik Yalnızca Yerel mod: Önerme ayrıştırması tarayıcıda yapılır (sunucuya gitmez); ancak sonraki diyalog sorusu için yanıt hibrit servise gönderilebilir."
+                    : "Hibrit mod: Metnin hem önerme netleştirme hem de sonraki Sokratik soru üretimi için sunucuya gönderilebilir.")}
+            </p>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
@@ -5055,7 +5185,6 @@
                         <div data-fuzzy-draft-card="true" class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background: var(--gold-soft); border-color: var(--olive); color: var(--ink);">
                           <div class="font-semibold">Dereceli Kavram Netleştirmesi (${escapeHtml(claim.fuzzyCandidate.targetConceptLabel || claim.fuzzyCandidate.targetConcept || "Kavram")} · Bağlam: ${escapeHtml(claim.fuzzyCandidate.context || "genel")})</div>
                           <p class="leading-relaxed">${escapeHtml(claim.fuzzyCandidate.clarificationQuestionTr || "Bu kavramın farklı koşullarda kısmen gerçekleşebileceğini mi düşünüyorsun?")}</p>
-                          <p class="text-[10px] opacity-80">Bu ifade koşulsuz kesin önermeye indirgenmedi ve otomatik sayısal değer atanmadı. Önce nitel tutumunu seçebilir, istersen sayısal değer eklemeden doğal akışla devam edebilirsin.</p>
                           <div class="space-y-1">
                             <label for="draftFuzzyQualitative_${idx}" class="block text-[10px] font-semibold">Nitel değerlendirme (sayısal atama yapmaz):</label>
                             <select id="draftFuzzyQualitative_${idx}" data-fuzzy-qualitative-select="true" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
@@ -5067,33 +5196,41 @@
                               <option value="own_explanation">Kendi açıklamamı yapmak istiyorum.</option>
                             </select>
                           </div>
-                          <label class="flex items-center gap-1.5 cursor-pointer font-medium">
-                            <input id="draftEnableFuzzyNumeric_${idx}" type="checkbox" />
-                            <span>İsteğe bağlı: Bu bağlam için kendi derece değerimi (0–1) onaylayarak ekle</span>
-                          </label>
-                          <div id="draftFuzzyNumericFields_${idx}" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                            <div>
-                              <label for="draftFuzzyContext_${idx}" class="block text-[10px] font-semibold">Bağlam etiketi</label>
-                              <input id="draftFuzzyContext_${idx}" type="text" maxlength="48" value="${escapeHtml(claim.fuzzyCandidate.context || claim.scope || "düşünsel")}" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                          <details class="pt-1" data-formal-details="true">
+                            <summary class="cursor-pointer select-none font-medium text-[10px]" style="color: var(--ink-secondary);">İsteğe bağlı sayısal derece ayrıntısı (0–1)</summary>
+                            <div class="mt-2 space-y-2">
+                              <label class="flex items-center gap-1.5 cursor-pointer font-medium">
+                                <input id="draftEnableFuzzyNumeric_${idx}" type="checkbox" />
+                                <span>Bu bağlam için kendi derece değerimi (0–1) onaylayarak ekle</span>
+                              </label>
+                              <div id="draftFuzzyNumericFields_${idx}" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                <div>
+                                  <label for="draftFuzzyContext_${idx}" class="block text-[10px] font-semibold">Bağlam etiketi</label>
+                                  <input id="draftFuzzyContext_${idx}" type="text" maxlength="48" value="${escapeHtml(claim.fuzzyCandidate.context || claim.scope || "düşünsel")}" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                                </div>
+                                <div>
+                                  <label for="draftFuzzyDegree_${idx}" class="block text-[10px] font-semibold">Üyelik derecesi (0.00 – 1.00, boş bırakılabilir)</label>
+                                  <input id="draftFuzzyDegree_${idx}" type="number" min="0" max="1" step="0.05" placeholder="Örn: 0.80" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <label for="draftFuzzyDegree_${idx}" class="block text-[10px] font-semibold">Üyelik derecesi (0.00 – 1.00, boş bırakılabilir)</label>
-                              <input id="draftFuzzyDegree_${idx}" type="number" min="0" max="1" step="0.05" placeholder="Örn: 0.80" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                            </div>
-                          </div>
+                          </details>
                         </div>
                       ` : (claim.formalAstCandidate && claim.formalAstCandidate.ast ? `
-                        <div class="p-2.5 rounded-xl border text-[11px] space-y-1.5" style="background: var(--bg); border-color: var(--olive);">
-                          <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="font-semibold" style="color: var(--olive);">Biçimsel Mantık Önizlemesi (${escapeHtml(claim.formalAstCandidate.logicType)})</span>
-                            <code class="text-[10px] px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${escapeHtml(claim.formalAstCandidate.formula)}</code>
+                        <details class="p-2.5 rounded-xl border text-[11px]" data-formal-details="true" style="background: var(--bg); border-color: var(--border);">
+                          <summary class="cursor-pointer select-none font-medium" style="color: var(--ink-secondary);">Biçimsel temsil ve SADE ayrıntıları (isteğe bağlı)</summary>
+                          <div class="mt-2 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                              <span class="font-semibold" style="color: var(--olive);">Biçimsel Mantık Önizlemesi (${escapeHtml(claim.formalAstCandidate.logicType)})</span>
+                              <code class="text-[10px] px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${escapeHtml(claim.formalAstCandidate.formula)}</code>
+                            </div>
+                            <p class="leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(claim.formalAstCandidate.explanationTr || "")}</p>
+                            <label class="flex items-center gap-1.5 cursor-pointer font-medium" style="color: var(--ink);">
+                              <input id="draftConfirmAstCheckbox_${idx}" type="checkbox" ${claim.confirmFormalAst !== false ? "checked" : ""} />
+                              <span>Bu biçimsel mantık temsilini onaylıyorum (SADE çoklu-mantık çıkarımına katılsın)</span>
+                            </label>
                           </div>
-                          <p class="leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(claim.formalAstCandidate.explanationTr || "")}</p>
-                          <label class="flex items-center gap-1.5 cursor-pointer font-medium" style="color: var(--ink);">
-                            <input id="draftConfirmAstCheckbox_${idx}" type="checkbox" ${claim.confirmFormalAst !== false ? "checked" : ""} />
-                            <span>Bu biçimsel mantık temsilini onaylıyorum (SADE çoklu-mantık çıkarımına katılsın)</span>
-                          </label>
-                        </div>
+                        </details>
                       ` : (claim.kind === "unformalized" && claim.formalizationReason ? `
                         <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
                           ${escapeHtml(claim.formalizationReason)}
@@ -5144,7 +5281,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]" style="color: var(--ink-muted);">
                   <label class="flex items-center gap-1.5 cursor-pointer">
                     <input id="semanticLocalOnlyToggle" type="checkbox" ${state.semanticLocalOnly ? "checked" : ""} />
-                    <span>Yalnızca yerel çözümleme kullan (metni sunucuya gönderme)</span>
+                    <span>Önerme ayrıştırmasını yalnızca bu cihazda yap (önizleme metni sunucuya gönderilmez)</span>
                   </label>
                 </div>
                 ${state.pendingOmegaDraft.stale ? `
@@ -5217,12 +5354,22 @@
         `;
       }).join("");
 
-      const axiomPills = state.axioms.slice(0, 6).map(ax => `
-        <div class="px-3 py-2 rounded-xl border text-xs leading-snug flex items-start gap-2" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-          <span style="color: var(--gold);">◆</span>
-          <span>${AXIOM_LABELS[ax] || ax}</span>
-        </div>
-      `).join("");
+      const groundedAxioms = state.axioms.filter(ax => state.axiomSources[ax] && state.axiomSources[ax].quote);
+      const axiomPills = groundedAxioms.slice(0, 6).map(ax => {
+        const src = state.axiomSources[ax];
+        return `
+        <details class="px-3 py-2 rounded-xl border text-xs leading-snug" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+          <summary class="cursor-pointer flex items-center justify-between gap-2 list-none">
+            <span class="flex items-start gap-2"><span style="color: var(--gold);">◆</span><span>${escapeHtml(AXIOM_LABELS[ax] || ax)}</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] shrink-0" style="background: var(--gold-soft); color: var(--gold);">Sistem yorumu · Dayanak</span>
+          </summary>
+          <div class="mt-2 pt-2 border-t text-[11px] space-y-1" style="border-color: var(--border); color: var(--ink-muted);">
+            <div><strong>Kaynak adım:</strong> ${escapeHtml(src.stageLabel || "Diyalog yanıtı")}</div>
+            <div><strong>İlgili yanıtın:</strong> “${escapeHtml(src.quote)}”</div>
+          </div>
+        </details>
+      `;
+      }).join("");
 
       const tensionSummaryBadges = state.tensionsDetected.map(t => {
         const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
@@ -5518,20 +5665,22 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style="background: ${claim.isTentative ? 'var(--gold-soft)' : 'var(--olive-soft)'}; color: ${claim.isTentative ? 'var(--gold)' : 'var(--olive)'};">${statusLabel}</span>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px]">
-              ${claim.supportingQuote ? `
-                <button type="button" data-evidence-claim="${escapeHtml(claim.claimId)}" class="toggle-evidence-btn font-semibold hover:underline" style="color: var(--gold);" aria-expanded="${isEvOpen ? 'true' : 'false'}">
-                  ${isEvOpen ? 'Dayanağı gizle' : 'Bu çıkarıma nasıl ulaştık?'}
-                </button>
-              ` : ''}
+              <button type="button" data-evidence-claim="${escapeHtml(claim.claimId)}" class="toggle-evidence-btn font-semibold hover:underline" style="color: var(--gold);" aria-expanded="${isEvOpen ? 'true' : 'false'}">
+                ${isEvOpen ? 'Dayanağı gizle' : 'Bu çıkarıma nasıl ulaştık?'}
+              </button>
               <button type="button" data-correct-claim="${escapeHtml(claim.claimId)}" class="toggle-correction-btn hover:underline" style="color: var(--ink-muted);" aria-expanded="${isCorrOpen ? 'true' : 'false'}">
                 Bu yorum beni tam yansıtmıyor
               </button>
             </div>
-            ${isEvOpen && claim.supportingQuote ? `
+            ${isEvOpen ? `
               <div class="p-3 rounded-xl border text-xs space-y-1.5" style="background: var(--surface); border-color: var(--border);">
-                ${claim.supportingQuestion ? `<div style="color: var(--ink-muted);"><strong>İlgili soru:</strong> ${escapeHtml(claim.supportingQuestion)}</div>` : ''}
-                <div style="color: var(--ink);"><strong>Senin sözün:</strong> “${escapeHtml(claim.supportingQuote)}”</div>
-                <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Bağlam:</strong> ${escapeHtml(claim.relevantContext || 'Diyalog yanıtı')} · <strong>Durum:</strong> ${statusLabel}</div>
+                ${claim.supportingQuote ? `
+                  ${claim.supportingQuestion ? `<div style="color: var(--ink-muted);"><strong>İlgili soru:</strong> ${escapeHtml(claim.supportingQuestion)}</div>` : ''}
+                  <div style="color: var(--ink);"><strong>Senin sözün:</strong> “${escapeHtml(claim.supportingQuote)}”</div>
+                  <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Bağlantı:</strong> Bu ifade, yukarıdaki ${escapeHtml(claim.relevantContext || 'diyalog yanıtın')} esas alınarak oluşturuldu · <strong>Durum:</strong> ${statusLabel}</div>
+                ` : `
+                  <div style="color: var(--ink-muted);">Bu ifade için doğrudan yanıt dayanağı kaydedilmemiş; bu nedenle kesin kullanıcı görüşü olarak değil sistem yorumu olarak değerlendirilmelidir.</div>
+                `}
               </div>
             ` : ''}
             ${isCorrOpen ? `
@@ -5810,7 +5959,7 @@
                 <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
                   <div>
                     <div class="flex items-center justify-between mb-3">
-                      <h3 class="font-serif-display text-xl font-bold">Kabul Ettiğin Aksiyomlar &amp; Sezgisel Tutarlılık</h3>
+                      <h3 class="font-serif-display text-xl font-bold">Eksen Eğilimleri (Sistem Yorumu) &amp; Sezgisel Tutarlılık</h3>
                       <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
                     </div>
                     <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
@@ -5977,9 +6126,28 @@
         `;
       }).join("");
 
-      const axiomsList = state.axioms.length
-        ? state.axioms.map(a => `<li class="px-3 py-2 rounded-xl border text-xs" style="background: var(--bg); border-color: var(--border);">${AXIOM_LABELS[a] || a}</li>`).join("")
-        : `<li class="text-xs italic" style="color: var(--ink-muted);">Henüz bir aksiyom çıkarılmadı. Bir diyalog başlattığında motor seçimlerini burada çözümleyecek.</li>`;
+      const groundedDrawerAxioms = state.axioms.filter(a => state.axiomSources[a] && state.axiomSources[a].quote);
+      const axiomsList = groundedDrawerAxioms.length
+        ? groundedDrawerAxioms.map(a => {
+            const src = state.axiomSources[a];
+            return `
+              <li class="px-3 py-2 rounded-xl border text-xs space-y-1" style="background: var(--bg); border-color: var(--border);">
+                <div class="flex items-start justify-between gap-2">
+                  <span style="color: var(--ink);">${escapeHtml(AXIOM_LABELS[a] || a)}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0" style="background: var(--gold-soft); color: var(--gold);">Sistem yorumu</span>
+                </div>
+                <details class="text-[11px]" style="color: var(--ink-muted);">
+                  <summary class="cursor-pointer select-none font-medium" style="color: var(--gold);">Bu çıkarıma nasıl ulaştık?</summary>
+                  <div class="mt-1.5 p-2 rounded-lg border space-y-1" style="background: var(--surface); border-color: var(--border);">
+                    <div><strong>Adım:</strong> ${escapeHtml(src.stageLabel || "Diyalog yanıtı")}</div>
+                    ${src.question ? `<div><strong>Soru:</strong> ${escapeHtml(src.question)}</div>` : ""}
+                    <div><strong>Dayanak yanıt:</strong> “${escapeHtml(src.quote)}”</div>
+                  </div>
+                </details>
+              </li>
+            `;
+          }).join("")
+        : `<li class="text-xs italic" style="color: var(--ink-muted);">Henüz dayanaklı bir ilke eğilimi çıkarılmadı. Seçimlerin veya onayladığın ifadeler burada dayanaklarıyla listelenir.</li>`;
 
       const sadeGraphSummaryHTML = (state.confirmedPropositions.length || state.derivedInferences.length) ? `
         <div class="p-3.5 rounded-2xl border space-y-2 text-xs" style="background: var(--bg); border-color: var(--border);">
@@ -6169,7 +6337,7 @@
         </div>
 
         <div>
-          <h3 class="text-xs uppercase tracking-[0.15em] font-semibold mb-2.5" style="color: var(--ink-muted);">Çıkarılan Aksiyomlar (${state.axioms.length})</h3>
+          <h3 class="text-xs uppercase tracking-[0.15em] font-semibold mb-2.5" style="color: var(--ink-muted);">İlke Eğilimleri · Sistem Yorumu (${groundedDrawerAxioms.length})</h3>
           <ul class="space-y-1.5">${axiomsList}</ul>
         </div>
       `;
@@ -6198,12 +6366,18 @@
       const container = document.getElementById("historyContent");
       if (!container) return;
 
+      const archiveInfoBanner = `
+        <div class="p-3 rounded-2xl border text-[11px] leading-relaxed mb-3" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+          <strong>Diyalog Arşivi nedir?</strong> Tamamladığın oturumların özeti yalnızca bu tarayıcıda (<code>localStorage</code>) saklanır; <em>Felsefi Hafızam</em> kapalı olsa bile burada görünür ve sayfa yenilendiğinde kalır. Sonraki diyaloglarda hatırlama için <strong>Felsefi Hafızam</strong> ayarlarını ayrıca yönetebilirsin.
+        </div>
+      `;
+
       if (!state.savedArchive.length) {
-        container.innerHTML = `
-          <div class="text-center py-8">
-            <i data-lucide="scroll-text" class="w-8 h-8 mx-auto mb-2 opacity-40" style="color: var(--gold);"></i>
-            <p class="text-sm font-medium mb-1">Henüz tamamlanmış bir diyalog yok</p>
-            <p class="text-xs" style="color: var(--ink-muted);">Bir Sokratik diyaloğu tamamladığında düşünce portren ve entelektüel gelişim grafiğin burada saklanır.</p>
+        container.innerHTML = archiveInfoBanner + `
+          <div class="text-center py-6 space-y-2">
+            <i data-lucide="scroll-text" class="w-8 h-8 mx-auto opacity-40" style="color: var(--gold);"></i>
+            <p class="text-sm font-medium">Henüz tamamlanmış bir diyalog yok (0 / 2)</p>
+            <p class="text-xs max-w-sm mx-auto" style="color: var(--ink-muted);">Gelişim grafiğini oluşturmak için en az <strong>2 tamamlanmış diyalog</strong> gerekir. İlk diyaloğunu tamamladığında özeti burada görünür.</p>
           </div>
         `;
         refreshIcons();
@@ -6238,7 +6412,7 @@
           </svg>
         `;
       } else {
-        chartHTML = `<p class="text-[11px] italic py-2" style="color: var(--ink-muted);">Gelişim eğrisini çizmek için en az 2 tamamlanmış diyalog gerekir.</p>`;
+        chartHTML = `<p class="text-[11px] italic py-2" style="color: var(--ink-muted);">${chrono.length === 1 ? "Şu an 1 tamamlanmış diyalog var (1 / 2). Gelişim eğrisini çizmek için 1 diyalog daha tamamlamalısın." : "Gelişim eğrisini çizmek için en az 2 tamamlanmış diyalog gerekir (0 / 2)."}</p>`;
       }
 
       const rangePills = [30, 90, 365].map(d => `
@@ -6268,25 +6442,68 @@
       `;
 
       const listHTML = filtered.length
-        ? filtered.map(item => `
-            <div class="p-4 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--bg); border-color: var(--border);">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">${item.greek} · ${item.domain}</div>
-                <div class="font-serif-display text-lg font-bold" style="color: var(--ink);">${item.archetypeName}</div>
-                <div class="text-[11px]" style="color: var(--ink-muted);">${item.date} · ${item.axiomCount} aksiyom</div>
+        ? filtered.map((item, idx) => {
+            const itemKey = String(item.dialogueId || item.id || idx);
+            const isExpanded = state.selectedArchiveId === itemKey;
+            const hasEvidence = Array.isArray(item.confirmedPositions) && item.confirmedPositions.length > 0;
+            const hasTranscript = Array.isArray(item.transcript) && item.transcript.length > 0;
+            return `
+            <div class="p-4 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: ${isExpanded ? 'var(--gold)' : 'var(--border)'};">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">${escapeHtml(item.greek || "Φ")} · ${escapeHtml(item.domain || "Felsefi Diyalog")}</div>
+                  <div class="font-serif-display text-lg font-bold" style="color: var(--ink);">${escapeHtml(item.archetypeName || "Felsefi Portre")}</div>
+                  <div class="text-[11px]" style="color: var(--ink-muted);">${escapeHtml(item.date || "")} · ${item.axiomCount || 0} eğilim</div>
+                </div>
+                <div class="text-right shrink-0 space-y-1">
+                  <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Tutarlılık</div>
+                  <div class="font-serif-display text-xl font-bold" style="color: var(--olive);">%${item.consistency ?? "—"}</div>
+                  <button type="button" data-archive-open="${escapeHtml(itemKey)}" class="archive-open-btn text-[11px] font-semibold underline" style="color: var(--terracotta);">
+                    ${isExpanded ? "Kapat" : "Kaydı İncele"}
+                  </button>
+                </div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-[10px] uppercase" style="color: var(--ink-muted);">Tutarlılık</div>
-                <div class="font-serif-display text-xl font-bold" style="color: var(--olive);">%${item.consistency}</div>
-              </div>
+              ${isExpanded ? `
+                <div class="pt-2.5 border-t space-y-2 text-xs" style="border-color: var(--border);">
+                  ${item.portraitSummary ? `<p class="leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(item.portraitSummary)}</p>` : ""}
+                  ${hasEvidence ? `
+                    <div class="space-y-1.5">
+                      <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Kayıtlı Görüşler ve Dayanaklar</div>
+                      ${item.confirmedPositions.map(cp => `
+                        <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+                          <div class="font-medium" style="color: var(--ink);">${escapeHtml(cp.textTr)}</div>
+                          ${cp.supportingQuote ? `<div class="text-[11px] mt-1" style="color: var(--ink-muted);"><strong>Dayanak:</strong> “${escapeHtml(cp.supportingQuote)}”</div>` : `<div class="text-[11px] mt-1 italic" style="color: var(--ink-muted);">Bu ifade için dayanak kaydı bulunamadı.</div>`}
+                        </div>
+                      `).join("")}
+                    </div>
+                  ` : (hasTranscript ? `
+                    <div class="space-y-1.5">
+                      <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Diyalog Yanıtları</div>
+                      ${item.transcript.map(t => `<div class="text-[11px]" style="color: var(--ink-secondary);">• <strong>${escapeHtml(t.stageLabel || "")}:</strong> ${escapeHtml(t.chosenLabel || "")}</div>`).join("")}
+                    </div>
+                  ` : `
+                    <div class="p-2.5 rounded-xl border text-[11px]" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+                      Bu kayıt önceki bir sürümden kalmadır; ayrıntılı yanıt dayanakları bu kayıtta saklanmamıştır.
+                    </div>
+                  `)}
+                </div>
+              ` : ""}
             </div>
-          `).join("")
+          `;
+          }).join("")
         : `<p class="text-xs text-center py-4" style="color: var(--ink-muted);">Bu zaman aralığında kayıtlı diyalog bulunmuyor.</p>`;
 
-      container.innerHTML = evolutionPanel + `<div class="space-y-2.5">${listHTML}</div>`;
+      container.innerHTML = archiveInfoBanner + evolutionPanel + `<div class="space-y-2.5">${listHTML}</div>`;
       container.querySelectorAll(".history-range-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           state.historyRangeDays = parseInt(btn.getAttribute("data-history-days"), 10) || 30;
+          renderHistoryModal();
+        });
+      });
+      container.querySelectorAll(".archive-open-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-archive-open");
+          state.selectedArchiveId = state.selectedArchiveId === key ? null : key;
           renderHistoryModal();
         });
       });
@@ -6413,6 +6630,12 @@
           });
         }
         if (startManualBtn) startManualBtn.addEventListener("click", submitManualTopic);
+        const welcomePrivSelect = document.getElementById("welcomePrivacyModeSelect");
+        if (welcomePrivSelect) {
+          welcomePrivSelect.addEventListener("change", (e) => {
+            setPrivacyMode(e.target.value);
+          });
+        }
         main.querySelectorAll(".dialogue-mode-btn").forEach(btn => {
           btn.addEventListener("click", () => {
             const mId = btn.getAttribute("data-mode-id");
@@ -6892,6 +7115,36 @@
       document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
       document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
       document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
+
+      // P1-1: Bind Sprint 06 Journey / Evolution / Memory modals unconditionally for all users
+      s06Memory.bindEvents();
+
+      // P1-2: Accessible mobile navigation menu (<640px)
+      const mobileMenuBtn = document.getElementById("mobileMenuToggleBtn");
+      const mobileNavMenu = document.getElementById("mobileNavMenu");
+      const closeMobileNavMenu = () => {
+        if (mobileNavMenu) mobileNavMenu.classList.add("hidden");
+        if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", "false");
+      };
+      if (mobileMenuBtn && mobileNavMenu) {
+        mobileMenuBtn.addEventListener("click", () => {
+          const isOpen = !mobileNavMenu.classList.contains("hidden");
+          mobileNavMenu.classList.toggle("hidden", isOpen);
+          mobileMenuBtn.setAttribute("aria-expanded", isOpen ? "false" : "true");
+        });
+        mobileNavMenu.querySelectorAll("[data-mobile-nav]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const act = btn.getAttribute("data-mobile-nav");
+            closeMobileNavMenu();
+            if (act === "reasoning") openReasoningDrawer();
+            else if (act === "journey") s06Memory.openModal("journeyModal");
+            else if (act === "evolution") s06Memory.openModal("evolutionModal");
+            else if (act === "memory") s06Memory.openModal("memoryModal");
+            else if (act === "archive") openHistoryModal();
+            else if (act === "theme") toggleTheme();
+          });
+        });
+      }
       // --- Guided Concept Laboratory (Rehberli Kavram Laboratuvarı — Sprint 04.1, Developer Mode Only) ---
       const DEFAULT_CONCEPT_LAB_STATE = () => ({
         activeScenario: "özgürlük",
@@ -7876,6 +8129,13 @@
         openConceptLab,
         closeConceptLab,
         setEngineMode,
+        setPrivacyMode,
+        renderApp: render,
+        goHome: () => { state.view = "welcome"; render(); },
+        renderWelcome,
+        renderDialogue,
+        getMaxStages,
+        saveArchiveToStorage,
         renderReasoningDrawer,
         finishDialogue,
         handleCustomAnswerIntent
@@ -8093,10 +8353,12 @@
             cancelOmegaDraft();
             return;
           }
+          closeMobileNavMenu();
           closeReasoningDrawer();
           closeHistoryModal();
           closePhilosopherModal();
           closeConceptLab();
+          s06Memory.closeAllModals();
           return;
         }
         const activeTag = document.activeElement ? document.activeElement.tagName : "";

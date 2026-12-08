@@ -142,6 +142,7 @@ export function createSprint06MemoryController({
   });
 
   const cloudClient = new CloudMemoryClient();
+  let eventsBound = false;
   let labUsePersonalData = false;
   let lastRetrievalTrace = null;
   let pendingBoundedLlmContext = null;
@@ -388,7 +389,7 @@ export function createSprint06MemoryController({
           <div class="space-y-1">
             <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Felsefi Süreklilik · İsteğe Bağlı</div>
             <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">
-              Felsefi hafızan şu an kapalı. İstersen sonraki diyaloglarının zaman içindeki bağlantısını yalnızca kendi cihazında saklayabilirsin.
+              Felsefi hafızan şu an kapalı; bu nedenle sonraki diyaloglarda geçmiş düşüncelerin otomatik hatırlanmaz. Tamamlanan bu diyaloğun özeti yalnızca bu tarayıcıdaki <strong>Diyalog Arşivi</strong>’nde saklanır. İstersen yerel felsefi hafızayı aşağıdan yönetebilirsin.
             </p>
           </div>
           <button type="button" data-s06-open="memory" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold shrink-0" style="border-color: var(--gold); color: var(--ink);">
@@ -469,13 +470,26 @@ export function createSprint06MemoryController({
     const view = repo.getJourney();
 
     if (snap.dialogues.length === 0) {
+      const prefs = snap.preferences || {};
+      const isOff = prefs.mode === MEMORY_CONSENT_MODES.OFF;
+      const archiveCount = (getArchive() || []).length;
       body.innerHTML = `
         <div class="p-6 rounded-2xl border text-center space-y-3" style="background: var(--bg); border-color: var(--border);">
           <p class="font-serif-display text-lg font-semibold" style="color: var(--ink);">Felsefi yolculuğun henüz başlıyor.</p>
-          <p class="text-xs leading-relaxed max-w-md mx-auto" style="color: var(--ink-muted);">
-            Bir diyaloğu tamamladığında — ve hafıza iznin açıksa — keşfettiğin konular, tekrar eden kavramlar ve bir diyalogdan doğan yeni sorular burada birikir.
+          <p class="text-xs leading-relaxed max-w-md mx-auto" style="color: var(--ink-secondary);">
+            ${isOff
+              ? "Felsefi hafızan şu an <strong>kapalı</strong>. Bu yüzden tamamlanan diyalogların felsefi yolculuğa kaydedilmez; yalnızca tarayıcıdaki <strong>Diyalog Arşivi</strong>’nde özet olarak saklanır."
+              : "Bir diyaloğu tamamladığında keşfettiğin konular, tekrar eden kavramlar ve yeni sorular burada yalnızca bu cihazda birikir."}
           </p>
-          <button type="button" data-s06-open="memory" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold" style="border-color: var(--gold);">Hafıza Ayarlarını Gör</button>
+          ${archiveCount > 0 ? `
+            <p class="text-[11px] max-w-md mx-auto px-3 py-2 rounded-xl border" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+              Tarayıcı arşivinde <strong>${archiveCount}</strong> tamamlanmış diyalog görünüyor. İstersen <strong>Felsefi Hafızam</strong> üzerinden yerel hafızayı açıp bu kayıtları yolculuğuna aktarabilirsin.
+            </p>
+          ` : ""}
+          <p class="text-[11px] max-w-md mx-auto" style="color: var(--ink-muted);">
+            Bulut senkronizasyonu mevcut dağıtımda kapalıdır; tüm kayıtlar yalnızca kendi cihazında tutulur.
+          </p>
+          <button type="button" data-s06-open="memory" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold" style="border-color: var(--gold);">Felsefi Hafıza Ayarlarını Aç</button>
         </div>
       `;
       return;
@@ -567,12 +581,29 @@ export function createSprint06MemoryController({
     const longitudinal = repo.getLongitudinalPortrait();
 
     if (snap.dialogues.length < 2) {
+      const prefs = snap.preferences || {};
+      const isOff = prefs.mode === MEMORY_CONSENT_MODES.OFF;
+      const count = snap.dialogues.length;
+      const remaining = 2 - count;
+      const archiveCount = (getArchive() || []).length;
       body.innerHTML = `
-        <div class="p-6 rounded-2xl border text-center space-y-2.5" style="background: var(--bg); border-color: var(--border);">
-          <p class="font-serif-display text-lg font-semibold" style="color: var(--ink);">Zaman içindeki değişimi görmek için en az 2 tamamlanmış diyalog gerekir.</p>
-          <p class="text-xs leading-relaxed max-w-md mx-auto" style="color: var(--ink-muted);">
-            Şu an kayıtlı tamamlanmış diyalog sayısı: <strong>${snap.dialogues.length}</strong>. Tek bir diyalogdan yola çıkarak yapay bir değişim anlatısı üretilmez.
+        <div class="p-6 rounded-2xl border text-center space-y-3" style="background: var(--bg); border-color: var(--border);">
+          <p class="font-serif-display text-lg font-semibold" style="color: var(--ink);">Gelişim grafiği için en az 2 tamamlanmış diyalog gerekir.</p>
+          <p class="text-xs leading-relaxed max-w-md mx-auto" style="color: var(--ink-secondary);">
+            ${count === 0
+              ? "Şu an felsefi hafızada kayıtlı tamamlanmış diyalog bulunmuyor (0 / 2). Zaman içindeki değişimi görebilmek için <strong>2 diyalog</strong> tamamlaman gerekir."
+              : "Şu an felsefi hafızada <strong>1 tamamlanmış diyalog</strong> kayıtlı (1 / 2). Gelişim ve değişim karşılaştırmasını açmak için <strong>1 diyalog daha</strong> tamamlamalısın."}
           </p>
+          ${isOff ? `
+            <p class="text-[11px] max-w-md mx-auto px-3 py-2 rounded-xl border" style="background: var(--surface); border-color: var(--gold); color: var(--ink-secondary);">
+              <strong>Hafıza durumu: Kapalı.</strong> Felsefi hafıza kapalıyken tamamlanan diyaloglar yalnızca <strong>Diyalog Arşivi</strong>’nde özet olarak saklanır (Arşivde ${archiveCount} kayıt var) ve bu ekrana aktarılmaz.
+            </p>
+          ` : `
+            <p class="text-[11px] max-w-md mx-auto" style="color: var(--ink-muted);">
+              Tek bir diyalogdan yola çıkarak yapay bir değişim anlatısı üretilmez; kalan eksik diyalog sayısı: <strong>${remaining}</strong>.
+            </p>
+          `}
+          <button type="button" data-s06-open="memory" class="btn-ghost px-4 py-2 rounded-full text-xs font-semibold" style="border-color: var(--gold);">Hafıza Durumunu Yönet</button>
         </div>
       `;
       return;
@@ -638,8 +669,13 @@ export function createSprint06MemoryController({
     ];
 
     body.innerHTML = `
-      <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-        ${esc(CONSENT_DISCLAIMER_TR)}
+      <div class="p-3.5 rounded-2xl border text-xs leading-relaxed space-y-2" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
+        <p>${esc(CONSENT_DISCLAIMER_TR)}</p>
+        <div class="p-2.5 rounded-xl border text-[11px] space-y-1" style="background: var(--surface); border-color: var(--border);">
+          <div><strong>Arşiv ile Felsefi Hafıza Arasındaki Fark:</strong></div>
+          <div>• <strong>Diyalog Arşivi:</strong> Tamamladığın diyalogların kısa özeti bu tarayıcının yerel deposunda (<code>localStorage</code>) saklanır; felsefi hafıza kapalı olsa bile arşivde görünür ve sayfa yenilendiğinde korunur.</div>
+          <div>• <strong>Felsefi Hafızam:</strong> Onayınla açılan, yalnızca bu cihazda tutulan ve sonraki diyaloglarda düşüncelerinle bağ kurmaya izin veren seçmeli hafızadır. Mevcut dağıtımda bulut senkronizasyonu kapalıdır.</div>
+        </div>
       </div>
 
       <div class="space-y-2">
@@ -825,6 +861,8 @@ export function createSprint06MemoryController({
   }
 
   function bindEvents() {
+    if (eventsBound || typeof document === "undefined") return;
+    eventsBound = true;
     const map = [
       ["openJourneyModalBtn", "journeyModal"],
       ["openEvolutionModalBtn", "evolutionModal"],
