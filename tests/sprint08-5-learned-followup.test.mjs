@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildPatternGroundedCandidates } from "../src/strategy/reason-pattern-followup.js";
 import { FOLLOW_UP_MODEL } from "../src/strategy/follow-up-model.js";
+import { contextualFollowUpScore } from "../src/strategy/follow-up-model-features.js";
 
 const transcript = (first, second) => [first, second].map((reason, index) => ({
   stage: index + 1, rawText: "Çünkü " + reason + ".", isCustom: true
@@ -41,6 +42,7 @@ test("model uygun örüntülerde soru sırasını değiştirir ve iki kaynağı 
   ];
 
   for (const [first, second, question] of choices) {
+    assert(contextualFollowUpScore(FOLLOW_UP_MODEL, [first, second]) >= FOLLOW_UP_MODEL.threshold);
     const [preferred, standard] = buildPatternGroundedCandidates(transcript(first, second));
     assert.match(preferred.question, question);
     assert.equal(preferred.modelVersion, FOLLOW_UP_MODEL.version);
@@ -55,11 +57,28 @@ test("model uygun örüntülerde soru sırasını değiştirir ve iki kaynağı 
 
 test("eşik altı, kopya, farklı tür ve belirsiz gerekçeler yeni aday oluşturmaz", () => {
   const first = "gerçeği söylemek ciddi zarar doğurabilir";
-  const [standard, ...other] = buildPatternGroundedCandidates(transcript(first, "risk zamanla azalabilir"));
+  const second = "risk zamanla azalabilir";
+  assert(contextualFollowUpScore(FOLLOW_UP_MODEL, [first, second]) < FOLLOW_UP_MODEL.threshold);
+  const [standard, ...other] = buildPatternGroundedCandidates(transcript(first, second));
   assert.match(standard.question, /hangi.*öncelik/);
   assert.equal(standard.modelVersion, undefined);
   assert.equal(other.length, 0);
   assert.deepEqual(buildPatternGroundedCandidates(transcript(first, first)), []);
   assert.deepEqual(buildPatternGroundedCandidates(transcript(first, "ölçüm yeterli olabilir")), []);
   assert.deepEqual(buildPatternGroundedCandidates(transcript(first, "bilmiyorum")), []);
+});
+
+test("geçersiz model skoru 08.4 adayını korur", () => {
+  const originalBias = FOLLOW_UP_MODEL.bias;
+  FOLLOW_UP_MODEL.bias = NaN;
+  try {
+    const [fallback, ...other] = buildPatternGroundedCandidates(
+      transcript("dün okulda ciddi zarar doğdu", "bugün hastanede bekleme riski arttı")
+    );
+    assert.match(fallback.question, /hangisine öncelik/);
+    assert.equal(fallback.modelVersion, undefined);
+    assert.deepEqual(other, []);
+  } finally {
+    FOLLOW_UP_MODEL.bias = originalBias;
+  }
 });

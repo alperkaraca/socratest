@@ -50,7 +50,7 @@ export function buildPatternGroundedCandidates(transcript) {
   if (!standard) return [];
 
   const score = contextualFollowUpScore(FOLLOW_UP_MODEL, standard.sources.map(source => source.quote));
-  if (score < FOLLOW_UP_MODEL.threshold) return [standard];
+  if (!Number.isFinite(score) || score < FOLLOW_UP_MODEL.threshold) return [standard];
 
   return [{
     ...standard,

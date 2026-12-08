@@ -2818,6 +2818,8 @@ async function runE2E() {
       const learned = "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?";
       const first = "Bunu önemsiyorum, çünkü dün okulda ciddi zarar doğdu.";
       const second = "Duruma göre karar veririm, çünkü bugün hastanede bekleme riski arttı.";
+      const belowThresholdFirst = "Duruma göre risk değişir, bu yüzden kabul etmem.";
+      const belowThresholdSecond = "Zamanla risk azaldığı için tekrar düşünürüm.";
       const originalFetch = window.fetch;
       const originalMock = window.__socratestMockBackend;
       let apiCalls = 0;
@@ -2835,6 +2837,7 @@ async function runE2E() {
         return {
           question: node.question,
           modelVersion: node.adaptiveFollowUp?.modelVersion,
+          pilotArm: node.followUpPilotArm,
           options: node.options?.length,
           open: panel?.open,
           sources: [...(panel?.querySelectorAll("li") || [])].map(item => ({
@@ -2856,12 +2859,19 @@ async function runE2E() {
             }
           });
         };
+        api.goHome();
+        const pilotUnchecked = !document.getElementById("followUpPilotOptIn").checked;
         await start();
         await api.handleSubmitCustomAnswer(first, []);
         await api.handleSubmitCustomAnswer(second, []);
         const selected = inspect();
         api.handleStepBack();
         const undone = inspect();
+
+        await start();
+        await api.handleSubmitCustomAnswer(belowThresholdFirst, []);
+        await api.handleSubmitCustomAnswer(belowThresholdSecond, []);
+        const belowThreshold = inspect();
 
         await start(learned);
         await api.handleSubmitCustomAnswer(first, []);
@@ -2882,7 +2892,7 @@ async function runE2E() {
         api.setEngineMode("hybrid");
         await api.handleSubmitCustomAnswer(first, []);
         await api.handleSubmitCustomAnswer(second, []);
-        return { learned, selected, undone, repetitionFallback, correction, localApiCalls, hybrid: inspect(), apiCalls };
+        return { learned, selected, pilotUnchecked, belowThreshold, undone, repetitionFallback, correction, localApiCalls, hybrid: inspect(), apiCalls };
       } finally {
         delete api.getState().lastUserCorrectionStage;
         window.fetch = originalFetch;
@@ -2891,13 +2901,24 @@ async function runE2E() {
         api.setEngineMode("local");
       }
     })()`);
+    assert.equal(learnedFlow.pilotUnchecked, true);
     assert.equal(learnedFlow.selected.question, learnedFlow.learned);
     assert.equal(learnedFlow.selected.modelVersion, "follow-up-selection-v1");
+    assert.equal(learnedFlow.selected.pilotArm, undefined);
     assert.equal(learnedFlow.selected.options, 0);
     assert.equal(learnedFlow.selected.open, true);
     assert.deepEqual(learnedFlow.selected.sources, [
       { stage: "1. adım", quote: "dün okulda ciddi zarar doğdu" },
       { stage: "2. adım", quote: "bugün hastanede bekleme riski arttı" }
+    ]);
+    assert.match(learnedFlow.belowThreshold.question, /hangisine öncelik/);
+    assert.equal(learnedFlow.belowThreshold.modelVersion, undefined);
+    assert.equal(learnedFlow.belowThreshold.pilotArm, undefined);
+    assert.equal(learnedFlow.belowThreshold.options, 0);
+    assert.equal(learnedFlow.belowThreshold.open, true);
+    assert.deepEqual(learnedFlow.belowThreshold.sources, [
+      { stage: "1. adım", quote: "Duruma göre risk değişir" },
+      { stage: "2. adım", quote: "Zamanla risk azaldığı" }
     ]);
     assert.equal(learnedFlow.undone.modelVersion, undefined);
     assert.equal(learnedFlow.undone.sources.length, 0);
@@ -2907,7 +2928,7 @@ async function runE2E() {
     assert.deepEqual(learnedFlow.hybrid, learnedFlow.selected);
     assert.equal(learnedFlow.localApiCalls, 0);
     assert.equal(learnedFlow.apiCalls, 2);
-    console.log("✔ E2E-49: Öğrenen modelin seçimi, dayanaklar, geri alma, tekrar/düzeltme önceliği ve yerel/hibrit akış doğrulandı");
+    console.log("✔ E2E-49: Varsayılan Model, eşik altında 08.4, dayanaklar, geri alma ve yerel/hibrit akış doğrulandı");
 
     // An HTTP origin is required to exercise actual Chromium sessionStorage.
     const feedbackServer = http.createServer((request, response) => {
