@@ -2812,6 +2812,103 @@ async function runE2E() {
     assert.deepEqual(patternFlow.hybrid, patternFlow.pattern);
     console.log("✔ E2E-48: Örüntü stratejisi, iki dayanak, kopya, geri alma, tekrar koruması ve hibrit akış doğrulandı");
 
+    const learnedFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const opening = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const learned = "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?";
+      const first = "Bunu önemsiyorum, çünkü dün okulda ciddi zarar doğdu.";
+      const second = "Duruma göre karar veririm, çünkü bugün hastanede bekleme riski arttı.";
+      const originalFetch = window.fetch;
+      const originalMock = window.__socratestMockBackend;
+      let apiCalls = 0;
+
+      const start = async (question = opening) => {
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+        api.getState().dialogueMode = "quick";
+        await api.startDialogue(null, question);
+      };
+      const inspect = () => {
+        const node = api.getState().currentNode;
+        const panel = document.getElementById("adaptiveFollowUpReason");
+        panel?.querySelector("summary").click();
+        return {
+          question: node.question,
+          modelVersion: node.adaptiveFollowUp?.modelVersion,
+          options: node.options?.length,
+          open: panel?.open,
+          sources: [...(panel?.querySelectorAll("li") || [])].map(item => ({
+            stage: item.querySelector("span").textContent.trim(),
+            quote: item.querySelector("q").textContent.trim()
+          }))
+        };
+      };
+
+      try {
+        window.fetch = async (url, options) => {
+          if (!String(url).includes("/api/socratest")) return originalFetch(url, options);
+          apiCalls++;
+          return Response.json({
+            ok: true,
+            node: {
+              question: "Bu örnek sana hangi olasılıkları düşündürüyor?",
+              options: [{ label: "İlk yaklaşım." }, { label: "İkinci yaklaşım." }]
+            }
+          });
+        };
+        await start();
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+        const selected = inspect();
+        api.handleStepBack();
+        const undone = inspect();
+
+        await start(learned);
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+        const repetitionFallback = inspect();
+
+        await start();
+        await api.handleSubmitCustomAnswer(first, []);
+        api.getState().lastUserCorrectionStage = 3;
+        await api.handleSubmitCustomAnswer(second, []);
+        const correction = inspect();
+        delete api.getState().lastUserCorrectionStage;
+
+        await start();
+        const localApiCalls = apiCalls;
+        window.__socratestMockBackend = true;
+        api.setPrivacyMode("hybrid");
+        api.setEngineMode("hybrid");
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+        return { learned, selected, undone, repetitionFallback, correction, localApiCalls, hybrid: inspect(), apiCalls };
+      } finally {
+        delete api.getState().lastUserCorrectionStage;
+        window.fetch = originalFetch;
+        window.__socratestMockBackend = originalMock;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+    })()`);
+    assert.equal(learnedFlow.selected.question, learnedFlow.learned);
+    assert.equal(learnedFlow.selected.modelVersion, "follow-up-selection-v1");
+    assert.equal(learnedFlow.selected.options, 0);
+    assert.equal(learnedFlow.selected.open, true);
+    assert.deepEqual(learnedFlow.selected.sources, [
+      { stage: "1. adım", quote: "dün okulda ciddi zarar doğdu" },
+      { stage: "2. adım", quote: "bugün hastanede bekleme riski arttı" }
+    ]);
+    assert.equal(learnedFlow.undone.modelVersion, undefined);
+    assert.equal(learnedFlow.undone.sources.length, 0);
+    assert.match(learnedFlow.repetitionFallback.question, /hangisine öncelik/);
+    assert.equal(learnedFlow.repetitionFallback.modelVersion, undefined);
+    assert.equal(learnedFlow.correction.modelVersion, undefined);
+    assert.deepEqual(learnedFlow.hybrid, learnedFlow.selected);
+    assert.equal(learnedFlow.localApiCalls, 0);
+    assert.equal(learnedFlow.apiCalls, 2);
+    console.log("✔ E2E-49: Öğrenen modelin seçimi, dayanaklar, geri alma, tekrar/düzeltme önceliği ve yerel/hibrit akış doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

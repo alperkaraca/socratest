@@ -266,7 +266,7 @@ export function escapeHtml(value) {
 
 export { buildAnswerGroundedFollowUp } from "../strategy/answer-grounded-followup.js";
 export { buildDialogueReasoningProfile, hasRecurringReasons } from "../strategy/dialogue-reasoning-profile.js";
-export { buildPatternGroundedFollowUp } from "../strategy/reason-pattern-followup.js";
+export { buildPatternGroundedCandidates } from "../strategy/reason-pattern-followup.js";
 
 export function safeUrl(url) {
   if (typeof url !== "string") return "";

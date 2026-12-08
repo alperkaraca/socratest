@@ -658,7 +658,7 @@
       requiresWrittenExample,
       pickNonRepeatingQuestion,
       buildAnswerGroundedFollowUp,
-      buildPatternGroundedFollowUp,
+      buildPatternGroundedCandidates,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
       buildAlignedStageTagForStrategy,
@@ -2634,7 +2634,7 @@
         );
       const adaptiveCandidates = lastAnswer?.isCustom && !hasPriority
         ? [
-            buildPatternGroundedFollowUp(state.transcript),
+            ...buildPatternGroundedCandidates(state.transcript),
             buildAnswerGroundedFollowUp(lastAnswer.rawText, {
               clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
             })

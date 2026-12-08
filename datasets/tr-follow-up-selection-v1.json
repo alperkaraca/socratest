@@ -1,0 +1,47 @@
+{
+  "provenance": "Synthetic Turkish reason pairs annotated for this prototype. No user dialogues.",
+  "labels": {
+    "contextual": "Prefer a concrete application or a check prompted by a particular situation.",
+    "standard": "Prefer the usual pattern question about comparing consequences, checking evidence or prioritizing principles."
+  },
+  "train": [
+    ["geçen hafta sınıfta zarar büyüdü", "okulda güven kaybı yaşanmıştı", "contextual"],
+    ["dün işyerinde işini kaybetme riski arttı", "bugün yalan ortaya çıkınca zarar büyüdü", "contextual"],
+    ["hastanede bekleyen hasta gecikmeden zarar gördü", "bu vakada güven yeniden kurulabilir", "contextual"],
+    ["otobüste anonsu duymayanlar gecikmeden zarar gördü", "başka bir ulaşım seçeneği olursa risk azalır", "contextual"],
+    ["toplantıda yalan sonradan ortaya çıktı ve güven azaldı", "bu olayda açıklama gecikirse zarar artar", "contextual"],
+    ["dün hastanede yaptığım gözlem ilk bulguyu destekledi", "bugün ölçüm ilk bulguyu doğruladı", "contextual"],
+    ["bu sınıfta gözlem grup çalışmasını destekliyor", "örneğin sessiz oturumdaki ölçüm de benzerdi", "contextual"],
+    ["geçen ay yaptığım ölçüm başlangıç seviyesini gösterdi", "toplantıda yeni veriler değişimi gösterdi", "contextual"],
+    ["mesela okulda deneyim bunu doğruladı", "bu olayda gözlem farklı bir açıklamayı da destekledi", "contextual"],
+    ["bu vakada hastanın reddetme hakkı var", "hastanede karar hakkının korunması gerekiyor", "contextual"],
+    ["dün sınıfta herkesin söz hakkı vardı", "bu olayda adalet eşit konuşma süresi gerektiriyor", "contextual"],
+    ["bu toplantıda çalışanların itiraz hakkı var", "işyerinde dürüst açıklama sorumluluğumuz var", "contextual"],
+    ["gerçeği söylemek ciddi zarar doğurabilir", "risk zamanla azalabilir", "standard"],
+    ["güven her ilişkide önemlidir", "zarar ve yarar arasında denge kurmak gerekir", "standard"],
+    ["bir yandan kısa vadeli zarar var", "öte yandan uzun vadeli güven önemli", "standard"],
+    ["eğer kötülük büyürse zarar artar", "başka bir yol olursa risk azalır", "standard"],
+    ["zarar bir ihtimal", "hangi yararın ağır bastığı belirsiz", "standard"],
+    ["genelde gözlem daha tutarlı olur", "deneyim farklı şeyler gösterebilir", "standard"],
+    ["araştırma bir ölçüm sunuyor", "yeni bir gözlem gerekirse deneme yapılabilir", "standard"],
+    ["deneyim yol gösterir", "kanıt her durumda aynı olmayabilir", "standard"],
+    ["dürüstlük her zaman önemlidir", "herkesin doğruyu bilme hakkı vardır", "standard"],
+    ["haklar ile ödevler çatışabilir", "hangi ilkeye öncelik vereceğimiz tartışmalı", "standard"],
+    ["mahkemede de dürüstlük her zaman önemlidir", "hiçbir durumda savunma hakkı ikinci sıraya atılmamalı", "standard"],
+    ["dün de bu ödevden söz ettim", "dürüstlük ve sorumluluk çatışırsa hangisi ağır basar bilmiyorum", "standard"]
+  ],
+  "holdout": [
+    ["geçen ay parkta yapılan düzenleme yüzünden zarar büyüdü", "bu olayda ikinci çıkış açılırsa risk azalır", "contextual"],
+    ["bugün otobüste gecikme yüzünden insanlar zarar gördü", "bu olayda erken uyarı verilirse güven korunabilir", "contextual"],
+    ["geçen yıl mahkemede gözlem kayıtlara geçti", "bugün yapılan ölçüm aynı örüntüyü gösterdi", "contextual"],
+    ["şu örnekte saha gözlemi karşılaştırmaya izin veriyor", "bu olayda ölçüm ikinci yolu da sınayabilir", "contextual"],
+    ["bu vakada kiracının itiraz hakkı var", "mahkemede savunma hakkı da korunmalı", "contextual"],
+    ["geçen hafta sınıfta bir öğrencinin söz hakkı kısıtlandı", "bu sınıfta adalet eşit süre gerektiriyor", "contextual"],
+    ["bir yandan karar güveni koruyabilir", "öte yandan zarar artarsa yeniden düşünürüm", "standard"],
+    ["gerçeği saklamak zararı azaltabilir", "bir durumda yarar ağır basabilir", "standard"],
+    ["deneyim önemli olabilir", "eğer veri gelirse gözlem farklı yorumlanabilir", "standard"],
+    ["gözlem ile ölçüm aynı şey olmayabilir", "genelde kanıtın niteliğini karşılaştırmak gerekir", "standard"],
+    ["her insanın bilme hakkı vardır", "dürüstlük bir yükümlülüktür", "standard"],
+    ["dürüstlük devredilemez bir ilke", "sorumluluk her zaman haklarla birlikte düşünülmeli", "standard"]
+  ]
+}
