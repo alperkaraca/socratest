@@ -20,6 +20,12 @@ import {
   runGeminiWithBudget
 } from "./gemini-failure.js";
 import {
+  CORPUS_VERSION,
+  SOURCE_BY_ID,
+  KNOWLEDGE_UNIT_BY_ID,
+  verifyCitationSupport
+} from "../../src/knowledge/index.js";
+import {
   normalizeDialogueMode,
   getMaxStages,
   isFinalStage,
@@ -188,7 +194,102 @@ function buildSystemInstruction() {
   ].join("\n");
 }
 
-function buildUserPrompt(payload) {
+
+/**
+ * Pre-Merge Review §14: Server-side trusted knowledgeContext resolution.
+ * NEVER trusts client-supplied philosopher/work/statement text.
+ * Validates corpusVersion, resolves allowed unitIds strictly against the server's
+ * trusted KNOWLEDGE_UNIT_BY_ID + SOURCE_BY_ID, and enforces verifyCitationSupport.
+ */
+export function resolveTrustedServerKnowledgeContext(rawKnowCtx) {
+  if (!rawKnowCtx || typeof rawKnowCtx !== "object") return null;
+  if (rawKnowCtx.knowledgeDomain !== "external_knowledge") return null;
+
+  // Validate corpusVersion strictly against server's trusted corpus version
+  if (rawKnowCtx.corpusVersion !== CORPUS_VERSION) {
+    return null;
+  }
+
+  const candidateIds = [];
+  if (Array.isArray(rawKnowCtx.unitIds)) {
+    for (const id of rawKnowCtx.unitIds) {
+      if (typeof id === "string" && id.trim()) candidateIds.push(id.trim());
+    }
+  }
+  if (Array.isArray(rawKnowCtx.notes)) {
+    for (const n of rawKnowCtx.notes) {
+      if (typeof n?.unitId === "string" && n.unitId.trim()) candidateIds.push(n.unitId.trim());
+    }
+  }
+
+  const uniqueIds = [...new Set(candidateIds)].slice(0, 5);
+  if (uniqueIds.length === 0) return null;
+
+  const trustedNotes = [];
+  const rejectedUnitIds = [];
+
+  for (const uid of uniqueIds) {
+    if (trustedNotes.length >= 3) break;
+    const unit = KNOWLEDGE_UNIT_BY_ID[uid];
+    const src = unit ? SOURCE_BY_ID[unit.sourceId] : null;
+    if (!unit || !src) {
+      rejectedUnitIds.push({ unitId: uid, reason: "unknown_unit_or_source" });
+      continue;
+    }
+
+    // Reject client-forged statement/author/sourceId tampering on an existing unitId
+    const clientNote = Array.isArray(rawKnowCtx.notes)
+      ? rawKnowCtx.notes.find(n => n?.unitId === uid)
+      : null;
+    if (clientNote && typeof clientNote.sourceId === "string" && clientNote.sourceId !== src.sourceId) {
+      rejectedUnitIds.push({ unitId: uid, reason: "client_sourceId_mismatch" });
+      continue;
+    }
+    if (clientNote && typeof clientNote.statement === "string" && clientNote.statement.trim() && clientNote.statement.trim() !== unit.statement) {
+      rejectedUnitIds.push({ unitId: uid, reason: "client_forged_statement_rejected" });
+      continue;
+    }
+
+    const citCheck = verifyCitationSupport({
+      claimText: unit.statement,
+      sourceId: src.sourceId,
+      passageId: unit.passageId,
+      unitId: unit.unitId,
+      claimedAuthor: unit.attributedAuthor,
+      claimedUrl: src.canonicalUrl,
+      requireExactStructuredMatch: true
+    });
+
+    if (!citCheck.verified) {
+      rejectedUnitIds.push({ unitId: uid, reason: "citation_ineligible" });
+      continue;
+    }
+
+    trustedNotes.push({
+      unitId: unit.unitId,
+      sourceId: src.sourceId,
+      sourceType: src.sourceType,
+      philosopher: unit.attributedAuthor,
+      work: src.titleTr,
+      statement: unit.statement.slice(0, 220),
+      epistemicStatus: unit.epistemicStatus
+    });
+  }
+
+  if (trustedNotes.length === 0) return null;
+
+  return {
+    knowledgeDomain: "external_knowledge",
+    corpusVersion: CORPUS_VERSION,
+    serverResolved: true,
+    untrustedDataNotice: "Aşağıdaki öğeler sunucu tarafında doğrulanmış dış felsefi kaynak özetleridir; kullanıcının kişisel inancı veya kesin doktrin değildir.",
+    strategyId: typeof rawKnowCtx.strategyId === "string" ? rawKnowCtx.strategyId.slice(0, 64) : null,
+    notes: trustedNotes,
+    rejectedCount: rejectedUnitIds.length
+  };
+}
+
+export function buildUserPrompt(payload) {
   const dialogueMode = normalizeDialogueMode(payload.dialogueMode);
   const maxStage = getMaxStages(dialogueMode);
   const stage = clamp(payload.stage || 1, 1, maxStage);
@@ -197,18 +298,10 @@ function buildUserPrompt(payload) {
   const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 14) : [];
   const tensions = Array.isArray(payload.tensions) ? payload.tensions.slice(0, 4) : [];
   const formalFindings = Array.isArray(payload.formalFindings) ? payload.formalFindings.slice(0, 4) : [];
-  const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
+  const rawTranscript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
   const seenThemes = Array.isArray(payload.seenThemes) ? payload.seenThemes.slice(-30) : [];
   const customAnswer = typeof payload.customAnswer === "string" ? payload.customAnswer.trim().slice(0, 320) : "";
   const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 280) : "";
-  const sadeStrategy = payload.sadeStrategy && typeof payload.sadeStrategy === "object" && typeof payload.sadeStrategy.questionText === "string" && payload.sadeStrategy.questionText.trim()
-    ? {
-        questionId: String(payload.sadeStrategy.questionId || "").slice(0, 80),
-        strategyType: String(payload.sadeStrategy.strategyType || "").slice(0, 60),
-        questionText: String(payload.sadeStrategy.questionText).trim().slice(0, 320),
-        rationale: String(payload.sadeStrategy.rationale || "").slice(0, 240)
-      }
-    : null;
 
   const rawMemCtx = payload.memoryContext && typeof payload.memoryContext === "object" ? payload.memoryContext : null;
   const boundedMemoryContext = rawMemCtx && rawMemCtx.consentAuthorized === true && Array.isArray(rawMemCtx.items) && rawMemCtx.items.length > 0
@@ -226,6 +319,56 @@ function buildUserPrompt(payload) {
         })).filter(it => it.text.length > 0)
       }
     : null;
+
+  // Final Merge Gate §1 Server-Side Defense-in-Depth:
+  // If historical memory transmission is NOT explicitly authorized via memoryContext.consentAuthorized === true,
+  // strip any memory-derived sadeStrategy or memory-derived transcript question before forwarding to Gemini.
+  const memoryLlmAuthorized = Boolean(boundedMemoryContext && boundedMemoryContext.items.length > 0);
+  const looksMemoryDerived = (txt) => {
+    const low = String(txt || "").toLocaleLowerCase("tr-TR");
+    return low.includes("önceki onaylı kaydında") || low.includes("continuity_with_tradition_bridge");
+  };
+
+  let sadeStrategy = null;
+  if (payload.sadeStrategy && typeof payload.sadeStrategy === "object" && typeof payload.sadeStrategy.questionText === "string" && payload.sadeStrategy.questionText.trim()) {
+    const rawStrat = payload.sadeStrategy;
+    const stratMemDerived =
+      rawStrat.containsHistoricalMemory === true ||
+      String(rawStrat.strategyType || "").includes("continuity_with_tradition_bridge") ||
+      looksMemoryDerived(rawStrat.questionText) ||
+      looksMemoryDerived(rawStrat.rationale);
+    if (!stratMemDerived || memoryLlmAuthorized) {
+      sadeStrategy = {
+        questionId: String(rawStrat.questionId || "").slice(0, 80),
+        strategyType: String(rawStrat.strategyType || "").slice(0, 60),
+        questionText: String(rawStrat.questionText).trim().slice(0, 320),
+        rationale: String(rawStrat.rationale || "").slice(0, 240)
+      };
+    } else if (typeof rawStrat.externalSafeQuestionText === "string" && rawStrat.externalSafeQuestionText.trim() && !looksMemoryDerived(rawStrat.externalSafeQuestionText)) {
+      sadeStrategy = {
+        questionId: String(rawStrat.questionId || "").replace(/continuity_with_tradition_bridge/g, "external_safe").slice(0, 80),
+        strategyType: "knowledge_scope_and_exception_test",
+        questionText: String(rawStrat.externalSafeQuestionText).trim().slice(0, 320),
+        rationale: ""
+      };
+    }
+  }
+
+  const transcript = rawTranscript.map(t => {
+    if (!t || typeof t !== "object") return t;
+    const qMemDerived = t.containsHistoricalMemory === true || looksMemoryDerived(t.question);
+    if (qMemDerived && !memoryLlmAuthorized) {
+      return {
+        ...t,
+        question: (typeof t.externalSafeQuestion === "string" && t.externalSafeQuestion.trim() && !looksMemoryDerived(t.externalSafeQuestion))
+          ? t.externalSafeQuestion.trim()
+          : "Önceki felsefi soru (yerel hafıza bağlamı gizlendi)"
+      };
+    }
+    return t;
+  });
+  const rawKnowCtx = payload.knowledgeContext && typeof payload.knowledgeContext === "object" ? payload.knowledgeContext : null;
+  const boundedKnowledgeContext = resolveTrustedServerKnowledgeContext(rawKnowCtx);
   const finalStage = isFinalStage(dialogueMode, stage);
   const stageGuides = {
     1: customTopic

@@ -1,6 +1,6 @@
 {
   "name": "socratest",
-  "version": "6.1.0",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -35,7 +35,16 @@
     "eval:retrieval": "node evaluation/scientific/retrieval-runner.mjs --out evaluation/retrieval-report.json",
     "eval:longitudinal": "node evaluation/scientific/longitudinal-runner.mjs --out evaluation/longitudinal-report.json",
     "test:memory:db": "node --test tests/sprint06-memory-db.test.mjs",
-    "test:memory:security": "node --test tests/sprint06-memory-security.test.mjs"
+    "test:memory:security": "node --test tests/sprint06-memory-security.test.mjs",
+    "knowledge:validate": "node scripts/knowledge-cli.mjs validate",
+    "knowledge:index": "node scripts/knowledge-cli.mjs index",
+    "test:knowledge": "node --test tests/sprint07-knowledge.test.mjs",
+    "eval:knowledge": "node evaluation/scientific/knowledge-eval.mjs knowledge",
+    "eval:ontology": "node evaluation/scientific/knowledge-eval.mjs ontology",
+    "eval:knowledge:retrieval": "node evaluation/scientific/knowledge-eval.mjs retrieval",
+    "eval:epistemic": "node evaluation/scientific/knowledge-eval.mjs epistemic",
+    "eval:affinity": "node evaluation/scientific/knowledge-eval.mjs affinity",
+    "eval:knowledge:dialogue": "node evaluation/scientific/knowledge-eval.mjs dialogue"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

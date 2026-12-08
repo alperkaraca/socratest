@@ -1,0 +1,780 @@
+{
+  "datasetId": "tr-knowledge-retrieval-v1",
+  "version": "7.0.0",
+  "language": "tr",
+  "totalQueries": 64,
+  "relevantQueries": 52,
+  "abstentionQueries": 12,
+  "queries": [
+    {
+      "id": "qr_01",
+      "query": "Sokrates bilgeliği bilmediğini bilmek olarak nasıl tanımlar?",
+      "expectedPhilosophers": [
+        "socrates"
+      ],
+      "expectedConcepts": [
+        "knowledge",
+        "skepticism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_02",
+      "query": "Sorgulanmamış hayat yaşamaya değer mi?",
+      "expectedPhilosophers": [
+        "socrates"
+      ],
+      "expectedConcepts": [
+        "meaning",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_03",
+      "query": "Platon Devlet eserinde adalet ve idealar kuramını nasıl kurar?",
+      "expectedPhilosophers": [
+        "plato"
+      ],
+      "expectedConcepts": [
+        "justice",
+        "reality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_04",
+      "query": "Platon'un mağara alegorisi gerçeklik ve bilgi hakkında ne söyler?",
+      "expectedPhilosophers": [
+        "plato"
+      ],
+      "expectedConcepts": [
+        "reality",
+        "knowledge"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_05",
+      "query": "Aristoteles erdem etiği ve altın orta dengesi nedir?",
+      "expectedPhilosophers": [
+        "aristotle"
+      ],
+      "expectedConcepts": [
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_06",
+      "query": "Pratik bilgelik phronesis ahlaki kararlarda nasıl işler?",
+      "expectedPhilosophers": [
+        "aristotle"
+      ],
+      "expectedConcepts": [
+        "virtue",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_07",
+      "query": "Epiküros ölüm korkusu ve ölçülü haz konusunda ne savunur?",
+      "expectedPhilosophers": [
+        "epicurus"
+      ],
+      "expectedConcepts": [
+        "mortality",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_08",
+      "query": "Epiktetos kontrolümüzde olan ve olmayan şeyler ayrımını nasıl yapar?",
+      "expectedPhilosophers": [
+        "epictetus"
+      ],
+      "expectedConcepts": [
+        "autonomy",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_09",
+      "query": "Marcus Aurelius Stoacı ödev ve kamusal sorumluluğu nasıl birleştirir?",
+      "expectedPhilosophers": [
+        "marcus_aurelius"
+      ],
+      "expectedConcepts": [
+        "duty",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_10",
+      "query": "Farabi erdemli toplum ve adalet ilişkisini nasıl açıklar?",
+      "expectedPhilosophers": [
+        "farabi"
+      ],
+      "expectedConcepts": [
+        "justice",
+        "public_sphere"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_11",
+      "query": "Descartes yöntemsel kuşku ve cogito kesinliğine nasıl ulaşır?",
+      "expectedPhilosophers": [
+        "descartes"
+      ],
+      "expectedConcepts": [
+        "skepticism",
+        "certainty",
+        "consciousness"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_12",
+      "query": "Descartes zihin beden düalizmi nedir?",
+      "expectedPhilosophers": [
+        "descartes"
+      ],
+      "expectedConcepts": [
+        "substance",
+        "consciousness"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_13",
+      "query": "Spinoza tek töz ve katı belirlenimcilik anlayışını nasıl savunur?",
+      "expectedPhilosophers": [
+        "spinoza"
+      ],
+      "expectedConcepts": [
+        "determinism",
+        "substance",
+        "causality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_14",
+      "query": "Spinoza'ya göre akılla kavranan özgürlük nasıl mümkündür?",
+      "expectedPhilosophers": [
+        "spinoza"
+      ],
+      "expectedConcepts": [
+        "autonomy",
+        "free_will"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_15",
+      "query": "David Hume nedensellik ve tümevarım eleştirisinde ne söyler?",
+      "expectedPhilosophers": [
+        "hume"
+      ],
+      "expectedConcepts": [
+        "causality",
+        "empiricism",
+        "skepticism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_16",
+      "query": "Hume olan ile olması gereken ayrımı (is-ought) nedir?",
+      "expectedPhilosophers": [
+        "hume"
+      ],
+      "expectedConcepts": [
+        "moral_obligation",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_17",
+      "query": "Hume bağdaşırcılık (compatibilism) ile özgür irade ve sorumluluğu nasıl uzlaştırır?",
+      "expectedPhilosophers": [
+        "hume"
+      ],
+      "expectedConcepts": [
+        "compatibilism",
+        "free_will",
+        "determinism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_18",
+      "query": "Kant kesin buyruk ve evrenselleştirilebilirlik ilkesi nedir?",
+      "expectedPhilosophers": [
+        "kant"
+      ],
+      "expectedConcepts": [
+        "duty",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_19",
+      "query": "Kant insan onurunu araçsallaştırmama ilkesini nasıl temellendirir?",
+      "expectedPhilosophers": [
+        "kant"
+      ],
+      "expectedConcepts": [
+        "rights",
+        "duty",
+        "autonomy"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_20",
+      "query": "Kant neden yalan söylemeyi her koşulda ahlaki ödeve aykırı görür?",
+      "expectedPhilosophers": [
+        "kant"
+      ],
+      "expectedConcepts": [
+        "honesty",
+        "duty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_21",
+      "query": "Jeremy Bentham fayda ilkesi ve acı haz hesabını nasıl tanımlar?",
+      "expectedPhilosophers": [
+        "bentham"
+      ],
+      "expectedConcepts": [
+        "consequences",
+        "harm"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_22",
+      "query": "John Stuart Mill zarar ilkesi ve bireysel özgürlük sınırını nasıl çizer?",
+      "expectedPhilosophers": [
+        "mill"
+      ],
+      "expectedConcepts": [
+        "liberty",
+        "harm_principle",
+        "harm"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_23",
+      "query": "Mill ifade özgürlüğünü hakikat arayışı açısından neden savunur?",
+      "expectedPhilosophers": [
+        "mill"
+      ],
+      "expectedConcepts": [
+        "liberty",
+        "truth",
+        "public_sphere"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_24",
+      "query": "Mill nitelikli hazlar ayrımıyla Bentham'dan nasıl ayrılır?",
+      "expectedPhilosophers": [
+        "mill"
+      ],
+      "expectedConcepts": [
+        "consequences",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_25",
+      "query": "Nietzsche ahlakın soykütüğü ve perspektivizm eleştirisinde ne savunur?",
+      "expectedPhilosophers": [
+        "nietzsche"
+      ],
+      "expectedConcepts": [
+        "moral_relativism",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_26",
+      "query": "Jean-Paul Sartre varoluş özden önce gelir derken neyi kasteder?",
+      "expectedPhilosophers": [
+        "sartre"
+      ],
+      "expectedConcepts": [
+        "human_existence",
+        "free_will",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_27",
+      "query": "Sartre kötü niyet (mauvaise foi) ve radikal sorumluluk ilişkisini nasıl kurar?",
+      "expectedPhilosophers": [
+        "sartre"
+      ],
+      "expectedConcepts": [
+        "bad_faith",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_28",
+      "query": "Hannah Arendt kötülüğün sıradanlığı ve bireysel yargı sorumluluğunu nasıl açıklar?",
+      "expectedPhilosophers": [
+        "arendt"
+      ],
+      "expectedConcepts": [
+        "responsibility",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_29",
+      "query": "Arendt kamusal alan ve çoğulluk kavramlarını neden merkeze alır?",
+      "expectedPhilosophers": [
+        "arendt"
+      ],
+      "expectedConcepts": [
+        "public_sphere",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_30",
+      "query": "Ahlaki ödev etiği ile sonuççu faydacılık arasındaki temel çatışma nedir?",
+      "expectedPhilosophers": [
+        "kant",
+        "mill",
+        "bentham"
+      ],
+      "expectedConcepts": [
+        "duty",
+        "consequences"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_31",
+      "query": "Özgür irade, belirlenimcilik ve ahlaki sorumluluk birbiriyle nasıl ilişkilidir?",
+      "expectedPhilosophers": [
+        "spinoza",
+        "hume",
+        "sartre"
+      ],
+      "expectedConcepts": [
+        "free_will",
+        "determinism",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_32",
+      "query": "Siyasal özgürlük ile metafizik özgür irade ve ahlaki özerklik arasındaki fark nedir?",
+      "expectedPhilosophers": [
+        "mill",
+        "kant",
+        "epictetus"
+      ],
+      "expectedConcepts": [
+        "liberty",
+        "free_will",
+        "autonomy"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_33",
+      "query": "Akılcılık ile deneyimcilik bilginin kaynağı konusunda nasıl ayrışır?",
+      "expectedPhilosophers": [
+        "descartes",
+        "hume",
+        "spinoza"
+      ],
+      "expectedConcepts": [
+        "rationalism",
+        "empiricism",
+        "knowledge"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_34",
+      "query": "Adalet, haklar ve eşitlik ilkeleri siyasal otoriteyi nasıl sınırlar?",
+      "expectedPhilosophers": [
+        "plato",
+        "aristotle",
+        "mill",
+        "farabi"
+      ],
+      "expectedConcepts": [
+        "justice",
+        "rights",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_35",
+      "query": "Dürüstlük ve yalan söyleme ikileminde niyet mi sonuç mu belirleyicidir?",
+      "expectedPhilosophers": [
+        "kant",
+        "mill",
+        "aristotle"
+      ],
+      "expectedConcepts": [
+        "honesty",
+        "duty",
+        "consequences"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_36",
+      "query": "Kuşkuculuk kesinlik arayışını nasıl sınar?",
+      "expectedPhilosophers": [
+        "socrates",
+        "descartes",
+        "hume",
+        "nietzsche"
+      ],
+      "expectedConcepts": [
+        "skepticism",
+        "certainty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_37",
+      "query": "İnsan varoluşu, anlam ve özgünlük ilişkisi felsefede nasıl ele alınır?",
+      "expectedPhilosophers": [
+        "sartre",
+        "nietzsche",
+        "aristotle"
+      ],
+      "expectedConcepts": [
+        "meaning",
+        "authenticity",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_38",
+      "query": "Otoriteye itaat ile bireysel ahlaki sorumluluk çatıştığında ne olur?",
+      "expectedPhilosophers": [
+        "arendt",
+        "socrates",
+        "mill"
+      ],
+      "expectedConcepts": [
+        "authority",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_39",
+      "query": "Bilgi, inanç ve gerekçelendirme arasındaki fark nedir?",
+      "expectedPhilosophers": [
+        "plato",
+        "descartes",
+        "hume"
+      ],
+      "expectedConcepts": [
+        "knowledge",
+        "belief",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_40",
+      "query": "Zarar ilkesi özgürlük ile toplumsal müdahale arasında nasıl denge kurar?",
+      "expectedPhilosophers": [
+        "mill",
+        "bentham"
+      ],
+      "expectedConcepts": [
+        "harm_principle",
+        "harm",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_41",
+      "query": "Stoacılık içsel özerklik ve duygusal yargı kontrolünü nasıl açıklar?",
+      "expectedPhilosophers": [
+        "epictetus",
+        "marcus_aurelius"
+      ],
+      "expectedConcepts": [
+        "autonomy",
+        "belief",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_42",
+      "query": "Kolektif sorumluluk ile bireysel seçim sorumluluğu nasıl ayrılır?",
+      "expectedPhilosophers": [
+        "arendt",
+        "sartre",
+        "marcus_aurelius"
+      ],
+      "expectedConcepts": [
+        "collective_responsibility",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_43",
+      "query": "Bilinç, özdeşlik ve benlik sorunu deneyimcilikte nasıl tartışılır?",
+      "expectedPhilosophers": [
+        "hume",
+        "descartes",
+        "sartre"
+      ],
+      "expectedConcepts": [
+        "consciousness",
+        "identity"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_44",
+      "query": "Ahlaki görecelik evrensel ahlaki yükümlülüğe nasıl itiraz eder?",
+      "expectedPhilosophers": [
+        "nietzsche",
+        "plato"
+      ],
+      "expectedConcepts": [
+        "moral_relativism",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_45",
+      "query": "Ölümlülük bilinci yaşamın anlamını nasıl dönüştürür?",
+      "expectedPhilosophers": [
+        "epicurus",
+        "marcus_aurelius",
+        "socrates"
+      ],
+      "expectedConcepts": [
+        "mortality",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_46",
+      "query": "Toplum sözleşmesi ve siyasal meşruiyet nasıl temellendirilir?",
+      "expectedPhilosophers": [
+        "plato",
+        "farabi"
+      ],
+      "expectedConcepts": [
+        "social_contract",
+        "justice",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_47",
+      "query": "Hakikat arayışında kamusal tartışmanın rolü nedir?",
+      "expectedPhilosophers": [
+        "mill",
+        "arendt",
+        "socrates"
+      ],
+      "expectedConcepts": [
+        "truth",
+        "public_sphere"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_48",
+      "query": "Nedensellik ve doğa yasaları insan eylemlerini zorunlu mu kılar?",
+      "expectedPhilosophers": [
+        "spinoza",
+        "hume"
+      ],
+      "expectedConcepts": [
+        "causality",
+        "determinism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_49",
+      "query": "Erdemli karakter alışkanlıkları pratik yaşamda nasıl gelişir?",
+      "expectedPhilosophers": [
+        "aristotle",
+        "epictetus",
+        "farabi"
+      ],
+      "expectedConcepts": [
+        "virtue",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_50",
+      "query": "Niyet ve sonuç çatışmasında ahlaki sorumluluk nasıl belirlenir?",
+      "expectedPhilosophers": [
+        "kant",
+        "mill",
+        "aristotle"
+      ],
+      "expectedConcepts": [
+        "intention",
+        "consequences",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_51",
+      "query": "Varlık, töz ve gerçeklik arasındaki ilişki metafizikte nasıl kurulur?",
+      "expectedPhilosophers": [
+        "plato",
+        "descartes",
+        "spinoza"
+      ],
+      "expectedConcepts": [
+        "being",
+        "substance",
+        "reality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_52",
+      "query": "Ahlaki özerklik dışsal zorlama olmadan yasa koymayı nasıl açıklar?",
+      "expectedPhilosophers": [
+        "kant",
+        "epictetus",
+        "sartre"
+      ],
+      "expectedConcepts": [
+        "autonomy",
+        "duty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "id": "qr_abs_01",
+      "query": "Bugün İstanbul'da hava yağmurlu mu olacak?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_02",
+      "query": "En ucuz uçak bileti hangi siteden alınır?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_03",
+      "query": "Çikolatalı kek tarifi için kaç yumurta gerekir?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_04",
+      "query": "Galatasaray Fenerbahçe derbisi saat kaçta başlıyor?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_05",
+      "query": "Klima filtresi kaç ayda bir temizlenmelidir?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_06",
+      "query": "MacBook ekran parlaklığı kısayol tuşu nedir?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_07",
+      "query": "Kredi kartı asgari ödeme oranı bu ay değişti mi?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_08",
+      "query": "Araba lastik basıncı kışın kaç PSI olmalıdır?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_09",
+      "query": "Domates fideleri balkonda hangi ayda ekilir?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_10",
+      "query": "Pasaport randevusu nereden ve nasıl alınır?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_11",
+      "query": "Kedi maması seçerken hangi marka daha ucuzdur?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "qr_abs_12",
+      "query": "Yeni çıkan aksiyon filmleri sinemada ne zaman vizyona girer?",
+      "expectedPhilosophers": [],
+      "expectedConcepts": [],
+      "expectAbstention": true
+    }
+  ]
+}

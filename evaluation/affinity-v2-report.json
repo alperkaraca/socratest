@@ -1,0 +1,15 @@
+{
+  "suite": "eval:affinity",
+  "version": "7.0.0",
+  "regressionCoverageMapping": {
+    "preAuditCaseCount": 32,
+    "currentCaseCount": 32,
+    "preservedFullRegressionBreadth": true,
+    "includesNegativeEligibilityAndNegationGuards": true
+  },
+  "passed": 32,
+  "total": 32,
+  "passRate": 1,
+  "zeroPercentagesEnforced": true,
+  "failures": []
+}

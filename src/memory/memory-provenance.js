@@ -58,7 +58,17 @@ export function buildBoundedLlmMemoryContext(retrievedMemories = [], options = {
     const rec = item.memory || item;
     if (!rec || rec.status === "deleted" || rec.status === "retracted" || rec.status === "superseded") continue;
 
-    let rawWording = normalizeWhitespace(rec.originalUserWording || rec.position || "");
+    const wasCorrected = Boolean(
+      (Number(rec.memoryRevision || 1) > 1 && rec.normalizedInterpretation) ||
+      rec.correctedAt ||
+      rec.userCorrected === true ||
+      (Array.isArray(rec.revisionHistory) && rec.revisionHistory.some(r => r && (r.action === "corrected" || r.type === "corrected")))
+    );
+    let rawWording = normalizeWhitespace(
+      wasCorrected && rec.normalizedInterpretation
+        ? rec.normalizedInterpretation
+        : (rec.originalUserWording || rec.position || "")
+    );
     let rawInterp = normalizeWhitespace(rec.normalizedInterpretation || rec.position || "");
 
     const injWording = detectMemoryPromptInjection(rawWording);

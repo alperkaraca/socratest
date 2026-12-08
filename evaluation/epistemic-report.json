@@ -1,0 +1,9 @@
+{
+  "suite": "eval:epistemic",
+  "version": "7.0.0",
+  "dataset": "tr-epistemic-reasoning-v1",
+  "passed": 54,
+  "total": 54,
+  "passRate": 1,
+  "failures": []
+}

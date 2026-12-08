@@ -1,0 +1,19 @@
+{
+  "suite": "eval:knowledge",
+  "version": "7.0.0",
+  "dataset": "tr-philosophical-knowledge-v1",
+  "passed": 124,
+  "total": 124,
+  "passRate": 1,
+  "pipelineValid": true,
+  "corpusCounts": {
+    "philosophers": 16,
+    "sources": 28,
+    "validSources": 28,
+    "concepts": 44,
+    "ontologyRelations": 176,
+    "knowledgeUnits": 116,
+    "securityRejected": 0
+  },
+  "failures": []
+}

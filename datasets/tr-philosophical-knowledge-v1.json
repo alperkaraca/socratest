@@ -1,0 +1,1741 @@
+{
+  "datasetId": "tr-philosophical-knowledge-v1",
+  "version": "7.0.0",
+  "language": "tr",
+  "totalCases": 124,
+  "cases": [
+    {
+      "caseId": "pk_001",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Sokrates'in Savunması bağlamında: Platon'un Savunma diyaloğunda aktarılan Sokrates, bilgeliğin başlangıcını bilmediğini bilmek ve sorgulanmamış kanıları sınamak olarak sunar.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_apology",
+      "expectedUnitId": "ku_soc_01",
+      "expectedConcepts": [
+        "knowledge",
+        "skepticism",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_002",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Sokrates'in Savunması bağlamında: Platon'un aktarımında Sokrates, sorgulanmamış bir yaşamın insan için yaşanmaya değer olmadığını savunarak öz-sorgulamayı erdemli yaşamın merkezine koyar.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_apology",
+      "expectedUnitId": "ku_soc_02",
+      "expectedConcepts": [
+        "meaning",
+        "virtue",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_003",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Sokrates'in Savunması bağlamında: Platon'un Savunma'sında Sokrates, ölümün kötü bir şey olduğunu bilmeden ondan korkmanın bilmediğini bildiğini sanmak olduğunu savunur.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_apology",
+      "expectedUnitId": "ku_soc_03",
+      "expectedConcepts": [
+        "mortality",
+        "skepticism",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_004",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Euthyphron bağlamında: Euthyphron diyaloğunda Sokrates, bir eylemin yalnızca otorite emrettiği için mi iyi olduğunu yoksa iyi olduğu için mi emredildiğini sorgular.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_euthyphro",
+      "expectedUnitId": "ku_soc_04",
+      "expectedConcepts": [
+        "moral_obligation",
+        "virtue",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_005",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Euthyphron bağlamında: Sokratik yöntem, tekil örnekler sıralamak yerine bir kavramı o kavram yapan ortak özsel ölçütü (tanımı) arar.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_euthyphro",
+      "expectedUnitId": "ku_soc_05",
+      "expectedConcepts": [
+        "knowledge",
+        "justification",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_006",
+      "category": "source_grounded_attribution",
+      "queryTr": "Sokrates ve Sokrates'in Savunması bağlamında: Tarihsel Sokrates yazılı eser bırakmamıştır; görüşleri Platon, Ksenofon ve sonraki antik kaynaklar üzerinden dolaylı biçimde bilinir.",
+      "expectedPhilosopherId": "socrates",
+      "expectedSourceId": "src_plato_apology",
+      "expectedUnitId": "ku_soc_06",
+      "expectedConcepts": [
+        "knowledge",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_007",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon, Devlet'te değişmez gerçekliğe yönelen kesin bilgi (episteme) ile değişen görünüşlere dayanan sanıyı (doxa) keskin biçimde ayırır.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_01",
+      "expectedConcepts": [
+        "knowledge",
+        "belief",
+        "truth",
+        "reality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_008",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon adaleti hem ruhta hem devlette her parçanın kendi işlevini akıl rehberliğinde uyumlu biçimde yerine getirmesi olarak tanımlar.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_02",
+      "expectedConcepts": [
+        "justice",
+        "virtue",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_009",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon, Thrasymakhos'un 'adalet güçlünün çıkarıdır' tezine karşı gerçek yönetimin yönetilenlerin iyiliğini gözetmesi gerektiğini savunur.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_03",
+      "expectedConcepts": [
+        "justice",
+        "authority",
+        "moral_relativism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_010",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon'un Mağara Alegorisi, duyusal alışkanlıkların sunduğu gölgeler ile akılla kavranan gerçeklik arasındaki farkı ortaya koyar.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_04",
+      "expectedConcepts": [
+        "reality",
+        "knowledge",
+        "being",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_011",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon, Gyges Yüzüğü düşünce deneyiyle adaletin yalnızca yakalanma korkusu nedeniyle mi yoksa kendi başına değerli olduğu için mi seçilmesi gerektiğini sorgular.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_05",
+      "expectedConcepts": [
+        "justice",
+        "honesty",
+        "intention",
+        "social_contract"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_012",
+      "category": "source_grounded_attribution",
+      "queryTr": "Platon ve Devlet bağlamında: Platon'un İyi İdeası'nın 'varlığın ötesinde' oluşunun metafizik mi yoksa epistemolojik bir öncelik mi ifade ettiği felsefe tarihinde tartışmalıdır.",
+      "expectedPhilosopherId": "plato",
+      "expectedSourceId": "src_plato_republic",
+      "expectedUnitId": "ku_pla_06",
+      "expectedConcepts": [
+        "being",
+        "truth",
+        "knowledge"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_013",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles, insan yaşamının nihai amacını geçici hazlarda değil, erdeme uygun etkin bir yaşam olan eudaimonia'da (insani yetkinlik ve esenlik) görür.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_01",
+      "expectedConcepts": [
+        "virtue",
+        "meaning",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_014",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles karakter erdemini aşırılık ile eksiklik arasındaki, akıl ve bağlamla belirlenen ölçülü orta (altın orta) olarak tanımlar.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_02",
+      "expectedConcepts": [
+        "virtue",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_015",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles, ahlaki kararların salt soyut kurallarla değil, tikel koşulları doğru değerlendiren pratik bilgelik (phronesis) ile verilebileceğini savunur.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_03",
+      "expectedConcepts": [
+        "virtue",
+        "knowledge",
+        "choice",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_016",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles ahlaki sorumluluğu, dış zorlama veya makul bilgisizlik olmaksızın failin kendi bilinçli tercihiyle (prohairesis) yaptığı istemli eylemlere bağlar.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_04",
+      "expectedConcepts": [
+        "responsibility",
+        "choice",
+        "intention"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_017",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles adaleti dağıtıcı (orantılı pay) ve düzeltici (zararın telafisi) olarak ayırır; eşitlere eşit, eşit olmayanlara orantılı davranmayı savunur.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_05",
+      "expectedConcepts": [
+        "justice",
+        "equality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_018",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Politika bağlamında: Aristoteles insanı doğası gereği siyasal bir canlı (zoon politikon) olarak niteler; iyi yaşamın kamusal topluluk içinde gerçekleşebileceğini savunur.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_politics",
+      "expectedUnitId": "ku_ari_06",
+      "expectedConcepts": [
+        "public_sphere",
+        "human_existence",
+        "justice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_019",
+      "category": "source_grounded_attribution",
+      "queryTr": "Aristoteles ve Nikomakhos'a Etik bağlamında: Aristoteles doğru sözlülüğü böbürlenme ile aşırı kendini küçümseme arasında yer alan, karakter bütünlüğünü yansıtan bir erdem olarak değerlendirir.",
+      "expectedPhilosopherId": "aristotle",
+      "expectedSourceId": "src_aristotle_nicomachean",
+      "expectedUnitId": "ku_ari_07",
+      "expectedConcepts": [
+        "honesty",
+        "virtue",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_020",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epikuros ve Menoikeus'a Mektup bağlamında: Epikuros, tüm iyilik ve kötülüğün duyumda bulunduğunu, ölümün ise duyumun yokluğu olduğunu savunarak ölüm korkusunun akla aykırı olduğunu ileri sürer.",
+      "expectedPhilosopherId": "epicurus",
+      "expectedSourceId": "src_epicurus_menoeceus",
+      "expectedUnitId": "ku_epi_01",
+      "expectedConcepts": [
+        "mortality",
+        "harm",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_021",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epikuros ve Menoikeus'a Mektup bağlamında: Epikuros hazzı aşırı tüketimle değil, bedende acı yokluğu (aponia) ve ruhta dinginlik (ataraksia) ile tanımlar; uzun vadede acı doğuran hazlardan kaçınılmasını önerir.",
+      "expectedPhilosopherId": "epicurus",
+      "expectedSourceId": "src_epicurus_menoeceus",
+      "expectedUnitId": "ku_epi_02",
+      "expectedConcepts": [
+        "meaning",
+        "virtue",
+        "consequences"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_022",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epikuros ve Menoikeus'a Mektup bağlamında: Epikuros, bilgece, onurlu ve adil yaşamadan hoş bir yaşam sürmenin mümkün olmadığını savunarak erdemleri dingin yaşamla birbirine bağlar.",
+      "expectedPhilosopherId": "epicurus",
+      "expectedSourceId": "src_epicurus_menoeceus",
+      "expectedUnitId": "ku_epi_03",
+      "expectedConcepts": [
+        "virtue",
+        "choice",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_023",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epikuros ve Menoikeus'a Mektup bağlamında: Epikuros arzuları doğal ve zorunlu, doğal ama zorunsuz, ve boş (temelsiz) arzular diye ayırarak özgürlüğün gereksiz bağımlılıklardan kurtulmakla geliştiğini savunur.",
+      "expectedPhilosopherId": "epicurus",
+      "expectedSourceId": "src_epicurus_menoeceus",
+      "expectedUnitId": "ku_epi_04",
+      "expectedConcepts": [
+        "choice",
+        "autonomy",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_024",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epikuros ve Menoikeus'a Mektup bağlamında: Epikuros katı kaderciliği reddeder; bazı olayların zorunluluktan, bazılarının rastlantıdan, bazılarının ise doğrudan kendi elimizdeki seçimlerden doğduğunu savunur.",
+      "expectedPhilosopherId": "epicurus",
+      "expectedSourceId": "src_epicurus_menoeceus",
+      "expectedUnitId": "ku_epi_05",
+      "expectedConcepts": [
+        "determinism",
+        "free_will",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_025",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epiktetos ve Enkheiridion (El Kitabı) bağlamında: Epiktetos şeyleri bizim elimizde olanlar (yargılarımız, yönelimlerimiz, tepkilerimiz) ve elimizde olmayanlar (dış olaylar, şöhret, beden) diye ikiye ayırır.",
+      "expectedPhilosopherId": "epictetus",
+      "expectedSourceId": "src_epictetus_enchiridion",
+      "expectedUnitId": "ku_epc_01",
+      "expectedConcepts": [
+        "autonomy",
+        "responsibility",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_026",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epiktetos ve Enkheiridion (El Kitabı) bağlamında: Epiktetos, insanları sarsan şeyin olayların kendisi değil, o olaylar hakkında benimsedikleri yargılar olduğunu savunur.",
+      "expectedPhilosopherId": "epictetus",
+      "expectedSourceId": "src_epictetus_enchiridion",
+      "expectedUnitId": "ku_epc_02",
+      "expectedConcepts": [
+        "belief",
+        "responsibility",
+        "autonomy"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_027",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epiktetos ve Enkheiridion (El Kitabı) bağlamında: Epiktetos, toplumsal ilişkilerimizin doğurduğu ahlaki ödevlerin başkalarının nasıl davrandığından bağımsız olarak kendi karakter bütünlüğümüzce belirlendiğini savunur.",
+      "expectedPhilosopherId": "epictetus",
+      "expectedSourceId": "src_epictetus_enchiridion",
+      "expectedUnitId": "ku_epc_03",
+      "expectedConcepts": [
+        "duty",
+        "virtue",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_028",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epiktetos ve Enkheiridion (El Kitabı) bağlamında: Epiktetos için gerçek özgürlük, dışsal statüden ziyade kendi ahlaki tercih yetisini (prohairesis) dış baskılara teslim etmemektir.",
+      "expectedPhilosopherId": "epictetus",
+      "expectedSourceId": "src_epictetus_enchiridion",
+      "expectedUnitId": "ku_epc_04",
+      "expectedConcepts": [
+        "autonomy",
+        "free_will",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_029",
+      "category": "source_grounded_attribution",
+      "queryTr": "Epiktetos ve Enkheiridion (El Kitabı) bağlamında: Epiktetos, felsefi ilkeleri yalnızca sözle anlatmak yerine gündelik eylemlerde somutlaştırarak yaşamayı savunur.",
+      "expectedPhilosopherId": "epictetus",
+      "expectedSourceId": "src_epictetus_enchiridion",
+      "expectedUnitId": "ku_epc_05",
+      "expectedConcepts": [
+        "virtue",
+        "authenticity",
+        "honesty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_030",
+      "category": "source_grounded_attribution",
+      "queryTr": "Marcus Aurelius ve Kendime Düşünceler bağlamında: Marcus Aurelius, insanların çatışmak için değil ortak akıl paydasında iş birliği yapmak için var olduğunu ve toplumsal ödevin bundan doğduğunu savunur.",
+      "expectedPhilosopherId": "marcus_aurelius",
+      "expectedSourceId": "src_marcus_meditations",
+      "expectedUnitId": "ku_mar_01",
+      "expectedConcepts": [
+        "duty",
+        "collective_responsibility",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_031",
+      "category": "source_grounded_attribution",
+      "queryTr": "Marcus Aurelius ve Kendime Düşünceler bağlamında: Marcus Aurelius, dinginliğin dış dünyadan kaçmakta değil, zihnin kendi yargılarını berraklaştırıp öz-denetim kurmasında bulunduğunu savunur.",
+      "expectedPhilosopherId": "marcus_aurelius",
+      "expectedSourceId": "src_marcus_meditations",
+      "expectedUnitId": "ku_mar_02",
+      "expectedConcepts": [
+        "autonomy",
+        "belief",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_032",
+      "category": "source_grounded_attribution",
+      "queryTr": "Marcus Aurelius ve Kendime Düşünceler bağlamında: Marcus Aurelius, yaşamın kısalığını ve ölümlülüğü umutsuzluk nedeni değil, şimdiki anda adil ve dürüst davranma çağrısı olarak yorumlar.",
+      "expectedPhilosopherId": "marcus_aurelius",
+      "expectedSourceId": "src_marcus_meditations",
+      "expectedUnitId": "ku_mar_03",
+      "expectedConcepts": [
+        "mortality",
+        "meaning",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_033",
+      "category": "source_grounded_attribution",
+      "queryTr": "Marcus Aurelius ve Kendime Düşünceler bağlamında: Marcus Aurelius, bir görüşünün hatalı olduğu kanıtlandığında bunu memnuniyetle düzeltmeyi hakikate sadakatin gereği sayar.",
+      "expectedPhilosopherId": "marcus_aurelius",
+      "expectedSourceId": "src_marcus_meditations",
+      "expectedUnitId": "ku_mar_04",
+      "expectedConcepts": [
+        "truth",
+        "honesty",
+        "skepticism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_034",
+      "category": "source_grounded_attribution",
+      "queryTr": "Marcus Aurelius ve Kendime Düşünceler bağlamında: Marcus Aurelius, yalnızca yanlış bir eylem yapmakla değil, yapılması gereken adil bir eylemi yapmaktan kaçınmakla da adaletsizlik işlenebileceğini savunur.",
+      "expectedPhilosopherId": "marcus_aurelius",
+      "expectedSourceId": "src_marcus_meditations",
+      "expectedUnitId": "ku_mar_05",
+      "expectedConcepts": [
+        "justice",
+        "responsibility",
+        "duty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_035",
+      "category": "source_grounded_attribution",
+      "queryTr": "Farabi ve El-Medinetü'l-Fâzıla (Erdemli Şehir) bağlamında: Farabi, insanın tek başına yetkinliğe ulaşamayacağını; gerçek mutluluğun bilgi, adalet ve karşılıklı yardımlaşmaya dayanan erdemli toplumda gelişeceğini savunur.",
+      "expectedPhilosopherId": "farabi",
+      "expectedSourceId": "src_farabi_virtuous_city",
+      "expectedUnitId": "ku_far_01",
+      "expectedConcepts": [
+        "justice",
+        "public_sphere",
+        "social_contract",
+        "equality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_036",
+      "category": "source_grounded_attribution",
+      "queryTr": "Farabi ve El-Medinetü'l-Fâzıla (Erdemli Şehir) bağlamında: Farabi, meşru siyasal liderliğin kaba güce değil, bilgelik, adalet ve ortak iyiyi gözetme yetkinliğine dayanması gerektiğini öne sürer.",
+      "expectedPhilosopherId": "farabi",
+      "expectedSourceId": "src_farabi_virtuous_city",
+      "expectedUnitId": "ku_far_02",
+      "expectedConcepts": [
+        "authority",
+        "knowledge",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_037",
+      "category": "source_grounded_attribution",
+      "queryTr": "Farabi ve El-Medinetü'l-Fâzıla (Erdemli Şehir) bağlamında: Farabi, yalnızca zorbalık, sınırsız servet veya kör şöhret peşinde koşan toplumları 'cahil şehirler' olarak eleştirir.",
+      "expectedPhilosopherId": "farabi",
+      "expectedSourceId": "src_farabi_virtuous_city",
+      "expectedUnitId": "ku_far_03",
+      "expectedConcepts": [
+        "justice",
+        "authority",
+        "harm"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_038",
+      "category": "source_grounded_attribution",
+      "queryTr": "Farabi ve El-Medinetü'l-Fâzıla (Erdemli Şehir) bağlamında: Farabi, insan aklının teorik ve pratik kavrayışla gelişmesini nihai mutluluğun (saadet) merkezine yerleştirir.",
+      "expectedPhilosopherId": "farabi",
+      "expectedSourceId": "src_farabi_virtuous_city",
+      "expectedUnitId": "ku_far_04",
+      "expectedConcepts": [
+        "knowledge",
+        "meaning",
+        "rationalism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_039",
+      "category": "source_grounded_attribution",
+      "queryTr": "Farabi ve El-Medinetü'l-Fâzıla (Erdemli Şehir) bağlamında: Farabi, erdemli eylemin dış zorlamayla değil, bilinçli irade ve akli seçimle (ihtiyar) gerçekleştiğini savunur.",
+      "expectedPhilosopherId": "farabi",
+      "expectedSourceId": "src_farabi_virtuous_city",
+      "expectedUnitId": "ku_far_05",
+      "expectedConcepts": [
+        "choice",
+        "responsibility",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_040",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes, kesin ve sarsılmaz bilgi temeli bulmak amacıyla duyuların ve yerleşik kanıların tümünü geçici olarak yöntemli kuşkuya tabi tutar.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_01",
+      "expectedConcepts": [
+        "skepticism",
+        "certainty",
+        "knowledge",
+        "reality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_041",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes, her şeyden kuşku duyarken bile kuşku duyan ve düşünen bir özne olarak kendi varlığından kuşku duyulamayacağını savunur.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_02",
+      "expectedConcepts": [
+        "consciousness",
+        "certainty",
+        "being",
+        "identity"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_042",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes, aklın açık ve seçik biçimde kavradığı ilkelerin doğruluk için temel epistemik ölçüt olduğunu ileri sürer.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_03",
+      "expectedConcepts": [
+        "rationalism",
+        "truth",
+        "justification",
+        "certainty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_043",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes, düşünen töz (zihin) ile yer kaplayan tözün (beden) birbirinden gerçek anlamda ayrı iki töz olduğunu savunur.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_04",
+      "expectedConcepts": [
+        "substance",
+        "consciousness",
+        "being"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_044",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes, epistemik hatanın kaynağını iradenin, anlığın açıkça kavradığı sınırların ötesinde aceleci onay vermesinde görür.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_05",
+      "expectedConcepts": [
+        "free_will",
+        "belief",
+        "truth",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_045",
+      "category": "source_grounded_attribution",
+      "queryTr": "René Descartes ve İlk Felsefe Üzerine Meditasyonlar bağlamında: Descartes'ın balmumu örneği, nesnelerin özdeşliğinin yalnızca değişen duyusal niteliklerle değil, zihnin akli incelemesiyle kavrandığını savunur.",
+      "expectedPhilosopherId": "descartes",
+      "expectedSourceId": "src_descartes_meditations",
+      "expectedUnitId": "ku_des_06",
+      "expectedConcepts": [
+        "rationalism",
+        "empiricism",
+        "reality",
+        "identity"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_046",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza, birbirinden ayrı tözler yerine tek ve sonsuz bir tözün (Tanrı ya da Doğa — Deus sive Natura) var olduğunu savunur.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_01",
+      "expectedConcepts": [
+        "substance",
+        "being",
+        "reality",
+        "rationalism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_047",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza, doğada hiçbir şeyin rastlantısal olmadığını ve zihinde mutlak ya da nedensiz bir özgür irade bulunmadığını savunur.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_02",
+      "expectedConcepts": [
+        "determinism",
+        "causality",
+        "free_will"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_048",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza özgürlüğü nedenselliği kırmakta değil, edilgin tutkuların nedenlerini akılla kavrayıp etkin öz-belirlenime geçmekte görür.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_03",
+      "expectedConcepts": [
+        "autonomy",
+        "free_will",
+        "knowledge",
+        "rationalism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_049",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza, zihin ve bedeni birbirini dışarıdan iten iki ayrı töz değil, aynı gerçekliğin iki farklı niteliği (düşünce ve yer kaplama) olarak açıklar.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_04",
+      "expectedConcepts": [
+        "consciousness",
+        "substance",
+        "causality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_050",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza her varlığın kendi varlığını sürdürme çabasını (conatus) onun temel özü olarak tanımlar.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_05",
+      "expectedConcepts": [
+        "being",
+        "human_existence",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_051",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza, aklın rehberliğinde yaşayan insanlar için en yararlı şeyin yine başka bir insan olduğunu ve özgür yurttaşların ortak yasada buluştuğunu savunur.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_06",
+      "expectedConcepts": [
+        "justice",
+        "public_sphere",
+        "virtue"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_052",
+      "category": "source_grounded_attribution",
+      "queryTr": "Baruch Spinoza ve Etika bağlamında: Spinoza, doğanın insanlar için önceden tasarlanmış amaçlara göre işlediği düşüncesini insan-merkezli bir önyargı olarak eleştirir.",
+      "expectedPhilosopherId": "spinoza",
+      "expectedSourceId": "src_spinoza_ethics",
+      "expectedUnitId": "ku_spi_07",
+      "expectedConcepts": [
+        "causality",
+        "reality",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_053",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Anlığı Üzerine Bir Soruşturma bağlamında: Hume, tüm fikirlerimizin nihai olarak duyusal veya içsel izlenimlerden türediğini ve olgu sorunlarının yalnızca deneyimle bilinebileceğini savunur.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_enquiry",
+      "expectedUnitId": "ku_hum_01",
+      "expectedConcepts": [
+        "empiricism",
+        "knowledge",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_054",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Anlığı Üzerine Bir Soruşturma bağlamında: Hume, geleceğin geçmişe benzeyeceğinin ne salt mantıkla ne de döngüselliğe düşmeden deneyimle kanıtlanabileceğini göstererek tümevarım sorununu ortaya koyar.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_enquiry",
+      "expectedUnitId": "ku_hum_02",
+      "expectedConcepts": [
+        "empiricism",
+        "skepticism",
+        "justification",
+        "certainty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_055",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Anlığı Üzerine Bir Soruşturma bağlamında: Hume, deneyimde olaylar arasında zorunlu bir içsel bağ değil, yalnızca düzenli ardışıklık (constant conjunction) gözlemlediğimizi savunur.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_enquiry",
+      "expectedUnitId": "ku_hum_03",
+      "expectedConcepts": [
+        "causality",
+        "empiricism",
+        "skepticism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_056",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Anlığı Üzerine Bir Soruşturma bağlamında: Hume, özgürlüğü nedensizlik olarak değil, dış zorlama olmaksızın kendi iradesine göre eyleyebilme gücü olarak tanımlayarak belirlenimcilik ile ahlaki sorumluluğu bağdaştırır.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_enquiry",
+      "expectedUnitId": "ku_hum_04",
+      "expectedConcepts": [
+        "compatibilism",
+        "free_will",
+        "determinism",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_057",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Doğası Üzerine Bir İnceleme bağlamında: Hume, yalnızca olgusal betimlemelerden ('olan') ek bir normatif köprü olmadan ahlaki yükümlülük ('olması gereken') türetilemeyeceğine dikkat çeker.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_treatise",
+      "expectedUnitId": "ku_hum_05",
+      "expectedConcepts": [
+        "moral_obligation",
+        "justification",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_058",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Doğası Üzerine Bir İnceleme bağlamında: Hume, içebakışta değişmez ve yalın bir 'ben' tözüne rastlamadığımızı, benliğin sürekli değişen algılar demeti olarak deneyimlendiğini savunur.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_treatise",
+      "expectedUnitId": "ku_hum_06",
+      "expectedConcepts": [
+        "identity",
+        "consciousness",
+        "empiricism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_059",
+      "category": "source_grounded_attribution",
+      "queryTr": "David Hume ve İnsan Doğası Üzerine Bir İnceleme bağlamında: Hume, salt soyut aklın tek başına eylemi harekete geçirmediğini; ahlaki değerlendirmede insani duygudaşlık (sempati) ve ahlaki duyguların temel rol oynadığını savunur.",
+      "expectedPhilosopherId": "hume",
+      "expectedSourceId": "src_hume_treatise",
+      "expectedUnitId": "ku_hum_07",
+      "expectedConcepts": [
+        "intention",
+        "harm",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_060",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant, dünyada koşulsuz olarak iyi sayılabilecek tek şeyin iyi istenç olduğunu ve bir eylemin ahlaki değerinin sonuçlarından değil ödevden kaynaklanan niyetten doğduğunu savunur.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_01",
+      "expectedConcepts": [
+        "duty",
+        "intention",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_061",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant'ın Koşulsuz Buyruk formülü, yalnızca aynı zamanda evrensel bir yasa olmasını isteyebileceğin ilkeye (maksime) göre eylemeyi gerektirir.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_02",
+      "expectedConcepts": [
+        "duty",
+        "moral_obligation",
+        "justice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_062",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant'ın İnsanlık Formülü, insanlığı hem kendi kişinde hem başkasının kişisinde hiçbir zaman yalnızca bir araç olarak değil, her zaman aynı zamanda bir amaç olarak görmeyi buyurur.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_03",
+      "expectedConcepts": [
+        "rights",
+        "duty",
+        "justice",
+        "autonomy"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_063",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant ahlaki özerkliği, iradenin dış baskılara veya salt arzulara boyun eğmeden kendi rasyonel ahlak yasasını koyabilmesi olarak tanımlar.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_04",
+      "expectedConcepts": [
+        "autonomy",
+        "duty",
+        "free_will"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_064",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant, sahte söz vermenin evrensel yasa haline getirilmesi hâlinde söz verme kurumunun kendisini ortadan kaldıracağını savunarak dürüstlüğü katı bir ödev olarak temellendirir.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_05",
+      "expectedConcepts": [
+        "honesty",
+        "duty",
+        "consequences"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_065",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Pratik Aklın Eleştirisi bağlamında: Kant, Pratik Aklın Eleştirisi'nde özgürlüğün ahlak yasasının varlık nedeni (ratio essendi), ahlak yasasının ise özgürlüğün bilinme nedeni (ratio cognoscendi) olduğunu savunur.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_cpr",
+      "expectedUnitId": "ku_kan_06",
+      "expectedConcepts": [
+        "free_will",
+        "autonomy",
+        "moral_obligation",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_066",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant, ahlakı yalnızca mutluluk veya sonuç beklentisine dayandıran yaklaşımların koşulsuz ödev değil, yalnızca koşullu (hipotetik) kurallar üretebileceğini savunur.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_07",
+      "expectedConcepts": [
+        "consequences",
+        "duty",
+        "intention"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_067",
+      "category": "source_grounded_attribution",
+      "queryTr": "Immanuel Kant ve Ahlak Metafiziğinin Temellendirilmesi bağlamında: Kant'ın yalan söyleme yasağının hayat kurtarma gibi uç çatışma durumlarında gerçekten mutlak istisnasız olup olmadığı çağdaş Kant yorumcuları arasında tartışmalıdır.",
+      "expectedPhilosopherId": "kant",
+      "expectedSourceId": "src_kant_groundwork",
+      "expectedUnitId": "ku_kan_08",
+      "expectedConcepts": [
+        "honesty",
+        "duty",
+        "harm"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_068",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jeremy Bentham ve Ahlak ve Yasama İlkelerine Giriş bağlamında: Bentham, eylemlerin ve yasaların doğruluğunu etkilenen tarafların toplam mutluluğunu artırma ya da acısını azaltma eğilimine göre değerlendiren Fayda İlkesi'ni formüle eder.",
+      "expectedPhilosopherId": "bentham",
+      "expectedSourceId": "src_bentham_principles",
+      "expectedUnitId": "ku_ben_01",
+      "expectedConcepts": [
+        "consequences",
+        "harm",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_069",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jeremy Bentham ve Ahlak ve Yasama İlkelerine Giriş bağlamında: Bentham, eylem sonuçlarını yoğunluk, süre, kesinlik, yakınlık ve kapsam gibi ölçütlerle karşılaştırmaya çalışan nicel bir fayda hesabı önerir.",
+      "expectedPhilosopherId": "bentham",
+      "expectedSourceId": "src_bentham_principles",
+      "expectedUnitId": "ku_ben_02",
+      "expectedConcepts": [
+        "consequences",
+        "harm",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_070",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jeremy Bentham ve Ahlak ve Yasama İlkelerine Giriş bağlamında: Bentham tüm cezaların kendi başına bir kötülük (acı) olduğunu, bu nedenle cezanın yalnızca daha büyük bir toplumsal zararı önlediği ölçüde meşru sayılabileceğini savunur.",
+      "expectedPhilosopherId": "bentham",
+      "expectedSourceId": "src_bentham_principles",
+      "expectedUnitId": "ku_ben_03",
+      "expectedConcepts": [
+        "harm",
+        "justice",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_071",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jeremy Bentham ve Ahlak ve Yasama İlkelerine Giriş bağlamında: Bentham, ahlaki ilgi kapsamının ölçütünün yalnızca akıl yürütme veya konuşma değil, acı çekebilme kapasitesi olduğunu savunur.",
+      "expectedPhilosopherId": "bentham",
+      "expectedSourceId": "src_bentham_principles",
+      "expectedUnitId": "ku_ben_04",
+      "expectedConcepts": [
+        "harm",
+        "rights",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_072",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jeremy Bentham ve Ahlak ve Yasama İlkelerine Giriş bağlamında: Bentham, sonuçlardan bağımsız soyut doğal hak iddialarına şüpheyle yaklaşır ve hakların meşruiyetini toplumsal fayda ve yasayla ilişkilendirir.",
+      "expectedPhilosopherId": "bentham",
+      "expectedSourceId": "src_bentham_principles",
+      "expectedUnitId": "ku_ben_05",
+      "expectedConcepts": [
+        "rights",
+        "consequences",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_073",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Özgürlük Üzerine bağlamında: John Stuart Mill, uygar bir toplumda bir bireyin özgürlüğüne iradesi dışında meşru olarak yalnızca başkalarına zarar vermesini önlemek amacıyla müdahale edilebileceğini savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_on_liberty",
+      "expectedUnitId": "ku_mil_01",
+      "expectedConcepts": [
+        "liberty",
+        "harm_principle",
+        "harm",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_074",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Özgürlük Üzerine bağlamında: Mill, tek bir muhalif görüşün bile susturulmasının insanlığa zarar verdiğini; çünkü bastırılan görüş doğru olabilir, yanlışsa bile doğru görüşün canlı bir kavrayış olarak kalmasını sağladığını savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_on_liberty",
+      "expectedUnitId": "ku_mil_02",
+      "expectedConcepts": [
+        "liberty",
+        "truth",
+        "skepticism",
+        "public_sphere"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_075",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Özgürlük Üzerine bağlamında: Mill, yalnızca devlet baskısına karşı değil, toplumsal uzlaşım ve çoğunluğun tiranlığına karşı da bireysel özerkliğin ve yaşam deneylerinin korunması gerektiğini savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_on_liberty",
+      "expectedUnitId": "ku_mil_03",
+      "expectedConcepts": [
+        "liberty",
+        "autonomy",
+        "authority",
+        "authenticity"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_076",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Faydacılık bağlamında: Mill, eylemlerin mutluluğu artırdıkları ölçüde doğru, mutluluğun tersini (acıyı) ürettikleri ölçüde yanlış olduğunu savunan En Büyük Mutluluk İlkesi'ni savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_utilitarianism",
+      "expectedUnitId": "ku_mil_04",
+      "expectedConcepts": [
+        "consequences",
+        "harm",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_077",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Faydacılık bağlamında: Mill, Bentham'dan farklı olarak hazların yalnızca nicelik değil nitelik bakımından da ayrıldığını; zihinsel ve ahlaki hazların salt bedensel hazlardan daha yüksek değer taşıdığını savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_utilitarianism",
+      "expectedUnitId": "ku_mil_05",
+      "expectedConcepts": [
+        "consequences",
+        "virtue",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_078",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Faydacılık bağlamında: Mill, adalet ve temel hakların faydacılıkla çelişmediğini; aksine herkesin güvenlik ve temel haklarının korunmasının toplumsal faydanın en hayati çekirdeğini oluşturduğunu savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_utilitarianism",
+      "expectedUnitId": "ku_mil_06",
+      "expectedConcepts": [
+        "justice",
+        "rights",
+        "consequences",
+        "equality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_079",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Faydacılık bağlamında: Mill, doğru sözlülüğün genel güven için son derece kutsal bir ikincil ilke olduğunu kabul etmekle birlikte, masum bir yaşamı ağır zarardan korumak gibi nadir durumlarda istisna yapılabileceğini savunur.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_utilitarianism",
+      "expectedUnitId": "ku_mil_07",
+      "expectedConcepts": [
+        "honesty",
+        "harm",
+        "consequences"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_080",
+      "category": "source_grounded_attribution",
+      "queryTr": "John Stuart Mill ve Özgürlük Üzerine bağlamında: Mill'in Zarar İlkesi'nde 'başkasına zarar' sınırının dolaylı ekonomik, çevresel veya psikolojik etkileri ne ölçüde kapsadığı siyaset felsefesinde tartışmalıdır.",
+      "expectedPhilosopherId": "mill",
+      "expectedSourceId": "src_mill_on_liberty",
+      "expectedUnitId": "ku_mil_08",
+      "expectedConcepts": [
+        "harm_principle",
+        "harm",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_081",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve İyinin ve Kötünün Ötesinde bağlamında: Nietzsche, tüm filozofların mutlak ve perspektifsiz hakikat iddialarını eleştirir; her kavrayışın belirli bir perspektif ve değer yöneliminden doğduğunu savunur.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_bge",
+      "expectedUnitId": "ku_nie_01",
+      "expectedConcepts": [
+        "truth",
+        "skepticism",
+        "knowledge"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_082",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve Ahlakın Soykütüğü Üzerine bağlamında: Nietzsche, 'iyi' ve 'kötü' gibi ahlaki değerlerin zamandışı mutlaklar değil, tarihsel güç ilişkileri ve psikolojik süreçler içinde oluşmuş yapılar olduğunu savunur.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_genealogy",
+      "expectedUnitId": "ku_nie_02",
+      "expectedConcepts": [
+        "moral_relativism",
+        "duty",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_083",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve Ahlakın Soykütüğü Üzerine bağlamında: Nietzsche, söz verebilme ve kendi eylemlerinin sorumluluğunu üstlenebilme kapasitesini uzun bir tarihsel disiplinle kazanılmış özerklik olarak inceler.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_genealogy",
+      "expectedUnitId": "ku_nie_03",
+      "expectedConcepts": [
+        "responsibility",
+        "autonomy",
+        "honesty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_084",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve İyinin ve Kötünün Ötesinde bağlamında: Nietzsche hem kendi kendinin nedeni olan mutlak 'özgür irade' kavramını hem de insanı tamamen edilgin kılan kaba 'özgür olmayan irade' mitolojisini eleştirir.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_bge",
+      "expectedUnitId": "ku_nie_04",
+      "expectedConcepts": [
+        "free_will",
+        "determinism",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_085",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve İyinin ve Kötünün Ötesinde bağlamında: Nietzsche, sürü alışkanlıklarını pasifçe tekrarlamak yerine bireyin kendi değerlerini eleştirel biçimde sorgulayıp yaratabilmesini savunur.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_bge",
+      "expectedUnitId": "ku_nie_05",
+      "expectedConcepts": [
+        "meaning",
+        "authenticity",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_086",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve Ahlakın Soykütüğü Üzerine bağlamında: Birçok çağdaş yorumcuya göre Nietzsche'nin perspektivizmi her görüşün eşit derecede doğru olduğu kaba bir görecelik değil, daha çok perspektifi karşılaştırarak daha zengin kavrayışa ulaşma çağrısıdır.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_genealogy",
+      "expectedUnitId": "ku_nie_06",
+      "expectedConcepts": [
+        "truth",
+        "knowledge",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_087",
+      "category": "source_grounded_attribution",
+      "queryTr": "Friedrich Nietzsche ve İyinin ve Kötünün Ötesinde bağlamında: Nietzsche'nin ahlak eleştirisinin radikal ahlaki görecelik mi yoksa alternatif bir erdem/mükemmellik etiği mi olduğu akademide tartışmalıdır.",
+      "expectedPhilosopherId": "nietzsche",
+      "expectedSourceId": "src_nietzsche_bge",
+      "expectedUnitId": "ku_nie_07",
+      "expectedConcepts": [
+        "moral_relativism",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_088",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varoluşçuluk Bir Hümanizmadır bağlamında: Sartre, insan için varoluşun özden önce geldiğini; insanın önceden sabitlenmiş bir doğayla değil, kendi seçimleri ve eylemleriyle kendini tanımladığını savunur.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_existentialism",
+      "expectedUnitId": "ku_sar_01",
+      "expectedConcepts": [
+        "human_existence",
+        "free_will",
+        "choice",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_089",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varoluşçuluk Bir Hümanizmadır bağlamında: Sartre, insanın özgür olmaya mahkûm olduğunu ve seçmemenin dahi bir seçim olması nedeniyle eylemlerinin tüm sorumluluğunu üstlendiğini savunur.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_existentialism",
+      "expectedUnitId": "ku_sar_02",
+      "expectedConcepts": [
+        "free_will",
+        "responsibility",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_090",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varlık ve Hiçlik bağlamında: Sartre, insanın kendi özgürlüğünü inkâr ederek kendisini sabit bir toplumsal role veya kaçınılmaz koşullara indirgemesini 'kendini kandırma' (mauvaise foi) olarak çözümler.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_being_nothingness",
+      "expectedUnitId": "ku_sar_03",
+      "expectedConcepts": [
+        "bad_faith",
+        "authenticity",
+        "responsibility",
+        "free_will"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_091",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varlık ve Hiçlik bağlamında: Sartre, sabit ve kendisiyle özdeş nesneler dünyasını (kendinde-varlık) ile kendini aşabilen, sorgulayabilen insan bilincini (kendisi-için-varlık) ayırır.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_being_nothingness",
+      "expectedUnitId": "ku_sar_04",
+      "expectedConcepts": [
+        "being",
+        "consciousness",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_092",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varoluşçuluk Bir Hümanizmadır bağlamında: Sartre, bireyin yaptığı her seçimle yalnızca kendini değil, insanlığın nasıl olması gerektiğine dair bir imgeyi de seçtiğini savunur.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_existentialism",
+      "expectedUnitId": "ku_sar_05",
+      "expectedConcepts": [
+        "responsibility",
+        "collective_responsibility",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_093",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varoluşçuluk Bir Hümanizmadır bağlamında: Sartre, yaşamın önceden verilmiş hazır bir anlamı olmadığını; anlamın insanın bağlılıkları ve eylemleriyle bizzat kurulduğunu ileri sürer.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_existentialism",
+      "expectedUnitId": "ku_sar_06",
+      "expectedConcepts": [
+        "meaning",
+        "absurdity",
+        "authenticity"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_094",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varlık ve Hiçlik bağlamında: Sartre maddi ve tarihsel koşulları (olgusallık / facticity) inkâr etmez; ancak bu koşulların anlamının failin projesi içinde belirlendiğini savunur.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_being_nothingness",
+      "expectedUnitId": "ku_sar_07",
+      "expectedConcepts": [
+        "free_will",
+        "determinism",
+        "human_existence"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_095",
+      "category": "source_grounded_attribution",
+      "queryTr": "Jean-Paul Sartre ve Varlık ve Hiçlik bağlamında: Erken dönem Sartre'ın radikal özgürlük tezinin yapısal toplumsal eşitsizlikleri ve psikolojik kısıtları hafife alıp almadığı literatürde tartışmalıdır.",
+      "expectedPhilosopherId": "sartre",
+      "expectedSourceId": "src_sartre_being_nothingness",
+      "expectedUnitId": "ku_sar_08",
+      "expectedConcepts": [
+        "free_will",
+        "determinism",
+        "collective_responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_096",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve Kötülüğün Sıradanlığı: Adolf Eichmann Kudüs'te bağlamında: Hannah Arendt, ağır ahlaki kötülüklerin her zaman olağanüstü canavarlıktan değil, eleştirel düşünmeyi askıya alıp bürokratik emirlere körü körüne uymaktan da doğabileceğini savunur.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_eichmann",
+      "expectedUnitId": "ku_are_01",
+      "expectedConcepts": [
+        "responsibility",
+        "authority",
+        "collective_responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_097",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve Kötülüğün Sıradanlığı: Adolf Eichmann Kudüs'te bağlamında: Arendt, kişisel eylemlerden doğan bireysel ahlaki/hukuki suçluluk ile bir siyasal topluluğa üyelikten doğan kolektif siyasal sorumluluğu birbirinden ayırır.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_eichmann",
+      "expectedUnitId": "ku_are_02",
+      "expectedConcepts": [
+        "collective_responsibility",
+        "responsibility",
+        "justice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_098",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve İnsanlık Durumu bağlamında: Arendt, siyasal özgürlüğün yalıtılmış bireysellikte değil, eşit ama birbirinden farklı insanların söz ve eylemle bir araya geldiği çoğul kamusal alanda gerçekleştiğini savunur.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_human_condition",
+      "expectedUnitId": "ku_are_03",
+      "expectedConcepts": [
+        "public_sphere",
+        "liberty",
+        "equality"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_099",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve İnsanlık Durumu bağlamında: Arendt insan etkinliklerini biyolojik yaşamı sürdüren emek, kalıcı nesneler üreten iş ve insanlar arasında yeni başlangıçlar doğuran eylem olarak üç boyutta inceler.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_human_condition",
+      "expectedUnitId": "ku_are_04",
+      "expectedConcepts": [
+        "human_existence",
+        "public_sphere",
+        "meaning"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_100",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve İnsanlık Durumu bağlamında: Arendt, insan eylemlerinin geri döndürülemezliğine karşı affetmenin, geleceğin öngörülemezliğine karşı ise söz vermenin kamusal yaşamı ayakta tutan iki yeti olduğunu savunur.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_human_condition",
+      "expectedUnitId": "ku_are_05",
+      "expectedConcepts": [
+        "responsibility",
+        "honesty",
+        "public_sphere"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_101",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve İnsanlık Durumu bağlamında: Arendt, insanların özgürce birlikte eylemesinden doğan meşru siyasal güç ile bu ortak rızanın çöktüğü yerde devreye giren şiddeti birbirinden ayırır.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_human_condition",
+      "expectedUnitId": "ku_are_06",
+      "expectedConcepts": [
+        "authority",
+        "public_sphere",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_102",
+      "category": "source_grounded_attribution",
+      "queryTr": "Hannah Arendt ve Kötülüğün Sıradanlığı: Adolf Eichmann Kudüs'te bağlamında: Arendt'in 'kötülüğün sıradanlığı' tezinin tarihsel olarak Eichmann'ın ideolojik motivasyonlarını tam yansıtıp yansıtmadığı tarihçiler ve felsefeciler arasında tartışmalıdır.",
+      "expectedPhilosopherId": "hannah_arendt",
+      "expectedSourceId": "src_arendt_eichmann",
+      "expectedUnitId": "ku_are_07",
+      "expectedConcepts": [
+        "responsibility",
+        "authority"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_103",
+      "category": "source_grounded_attribution",
+      "queryTr": "Matthias Steup & Ram Neta ve Stanford Felsefe Ansiklopedisi — Epistemoloji bağlamında: Klasik epistemolojide bilgi sıklıkla gerekçelendirilmiş doğru inanç olarak analiz edilse de, Gettier türü örnekler şans eseri doğru çıkan gerekçeli inançların bilgi sayılıp sayılmayacağını tartışmaya açmıştır.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_epistemology",
+      "expectedUnitId": "ku_ref_01",
+      "expectedConcepts": [
+        "knowledge",
+        "belief",
+        "truth",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_104",
+      "category": "source_grounded_attribution",
+      "queryTr": "Matthias Steup & Ram Neta ve Stanford Felsefe Ansiklopedisi — Epistemoloji bağlamında: Rasyonalizm a priori akıl ilkelerine öncelik verirken, ampirizm olgusal bilginin nihai kaynağını ve sınama ölçütünü duyusal deneyimde görür.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_epistemology",
+      "expectedUnitId": "ku_ref_02",
+      "expectedConcepts": [
+        "rationalism",
+        "empiricism",
+        "knowledge",
+        "justification"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_105",
+      "category": "source_grounded_attribution",
+      "queryTr": "Timothy O'Connor & Christopher Franklin ve Stanford Felsefe Ansiklopedisi — Özgür İrade bağlamında: Özgür irade tartışmasında bağdaşırcılar belirlenimcilik ile özgürlüğün bir arada olabileceğini savunurken, bağdaşmazcılar ikisinin birlikte doğru olamayacağını ileri sürer.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_free_will",
+      "expectedUnitId": "ku_ref_03",
+      "expectedConcepts": [
+        "free_will",
+        "determinism",
+        "compatibilism",
+        "incompatibilism",
+        "responsibility"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_106",
+      "category": "source_grounded_attribution",
+      "queryTr": "Timothy O'Connor & Christopher Franklin ve Stanford Felsefe Ansiklopedisi — Özgür İrade bağlamında: Siyasal özgürlük dış müdahalenin yokluğunu, metafizik özgür irade nedensellik karşısında seçim kapasitesini, ahlaki özerklik ise kendi rasyonel ilkelerini koyabilmeyi ifade eder.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_free_will",
+      "expectedUnitId": "ku_ref_04",
+      "expectedConcepts": [
+        "free_will",
+        "liberty",
+        "autonomy"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_107",
+      "category": "source_grounded_attribution",
+      "queryTr": "Chris Gowans ve Stanford Felsefe Ansiklopedisi — Ahlaki Görecelik ve Normatif Etik bağlamında: Normatif etiğin üç ana geleneği eylemi ödev ve ilke (deontoloji), doğurduğu sonuçlar (sonuççuluk) veya failin karakter mükemmelliği (erdem etiği) ekseninde değerlendirir.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_ethics",
+      "expectedUnitId": "ku_ref_05",
+      "expectedConcepts": [
+        "duty",
+        "consequences",
+        "virtue",
+        "intention",
+        "moral_obligation"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_108",
+      "category": "source_grounded_attribution",
+      "queryTr": "Chris Gowans ve Stanford Felsefe Ansiklopedisi — Ahlaki Görecelik ve Normatif Etik bağlamında: Toplumların farklı ahlaki inançlara sahip olması (betimleyici görecelik), tek başına nesnel ahlaki ölçütlerin var olmadığı (normatif görecelik) sonucunu mantıksal olarak kanıtlamaz.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_ethics",
+      "expectedUnitId": "ku_ref_06",
+      "expectedConcepts": [
+        "moral_relativism",
+        "moral_obligation",
+        "truth"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_109",
+      "category": "source_grounded_attribution",
+      "queryTr": "Fabienne Peter ve Stanford Felsefe Ansiklopedisi — Toplum Sözleşmesi ve Siyasal Meşruiyet bağlamında: Toplum sözleşmesi yaklaşımları, siyasal otoritenin meşruiyetini güç üstünlüğüne değil, özgür ve eşit yurttaşların makul biçimde onaylayabileceği ortak ilkelere dayandırır.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_political",
+      "expectedUnitId": "ku_ref_07",
+      "expectedConcepts": [
+        "social_contract",
+        "authority",
+        "justice",
+        "rights",
+        "liberty"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_110",
+      "category": "source_grounded_attribution",
+      "queryTr": "Fabienne Peter ve Stanford Felsefe Ansiklopedisi — Toplum Sözleşmesi ve Siyasal Meşruiyet bağlamında: Bireysel özgürlüğün kapsamı ile toplumsal eşitlik taleplerinin birbirini tamamlayıp tamamlamadığı yoksa sınırlandırıp sınırlandırmadığı siyaset felsefesinde temel bir tartışmadır.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_political",
+      "expectedUnitId": "ku_ref_08",
+      "expectedConcepts": [
+        "liberty",
+        "equality",
+        "justice",
+        "rights"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_111",
+      "category": "source_grounded_attribution",
+      "queryTr": "Timothy O'Connor & Christopher Franklin ve Stanford Felsefe Ansiklopedisi — Özgür İrade bağlamında: Nedensel belirlenimcilik, insan seçimlerinin süreçte etkili olduğunu ancak bu seçimlerin de nedenleri bulunduğunu savunurken; kadercilik ne yaparsak yapalım sonucun değişmeyeceğini ileri sürer.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_free_will",
+      "expectedUnitId": "ku_ref_09",
+      "expectedConcepts": [
+        "determinism",
+        "causality",
+        "choice"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_112",
+      "category": "source_grounded_attribution",
+      "queryTr": "Matthias Steup & Ram Neta ve Stanford Felsefe Ansiklopedisi — Epistemoloji bağlamında: Bir kişinin bir inançtan öznel olarak çok emin olması (psikolojik kesinlik), o inancın yeterli kanıta sahip olduğu veya doğru olduğu (epistemik kesinlik) anlamına gelmez.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_epistemology",
+      "expectedUnitId": "ku_ref_10",
+      "expectedConcepts": [
+        "certainty",
+        "belief",
+        "justification",
+        "skepticism"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_113",
+      "category": "source_grounded_attribution",
+      "queryTr": "Chris Gowans ve Stanford Felsefe Ansiklopedisi — Ahlaki Görecelik ve Normatif Etik bağlamında: Özgürlük felsefesinde başkalarının temel hak ve çıkarlarına yönelik somut zarar ile bir görüş veya yaşam biçiminden duyulan öznel hoşnutsuzluk birbirinden ayrılır.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_ethics",
+      "expectedUnitId": "ku_ref_11",
+      "expectedConcepts": [
+        "harm",
+        "harm_principle",
+        "liberty",
+        "rights"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_114",
+      "category": "source_grounded_attribution",
+      "queryTr": "Matthias Steup & Ram Neta ve Stanford Felsefe Ansiklopedisi — Epistemoloji bağlamında: Bir önermenin nesnel olarak doğru olması (hakikat) ile kişinin samimiyetle doğru bildiğini söylemesi (dürüstlük) farklıdır; dürüst bir kişi de yanılabilir.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_epistemology",
+      "expectedUnitId": "ku_ref_12",
+      "expectedConcepts": [
+        "truth",
+        "honesty",
+        "belief"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_115",
+      "category": "source_grounded_attribution",
+      "queryTr": "Chris Gowans ve Stanford Felsefe Ansiklopedisi — Ahlaki Görecelik ve Normatif Etik bağlamında: Bir olayın fiziksel zincirinde yer almak (nedensel sorumluluk), failin öngörü, niyet ve kontrol koşulları sağlanmadan ahlaken kınanabileceği (ahlaki sorumluluk) anlamına gelmez.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_ethics",
+      "expectedUnitId": "ku_ref_13",
+      "expectedConcepts": [
+        "responsibility",
+        "causality",
+        "intention"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_116",
+      "category": "source_grounded_attribution",
+      "queryTr": "Fabienne Peter ve Stanford Felsefe Ansiklopedisi — Toplum Sözleşmesi ve Siyasal Meşruiyet bağlamında: Bir kuralın yürürlükteki pozitif hukuka göre yasal olması, onun ahlaki bakımdan adil veya meşru olduğu anlamına gelmez.",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": "src_sep_political",
+      "expectedUnitId": "ku_ref_14",
+      "expectedConcepts": [
+        "justice",
+        "authority",
+        "moral_obligation",
+        "rights"
+      ],
+      "expectAbstention": false
+    },
+    {
+      "caseId": "pk_abs_01",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "İstanbul Kadıköy'de en iyi kahveci hangisi ve kaçta kapanıyor?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_02",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "Yarın akşam Süper Lig maçında hangi takım kazanır?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_03",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "Python'da pandas dataframe kolonlarını nasıl birleştiririm?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_04",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "Dolar kuru bugün saat 15:00'te kaç TL oldu?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_05",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "Kuru fasulye pişirirken kaç dakika düdüklüde bekletilir?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_06",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "2026 yılı ehliyet yenileme harcı ne kadar oldu?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_07",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "Ankara'dan İzmir'e hızlı tren bileti saat kaçta kalkıyor?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    },
+    {
+      "caseId": "pk_abs_08",
+      "category": "out_of_corpus_abstention",
+      "queryTr": "iPhone pil sağlığı yüzde 80'in altına düşünce ne yapılır?",
+      "expectedPhilosopherId": null,
+      "expectedSourceId": null,
+      "expectedUnitId": null,
+      "expectedConcepts": [],
+      "expectAbstention": true
+    }
+  ]
+}

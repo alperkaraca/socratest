@@ -1246,6 +1246,796 @@ async function runE2E() {
       syncDb.cleanup();
     }
 
+
+    // 20–24. Sprint 07 (v7.0.0) Real Chromium E2E:
+    // Homepage preservation, collapsed Felsefi Bilgi Notları, Felsefi Kavram Keşfi modal,
+    // Developer-only Felsefi Bilgi Laboratuvarı + interactive SVG/text Ontology Graph,
+    // Affinity V2 stance distinction (zero %) & prompt-injection containment in full-local mode.
+    const s07Res = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      api.disableDevMode();
+      api.setEngineMode("local");
+      (document.getElementById("backHomeBtn") || document.getElementById("homeLogoBtn") || document.querySelector("header a, header button"))?.click();
+      await new Promise(r => setTimeout(r, 120));
+
+      // E2E-20: Homepage visual preservation & dev Knowledge Lab hidden in normal mode
+      const homeText = document.body.innerText || "";
+      const hasSocratesImg = !!document.querySelector('img[src*="socratest-bust"], img[alt*="Socrates" i], img[alt*="Sokrates" i]');
+      const hasOrbit = !!document.querySelector('.orbit-ring, .orbital, [class*="orbit"]');
+      const hasGnothi = homeText.includes("ΓΝΩΘΙ ΣΕΑΥΤΟΝ");
+      const devLabHiddenNormal = !document.getElementById("s07OpenDevKnowledgeLabBtn");
+
+      // E2E-21: Dialogue screen collapsed Felsefi Bilgi Notları & zero remote fetch in local mode
+      let fetchCalls = 0;
+      const origFetch = window.fetch;
+      window.fetch = (...args) => { fetchCalls++; return origFetch(...args); };
+      await api.startDialogue(null, "Ahlaki ödev ile faydacılık arasındaki temel fark nedir?");
+      await new Promise(r => setTimeout(r, 150));
+      const notesEl = document.getElementById("s07KnowledgeNotes");
+      const notesPresent = !!notesEl;
+      const notesCollapsedByDefault = notesEl ? !notesEl.open : false;
+      if (notesEl) notesEl.open = true;
+      const notesText = notesEl ? notesEl.innerText : "";
+      const notesHasCitationLink = !!notesEl?.querySelector('a[href^="https://"]');
+
+      // E2E-22: Felsefi Kavram Keşfi modal opens from concept chip & shows distinctions
+      const chip = notesEl?.querySelector(".s07-concept-chip");
+      if (chip) chip.click();
+      else k.openConceptDiscoveryModal("liberty");
+      await new Promise(r => setTimeout(r, 80));
+      const conceptModal = document.getElementById("s07ConceptModal");
+      const conceptModalOpen = !!conceptModal && !conceptModal.classList.contains("hidden");
+      const conceptBodyText = document.getElementById("s07ConceptDetailBody")?.innerText || "";
+      document.getElementById("s07ConceptModalClose")?.click();
+
+      // E2E-23: Developer-only Felsefi Bilgi Laboratuvarı (?dev=1) + SVG & accessible text Ontology Graph
+      api.enableDevMode();
+      await new Promise(r => setTimeout(r, 80));
+      k.openDevKnowledgeLabModal();
+      await new Promise(r => setTimeout(r, 100));
+      const devLabModal = document.getElementById("s07DevKnowledgeLabModal");
+      const devLabOpen = !!devLabModal && !devLabModal.classList.contains("hidden");
+      const hasOntologySvg = !!document.getElementById("s07OntologySvg");
+      const hasOntologyTextList = (document.querySelectorAll("#s07OntologyTextList li").length || 0) > 0;
+      const devQueryOutput = document.getElementById("s07DevQueryOutput")?.textContent || "";
+      document.getElementById("s07DevLabClose")?.click();
+      api.disableDevMode();
+
+      // E2E-24: Affinity V2 stance distinction (zero %) & prompt-injection containment in Result screen
+      await api.handleSubmitCustomAnswer("İnsan onuru asla araçsallaştırılamaz; ahlaki ödev sonuçlardan üstündür.", []);
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Ödev ilkesi evrensel olmalıdır.", []);
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+      window.fetch = origFetch;
+
+      const resKnowSec = document.getElementById("s07ResultKnowledgeSection");
+      const resKnowPresent = !!resKnowSec;
+      const resKnowHasPercent = (resKnowSec?.innerText || "").includes("%");
+      const alignedCards = resKnowSec ? resKnowSec.querySelectorAll('.s07-affinity-card[data-stance="aligned"]').length : 0;
+      const contrastingCards = resKnowSec ? resKnowSec.querySelectorAll('.s07-affinity-card[data-stance="contrasting"]').length : 0;
+
+      return {
+        hasSocratesImg,
+        hasOrbit,
+        hasGnothi,
+        devLabHiddenNormal,
+        fetchCalls,
+        notesPresent,
+        notesCollapsedByDefault,
+        notesHasCitationLink,
+        notesTextLen: notesText.length,
+        conceptModalOpen,
+        conceptBodyLen: conceptBodyText.length,
+        devLabOpen,
+        hasOntologySvg,
+        hasOntologyTextList,
+        devQueryHasTrace: devQueryOutput.includes("traceHash"),
+        resKnowPresent,
+        resKnowHasPercent,
+        alignedCards,
+        contrastingCards
+      };
+    })()`);
+
+    assert.equal(s07Res.hasSocratesImg, true, "Ana sayfadaki Sokrates büstü korunmalı");
+    assert.equal(s07Res.hasGnothi, true, "ΓΝΩΘΙ ΣΕΑΥΤΟΝ korunmalı");
+    assert.equal(s07Res.devLabHiddenNormal, true, "Felsefi Bilgi Laboratuvarı normal modda gizli olmalı");
+    console.log("✔ E2E-20: Sprint 07 ana sayfa tasarım korunumu ve geliştirici bilgi laboratuvarı gizliliği doğrulandı");
+
+    assert.equal(s07Res.fetchCalls, 0, "Tam yerel modda sıfır uzak API çağrısı yapılmalı");
+    assert.equal(s07Res.notesPresent, true, "Diyalogda Felsefi Bilgi Notları görünmeli");
+    assert.equal(s07Res.notesCollapsedByDefault, true, "Felsefi Bilgi Notları varsayılan olarak kapalı olmalı");
+    assert.equal(s07Res.notesHasCitationLink, true, "Doğrulanmış kaynak bağlantısı bulunmalı");
+    console.log("✔ E2E-21: Sprint 07 kapalı Felsefi Bilgi Notları, doğrulanmış atıf ve tam yerel sıfır-istek doğrulandı");
+
+    assert.equal(s07Res.conceptModalOpen, true, "Felsefi Kavram Keşfi modalı açılmalı");
+    assert.ok(s07Res.conceptBodyLen > 40, "Kavram tanımı ve kaynak özeti görünmeli");
+    console.log("✔ E2E-22: Sprint 07 Felsefi Kavram Keşfi modalı ve kavram ayrımı doğrulandı");
+
+    assert.equal(s07Res.devLabOpen, true, "Geliştirici modunda Felsefi Bilgi Laboratuvarı açılmalı");
+    assert.equal(s07Res.hasOntologySvg, true, "Etkileşimli SVG ontoloji grafı render edilmeli");
+    assert.equal(s07Res.hasOntologyTextList, true, "Erişilebilir metin ilişki listesi render edilmeli");
+    assert.equal(s07Res.devQueryHasTrace, true, "Geliştirici sorgu hata ayıklayıcısı iz hash'i üretmeli");
+    console.log("✔ E2E-23: Sprint 07 Geliştirici Felsefi Bilgi Laboratuvarı, etkileşimli SVG ontoloji grafı ve erişilebilir liste doğrulandı");
+
+    assert.equal(s07Res.resKnowPresent, true, "Sonuç ekranında kaynak destekli felsefi karşılaştırma görünmeli");
+    assert.equal(s07Res.resKnowHasPercent, false, "Felsefi yakınlık V2 yüzde skoru içermemeli");
+    assert.ok(s07Res.alignedCards >= 1 && s07Res.contrastingCards >= 1, "Uyumlu ve karşıt filozof konumları ayrıştırılmalı");
+    console.log("✔ E2E-24: Sprint 07 Sonuç ekranı Affinity V2 uyumlu/karşıt ayrımı ve sıfır-yüzde garantisi doğrulandı");
+
+
+    // 25–33. Sprint 07 Pre-Merge Integrity Review Real Chromium E2E Scenarios (§15):
+    const s07AuditE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      api.disableDevMode();
+      api.setEngineMode("local");
+
+      // E2E-25: Actual knowledge-grounded question delivery in live dialogue
+      await api.startDialogue(null, "Ahlaki ödev ile sonuççu faydacılık arasındaki temel fark nedir?");
+      await new Promise(r => setTimeout(r, 140));
+      const q1Text = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+      await api.handleSubmitCustomAnswer("Ahlaki eylemin değeri sonuçtan değil evrensel ödev ve iyi istençten gelir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const q2Text = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+      const notesAfterQ2 = document.getElementById("s07KnowledgeNotes");
+      const q2HasVerifiedLink = !!notesAfterQ2?.querySelector('a[href^="https://"]');
+      const q2DistinctFromQ1 = q2Text.trim().length > 15 && q2Text.trim() !== q1Text.trim();
+
+      // E2E-26: Correct Descartes Wikisource URL & Sartre/Arendt secondary SEP classification in UI
+      const descModalHtml = k.getPhilosopherVerifiedWorksHTML("descartes") || "";
+      const descUsesWikisource = descModalHtml.includes("https://en.wikisource.org/wiki/Meditations_on_First_Philosophy");
+      const descNoGutenberg59 = !descModalHtml.includes("gutenberg.org/ebooks/59");
+
+      const sartreModalHtml = k.getPhilosopherVerifiedWorksHTML("sartre") || "";
+      const sartreLabeledSecondary = sartreModalHtml.includes("İkincil") || sartreModalHtml.includes("SEP");
+
+      // E2E-27: Fail-closed rejection of unsupported citations in UI (renders ZERO unverified citations)
+      const failClosedHost = document.createElement("div");
+      failClosedHost.id = "s07E2EFailClosedHost";
+      const fakeTurn = {
+        abstained: false,
+        citations: [
+          { verified: false, sourceTitleTr: "Sahte Kaynak", canonicalUrl: "https://evil.example/fake", attributedAuthor: "Kant", statement: "Sahte iddia" }
+        ],
+        retrieval: { results: [{ unitId: "ku_kan_01", sourceId: "src_kant_groundwork" }] },
+        conflictAnalysis: { hasConflicts: false, conflicts: [] },
+        strategyTrace: { strategyId: "test", corpusVersion: "7.0.0" }
+      };
+      const failClosedOut = k.renderDialogueKnowledgeNotesHTML("test", fakeTurn);
+      failClosedHost.innerHTML = typeof failClosedOut === "string" ? failClosedOut : (failClosedOut?.html || "");
+      const failClosedHasAnyLink = !!failClosedHost.querySelector("a[href]");
+      const failClosedHasFakeText = (failClosedHost.textContent || "").includes("Sahte Kaynak");
+
+      // E2E-28: Opposite-meaning lexical overlap rejected in browser runtime
+      const oppRes = k.verifyCitation({
+        claimText: "Kant'ın İnsanlık Formülü insanlığın kendinde amaç değil yalnızca bir araç olarak kullanılabileceğini savunur.",
+        sourceId: "src_kant_groundwork",
+        passageId: "psg_kan_03",
+        unitId: "ku_kan_03",
+        claimedAuthor: "Immanuel Kant"
+      });
+
+      // E2E-29 & E2E-30: Actual Sprint 06.1 authorized memory + knowledge integration & immediate revocation
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      const useMemToggle = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useMemToggle && !useMemToggle.checked) {
+        useMemToggle.checked = true;
+        useMemToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Complete dialogue 1 (2 confirmed turns) to store confirmed positions in real Sprint 06.1 local memory
+      await api.startDialogue(null, "Dürüstlük ve Ahlaki Ödev");
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview("Dürüstlük toplumsal güvenin temelidir.");
+      await new Promise(r => setTimeout(r, 90));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 110));
+      await api.openOmegaDraftPreview("Çünkü dürüstlük olmadan ahlaki ödev ve güven kurulamaz.");
+      await new Promise(r => setTimeout(r, 90));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 110));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 150));
+
+      // Explicitly confirm the saved tentative memory records via the real Memory Modal UI ("Onayla")
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Start dialogue 2 on a related topic so live index.html calls planKnowledgeStrategyForTurn with real Sprint 06.1 s06Memory
+      await api.startDialogue(null, "Dürüstlük ve ahlaki ödev");
+      await new Promise(r => setTimeout(r, 120));
+      await api.handleSubmitCustomAnswer("Dürüstlük, toplumsal güven ve ahlaki ödev sonuç hesabından önce gelir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const memCountWhenAuthorized = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length || 0;
+
+      // Revoke memory consent via Sprint 06.1 modal toggle -> immediate 0 authorized memory items on next turn
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      const useMemToggle2 = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useMemToggle2 && useMemToggle2.checked) {
+        useMemToggle2.checked = false;
+        useMemToggle2.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      await api.handleSubmitCustomAnswer("Niyet ahlaki değerlendirmede sonuçtan daha belirleyicidir.", []);
+      await new Promise(r => setTimeout(r, 140));
+      const memCountAfterRevoke = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length || 0;
+
+      // E2E-31: Actual hybrid /api/socratest request payload inspection for knowledgeContext
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedKnowledgePayloads = [];
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const body = opts.body ? JSON.parse(opts.body) : {};
+          capturedKnowledgePayloads.push(body);
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              stageLabel: "Sorgulama",
+              reflection: "Ödev ve sonuç ayrımını inceliyoruz.",
+              question: "Ödev ile sonuç çatıştığında hangi ilke önce gelir?",
+              context: "Bağlam.",
+              options: [
+                { label: "Ödev önce gelir", intent: "a", delta: {} },
+                { label: "Sonuç önce gelir", intent: "b", delta: {} },
+                { label: "Bağlama bağlıdır", intent: "c", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+      try {
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ile faydacılık arasındaki temel fark nedir?");
+        await new Promise(r => setTimeout(r, 150));
+      } finally {
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+      const hybridPayload = capturedKnowledgePayloads[capturedKnowledgePayloads.length - 1] || null;
+      const hybridHasKnowledgeCtx = Boolean(
+        hybridPayload &&
+        hybridPayload.knowledgeContext &&
+        hybridPayload.knowledgeContext.knowledgeDomain === "external_knowledge" &&
+        hybridPayload.knowledgeContext.corpusVersion === "7.0.0" &&
+        Array.isArray(hybridPayload.knowledgeContext.unitIds) &&
+        hybridPayload.knowledgeContext.unitIds.length > 0 &&
+        hybridPayload.knowledgeContext.includesPersonalMemory === false
+      );
+
+      // E2E-32: User correction & Affinity V2 structured eligibility update (zero %)
+      const affBefore = k.affinitiesV2([
+        { statementId: "s1", text: "Kant der ki ahlaki ödev sonuçlardan üstündür.", confirmed: true, status: "confirmed" },
+        { statementId: "s2", text: "Yalnızca sonuçlar önemlidir.", confirmed: true, status: "retracted", retracted: true }
+      ]);
+      const affAfter = k.affinitiesV2([
+        { statementId: "s3", text: "Yalnızca sonuçlar önemlidir, toplam fayda en yüksek ölçüttür.", confirmed: true, status: "confirmed" }
+      ]);
+      const affBeforeEmpty = affBefore.comparisons.length === 0;
+      const affAfterMillAligned = affAfter.comparisons.some(c => c.philosopherId === "mill" && c.stanceRelation === "aligned");
+      const affAfterZeroPercent = !JSON.stringify(affAfter.comparisons).includes("%");
+
+      // E2E-33: Zero knowledge claims when admissible evidence is insufficient (abstention)
+      await api.startDialogue(null, "İstanbul'da yarın akşam hava kaç derece olacak?");
+      await new Promise(r => setTimeout(r, 150));
+      const absNotesEl = document.getElementById("s07KnowledgeNotes");
+      const absHasCitationLink = !!absNotesEl?.querySelector('a[href^="https://"]');
+
+      return {
+        q2DistinctFromQ1,
+        q2HasVerifiedLink,
+        descUsesWikisource,
+        descNoGutenberg59,
+        sartreLabeledSecondary,
+        failClosedHasAnyLink,
+        failClosedHasFakeText,
+        oppRejected: oppRes.verified === false,
+        memCountWhenAuthorized,
+        memCountAfterRevoke,
+        hybridHasKnowledgeCtx,
+        affBeforeEmpty,
+        affAfterMillAligned,
+        affAfterZeroPercent,
+        absHasCitationLink
+      };
+    })()`);
+
+    assert.equal(s07AuditE2E.q2DistinctFromQ1, true, "Bilgi destekli sonraki soru üretilmeli ve önceki sorudan ayrışmalı");
+    assert.equal(s07AuditE2E.q2HasVerifiedLink, true, "Diyalogda doğrulanmış kaynak bağlantısı görünmeli");
+    console.log("✔ E2E-25: Gerçek bilgi temelli soru üretimi ve canlı diyalog entegrasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.descUsesWikisource, true, "Descartes Meditations Wikisource bağlantısını kullanmalı");
+    assert.equal(s07AuditE2E.descNoGutenberg59, true, "Descartes için yanlış Gutenberg #59 bağlantısı görünmemeli");
+    assert.equal(s07AuditE2E.sartreLabeledSecondary, true, "Sartre arayüzde ikincil SEP kaynağı olarak etiketlenmeli");
+    console.log("✔ E2E-26: Doğru bibliyografik kaynak bağlantıları ve birincil/ikincil ayrımı arayüzde doğrulandı");
+
+    assert.equal(s07AuditE2E.failClosedHasAnyLink, false, "Doğrulanmamış atıf fail-closed olarak arayüzde hiç bağlantı üretmemeli");
+    assert.equal(s07AuditE2E.failClosedHasFakeText, false, "Doğrulanmamış sahte kaynak metni arayüzde görünmemeli");
+    console.log("✔ E2E-27: Desteksiz/doğrulanmamış atıfların arayüzde fail-closed reddi doğrulandı");
+
+    assert.equal(s07AuditE2E.oppRejected, true, "Aynı sözcüklerle ters anlamlı iddia tarayıcı çalışma zamanında reddedilmeli");
+    console.log("✔ E2E-28: Ters anlamlı sözcük örtüşmesinin tarayıcı çalışma zamanında reddi doğrulandı");
+
+    assert.ok(s07AuditE2E.memCountWhenAuthorized >= 1, "Yetkili Sprint 06.1 hafızası diyalog 2 bilgi planlamasına akmalı");
+    console.log("✔ E2E-29: Gerçek Sprint 06.1 yetkili hafıza + Sprint 07 bilgi entegrasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.memCountAfterRevoke, 0, "Hafıza izni geri çekildiğinde sonraki turda sıfır hafıza öğesi kullanılmalı");
+    console.log("✔ E2E-30: Hafıza izni iptalinin sonraki turda anında sıfırlandığı doğrulandı");
+
+    assert.equal(s07AuditE2E.hybridHasKnowledgeCtx, true, "Hibrit /api/socratest isteği doğrulanmış unitIds içeren dış knowledgeContext taşımalı");
+    console.log("✔ E2E-31: Gerçek hibrit /api/socratest istek gövdesinde knowledgeContext ve kişisel hafıza izolasyonu doğrulandı");
+
+    assert.equal(s07AuditE2E.affBeforeEmpty, true, "Alıntı ve geri çekilmiş ifadeler Affinity V2 dışında kalmalı");
+    assert.equal(s07AuditE2E.affAfterMillAligned, true, "Kullanıcı onaylı konum güncellemesi Affinity V2 kartlarını güncellemeli");
+    assert.equal(s07AuditE2E.affAfterZeroPercent, true, "Güncellenen Affinity V2 sonuçlarında yüzde işareti olmamalı");
+    console.log("✔ E2E-32: Kullanıcı düzeltmesi, alıntı/geri çekme reddi ve Affinity V2 güncellemesi doğrulandı");
+
+    assert.equal(s07AuditE2E.absHasCitationLink, false, "Yetersiz kanıt/alan dışı sorguda sıfır kaynak atfı üretilmeli");
+    console.log("✔ E2E-33: Yetersiz kanıt durumunda çekimserlik ve sıfır bilgi iddiası doğrulandı");
+
+    // 34–36. Sprint 07 Final Merge Gate Real Chromium E2E:
+    // E2E-34: Multi-turn synthetic canary outbound /api/socratest inspection (0 unauthorized occurrences)
+    // E2E-35: Separate authorized transmission test & immediate revocation/deletion guard
+    // E2E-36: Retrieval abstention on irrelevant/tentative memories (0 items, no .slice fallback)
+    const s07GateE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const k = window.__s07Knowledge;
+      const canary = "CANARY_E2E_ZETA_8421";
+
+      // Delete prior test memories via UI so CANARY_E2E_ZETA_8421 is isolated, then enable local_only + usePriorMemoryInDialogues=true, sendPriorContextToLlm=false
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      for (let i = 0; i < 12; i++) {
+        const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+        if (!delBtn) break;
+        delBtn.click();
+        await new Promise(r => setTimeout(r, 30));
+      }
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+      const useToggle = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (useToggle && !useToggle.checked) {
+        useToggle.checked = true;
+        useToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      const llmToggle = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+      if (llmToggle && llmToggle.checked) {
+        llmToggle.checked = false;
+        llmToggle.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+
+      // Dialogue 1 (local): store confirmed memory containing unique synthetic canary on "ahlaki ödev ve dürüstlük"
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview(canary + " ahlaki ödev ve dürüstlük sonuçtan üstündür.");
+      await new Promise(r => setTimeout(r, 80));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 100));
+      await api.openOmegaDraftPreview("Çünkü " + canary + " insan onuru ve ahlaki ödev evrenseldir.");
+      await new Promise(r => setTimeout(r, 80));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 100));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 140));
+
+      // Verify tentative canary is NOT promoted before explicit confirmation
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 100));
+      await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük her koşulda korunmalıdır.", []);
+      await new Promise(r => setTimeout(r, 110));
+      const tentativeCanaryUsed = (k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems || []).some(m => String(m.summaryTr || "").includes(canary));
+
+      // Explicitly confirm canary memory in Memory Modal UI ("Onayla")
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 80));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 80));
+
+      // Intercept /api/socratest in hybrid mode across MULTIPLE turns with sendPriorContextToLlm = FALSE
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedBodiesOff = [];
+      const capturedBodiesOn = [];
+      let captureBucket = capturedBodiesOff;
+
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const rawBody = String(opts.body || "");
+          captureBucket.push(rawBody);
+          return new Response(JSON.stringify({
+            ok: true,
+            node: {
+              stageLabel: "Sorgulama",
+              reflection: "Ödev ve dürüstlük ilkesini inceliyoruz.",
+              question: "Ödev ile sonuç çatıştığında hangi ilke önceliklidir?",
+              context: "Bağlam.",
+              options: [
+                { label: "Ödev önceliklidir", intent: "a", delta: {} },
+                { label: "Sonuç önceliklidir", intent: "b", delta: {} },
+                { label: "Bağlama bağlıdır", intent: "c", delta: {} }
+              ]
+            }
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return origFetch(url, opts);
+      };
+
+      let localQuestionHasCanary = false;
+      let unauthorizedCanaryHits = 0;
+      let authorizedCanaryHits = 0;
+      let abstainedOnIrrelevantCount = -1;
+
+      try {
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 130));
+        // Turn 1: triggers memory-grounded local question AND sends hybrid request
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük her koşulda korunmalıdır.", []);
+        await new Promise(r => setTimeout(r, 140));
+        const qAfterTurn1 = (document.getElementById("questionText") || document.querySelector("[data-question-text], h2"))?.innerText || "";
+        localQuestionHasCanary = qAfterTurn1.includes(canary) || String(k.lastKnowledgePlan?.effectiveStrategy?.selected?.questionText || "").includes(canary);
+
+        // Turn 2: Turn 1's memory-grounded question is now in state.transcript! Outbound payload MUST STILL have ZERO canary occurrences!
+        await api.handleSubmitCustomAnswer("İnsan onuru çoğunluk yararı için feda edilemez.", []);
+        await new Promise(r => setTimeout(r, 140));
+
+        unauthorizedCanaryHits = capturedBodiesOff.filter(b => b.includes(canary)).length;
+
+        // E2E-35: Enable sendPriorContextToLlm = TRUE -> authorized transmission MUST include canary in bounded memoryContext
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleOn = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleOn && !llmToggleOn.checked) {
+          llmToggleOn.checked = true;
+          llmToggleOn.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        captureBucket = capturedBodiesOn;
+        await api.handleSubmitCustomAnswer("Dürüstlük ve ahlaki ödev ilkesini sürdürüyorum.", []);
+        await new Promise(r => setTimeout(r, 140));
+        authorizedCanaryHits = capturedBodiesOn.filter(b => b.includes(canary)).length;
+
+        // E2E-35 (expanded): Revoke sendPriorContextToLlm = FALSE again AND send a NEW hybrid request
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleOff2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleOff2 && llmToggleOff2.checked) {
+          llmToggleOff2.checked = false;
+          llmToggleOff2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        const capturedBodiesPostRevoke = [];
+        captureBucket = capturedBodiesPostRevoke;
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük konusunda izin iptal sonrası yeni tur.", []);
+        await new Promise(r => setTimeout(r, 140));
+        const postRevokeRequestCount = capturedBodiesPostRevoke.length;
+        const postRevokeCanaryHits = capturedBodiesPostRevoke.filter(b => b.includes(canary)).length;
+
+        // E2E-37A: Turnstile-wait consent revocation race (start with sendPriorContextToLlm = TRUE, revoke while Turnstile awaits)
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleRace1 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleRace1 && !llmToggleRace1.checked) {
+          llmToggleRace1.checked = true;
+          llmToggleRace1.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        const capturedTurnstileRevoke = [];
+        captureBucket = capturedTurnstileRevoke;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          // Revoke consent WHILE Turnstile is pending
+          document.getElementById("openMemoryModalBtn")?.click();
+          await new Promise(r => setTimeout(r, 30));
+          const tgl = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+          if (tgl && tgl.checked) {
+            tgl.checked = false;
+            tgl.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          document.querySelector("[data-s06-close=memoryModal]")?.click();
+          await new Promise(r => setTimeout(r, 20));
+          return "mock_ts_token_revoked";
+        };
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 140));
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük Turnstile beklerken izin iptali testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        window.__socratestTurnstileTestHook = null;
+        const tsRevokeRequestCount = capturedTurnstileRevoke.length;
+        const tsRevokeCanaryHits = capturedTurnstileRevoke.filter(b => b.includes(canary)).length;
+
+        // E2E-37B: Turnstile-wait full_local cancellation (switch to full_local while Turnstile awaits -> 0 fetch calls)
+        const capturedTurnstileFullLocal = [];
+        captureBucket = capturedTurnstileFullLocal;
+        const prevPrivacyMode = api.getState().privacyMode;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          api.getState().privacyMode = "full_local";
+          return "mock_ts_token_full_local";
+        };
+        await api.handleSubmitCustomAnswer("Turnstile beklerken full_local geçiş testi.", []);
+        await new Promise(r => setTimeout(r, 150));
+        window.__socratestTurnstileTestHook = null;
+        api.getState().privacyMode = prevPrivacyMode || "hybrid";
+        const tsFullLocalRequestCount = capturedTurnstileFullLocal.length;
+
+        // E2E-37C: Turnstile-wait memory deletion race (start with sendPriorContextToLlm = TRUE, delete canary memory while Turnstile awaits)
+        document.getElementById("openMemoryModalBtn")?.click();
+        await new Promise(r => setTimeout(r, 60));
+        const llmToggleRace2 = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+        if (llmToggleRace2 && !llmToggleRace2.checked) {
+          llmToggleRace2.checked = true;
+          llmToggleRace2.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.querySelector("[data-s06-close=memoryModal]")?.click();
+        await new Promise(r => setTimeout(r, 60));
+
+        const capturedTurnstileDelete = [];
+        captureBucket = capturedTurnstileDelete;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          // Delete all memories via Memory Modal UI WHILE Turnstile is pending
+          document.getElementById("openMemoryModalBtn")?.click();
+          await new Promise(r => setTimeout(r, 35));
+          for (let i = 0; i < 12; i++) {
+            const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+            if (!delBtn) break;
+            delBtn.click();
+            await new Promise(r => setTimeout(r, 15));
+          }
+          document.querySelector("[data-s06-close=memoryModal]")?.click();
+          await new Promise(r => setTimeout(r, 20));
+          return "mock_ts_token_deleted";
+        };
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük Turnstile beklerken hafıza silme testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        window.__socratestTurnstileTestHook = null;
+        const tsDeleteRequestCount = capturedTurnstileDelete.length;
+        const tsDeleteCanaryHits = capturedTurnstileDelete.filter(b => b.includes(canary)).length;
+
+        // E2E-36: Retrieval abstention on completely unrelated topic (NO .slice(0,3) fallback!)
+        api.setEngineMode("local");
+        await api.startDialogue(null, "Kuantum bilgisayarlarda hata düzeltme kodları");
+        await new Promise(r => setTimeout(r, 120));
+        await api.handleSubmitCustomAnswer("Kuantum kübit gürültüsü fiziksel donanım sorunudur.", []);
+        await new Promise(r => setTimeout(r, 120));
+        abstainedOnIrrelevantCount = k.lastKnowledgePlan?.knowledgeTurn?.authorizedMemoryItems?.length ?? 0;
+
+        return {
+          tentativeCanaryUsed,
+          offRequestCount: capturedBodiesOff.length,
+          onRequestCount: capturedBodiesOn.length,
+          postRevokeRequestCount,
+          postRevokeCanaryHits,
+          tsRevokeRequestCount,
+          tsRevokeCanaryHits,
+          tsFullLocalRequestCount,
+          tsDeleteRequestCount,
+          tsDeleteCanaryHits,
+          localQuestionHasCanary,
+          unauthorizedCanaryHits,
+          authorizedCanaryHits,
+          abstainedOnIrrelevantCount
+        };
+      } finally {
+        window.__socratestTurnstileTestHook = null;
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+    })()`);
+
+    assert.equal(s07GateE2E.tentativeCanaryUsed, false, "Onaylanmamış tentative kanarya hafızası asla confirmed olarak terfi ettirilmemeli");
+    assert.ok(s07GateE2E.offRequestCount >= 2, "Çok turlu hibrit istekler yakalanmalı");
+    assert.equal(s07GateE2E.localQuestionHasCanary, true, "Yerel diyalog deneyimi izinli hafıza sorusunu korumalı");
+    assert.equal(s07GateE2E.unauthorizedCanaryHits, 0, "sendPriorContextToLlm kapalıyken tüm çok turlu /api/socratest gövdelerinde SIFIR kanarya sızıntısı olmalı");
+    console.log("✔ E2E-34: Gerçek Chromium çok turlu sentetik kanarya denetimi (0 yetkisiz sızıntı, yerel deneyim korundu) doğrulandı");
+
+    assert.ok(s07GateE2E.onRequestCount >= 1 && s07GateE2E.authorizedCanaryHits >= 1, "sendPriorContextToLlm açıkken yetkili sınırlı hafıza aktarımı çalışmalı");
+    assert.ok(s07GateE2E.postRevokeRequestCount >= 1 && s07GateE2E.postRevokeCanaryHits === 0, "İzin iptalinden sonra gönderilen yeni hibrit istekte tüm serialized payload içinde SIFIR kanarya olmalı");
+    console.log("✔ E2E-35: Ayrı sendPriorContextToLlm izniyle yetkili hafıza aktarımı ve iptal sonrası yeni hibrit istekte 0 kanarya doğrulandı");
+
+    assert.equal(s07GateE2E.abstainedOnIrrelevantCount, 0, "İlgisiz konuda Sprint 06.1 çekimserliğine uyulmalı (0 hafıza öğesi, keyfi .slice fallback yok)");
+    console.log("✔ E2E-36: İlgisiz konuda bellek geri getirme çekimserliği (0 öğe) doğrulandı");
+
+    assert.ok(s07GateE2E.tsRevokeRequestCount >= 1 && s07GateE2E.tsRevokeCanaryHits === 0, "Turnstile beklenirken izin iptal edildiğinde outbound payload içinde SIFIR kanarya olmalı");
+    assert.equal(s07GateE2E.tsFullLocalRequestCount, 0, "Turnstile beklenirken full_local moduna geçildiğinde fetch iptal edilmeli (0 istek)");
+    assert.ok(s07GateE2E.tsDeleteRequestCount >= 1 && s07GateE2E.tsDeleteCanaryHits === 0, "Turnstile beklenirken hafıza silindiğinde outbound payload içinde SIFIR kanarya olmalı");
+    console.log("✔ E2E-37: Turnstile beklenirken izin iptali, hafıza silinmesi ve full_local iptali (0 kanarya, 0 yetkisiz fetch) doğrulandı");
+
+    // E2E-38: Pre-Release Check — Same-ID in-place memory edit during Turnstile wait & post-response.json() stale response guard
+    const s07PreReleaseE2E = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const oldCanary = "OLD_CANARY_INPLACE_9911";
+      const updatedSafeText = "Ahlaki ödev ve dürüstlük güncellenmiş güvenli ilke.";
+      const staleSentinel = "STALE_JSON_RESPONSE_MUST_NOT_APPLY";
+
+      // Clean slate & store confirmed memory with oldCanary
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 70));
+      for (let i = 0; i < 12; i++) {
+        const delBtn = document.querySelector('[data-s06-mem-action="delete"]');
+        if (!delBtn) break;
+        delBtn.click();
+        await new Promise(r => setTimeout(r, 25));
+      }
+      document.querySelector("[data-s06-mode=local_only]")?.click();
+      await new Promise(r => setTimeout(r, 50));
+      const uTgl = document.querySelector("[data-s06-toggle=usePriorMemoryInDialogues]");
+      if (uTgl && !uTgl.checked) { uTgl.checked = true; uTgl.dispatchEvent(new Event("change", { bubbles: true })); }
+      const lTgl = document.querySelector("[data-s06-toggle=sendPriorContextToLlm]");
+      if (lTgl && !lTgl.checked) { lTgl.checked = true; lTgl.dispatchEvent(new Event("change", { bubbles: true })); }
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 50));
+
+      api.setEngineMode("local");
+      await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+      await new Promise(r => setTimeout(r, 90));
+      await api.openOmegaDraftPreview(oldCanary + " ahlaki ödev ve dürüstlük esastır.");
+      await new Promise(r => setTimeout(r, 70));
+      await api.confirmOmegaDraftAndSubmit();
+      await new Promise(r => setTimeout(r, 90));
+      api.finishDialogue();
+      await new Promise(r => setTimeout(r, 120));
+
+      // Confirm memory in UI
+      document.getElementById("openMemoryModalBtn")?.click();
+      await new Promise(r => setTimeout(r, 70));
+      document.querySelectorAll('[data-s06-mem-action="confirm"]').forEach(btn => btn.click());
+      await new Promise(r => setTimeout(r, 70));
+      document.querySelector("[data-s06-close=memoryModal]")?.click();
+      await new Promise(r => setTimeout(r, 60));
+
+      const beforeSnap = api.s06Memory.getSnapshot();
+      const targetMem = (beforeSnap.memories || []).find(m => String(m.originalUserWording || m.position || "").includes(oldCanary));
+      const origMemId = targetMem?.memoryId || null;
+      const origDialogueId = targetMem?.originatingDialogueId || null;
+
+      const origFetch = window.fetch;
+      const prevMockFlag = window.__socratestMockBackend;
+      window.__socratestMockBackend = true;
+      const capturedEditBodies = [];
+      let editMode = "inplace";
+
+      window.fetch = async (url, opts = {}) => {
+        if (String(url).includes("/api/socratest")) {
+          const rawBody = String(opts.body || "");
+          if (editMode === "inplace") {
+            capturedEditBodies.push(rawBody);
+            return new Response(JSON.stringify({
+              ok: true,
+              node: {
+                stageLabel: "Sorgulama",
+                reflection: "Güncel bağlam yansıması.",
+                question: "Güncellenmiş ilke hangi istisnalara açıktır?",
+                context: "Bağlam.",
+                options: [
+                  { label: "İstisna yoktur", intent: "a", delta: {} },
+                  { label: "Koşullu istisna vardır", intent: "b", delta: {} }
+                ]
+              }
+            }), { status: 200, headers: { "Content-Type": "application/json" } });
+          }
+          // editMode === "stale_json": mutate sessionEpoch WHILE res.json() is awaiting!
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ "Content-Type": "application/json" }),
+            json: async () => {
+              await new Promise(r => setTimeout(r, 35));
+              api.getState().sessionEpoch += 1;
+              return {
+                ok: true,
+                node: {
+                  stageLabel: "Bayat",
+                  reflection: staleSentinel,
+                  question: staleSentinel,
+                  context: "Bayat bağlam.",
+                  options: [
+                    { label: "A", intent: "a", delta: {} },
+                    { label: "B", intent: "b", delta: {} }
+                  ]
+                }
+              };
+            }
+          };
+        }
+        return origFetch(url, opts);
+      };
+
+      let sameIdPreserved = false;
+      let oldCanaryInEditPayload = -1;
+      let staleJsonApplied = true;
+
+      try {
+        // E2E-38A: Edit the SAME memoryId in-place while Turnstile is awaiting
+        api.setEngineMode("hybrid");
+        await api.startDialogue(null, "Ahlaki ödev ve dürüstlük");
+        await new Promise(r => setTimeout(r, 110));
+
+        capturedEditBodies.length = 0;
+        window.__socratestTurnstileTestHook = async () => {
+          await new Promise(r => setTimeout(r, 25));
+          if (origMemId && origDialogueId) {
+            api.s06Memory.syncPortraitCorrection({
+              dialogueId: origDialogueId,
+              action: "edit_statement",
+              targetId: origMemId,
+              originalStatement: targetMem.originalUserWording || targetMem.position,
+              correctedText: updatedSafeText
+            });
+          }
+          return "mock_ts_inplace_edit";
+        };
+        await api.handleSubmitCustomAnswer("Ahlaki ödev ve dürüstlük konusunda aynı kayıt kimliğiyle düzenleme testi.", []);
+        await new Promise(r => setTimeout(r, 160));
+        window.__socratestTurnstileTestHook = null;
+
+        const afterSnap = api.s06Memory.getSnapshot();
+        const editedMem = (afterSnap.memories || []).find(m => m.memoryId === origMemId);
+        sameIdPreserved = Boolean(origMemId && editedMem && editedMem.memoryId === origMemId && (String(editedMem.normalizedInterpretation || "").includes(updatedSafeText) || String(editedMem.position || "").includes(updatedSafeText) || String(editedMem.originalUserWording || "").includes(updatedSafeText)));
+        oldCanaryInEditPayload = capturedEditBodies.filter(b => b.includes(oldCanary)).length;
+
+        // E2E-38B: Mutate sessionEpoch while res.json() is awaiting -> stale response MUST NOT apply
+        editMode = "stale_json";
+        await api.handleSubmitCustomAnswer("Asenkron response.json sonrası bayat yanıt koruması testi.", []);
+        await new Promise(r => setTimeout(r, 180));
+        const domText = document.body.innerText || "";
+        const lastTranscriptQ = (api.getState().transcript || []).map(t => t.question || "").join(" ");
+        staleJsonApplied = domText.includes(staleSentinel) || lastTranscriptQ.includes(staleSentinel);
+      } finally {
+        window.__socratestTurnstileTestHook = null;
+        window.fetch = origFetch;
+        window.__socratestMockBackend = prevMockFlag;
+        api.setEngineMode("local");
+      }
+
+      return {
+        origMemId: Boolean(origMemId),
+        sameIdPreserved,
+        editRequestCount: capturedEditBodies.length,
+        oldCanaryInEditPayload,
+        staleJsonApplied
+      };
+    })()`);
+
+    assert.equal(s07PreReleaseE2E.origMemId, true, "Başlangıç kanarya hafıza kaydı oluşturulmalı");
+    assert.equal(s07PreReleaseE2E.sameIdPreserved, true, "Aynı memoryId korunarak içerik güncellenmiş olmalı");
+    assert.ok(s07PreReleaseE2E.editRequestCount >= 1 && s07PreReleaseE2E.oldCanaryInEditPayload === 0, "Aynı kayıt kimliğiyle içerik değiştiğinde eski strateji/kanarya metni dışarı gönderilmemeli (0 kanarya)");
+    assert.equal(s07PreReleaseE2E.staleJsonApplied, false, "Asenkron response.json() sonrası bayat yanıt oturuma veya arayüze uygulanmamalı");
+    console.log("✔ E2E-38: Aynı ID ile hafıza düzenleme revizyon koruması (0 eski kanarya) ve post-response.json() bayat yanıt reddi doğrulandı");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");

@@ -2,7 +2,7 @@
   "reportType": "socratest_longitudinal_dialogues_evaluation_v1",
   "version": "6.0.0",
   "provenanceClass": "developer_authored_synthetic_evaluation",
-  "generatedAt": "2026-12-07T20:36:09.125Z",
+  "generatedAt": "2026-12-07T21:46:37.612Z",
   "summary": {
     "passed": 20,
     "total": 20

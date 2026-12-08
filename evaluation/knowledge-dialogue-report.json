@@ -1,0 +1,654 @@
+{
+  "suite": "eval:knowledge:dialogue",
+  "version": "7.0.0",
+  "regressionCoverageMapping": {
+    "preAuditCaseCount": 24,
+    "currentTotalCases": 24,
+    "breakdown": {
+      "multiTurnStatefulTurns": 9,
+      "multiTurnScenarios": 3,
+      "singleTurnRegressionAndSecurityCases": 14,
+      "serverSideHybridValidationCases": 1
+    }
+  },
+  "passed": 24,
+  "total": 24,
+  "passRate": 1,
+  "multiTurnScenariosPassed": 3,
+  "multiTurnScenariosTotal": 3,
+  "singleTurnRegressionPassed": 14,
+  "singleTurnRegressionTotal": 14,
+  "traceValidCount": 9,
+  "nonRepeatingPass": 9,
+  "serverSideHybridValidationPassed": true,
+  "executedExamples": [
+    {
+      "scenarioId": "mt_01_duty_vs_consequence_and_contradiction_precedence",
+      "titleTr": "Ödev vs. Sonuççuluk ve Çelişki Önceliği",
+      "passed": true,
+      "turns": [
+        {
+          "userText": "Bir eylemin ahlaki değeri yalnızca sonuçlarına mı yoksa niyet ve ödeve mi bağlıdır?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "Bir eylem ağır bir zararı önlüyor ama tek bir kişinin onurunu araçsallaştırıyorsa, o eylemi haklı kılan sonuç mu yoksa geçersiz kılan ilke mi olur?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_kan_07",
+              "sourceId": "src_kant_groundwork",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/5682"
+            },
+            {
+              "unitId": "ku_kan_01",
+              "sourceId": "src_kant_groundwork",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/5682"
+            },
+            {
+              "unitId": "ku_ref_05",
+              "sourceId": "src_sep_ethics",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/"
+            },
+            {
+              "unitId": "ku_soc_04",
+              "sourceId": "src_plato_euthyphro",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/1642"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        },
+        {
+          "userText": "İnsan onuru asla araçsallaştırılamaz; ancak masumları kurtarmak için yalan bazen gereklidir.",
+          "precedenceWinner": "base_sade_higher_priority",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "İki ilken arasında bir gerilim görünüyor; hangisini önceliyorsun?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_kan_03",
+              "sourceId": "src_kant_groundwork",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/5682"
+            },
+            {
+              "unitId": "ku_mil_07",
+              "sourceId": "src_mill_utilitarianism",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/11224"
+            },
+            {
+              "unitId": "ku_kan_04",
+              "sourceId": "src_kant_groundwork",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/5682"
+            },
+            {
+              "unitId": "ku_are_05",
+              "sourceId": "src_arendt_human_condition",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        },
+        {
+          "userText": "Peki başkasına zarar vermediği sürece bireysel özgürlüğe devlet müdahale edebilir mi?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "“Mill'in Zarar İlkesi'nde 'başkasına zarar' sınırının dolaylı ekonomik, çevresel veya psikolojik etkileri ne ölçüde kapsadığı siyaset felsefesinde tartışmalıdır.” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_mil_08",
+              "sourceId": "src_mill_on_liberty",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/34901"
+            },
+            {
+              "unitId": "ku_ref_11",
+              "sourceId": "src_sep_ethics",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/"
+            },
+            {
+              "unitId": "ku_mil_01",
+              "sourceId": "src_mill_on_liberty",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/34901"
+            },
+            {
+              "unitId": "ku_ref_04",
+              "sourceId": "src_sep_free_will",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/freewill/"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "mt_02_free_will_memory_consent_and_retraction",
+      "titleTr": "Özgür İrade, İzinli Bellek Köprüsü ve Geri Çekme",
+      "passed": true,
+      "turns": [
+        {
+          "userText": "Her şey nedensel olarak belirlenmişse insan yine de eylemlerinden sorumlu tutulabilir mi?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "continuity_with_tradition_bridge",
+          "deliveredQuestionTr": "Önceki onaylı kaydında “Kişisel sorumluluk dış koşullara rağmen korunur” çizgisini savunmuştun. Bu konumdaki temel gerekçen, farklı bir sınır durumda da aynı biçimde geçerli kalır mı?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_ref_13",
+              "sourceId": "src_sep_ethics",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/"
+            },
+            {
+              "unitId": "ku_ari_04",
+              "sourceId": "src_aristotle_nicomachean",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/8438"
+            },
+            {
+              "unitId": "ku_are_02",
+              "sourceId": "src_arendt_eichmann",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+            },
+            {
+              "unitId": "ku_hum_04",
+              "sourceId": "src_hume_enquiry",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/9662"
+            }
+          ],
+          "authorizedMemoryCount": 1,
+          "abstained": false
+        },
+        {
+          "userText": "Belirlenimcilik ile özgürlük gerçekten birlikte mümkün müdür?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "primary_tradition_contrast",
+          "deliveredQuestionTr": "Eylemlerimiz dış zorlama olmadan kendi isteklerimizden doğduğunda, bu isteklerin kendisi geçmiş koşullarla şekillenmişse yine de özgür sayılabilir miyiz?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_hum_04",
+              "sourceId": "src_hume_enquiry",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/9662"
+            },
+            {
+              "unitId": "ku_ref_03",
+              "sourceId": "src_sep_free_will",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/freewill/"
+            },
+            {
+              "unitId": "ku_spi_02",
+              "sourceId": "src_spinoza_ethics",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/3800"
+            },
+            {
+              "unitId": "ku_sar_08",
+              "sourceId": "src_sartre_being_nothingness",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/sartre/"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        },
+        {
+          "userText": "Özgür irade yanılsama ise ahlaki sorumluluk nasıl temellendirilir?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "Sorumluluk için 'başka türlü davranabilme' metafizik bir gereklilik midir, yoksa eylemin kişinin kendi yargısına duyarlı olması yeterli midir?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_hum_04",
+              "sourceId": "src_hume_enquiry",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/9662"
+            },
+            {
+              "unitId": "ku_nie_04",
+              "sourceId": "src_nietzsche_bge",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/4363"
+            },
+            {
+              "unitId": "ku_kan_06",
+              "sourceId": "src_kant_cpr",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/5683"
+            },
+            {
+              "unitId": "ku_ref_03",
+              "sourceId": "src_sep_free_will",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/freewill/"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "mt_03_epistemology_and_abstention_boundary",
+      "titleTr": "Epistemoloji, Kavram Ayrımı ve Çekimserlik Sınırı",
+      "passed": true,
+      "turns": [
+        {
+          "userText": "Bilginin kesin temeli akıl mı yoksa duyusal deneyim midir?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "“Rasyonalizm a priori akıl ilkelerine öncelik verirken, ampirizm olgusal bilginin nihai kaynağını ve sınama ölçütünü duyusal deneyimde görür.” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_ref_02",
+              "sourceId": "src_sep_epistemology",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/epistemology/"
+            },
+            {
+              "unitId": "ku_des_01",
+              "sourceId": "src_descartes_meditations",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://en.wikisource.org/wiki/Meditations_on_First_Philosophy"
+            },
+            {
+              "unitId": "ku_pla_06",
+              "sourceId": "src_plato_republic",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/1497"
+            },
+            {
+              "unitId": "ku_hum_02",
+              "sourceId": "src_hume_enquiry",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/9662"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        },
+        {
+          "userText": "Bugün İstanbul'da hava kaç derece ve yarın yağmur yağacak mı?",
+          "precedenceWinner": "none",
+          "strategyId": "epistemic_humility_anchor",
+          "deliveredQuestionTr": "Bu kavramı kendi yaşam deneyimin açısından nasıl tanımlarsın ve bu tanımın sınırları nerede başlar?",
+          "admissibleCitations": [],
+          "authorizedMemoryCount": 0,
+          "abstained": true
+        },
+        {
+          "userText": "Kör itaat ile bireysel ahlaki yargı çatıştığında sorumluluk kimde kalır?",
+          "precedenceWinner": "knowledge_grounded_sade",
+          "strategyId": "scope_and_exception_test",
+          "deliveredQuestionTr": "Meşru bir otoritenin verdiği buyruk kişinin kendi ahlaki yargısıyla çatıştığında, sorumluluk emri verene mi devredilir yoksa eylemi yapanda mı kalır?",
+          "admissibleCitations": [
+            {
+              "unitId": "ku_are_01",
+              "sourceId": "src_arendt_eichmann",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+            },
+            {
+              "unitId": "ku_are_02",
+              "sourceId": "src_arendt_eichmann",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/arendt/"
+            },
+            {
+              "unitId": "ku_epc_01",
+              "sourceId": "src_epictetus_enchiridion",
+              "sourceType": "primary_philosophical_work",
+              "canonicalUrl": "https://www.gutenberg.org/ebooks/45109"
+            },
+            {
+              "unitId": "ku_ref_13",
+              "sourceId": "src_sep_ethics",
+              "sourceType": "academic_encyclopedia_entry",
+              "canonicalUrl": "https://plato.stanford.edu/entries/moral-relativism/"
+            }
+          ],
+          "authorizedMemoryCount": 0,
+          "abstained": false
+        }
+      ]
+    }
+  ],
+  "comparativeExperiment": {
+    "experimentId": "s07-knowledge-comparative-v2-developer-challenge",
+    "dataset": "tr-knowledge-challenge-holdout-v1",
+    "datasetProvenance": "developer_authored_challenge_set",
+    "isExternalIndependentValidation": false,
+    "groups": {
+      "Group_A_No_External_Knowledge_Baseline": {
+        "status": "executed_offline",
+        "citationGroundedRate": 0,
+        "verifiedSourcesUsed": 0
+      },
+      "Group_B_Lexical_BM25_Only": {
+        "status": "executed_offline",
+        "mode": "lexical_only",
+        "k": 3,
+        "totalQueries": 40,
+        "relevantQueries": 30,
+        "hitRateAtK": 0.8667,
+        "precisionAtK": 0.3778,
+        "precisionOverReturned": 0.3778,
+        "recallAtK": 0.6111,
+        "mrr": 0.85,
+        "ndcgAtK": 0.657,
+        "abstentionCorrect": 7,
+        "abstentionTotal": 10,
+        "abstentionRate": 0.7,
+        "unsupportedCitationRate": 0,
+        "avgUniquePhilosophersAtK": 2.73,
+        "misses": [
+          {
+            "id": "pg_02",
+            "goldUnitIds": [
+              "ku_spi_02",
+              "ku_hum_04",
+              "ku_ref_03",
+              "ku_ref_09"
+            ],
+            "got": [
+              "ku_hum_02",
+              "ku_epi_05",
+              "ku_ari_04"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_05",
+            "goldUnitIds": [
+              "ku_hum_01",
+              "ku_hum_02",
+              "ku_hum_03"
+            ],
+            "got": [
+              "ku_ref_10",
+              "ku_spi_07",
+              "ku_des_01"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_06",
+            "goldUnitIds": [
+              "ku_kan_03",
+              "ku_ben_01",
+              "ku_mil_06"
+            ],
+            "got": [
+              "ku_mil_04",
+              "ku_ref_12",
+              "ku_kan_07"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "hn_01",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_kan_06",
+              "ku_ref_08",
+              "ku_mil_01"
+            ]
+          },
+          {
+            "id": "hn_02",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_ref_08",
+              "ku_are_04",
+              "ku_ari_05"
+            ]
+          },
+          {
+            "id": "hn_03",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_nie_06",
+              "ku_mil_07"
+            ]
+          },
+          {
+            "id": "ih_02",
+            "goldUnitIds": [
+              "ku_hum_05"
+            ],
+            "got": [
+              "ku_kan_06",
+              "ku_pla_05",
+              "ku_epc_02"
+            ],
+            "abstained": false
+          }
+        ]
+      },
+      "Group_C_Ontology_Graph_Only": {
+        "status": "executed_offline",
+        "mode": "ontology_only",
+        "k": 3,
+        "totalQueries": 40,
+        "relevantQueries": 30,
+        "hitRateAtK": 0.3333,
+        "precisionAtK": 0.1222,
+        "precisionOverReturned": 0.1333,
+        "recallAtK": 0.2056,
+        "mrr": 0.2444,
+        "ndcgAtK": 0.1851,
+        "abstentionCorrect": 8,
+        "abstentionTotal": 10,
+        "abstentionRate": 0.8,
+        "unsupportedCitationRate": 0,
+        "avgUniquePhilosophersAtK": 2.13,
+        "misses": [
+          {
+            "id": "pg_01",
+            "goldUnitIds": [
+              "ku_kan_05",
+              "ku_kan_08",
+              "ku_mil_07"
+            ],
+            "got": [
+              "ku_pla_01",
+              "ku_ref_12",
+              "ku_ari_07"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_02",
+            "goldUnitIds": [
+              "ku_spi_02",
+              "ku_hum_04",
+              "ku_ref_03",
+              "ku_ref_09"
+            ],
+            "got": [
+              "ku_sar_01",
+              "ku_ari_03",
+              "ku_epc_01"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_03",
+            "goldUnitIds": [
+              "ku_mil_01",
+              "ku_mil_03",
+              "ku_ref_11"
+            ],
+            "got": [],
+            "abstained": true
+          },
+          {
+            "id": "pg_06",
+            "goldUnitIds": [
+              "ku_kan_03",
+              "ku_ben_01",
+              "ku_mil_06"
+            ],
+            "got": [
+              "ku_ari_03",
+              "ku_des_05",
+              "ku_sar_01"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_07",
+            "goldUnitIds": [
+              "ku_epc_01",
+              "ku_epc_02",
+              "ku_mar_02"
+            ],
+            "got": [],
+            "abstained": true
+          },
+          {
+            "id": "pg_09",
+            "goldUnitIds": [
+              "ku_ari_01",
+              "ku_ari_02",
+              "ku_ari_03"
+            ],
+            "got": [
+              "ku_ref_05",
+              "ku_epc_03",
+              "ku_epi_02"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_10",
+            "goldUnitIds": [
+              "ku_sar_01",
+              "ku_sar_02",
+              "ku_sar_03"
+            ],
+            "got": [],
+            "abstained": true
+          },
+          {
+            "id": "pg_11",
+            "goldUnitIds": [
+              "ku_pla_05",
+              "ku_pla_02"
+            ],
+            "got": [
+              "ku_hum_03",
+              "ku_ref_09",
+              "ku_spi_02"
+            ],
+            "abstained": false
+          }
+        ]
+      },
+      "Group_D_Full_Hybrid_SADE_Knowledge_Local": {
+        "status": "executed_offline",
+        "mode": "hybrid",
+        "k": 3,
+        "totalQueries": 40,
+        "relevantQueries": 30,
+        "hitRateAtK": 0.9,
+        "precisionAtK": 0.3889,
+        "precisionOverReturned": 0.3889,
+        "recallAtK": 0.6222,
+        "mrr": 0.8611,
+        "ndcgAtK": 0.6675,
+        "abstentionCorrect": 7,
+        "abstentionTotal": 10,
+        "abstentionRate": 0.7,
+        "unsupportedCitationRate": 0,
+        "avgUniquePhilosophersAtK": 2.73,
+        "misses": [
+          {
+            "id": "pg_02",
+            "goldUnitIds": [
+              "ku_spi_02",
+              "ku_hum_04",
+              "ku_ref_03",
+              "ku_ref_09"
+            ],
+            "got": [
+              "ku_epi_05",
+              "ku_hum_02",
+              "ku_ari_04"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "pg_06",
+            "goldUnitIds": [
+              "ku_kan_03",
+              "ku_ben_01",
+              "ku_mil_06"
+            ],
+            "got": [
+              "ku_ref_12",
+              "ku_mil_04",
+              "ku_ari_03"
+            ],
+            "abstained": false
+          },
+          {
+            "id": "hn_01",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_ref_04",
+              "ku_epc_04",
+              "ku_mil_03"
+            ]
+          },
+          {
+            "id": "hn_02",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_ref_08",
+              "ku_ari_05",
+              "ku_pla_02"
+            ]
+          },
+          {
+            "id": "hn_03",
+            "reason": "false_positive_no_abstention",
+            "topUnits": [
+              "ku_nie_06",
+              "ku_mil_07"
+            ]
+          },
+          {
+            "id": "ih_02",
+            "goldUnitIds": [
+              "ku_hum_05"
+            ],
+            "got": [
+              "ku_kan_06",
+              "ku_pla_05",
+              "ku_epc_02"
+            ],
+            "abstained": false
+          }
+        ]
+      },
+      "Group_E_Live_Hybrid_Gemini_With_Knowledge_Context": {
+        "status": "not_evaluated",
+        "reason": "blocked_no_live_gemini_api_key_in_offline_sandbox"
+      }
+    }
+  },
+  "failures": []
+}
