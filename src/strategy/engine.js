@@ -189,13 +189,9 @@ export function isActionableLiveStrategy(strategyResult, context = {}) {
  * from appearing underneath an unrelated philosophical question.
  */
 export function buildAlignedOptionsForStrategyQuestion(questionText, meta = {}) {
+  if (requiresWrittenExample(questionText)) return [];
   const q = String(questionText || "").toLocaleLowerCase("tr-TR");
   const stType = String(meta.strategyType || "").toLocaleLowerCase("tr-TR");
-
-  // Requests for a concrete example need the user's own example.
-  if (/(?:karşı[- ]örnek ne olurdu|bir örnek verebilir misin)\s*\?\s*$/.test(q)) {
-    return [];
-  }
 
   // 1. Sensory experience / a priori / certainty / rationalism vs empiricism
   if (/(duyusal deneyim|sınanamayan|kesin bilgi|a priori|gözlem.*bilgi|bilgi.*deney|akıl.*deney)/.test(q)) {
@@ -409,6 +405,11 @@ export function buildAlignedOptionsForStrategyQuestion(questionText, meta = {}) 
       axioms: ["skeptical_humility"]
     }
   ];
+}
+
+export function requiresWrittenExample(questionText) {
+  const question = String(questionText || "").toLocaleLowerCase("tr-TR");
+  return /(?:karşı[-\s]örnek\s+(?:ne\s+olurdu|verebilir\s+misin)|bir\s+örnek\s+verebilir\s+misin)\s*[?.!]*\s*$/u.test(question);
 }
 
 export function buildAlignedStageTagForStrategy(stage, strategyMeta = {}) {

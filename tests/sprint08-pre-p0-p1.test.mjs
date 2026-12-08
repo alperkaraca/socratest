@@ -1,3 +1,4 @@
+import { runKnowledgeReasoningTurn, selectKnowledgeEnhancedSadeStrategy } from "../src/knowledge/knowledge-reasoning.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -183,4 +184,23 @@ test("P1-1 & P1-2: Normal kullanıcı bağlamında s06Memory.bindEvents, mobil m
     false,
     "Aşama sayıları mobilde gizlenmemeli"
   );
+});
+
+test("P0-1.4: Bilgiye dayalı adaylar ve yedekler tükenince soru tekrarlanmaz", () => {
+  const statement = "Yaşamın anlamını insan kendi eylemleri ve seçimleriyle bizzat kurar.";
+  const history = [];
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { socraticQuestionTr } = runKnowledgeReasoningTurn(statement, { previouslyAskedQuestions: history });
+    if (socraticQuestionTr === null) break;
+    assert.ok(!history.includes(socraticQuestionTr), "Geçmişteki bir soru yeniden seçilmemeli");
+    history.push(socraticQuestionTr);
+  }
+  assert.ok(history.length >= 4 && history.length < 12, "Aday havuzu sonlu olmalı ve birden fazla soru üretmeli");
+  const baseStrategy = { selected: { strategyType: "clarify_scope", questionText: "Burada temel ilken nedir?" } };
+  const plan = selectKnowledgeEnhancedSadeStrategy({ userStatement: statement, baseStrategy, previouslyAskedQuestions: history });
+  assert.equal(plan.knowledgeTurn.socraticQuestionTr, null);
+  assert.equal(plan.knowledgeTurn.externalSafeQuestionTr, null);
+  assert.equal(plan.knowledgeInfluencedQuestion, false);
+  assert.equal(plan.reason, "knowledge_questions_exhausted");
+  assert.equal(plan.effectiveStrategy, baseStrategy);
 });

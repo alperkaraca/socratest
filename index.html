@@ -655,6 +655,8 @@
       isActionableLiveStrategy,
       applySadeStrategyToDialogueNode,
       buildAlignedOptionsForStrategyQuestion,
+      requiresWrittenExample,
+      pickNonRepeatingQuestion,
       buildAlignedStageTagForStrategy,
       generatePhilosophicalPortrait,
       applyBoundedHybridRealization,
@@ -2518,6 +2520,14 @@
       return analysis;
     }
 
+    function getAskedDialogueQuestions() {
+      return [
+        ...(sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || []),
+        ...state.transcript.map(turn => turn.question).filter(Boolean),
+        ...(state.currentNode?.question ? [state.currentNode.question] : [])
+      ];
+    }
+
     function resolveLiveStrategyForNextTurn(latestStatementText = "") {
       const analysis = syncSadeState();
       const strat = analysis.strategy || null;
@@ -2551,7 +2561,7 @@
             currentTopic: state.customTopic || state.activeDomainLabel || "",
             currentDialogueId: state.dialogueId || "",
             isFullLocalMode: state.privacyMode === "full_local",
-            previouslyAskedQuestions: sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || []
+            previouslyAskedQuestions: getAskedDialogueQuestions()
           });
           state.lastKnowledgePlan = kPlan;
           if (kPlan && kPlan.knowledgeInfluencedQuestion && kPlan.effectiveStrategy) {
@@ -2574,7 +2584,7 @@
         ? String(strategyForTurn.selected.questionText).trim()
         : "";
       const kQuestionChanged = Boolean(kQuestion) && kQuestion !== String(rawNode?.question || "").trim();
-      const boundNode = kQuestion
+      let boundNode = kQuestion
         ? {
             ...rawNode,
             tag: kQuestionChanged
@@ -2609,6 +2619,18 @@
             argumentation: state.argumentation,
             fuzzy: state.multiLogicReasoning?.fuzzy || null
           });
+      const freshQuestion = pickNonRepeatingQuestion([boundNode.question], getAskedDialogueQuestions());
+      if (!freshQuestion) return null;
+      if (freshQuestion !== boundNode.question) {
+        boundNode = {
+          tag: buildAlignedStageTagForStrategy(nextStage),
+          question: freshQuestion,
+          context: "Önceki yanıtından hareketle bu soruya kendi sözlerinle yanıt ver.",
+          options: []
+        };
+      } else if (requiresWrittenExample(boundNode.question)) {
+        boundNode.options = [];
+      }
       if (boundNode.sadeStrategyMeta) {
         const meta = boundNode.sadeStrategyMeta;
         const deliveryRecord = {
@@ -2645,6 +2667,19 @@
         state.activeStrategyTurn = null;
       }
       return boundNode;
+    }
+
+    function showNextDialogueNode(rawNode, strategyForTurn, nextStage, sourceMode) {
+      const node = finalizeNextDialogueNode(rawNode, strategyForTurn, nextStage, sourceMode);
+      if (!node) {
+        state.stage = state.transcript.at(-1)?.stage ?? state.stage;
+        finishDialogue();
+        return;
+      }
+      state.currentNode = node;
+      updateAxiomBadge();
+      render();
+      renderReasoningDrawer();
     }
 
     function buildOmegaPropositionDraft(rawText) {
@@ -3420,7 +3455,7 @@
         if (data && data.ok && data.node && Array.isArray(data.node.options) && data.node.options.length >= 2) {
           state.activeSource = "gemini";
           if (data.node.themeKey) recordSeenTheme(data.node.themeKey);
-          return data.node;
+          return requiresWrittenExample(data.node.question) ? { ...data.node, options: [] } : data.node;
         }
         return null;
       } catch (err) {
@@ -3561,10 +3596,7 @@
             const rule = state.tensionsDetected[0];
             elenchusBadge = { a: AXIOM_LABELS[rule.a], b: AXIOM_LABELS[rule.b] };
           }
-          state.currentNode = finalizeNextDialogueNode({ ...aiNode, elenchusBadge }, strategyForTurn, nextStage, "gemini");
-          updateAxiomBadge();
-          render();
-          renderReasoningDrawer();
+          showNextDialogueNode({ ...aiNode, elenchusBadge }, strategyForTurn, nextStage, "gemini");
           return;
         }
         // Fallback if backend failed after not applying localAnalysis
@@ -3577,9 +3609,7 @@
         label: text,
         reflection: `“${snippet}” diyerek özgün bir bakış açısı getirdin. Şimdi bu yaklaşımının mantıksal sınırını birlikte sınayalım:`
       });
-      state.currentNode = finalizeNextDialogueNode(fallbackNode, strategyForTurn, nextStage, "local");
-      updateAxiomBadge();
-      render();
+      showNextDialogueNode(fallbackNode, strategyForTurn, nextStage, "local");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -4239,20 +4269,16 @@
         const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, opt?.label || "", strategyForTurn?.selected || null);
         state.isLoading = false;
         if (aiNode) {
-          state.currentNode = finalizeNextDialogueNode({
+          showNextDialogueNode({
             ...aiNode,
             elenchusBadge
           }, strategyForTurn, nextStage, "gemini");
-          render();
-          renderReasoningDrawer();
           return;
         }
       }
 
       state.activeSource = "local";
-      state.currentNode = finalizeNextDialogueNode(buildLocalNextNode(nextStage, opt), strategyForTurn, nextStage, "local");
-      render();
-      renderReasoningDrawer();
+      showNextDialogueNode(buildLocalNextNode(nextStage, opt), strategyForTurn, nextStage, "local");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 

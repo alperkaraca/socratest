@@ -2486,6 +2486,61 @@ async function runE2E() {
     assert.equal(p1Scenario6.apiCallCount, 0, "Senaryo 6: Tam Yerel modda /api/socratest veya /api/semantic ağ isteği yapılmamalı");
     console.log("✔ E2E-44 (Senaryo 6): Yerel mod kapsam metni ve tam yerel sıfır ağ isteği doğrulandı");
 
+    const sartreFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const originalFetch = window.fetch;
+      const originalMock = window.__socratestMockBackend;
+      const question = "“Sartre, yaşamın önceden verilmiş hazır bir anlamı olmadığını; anlamın insanın bağlılıkları ve eylemleriyle bizzat kurulduğunu ileri sürer.” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?";
+      const answer = "Kültürel miras, seçimlerimizden önce bir anlam çerçevesi sunabilir. Birey bu anlamı sonradan benimseyebilir veya sorgulayabilir.";
+      let dialogueRequests = 0;
+      try {
+        window.__socratestMockBackend = true;
+        window.fetch = async (url, options) => {
+          if (!String(url).includes("/api/socratest")) return originalFetch(url, options);
+          dialogueRequests++;
+          return Response.json({
+            ok: true,
+            node: {
+              tag: "Kapsam ve istisna sınaması",
+              question,
+              options: [{ label: "Kültürel miras hazır anlam sunar." }, { label: "Doğuştan gelen koşullar anlamı sınırlar." }]
+            }
+          });
+        };
+        api.setPrivacyMode("hybrid");
+        api.setEngineMode("hybrid");
+        api.getState().dialogueMode = "classic";
+        await api.startDialogue(null, "Yaşamın anlamı");
+        const firstQuestion = api.getState().currentNode?.question;
+        const visibleChoices = document.querySelectorAll("[data-option-index]").length;
+        const asksForWrittenAnswer = document.getElementById("customAnswerInput")?.placeholder === "Bu soruya kendi cümlelerinle yanıt ver...";
+        await api.handleSubmitCustomAnswer(answer, []);
+        const state = api.getState();
+        return {
+          firstQuestionMatches: firstQuestion === question,
+          visibleChoices,
+          asksForWrittenAnswer,
+          dialogueRequests,
+          answeredQuestionPreserved: state.transcript[0]?.question === question && state.transcript[0]?.rawText === answer,
+          newQuestion: state.stage === 2 && Boolean(state.currentNode?.question) && state.currentNode.question !== question
+        };
+      } finally {
+        window.fetch = originalFetch;
+        window.__socratestMockBackend = originalMock;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+    })()`);
+    assert.deepEqual(sartreFlow, {
+      firstQuestionMatches: true,
+      visibleChoices: 0,
+      asksForWrittenAnswer: true,
+      dialogueRequests: 2,
+      answeredQuestionPreserved: true,
+      newQuestion: true
+    });
+    console.log("✔ E2E-45: Hibrit Sartre sorusu şıksız gösterildi; yazılı yanıttan sonra yinelenen soru elendi");
+
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);
     console.log("ALL REAL CHROMIUM E2E CHECKS PASSED (0 page errors, 0 console errors).");
