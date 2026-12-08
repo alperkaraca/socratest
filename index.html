@@ -287,6 +287,19 @@
       border-radius: 999px;
     }
       html, body { overflow-x: hidden; max-width: 100%; }
+
+    .site-header-inner:has(#openConceptLabBtn:not(.hidden)) {
+      max-width: 88rem;
+    }
+
+    @media (min-width: 640px) and (max-height: 740px) {
+      #appMain:has(.welcome-hero) { padding-top: 1rem; }
+      #appMain .welcome-hero { padding-top: 0; }
+      .welcome-hero .welcome-portrait { width: 6rem; height: 6rem; margin-bottom: 1.25rem; }
+      .welcome-hero h1 { font-size: clamp(2rem, min(6.5vh, 5vw), 3.25rem); }
+      .welcome-hero .welcome-intro { margin-bottom: 1.25rem; }
+      .welcome-hero .welcome-modes { margin-bottom: 1rem; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-hidden">
@@ -295,7 +308,7 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--border);">
-    <div class="max-w-4xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+    <div class="site-header-inner max-w-4xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0 shrink-0">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
           <img src="assets/socratest-bust.jpg" alt="Socrates büstü" class="w-full h-full object-cover" />
@@ -306,7 +319,7 @@
         </div>
       </button>
 
-      <nav class="flex items-center gap-1 sm:gap-2 shrink-0" aria-label="Ana gezinme">
+      <nav class="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 whitespace-nowrap" aria-label="Ana gezinme">
         <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Kavram Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color: var(--olive);"></i>
           <span class="hidden sm:inline">Kavram Lab</span>
@@ -4799,8 +4812,8 @@
       `).join("");
 
       return `
-        <section class="animate-stage text-center pt-4 sm:pt-8">
-          <div class="relative w-32 h-32 sm:w-36 sm:h-36 mx-auto mb-7">
+        <section class="welcome-hero animate-stage text-center pt-4 sm:pt-8">
+          <div class="welcome-portrait relative w-32 h-32 sm:w-36 sm:h-36 mx-auto mb-7">
             <svg class="orbital-ring absolute -inset-2.5 w-[calc(100%+20px)] h-[calc(100%+20px)]" viewBox="0 0 160 160" fill="none">
               <circle cx="80" cy="80" r="76" stroke="var(--gold)" stroke-width="1" stroke-dasharray="4 7" opacity="0.65" />
               <circle cx="80" cy="4" r="3" fill="var(--terracotta)" />
@@ -4818,12 +4831,12 @@
             Sorularla Düşünce Doğuran<br class="hidden sm:inline" /> Akılcı Diyalog
           </h1>
 
-          <p class="max-w-xl mx-auto text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-secondary);">
+          <p class="welcome-intro max-w-xl mx-auto text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-secondary);">
             Socratest sana her seferinde taze bir felsefi ikilem sunar; verdiğin her yanıtın mantıksal sonuçlarını ve gizli çelişkilerini analiz ederek yeni sorularla kendi felsefi duruşunu inşa etmeni sağlar.
           </p>
 
           <!-- Diyalog Modu Seçici -->
-          <div class="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
+          <div class="welcome-modes inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
             ${DIALOGUE_MODES.map(m => `
               <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
                 <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
