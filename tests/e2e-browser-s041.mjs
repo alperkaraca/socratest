@@ -2919,7 +2919,7 @@ async function runE2E() {
     });
     await new Promise(resolve => feedbackServer.listen(0, "127.0.0.1", resolve));
     const feedbackOrigin = `http://127.0.0.1:${feedbackServer.address().port}/`;
-    const feedbackFlow = await (async () => {
+    const { feedbackFlow, pilotFlow } = await (async () => {
       try {
         await cdp.send("Page.navigate", { url: feedbackOrigin });
         const ready = await evalJs(`(async () => {
@@ -2930,7 +2930,7 @@ async function runE2E() {
           return false;
         })()`);
         assert.equal(ready, true);
-        return await evalJs(`(async () => {
+        const feedbackFlow = await evalJs(`(async () => {
       const api = window.__socratestTestApi;
       const opening = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
       const originalFetch = window.fetch;
@@ -2995,6 +2995,84 @@ async function runE2E() {
         window.fetch = originalFetch;
       }
         })()`);
+        const pilotFlow = await evalJs(`(async () => {
+          const api = window.__socratestTestApi;
+          const opening = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+          const first = "Dün okulda ciddi zarar doğduğu için bunu önemsiyorum.";
+          const second = "Bugün hastanede bekleme riski arttı. Bu yüzden kararı erteledim.";
+          const oldFetch = window.fetch;
+          const oldRandom = crypto.getRandomValues;
+          const readPilot = () => JSON.parse(sessionStorage.getItem("socratest_follow_up_pilot_v1:follow-up-selection-v1"));
+          const readOrdinary = () => sessionStorage.getItem("socratest_follow_up_feedback_v1");
+          const rating = type => document.querySelector('[data-follow-up-rating="' + type + '"]').click();
+          let draws = 0;
+          let requests = 0;
+          let nextByte = 1;
+          crypto.getRandomValues = bytes => {
+            if (!(bytes instanceof Uint8Array) || bytes.length !== 1) return oldRandom.call(crypto, bytes);
+            draws++;
+            bytes[0] = nextByte;
+            return bytes;
+          };
+          window.fetch = (...args) => { requests++; return oldFetch(...args); };
+          const start = async (optIn, question = opening) => {
+            api.goHome();
+            const checkbox = document.getElementById("followUpPilotOptIn");
+            const initiallyUnchecked = !checkbox.checked;
+            if (optIn) checkbox.click();
+            api.setPrivacyMode("full_local");
+            api.setEngineMode("local");
+            api.getState().dialogueMode = "quick";
+            await api.startDialogue(null, question);
+            return initiallyUnchecked;
+          };
+          const completePair = async () => {
+            await api.handleSubmitCustomAnswer(first, []);
+            await api.handleSubmitCustomAnswer(second, []);
+            const node = api.getState().currentNode;
+            return { question: node.question, arm: node.followUpPilotArm };
+          };
+          try {
+            const ordinaryBefore = readOrdinary();
+            const unchecked = await start(false);
+            const optedOut = await completePair();
+            await start(true);
+            await api.handleSubmitCustomAnswer("Duruma göre risk değişir, bu yüzden kabul etmem.", []);
+            await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
+            const belowThreshold = api.getState().currentNode.followUpPilotArm;
+            await start(true, "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?");
+            const repeated = await completePair();
+            const beforeFirstEligible = { draws, storage: readPilot() };
+
+            const consentReset = await start(true);
+            const standard = await completePair();
+            rating("helpful");
+            api.renderReasoningDrawer();
+            const hiddenDuringDialogue = !document.getElementById("followUpPilotReport");
+            const ratedStandard = readPilot().standard;
+            api.handleStepBack();
+            const afterUndo = readPilot().standard;
+            nextByte = 0;
+            await api.handleSubmitCustomAnswer(second, []);
+            const sameArm = api.getState().currentNode.followUpPilotArm;
+            const replay = readPilot().standard;
+            await start(true);
+            const model = await completePair();
+            rating("unhelpful");
+            api.goHome();
+            api.renderReasoningDrawer();
+            const report = document.getElementById("followUpPilotReport");
+            const href = report.querySelector("a[download]").getAttribute("href");
+            const exported = JSON.parse(decodeURIComponent(href.split(",")[1]));
+            return { unchecked, consentReset, optedOut, belowThreshold, repeated, beforeFirstEligible, standard,
+              ratedStandard, afterUndo, sameArm, replay, model, hiddenDuringDialogue, exported, draws, requests,
+              ordinaryUnchanged: ordinaryBefore === readOrdinary() };
+          } finally {
+            crypto.getRandomValues = oldRandom;
+            window.fetch = oldFetch;
+          }
+        })()`);
+        return { feedbackFlow, pilotFlow };
       } finally {
         feedbackServer.close();
         feedbackServer.closeAllConnections();
@@ -3028,6 +3106,31 @@ async function runE2E() {
     assert(!JSON.stringify(feedbackFlow.exported).includes("Duruma göre risk değişir"));
     assert.equal(feedbackFlow.requests, 0);
     console.log("✔ E2E-50: Doğal gerekçeler, iki soru yolunda değerlendirme, taslak, geri alma, yerel özet ve sıfır ağ isteği doğrulandı");
+
+    assert.equal(pilotFlow.unchecked, true);
+    assert.equal(pilotFlow.consentReset, true);
+    assert.equal(pilotFlow.optedOut.arm, undefined);
+    assert.match(pilotFlow.optedOut.question, /somut bir durumda/);
+    assert.equal(pilotFlow.belowThreshold, undefined);
+    assert.equal(pilotFlow.repeated.arm, undefined);
+    assert.deepEqual(pilotFlow.beforeFirstEligible, { draws: 0, storage: null });
+    assert.equal(pilotFlow.standard.arm, "standard");
+    assert.match(pilotFlow.standard.question, /hangisine öncelik/);
+    assert.equal(pilotFlow.model.arm, "model");
+    assert.match(pilotFlow.model.question, /somut bir durumda/);
+    assert.deepEqual(pilotFlow.ratedStandard, { exposed: 1, helpful: 1, unhelpful: 0 });
+    assert.deepEqual(pilotFlow.afterUndo, { exposed: 1, helpful: 0, unhelpful: 0 });
+    assert.equal(pilotFlow.sameArm, "standard");
+    assert.deepEqual(pilotFlow.replay, pilotFlow.afterUndo);
+    assert.equal(pilotFlow.hiddenDuringDialogue, true);
+    assert.equal(pilotFlow.exported.model.unhelpful, 1);
+    assert.equal(pilotFlow.exported.standard.unrated, 1);
+    assert.equal(pilotFlow.exported.status, "insufficient_feedback");
+    assert(!JSON.stringify(pilotFlow.exported).includes("Dün okulda"));
+    assert.equal(pilotFlow.ordinaryUnchanged, true);
+    assert.equal(pilotFlow.draws, 2);
+    assert.equal(pilotFlow.requests, 0);
+    console.log("✔ E2E-51: Pilot onayı, iki rastgele kol, uygunluk, geri alma ve yerel rapor doğrulandı");
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

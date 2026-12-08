@@ -270,6 +270,7 @@ export { buildPatternGroundedCandidates } from "../strategy/reason-pattern-follo
 export { createFollowUpFeedback, followUpFeedbackPath } from "../strategy/follow-up-feedback.js";
 export { buildFollowUpQualityReview } from "../strategy/follow-up-quality-review.js";
 export { FOLLOW_UP_MODEL } from "../strategy/follow-up-model.js";
+export { selectFollowUpPilotCandidate, createFollowUpPilotMetrics } from "../strategy/follow-up-pilot.js";
 
 export function safeUrl(url) {
   if (typeof url !== "string") return "";

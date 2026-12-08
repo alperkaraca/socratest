@@ -667,6 +667,8 @@
       buildPatternGroundedCandidates,
       createFollowUpFeedback,
       buildFollowUpQualityReview,
+      selectFollowUpPilotCandidate,
+      createFollowUpPilotMetrics,
       FOLLOW_UP_MODEL,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
@@ -2128,6 +2130,8 @@
       stage: 1,
       currentDilemma: null,
       currentNode: null,
+      followUpPilotRequested: false,
+      followUpPilot: null,
       dialogueMode: "classic", // 'quick' | 'classic' | 'devils_advocate'
       vectors: { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 },
       poleWeights: {
@@ -2650,15 +2654,23 @@
             })
           ].filter(Boolean)
         : [];
-      const adaptiveQuestion = adaptiveCandidates.length
+      const pilotSelection = state.followUpPilot && selectFollowUpPilotCandidate(
+        adaptiveCandidates.filter(candidate => candidate.kind === "reason_pattern"
+          && pickNonRepeatingQuestion([candidate.question], askedQuestions) === candidate.question),
+        state.followUpPilot.assignment,
+        nextStage
+      );
+      const adaptiveQuestion = adaptiveCandidates.length && !pilotSelection
         ? pickNonRepeatingQuestion(adaptiveCandidates.map(candidate => candidate.question), askedQuestions)
         : null;
-      const adaptiveFollowUp = adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
+      const adaptiveFollowUp = pilotSelection?.candidate
+        ?? adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
       if (adaptiveFollowUp) {
         boundNode = {
           tag: buildAlignedStageTagForStrategy(nextStage),
           question: adaptiveFollowUp.question,
           adaptiveFollowUp,
+          ...(pilotSelection ? { followUpPilotArm: pilotSelection.arm } : {}),
           options: []
         };
       }
@@ -2718,6 +2730,10 @@
         state.stage = state.transcript.at(-1)?.stage ?? state.stage;
         finishDialogue();
         return;
+      }
+      if (node.followUpPilotArm && !state.followUpPilot.assignment) {
+        state.followUpPilot.assignment = { stage: nextStage, arm: node.followUpPilotArm };
+        followUpPilotMetrics.expose(node.followUpPilotArm);
       }
       state.currentNode = node;
       updateAxiomBadge();
@@ -3767,6 +3783,8 @@
 
     async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null) {
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
+      state.followUpPilot = state.followUpPilotRequested ? { assignment: null } : null;
+      state.followUpPilotRequested = false;
       state.isLoading = false;
       state.customTopic = cleanCustomTopic;
       state.dialogueId = (continuationPayload && continuationPayload.childDialogueId)
@@ -4330,13 +4348,24 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    const followUpFeedback = createFollowUpFeedback((() => {
+    const feedbackSessionStorage = (() => {
       try {
         return window.sessionStorage;
       } catch {
         return null;
       }
-    })(), FOLLOW_UP_MODEL.version);
+    })();
+    const followUpFeedback = createFollowUpFeedback(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
+    const followUpPilotMetrics = createFollowUpPilotMetrics(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
+
+    function changeFollowUpVote(node, nextRating) {
+      if (node.followUpPilotArm) {
+        followUpPilotMetrics.changeVote(node.followUpPilotArm, node.followUpRating, nextRating);
+      } else {
+        followUpFeedback.change(followUpFeedbackPath(node.adaptiveFollowUp), node.followUpRating, nextRating);
+      }
+      node.followUpRating = nextRating;
+    }
 
     function handleStepBack() {
       if (state.isLoading || !state.historySnapshots.length) return;
@@ -4345,7 +4374,7 @@
       const prev = state.historySnapshots.pop();
       const abandonedNode = state.currentNode;
       if (abandonedNode?.followUpRating) {
-        followUpFeedback.change(followUpFeedbackPath(abandonedNode.adaptiveFollowUp), abandonedNode.followUpRating, null);
+        changeFollowUpVote(abandonedNode, null);
       }
       state.stage = prev.stage;
       state.currentNode = prev.currentNode;
@@ -4943,6 +4972,16 @@
               <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
               <span>Kendi Konunu / Sorunu Sor</span>
             </button>
+          </div>
+
+          <div class="max-w-xl mx-auto mb-5 text-left">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
+              <input id="followUpPilotOptIn" type="checkbox" aria-describedby="followUpPilotConsent" ${state.followUpPilotRequested ? "checked" : ""} />
+              Bu diyalogda soru karşılaştırmasına katıl
+            </label>
+            <p id="followUpPilotConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
+              Uygun bir takip sorusu rastgele seçilir. Katılım ve oy vermek isteğe bağlıdır. Pilot toplamları bu sekmede kalır.
+            </p>
           </div>
 
           <!-- Manuel Diyalog Konusu / Soru Kutusu -->
@@ -6269,6 +6308,35 @@
       `;
     }
 
+    function renderFollowUpPilotReport() {
+      // Avoid revealing the assigned arm before the participant leaves the dialogue.
+      if (state.view === "dialogue" && state.followUpPilot?.assignment) return "";
+      const pilotReport = followUpPilotMetrics.report();
+      if (!pilotReport.model.exposed && !pilotReport.standard.exposed) return "";
+
+      const difference = pilotReport.status === "manual_review"
+        ? new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1, signDisplay: "exceptZero" })
+            .format(pilotReport.differenceInPercentagePoints)
+        : null;
+      const rows = [["Model sorusu", pilotReport.model], ["08.4 sorusu", pilotReport.standard]];
+      return `
+        <details id="followUpPilotReport" class="p-3.5 rounded-2xl border text-xs space-y-2"
+          style="background: var(--bg); border-color: var(--border);">
+          <summary class="cursor-pointer font-semibold">Rastgele soru karşılaştırması</summary>
+          <ul class="space-y-1">
+            ${rows.map(([label, row]) => `
+              <li><strong>${label}</strong> · ${row.exposed} gösterim · ${row.helpful} yararlı · ${row.unhelpful} yararlı değil · ${row.unrated} oy yok</li>
+            `).join("")}
+          </ul>
+          <p>${difference === null
+            ? `İnsan incelemesi için her kolda en az ${pilotReport.minimumRatingsPerArm} oy gerekiyor.`
+            : `İnsan incelemesine hazır. Yararlı oy / gösterim farkı (model − 08.4) ${difference} yüzde puan.`}</p>
+          <a href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(pilotReport, null, 2))}"
+            download="socratest-soru-pilotu.json" class="btn-ghost inline-block rounded-full px-3 py-2">Pilot toplamlarını indir</a>
+        </details>
+      `;
+    }
+
     function renderReasoningDrawer() {
       const container = document.getElementById("reasoningContent");
       if (!container) return;
@@ -6514,6 +6582,7 @@
               class="btn-ghost inline-block rounded-full px-3 py-2">Toplamları indir</a>
           ` : ""}
         </details>
+        ${renderFollowUpPilotReport()}
         ${devPanelHTML}
         ${sadeGraphSummaryHTML}
 
@@ -6781,6 +6850,9 @@
 
       if (state.view === "welcome") {
         main.innerHTML = renderWelcome();
+        document.getElementById("followUpPilotOptIn").addEventListener("change", event => {
+          state.followUpPilotRequested = event.target.checked;
+        });
         const startBtn = document.getElementById("startRandomBtn");
         if (startBtn) startBtn.addEventListener("click", startRandomDialogue);
         const toggleManualBtn = document.getElementById("toggleManualBoxBtn");
@@ -6858,8 +6930,7 @@
           button.addEventListener("click", () => {
             if (state.isLoading || state.currentNode !== feedbackNode) return;
             const nextRating = button.dataset.followUpRating;
-            followUpFeedback.change(followUpFeedbackPath(feedbackNode.adaptiveFollowUp), feedbackNode.followUpRating, nextRating);
-            feedbackNode.followUpRating = nextRating;
+            changeFollowUpVote(feedbackNode, nextRating);
             ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
             document.getElementById("followUpFeedbackStatus").textContent = "Geri bildirimin bu sekmeye kaydedildi.";
             renderReasoningDrawer();
