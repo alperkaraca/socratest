@@ -264,6 +264,8 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+export { buildAnswerGroundedFollowUp } from "../strategy/answer-grounded-followup.js";
+
 export function safeUrl(url) {
   if (typeof url !== "string") return "";
   const trimmed = url.trim();

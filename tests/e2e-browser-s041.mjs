@@ -2059,9 +2059,9 @@ async function runE2E() {
           reflection: "Kimliğin sınırlarını inceliyoruz.",
           question: "Geçmiş anılarının büyük bölümü silinse hâlâ aynı kişi sayılır mısın?",
           options: [
-            "Evet, hafıza sürekliliği zayıflasa da kararlarım beni ben yapar.",
-            "Hayır, anılarım olmadan aynı kişi kalamam.",
-            "Kısmen aynı, kısmen yeni bir kişi olurum."
+            { label: "Evet, hafıza sürekliliği zayıflasa da kararlarım beni ben yapar.", effects: {}, axioms: [] },
+            { label: "Hayır, anılarım olmadan aynı kişi kalamam.", effects: {}, axioms: [] },
+            { label: "Kısmen aynı, kısmen yeni bir kişi olurum.", effects: {}, axioms: [] }
           ]
         }
       };
@@ -2540,6 +2540,86 @@ async function runE2E() {
       newQuestion: true
     });
     console.log("✔ E2E-45: Hibrit Sartre sorusu şıksız gösterildi; yazılı yanıttan sonra yinelenen soru elendi");
+
+    const groundedFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const question = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const consequence = "Duruma bakarım, çünkü gerçeği söylemek ciddi zarar doğurabilir.";
+      const principle = "Duruma bakarım, çünkü insanların doğruyu bilme hakkı vardır.";
+      const originalFetch = window.fetch;
+      const originalMock = window.__socratestMockBackend;
+      let hybridCalls = 0;
+      const readWhy = () => {
+        const details = document.getElementById("adaptiveFollowUpReason");
+        const summary = details?.querySelector("summary");
+        const collapsed = details?.open === false;
+        summary?.click();
+        return {
+          question: api.getState().currentNode?.question,
+          title: summary?.textContent?.trim(),
+          quote: details?.querySelector("blockquote")?.textContent?.trim(),
+          opened: collapsed && details?.open === true
+        };
+      };
+      const start = async () => {
+        api.getState().dialogueMode = "quick";
+        await api.startDialogue(null, question);
+        return api.getState().currentNode?.question;
+      };
+      try {
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+        const initialQuestion = await start();
+        await api.handleSubmitCustomAnswer(consequence, []);
+        const first = readWhy();
+        api.handleStepBack();
+        const backClearsWhy = !document.getElementById("adaptiveFollowUpReason");
+        const restoredQuestion = api.getState().currentNode?.question;
+        await api.handleSubmitCustomAnswer(principle, []);
+        const second = readWhy();
+        await start();
+        await api.handleSubmitCustomAnswer("Duruma göre.", []);
+        const unclear = readWhy();
+
+        window.__socratestMockBackend = true;
+        window.fetch = async (url, options) => {
+          if (!String(url).includes("/api/socratest")) return originalFetch(url, options);
+          hybridCalls++;
+          return Response.json({
+            ok: true,
+            node: { question, options: [{ label: "Evet." }, { label: "Hayır." }] }
+          });
+        };
+        api.setPrivacyMode("hybrid");
+        api.setEngineMode("hybrid");
+        await start();
+        await api.handleSubmitCustomAnswer(consequence, []);
+        const hybrid = readWhy();
+        return { initialQuestion, restoredQuestion, backClearsWhy, first, second, unclear, hybrid, hybridCalls };
+      } finally {
+        window.fetch = originalFetch;
+        window.__socratestMockBackend = originalMock;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+    })()`);
+    assert.equal(groundedFlow.initialQuestion, groundedFlow.restoredQuestion);
+    assert.equal(groundedFlow.backClearsWhy, true);
+    assert.match(groundedFlow.first.question, /sonuç gerçekleşmezse/);
+    assert.match(groundedFlow.first.quote, /gerçeği söylemek ciddi zarar doğurabilir/);
+    assert.match(groundedFlow.second.question, /başka bir ilkeyle çatışırsa/);
+    assert.match(groundedFlow.second.quote, /insanların doğruyu bilme hakkı vardır/);
+    assert.notEqual(groundedFlow.first.question, groundedFlow.second.question);
+    assert.equal(groundedFlow.unclear.question, "Bu görüşü savunmanın temel gerekçesi nedir?");
+    assert.equal(groundedFlow.unclear.quote, undefined);
+    assert.equal(groundedFlow.hybridCalls, 2);
+    assert.equal(groundedFlow.hybrid.question, groundedFlow.first.question);
+    assert.equal(groundedFlow.hybrid.quote, groundedFlow.first.quote);
+    for (const result of [groundedFlow.first, groundedFlow.second, groundedFlow.unclear, groundedFlow.hybrid]) {
+      assert.equal(result.title, "Neden bu soru?");
+      assert.equal(result.opened, true);
+    }
+    console.log("✔ E2E-46: İki farklı gerekçe, yazılı açıklama, belirsiz yanıt ve geri alma yerel ve hibrit akışta doğrulandı");
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

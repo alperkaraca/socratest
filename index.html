@@ -657,6 +657,7 @@
       buildAlignedOptionsForStrategyQuestion,
       requiresWrittenExample,
       pickNonRepeatingQuestion,
+      buildAnswerGroundedFollowUp,
       buildAlignedStageTagForStrategy,
       generatePhilosophicalPortrait,
       applyBoundedHybridRealization,
@@ -2619,7 +2620,29 @@
             argumentation: state.argumentation,
             fuzzy: state.multiLogicReasoning?.fuzzy || null
           });
-      const freshQuestion = pickNonRepeatingQuestion([boundNode.question], getAskedDialogueQuestions());
+      const askedQuestions = getAskedDialogueQuestions();
+      const lastAnswer = state.transcript.at(-1);
+      const hasPriority = (state.elenchusTriggered && !state.elenchusTriggered.resolved)
+        || state.lastUserCorrectionStage === nextStage
+        || boundNode.containsHistoricalMemory
+        || boundNode.sadeStrategyMeta?.containsHistoricalMemory
+        || ["contradiction_probe", "contradiction_clarification", "elenchus_conflict", "user_correction", "repair_misinterpretation"].includes(
+          boundNode.sadeStrategyMeta?.strategyType
+        );
+      const adaptiveFollowUp = lastAnswer?.isCustom && !hasPriority
+        ? buildAnswerGroundedFollowUp(lastAnswer.rawText, {
+            clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
+          })
+        : null;
+      if (adaptiveFollowUp && pickNonRepeatingQuestion([adaptiveFollowUp.question], askedQuestions) === adaptiveFollowUp.question) {
+        boundNode = {
+          tag: buildAlignedStageTagForStrategy(nextStage),
+          question: adaptiveFollowUp.question,
+          adaptiveFollowUp,
+          options: []
+        };
+      }
+      const freshQuestion = pickNonRepeatingQuestion([boundNode.question], askedQuestions);
       if (!freshQuestion) return null;
       if (freshQuestion !== boundNode.question) {
         boundNode = {
@@ -3573,7 +3596,9 @@
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
+        const sessionEpoch = state.sessionEpoch;
         const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, text, strategyForTurn?.selected || null);
+        if (sessionEpoch !== state.sessionEpoch || state.view !== "dialogue") return;
         state.isLoading = false;
         if (aiNode) {
           const analysis = aiNode.answerAnalysis && aiNode.answerAnalysis.axioms && aiNode.answerAnalysis.axioms.length
@@ -3722,6 +3747,7 @@
 
     async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null) {
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
+      state.isLoading = false;
       state.customTopic = cleanCustomTopic;
       state.dialogueId = (continuationPayload && continuationPayload.childDialogueId)
         ? continuationPayload.childDialogueId
@@ -4266,7 +4292,9 @@
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
+        const sessionEpoch = state.sessionEpoch;
         const aiNode = await requestHybridNode(nextStage, state.activeDomainLabel, opt?.label || "", strategyForTurn?.selected || null);
+        if (sessionEpoch !== state.sessionEpoch || state.view !== "dialogue") return;
         state.isLoading = false;
         if (aiNode) {
           showNextDialogueNode({
@@ -5130,6 +5158,17 @@
             </h2>
 
             ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(node.context)}</p>` : ''}
+            ${node.adaptiveFollowUp ? `
+              <details id="adaptiveFollowUpReason" class="mt-3 text-sm" style="color: var(--ink-secondary);">
+                <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Neden bu soru?</summary>
+                ${node.adaptiveFollowUp.quote ? `
+                  <blockquote class="mt-2 border-l-2 pl-3" style="border-color: var(--gold);">
+                    <span class="font-semibold">Yanıtındaki gerekçe</span> · “${escapeHtml(node.adaptiveFollowUp.quote)}”
+                  </blockquote>
+                ` : ''}
+                <p class="mt-2">${escapeHtml(node.adaptiveFollowUp.explanation)}</p>
+              </details>
+            ` : ''}
           </div>
 
           ${optionsHTML ? `<div class="space-y-3 mb-5">
@@ -6343,10 +6382,10 @@
             })()}
           </div>
         </div>
-      ` : ((state.currentNode?.sadeStrategyMeta || state.strategy?.selected) ? `
+      ` : ((state.currentNode?.adaptiveFollowUp || state.currentNode?.sadeStrategyMeta || state.strategy?.selected) ? `
         <div class="p-3 rounded-2xl border text-xs space-y-1" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
           <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--gold);">Sokratik Odak</div>
-          <div>${escapeHtml((state.currentNode?.sadeStrategyMeta?.plainUserExplanationTr) || (state.strategy?.selected?.plainUserExplanationTr) || "Düşüncenizi netleştirmek için en açıklayıcı soruya odaklanılıyor.")}</div>
+          <div>${escapeHtml(state.currentNode?.adaptiveFollowUp?.explanation || state.currentNode?.sadeStrategyMeta?.plainUserExplanationTr || state.strategy?.selected?.plainUserExplanationTr || "Düşüncenizi netleştirmek için en açıklayıcı soruya odaklanılıyor.")}</div>
         </div>
       ` : "");
 
