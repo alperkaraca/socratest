@@ -28,10 +28,15 @@
   button,a.download{border:1px solid var(--accent);border-radius:7px;padding:7px 12px;background:var(--accent);color:white;font-size:.875rem;font-weight:650;cursor:pointer}
   a.download{text-decoration:none;display:inline-block}
   button.secondary{background:transparent;color:var(--accent)}
+  a.download.secondary{background:transparent;color:var(--accent)}
   button.remove{background:transparent;color:var(--ink);border-color:var(--line);justify-self:end}
   [hidden]{display:none!important}
   :focus-visible{outline:3px solid #986229;outline-offset:3px}
   .panel{margin-top:16px}
+  .session-panel{margin:0 0 16px}
+  .session-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin-top:12px}
+  .session-actions label{display:inline;margin-right:4px}
+  .session-status[data-error=true]{color:var(--warn)}
   .section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
   .summary-state{background:var(--soft);border-radius:8px;padding:9px 11px;color:var(--ink)}
   .summary-state[data-error=true]{background:var(--warn-bg);color:var(--warn)}
@@ -54,8 +59,21 @@
   <header>
     <div class="product">SocraTest</div>
     <h1>Pilot raporları</h1>
-    <p>Bir pilot turunun dosya ve mesaj kayıtlarını birleştir. Raporlar bu sekmede işlenir.</p>
+    <p>Bir pilot turunun dosya ve mesaj kayıtlarını birleştir. Raporlar cihazında işlenir.</p>
   </header>
+
+  <section class="card session-panel" aria-labelledby="session-title">
+    <h2 id="session-title">Oturum</h2>
+    <p class="session-status" id="session-status" role="status">Tarayıcı kaydı kontrol ediliyor.</p>
+    <div class="session-actions">
+      <a id="session-backup" class="download secondary" href="#" download="socratest-pilot-oturumu.json" hidden>Oturum yedeğini indir</a>
+      <div>
+        <label for="session-restore">Oturum yedeğini geri yükle</label>
+        <input id="session-restore" type="file" accept=".json,application/json">
+      </div>
+    </div>
+    <p class="hint" id="session-restore-status" role="status" hidden></p>
+  </section>
 
   <div class="intake">
     <section class="card file-card" aria-labelledby="files-title">

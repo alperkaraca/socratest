@@ -1,4 +1,5 @@
 import { inspectFollowUpPilotSubmissions } from "./pilot-report-intake.js";
+import { parsePilotSession, PILOT_SESSION_KEY, serializePilotSession } from "./pilot-report-session.js";
 
 const find = id => document.getElementById(id);
 const filesInput = find("files");
@@ -10,10 +11,16 @@ const summaryTable = find("summary-table");
 const summaryRows = find("summary-rows");
 const exportLink = find("export");
 const clearButton = find("clear");
+const sessionStatus = find("session-status");
+const restoreStatus = find("session-restore-status");
+const backupLink = find("session-backup");
+const restoreInput = find("session-restore");
 const decimalPercent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
 const submissions = [];
 let recordControls = [];
 let reading = false;
+let lastStored = null;
+let unreadableSession = false;
 
 const states = {
   ready: "Geçerli",
@@ -28,6 +35,59 @@ function element(tag, text, className) {
   if (className) el.className = className;
   return el;
 }
+
+function reportSessionStatus(message, error = false) {
+  sessionStatus.textContent = message;
+  sessionStatus.dataset.error = String(error);
+}
+
+function loadSession() {
+  try {
+    lastStored = localStorage.getItem(PILOT_SESSION_KEY);
+  } catch {
+    reportSessionStatus("Tarayıcı kaydı kullanılamıyor. Kayıt ekledikten sonra oturum yedeğini indir.", true);
+    return;
+  }
+  if (lastStored === null) {
+    reportSessionStatus("Kayıtlar bu tarayıcıda otomatik kaydedilir.");
+    return;
+  }
+  try {
+    for (const entry of parsePilotSession(lastStored)) submissions.push(entry);
+    reportSessionStatus(`Kayıtlı oturum açıldı. ${submissions.length} kayıt geri geldi.`);
+  } catch {
+    unreadableSession = true;
+    reportSessionStatus("Tarayıcıdaki kayıt okunamadı. Geçerli bir oturum yedeği geri yükleyebilirsin.", true);
+  }
+}
+
+function saveSession({ replacing = false } = {}) {
+  if (unreadableSession && !replacing) {
+    reportSessionStatus("Tarayıcıdaki mevcut kayıt okunamadı. Bu sekmedeki kayıtları yedek olarak indir.", true);
+    return false;
+  }
+  try {
+    if (localStorage.getItem(PILOT_SESSION_KEY) !== lastStored) {
+      reportSessionStatus("Tarayıcıdaki oturum değişti. Bu sekmedeki kayıtları yedekle veya ekranı yeniden aç.", true);
+      return false;
+    }
+    const saved = serializePilotSession(submissions);
+    localStorage.setItem(PILOT_SESSION_KEY, saved);
+    lastStored = saved;
+    unreadableSession = false;
+    reportSessionStatus(`Otomatik kaydedildi. ${submissions.length} kayıt.`);
+    return true;
+  } catch {
+    reportSessionStatus("Otomatik kayıt yapılamadı. Sekmeyi kapatmadan oturum yedeğini indir.", true);
+    return false;
+  }
+}
+
+window.addEventListener("storage", event => {
+  if ((event.key === PILOT_SESSION_KEY && event.newValue !== lastStored) || (event.key === null && lastStored !== null)) {
+    reportSessionStatus("Tarayıcıdaki oturum değişti. Bu sekmedeki kayıtları yedekle veya ekranı yeniden aç.", true);
+  }
+});
 
 function renderSummary({ summary, error, invalidCount, conflicts }) {
   summaryState.dataset.error = String(Boolean(error) && !reading);
@@ -66,6 +126,8 @@ function refreshReports() {
   const analysis = inspectFollowUpPilotSubmissions(submissions);
   renderSummary(analysis);
   clearButton.hidden = !submissions.length || reading;
+  backupLink.hidden = !submissions.length || reading;
+  restoreInput.disabled = reading;
   find("records-state").textContent = submissions.length ? `${submissions.length} giriş` : "Henüz kayıt eklenmedi.";
   for (const [index, row] of analysis.rows.entries()) {
     const { status, remove } = recordControls[index];
@@ -96,12 +158,14 @@ function render(updatedRecord) {
     const status = element("div", "", "row-result");
     code.addEventListener("input", () => {
       entry.code = code.value;
+      saveSession();
       refreshReports();
     });
     const remove = element("button", "Kaldır", "remove");
     remove.type = "button";
     remove.addEventListener("click", () => {
       submissions.splice(index, 1);
+      saveSession();
       render(submissions[Math.min(index, submissions.length - 1)]);
       if (!submissions.length) filesInput.focus();
     });
@@ -133,6 +197,7 @@ filesInput.addEventListener("change", async () => {
   reading = false;
   filesInput.disabled = false;
   filesInput.value = "";
+  saveSession();
   render(incoming.find(entry => !entry.code));
 });
 
@@ -141,12 +206,53 @@ find("paste-form").addEventListener("submit", event => {
   submissions.push({ code: codeInput.value, source: "Yapıştırılan JSON", text: pasteInput.value });
   codeInput.value = "";
   pasteInput.value = "";
+  saveSession();
   render();
   codeInput.focus();
 });
 
 clearButton.addEventListener("click", () => {
+  if (!window.confirm("Bu ekranın kayıtlı oturumu temizlensin mi?")) return;
   submissions.length = 0;
+  saveSession();
   render();
   filesInput.focus();
 });
+
+backupLink.addEventListener("click", () => {
+  backupLink.href = "data:application/json;charset=utf-8," + encodeURIComponent(serializePilotSession(submissions));
+});
+
+restoreInput.addEventListener("change", async () => {
+  const file = restoreInput.files[0];
+  if (!file || reading) return;
+  reading = true;
+  filesInput.disabled = true;
+  restoreStatus.hidden = true;
+  refreshReports();
+  try {
+    const restored = parsePilotSession(await file.text());
+    if ((submissions.length || unreadableSession)
+      && !window.confirm(`Bu yedekte ${restored.length} kayıt var. Ekrandaki oturum değiştirilsin mi?`)) {
+      restoreStatus.textContent = "Geri yükleme iptal edildi.";
+    } else {
+      submissions.length = 0;
+      for (const entry of restored) submissions.push(entry);
+      const saved = saveSession({ replacing: true });
+      restoreStatus.textContent = saved
+        ? `${restored.length} kayıt geri yüklendi.`
+        : `${restored.length} kayıt bu sekmeye geri yüklendi. Kapatmadan önce bir yedek indir.`;
+    }
+  } catch (error) {
+    restoreStatus.textContent = error.message;
+  } finally {
+    restoreStatus.hidden = false;
+    reading = false;
+    restoreInput.value = "";
+    filesInput.disabled = false;
+    render();
+  }
+});
+
+loadSession();
+render();

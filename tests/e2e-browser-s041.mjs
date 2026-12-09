@@ -3307,12 +3307,12 @@ async function runE2E() {
         return false;
       })()`));
 
-      const loadFiles = async files => {
+      const loadFiles = async (files, selector = "#files") => {
         const { root } = await cdp.send("DOM.getDocument");
-        const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#files" });
+        const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
         await cdp.send("DOM.setFileInputFiles", { nodeId, files });
         assert(await evalJs(`(async () => {
-          const input = document.getElementById("files");
+          const input = document.querySelector(${JSON.stringify(selector)});
           for (let i = 0; i < 60; i++) {
             if (!input.disabled && input.files.length === 0) return true;
             await new Promise(resolve => setTimeout(resolve, 50));
@@ -3376,9 +3376,90 @@ async function runE2E() {
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       assert.deepEqual(JSON.parse(fs.readFileSync(exportedPath, "utf8")), state.report);
-      await evalJs(`document.getElementById("clear").click()`);
-      assert.deepEqual((await intakeState()).rows, []);
       console.log("✔ E2E-54: Çevrimdışı pilot ekranında dosya yükleme, mesaj, tekrar, çelişki, kod düzenleme ve JSON indirme doğrulandı");
+
+      await paste("T2-001", unhelpful);
+      await paste("T2-004", "{bozuk");
+      const beforeClose = await intakeState();
+      assert.deepEqual(beforeClose.rows, ["conflict", "ready", "conflict", "ready", "conflict", "invalid"]);
+      assert.equal(beforeClose.report, null);
+      assert.match(await evalJs(`document.getElementById("session-status").textContent`), /Otomatik kaydedildi.*6/);
+      await evalJs(`document.getElementById("session-backup").click()`);
+      const backupPath = path.join(intakeDir, "socratest-pilot-oturumu.json");
+      for (let i = 0; i < 60 && !fs.existsSync(backupPath); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const backup = JSON.parse(fs.readFileSync(backupPath, "utf8"));
+      assert.equal(backup.format, "socratest-pilot-session");
+      assert.deepEqual(backup.submissions.map(row => row.code), ["T2-001", "T2-002", "t2-001", "T2-003", "T2-001", "T2-004"]);
+      assert.equal(backup.submissions.at(-1).text, "{bozuk");
+
+      const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+      const reopenedTargets = await waitForJson(`http://127.0.0.1:${cdpPort}/json/list`);
+      const reopenedTarget = reopenedTargets.find(target => target.id === targetId);
+      assert.ok(reopenedTarget?.webSocketDebuggerUrl);
+      const reopened = new MinimalCdpClient(reopenedTarget.webSocketDebuggerUrl);
+      await reopened.connect();
+      await reopened.send("Target.closeTarget", { targetId: pageTarget.id });
+      cdp.close();
+      cdp = reopened;
+      await cdp.send("Page.enable");
+      await cdp.send("Runtime.enable");
+      cdp.on("Runtime.exceptionThrown", ({ exceptionDetails }) => pageErrors.push(JSON.stringify(exceptionDetails)));
+      await cdp.send("Page.navigate", { url: screenUrl });
+      assert(await evalJs(`(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (location.href === ${JSON.stringify(screenUrl)} && document.querySelectorAll(".record").length === 6) return true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return false;
+      })()`));
+      assert.deepEqual((await intakeState()).rows, beforeClose.rows);
+      assert.equal((await intakeState()).report, null);
+      assert.match(await evalJs(`document.getElementById("session-status").textContent`), /Kayıtlı oturum açıldı.*6/);
+
+      await loadFiles([exportedPath], "#session-restore");
+      assert.match(await evalJs(`document.getElementById("session-restore-status").textContent`), /oturum yedeği değil/);
+      assert.deepEqual((await intakeState()).rows, beforeClose.rows);
+      assert.equal((await intakeState()).report, null);
+
+      let acceptDialog = true;
+      let dialogResponse;
+      cdp.on("Page.javascriptDialogOpening", () => {
+        dialogResponse = cdp.send("Page.handleJavaScriptDialog", { accept: acceptDialog });
+      });
+      await evalJs(`document.getElementById("clear").click()`);
+      await dialogResponse;
+      assert.deepEqual((await intakeState()).rows, []);
+      await cdp.send("Page.reload");
+      assert(await evalJs(`(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (document.getElementById("session-status")?.textContent.includes("0 kayıt geri geldi")) return true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return false;
+      })()`));
+      await loadFiles([backupPath], "#session-restore");
+      assert.deepEqual((await intakeState()).rows, beforeClose.rows);
+      assert.equal((await intakeState()).report, null);
+      await evalJs(`document.querySelector(".record:last-child button").click()`);
+      await evalJs(`document.querySelector(".record:last-child button").click()`);
+      assert.deepEqual((await intakeState()).report, state.report);
+
+      acceptDialog = false;
+      await loadFiles([backupPath], "#session-restore");
+      await dialogResponse;
+      assert.match(await evalJs(`document.getElementById("session-restore-status").textContent`), /iptal edildi/);
+      assert.deepEqual((await intakeState()).report, state.report);
+
+      await evalJs(`(() => {
+        Storage.prototype.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
+      })()`);
+      await paste("T2-005", helpful);
+      assert.match(await evalJs(`document.getElementById("session-status").textContent`), /Otomatik kayıt yapılamadı/);
+      assert.equal((await intakeState()).report.intake.uniqueParticipants, 4);
+      assert.equal(await evalJs(`document.getElementById("session-backup").hidden`), false);
+      console.log("✔ E2E-55: Sekmeyi kapatıp açma, oturum yedeği, güvenli geri yükleme, tekrar/çelişki ve depolama hatası doğrulandı");
     } finally {
       fs.rmSync(intakeDir, { recursive: true, force: true });
     }
