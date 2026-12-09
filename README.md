@@ -3,7 +3,7 @@
 **Socratest**, Antik Yunan'ın Sokratik sorgulama (maiotik & elenchus) yöntemini modern bir hibrit yapay zekâ mimarisiyle birleştiren web uygulamasıdır.
 
 - **Akılcı Mantık Motoru (İstemci):** 6 felsefi eksende vektör hesabı yapar, kullanıcının kabul ettiği aksiyomları takip eder ve mantıksal çelişkileri (Elenchus) tespit eder.
-- **Gemini Hibrit Üretici (Cloudflare Pages Function — `/api/socratest`):** Akılcı motorun çıkardığı bağlamı ve daha önce sorulmuş tema geçmişini kullanarak her oturumda benzersiz Sokratik sorular ve şıklar üretir.
+- **Gemini Hibrit Üretici (Cloudflare Worker — `/api/socratest`):** Akılcı motorun çıkardığı bağlamı ve daha önce sorulmuş tema geçmişini kullanarak her oturumda benzersiz Sokratik sorular ve şıklar üretir.
 - **Otomatik Yedekleme (Fallback):** API anahtarı henüz girilmemişse veya bağlantı kesilirse uygulama kesintisiz olarak yerleşik akılcı motorla çalışmaya devam eder.
 
 ---
@@ -24,6 +24,13 @@ socratest/
 ```
 
 ---
+
+## SADE'ye katkı için başlangıç
+
+- Sade diyalog ve tercih arayüzü `index.html` içinde. Takip sorularının Türkçe gerekçe kuralları ve örnekleri `src/strategy/guided-followup.js` üzerinden değiştirilebilir.
+- Hibrit istekleri `worker.js` karşılar ve `functions/api/socratest.js` üzerinden işler. SADE'nin seçtiği ana soru varsa Gemini bu soruya uygun bağlam ve şıklar üretir. Açık uçlu örnek soruları serbest yanıtla ilerler.
+- **Bu tercihi tarayıcıda hatırla** düğmesi yalnızca seçilen soru biçiminin kodunu saklar. Sonraki sade diyaloglar bu tercihi uygun takip sorularında kullanır. **Tercihi sıfırla** ile kayıt silinir.
+- Bir değişikliği göndermeden önce `npm test` ile kuralları ve `npm run test:e2e` ile Chromium akışlarını kontrol edin.
 
 ## 1. Gemini API Anahtarı Alma
 

@@ -682,6 +682,7 @@
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
       buildGuidedFollowUp,
+      nextGuidedOpening,
       GUIDED_FOLLOW_UP_PREFERENCES,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
@@ -2191,6 +2192,9 @@
       openCorrectionClaimId: null,
       detailedAnalysisExpanded: false,
       guidedDialogue: false,
+      lastGuidedOpeningId: null,
+      rememberedGuidedPreference: null,
+      guidedDialoguePreference: null,
       welcomeOptionsOpen: false,
       recentKnowledgeScopeQuestions: [],
       devPortraitInspectorOpen: false,
@@ -2265,7 +2269,23 @@
       render();
     }
 
+    const GUIDED_PREFERENCE_STORAGE_KEY = "socratest_guided_preference_v1";
+
+    function guidedPreferenceLabel(value) {
+      return GUIDED_FOLLOW_UP_PREFERENCES.find(({ id }) => id === value)?.label || "";
+    }
+
+    function readRememberedGuidedPreference() {
+      try {
+        const value = localStorage.getItem(GUIDED_PREFERENCE_STORAGE_KEY);
+        return guidedPreferenceLabel(value) ? value : null;
+      } catch {
+        return null;
+      }
+    }
+
     function loadStorage() {
+      state.rememberedGuidedPreference = readRememberedGuidedPreference();
       try {
         const savedTheme = localStorage.getItem("socratest_theme");
         if (savedTheme === "dark") {
@@ -2676,7 +2696,7 @@
       const canAdapt = lastAnswer?.isCustom && !hasPriority;
       let adaptiveCandidates = [];
       if (canAdapt && state.guidedDialogue) {
-        const guided = buildGuidedFollowUp(lastAnswer.rawText);
+        const guided = buildGuidedFollowUp(lastAnswer.rawText, state.currentDilemma);
         adaptiveCandidates = [guided, {
           ...guided,
           question: guided.variants ? "Ne değişirse bu gerekçe karar vermene yetmez?" : "Hangi düşünce kararında en çok rol oynadı?"
@@ -2702,11 +2722,19 @@
       const adaptiveFollowUp = pilotSelection?.candidate
         ?? adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
       if (adaptiveFollowUp) {
+        const preference = state.guidedDialoguePreference;
+        const preferredVariant = adaptiveFollowUp.variants?.[preference];
+        const applyPreference = preferredVariant
+          && pickNonRepeatingQuestion([preferredVariant.question], askedQuestions) === preferredVariant.question;
+        const presented = applyPreference ? { ...adaptiveFollowUp, ...preferredVariant } : adaptiveFollowUp;
         boundNode = {
           tag: buildAlignedStageTagForStrategy(nextStage),
-          question: adaptiveFollowUp.question,
-          adaptiveFollowUp,
-          ...(state.guidedDialogue ? { guidedBase: adaptiveFollowUp } : {}),
+          question: presented.question,
+          adaptiveFollowUp: presented,
+          ...(state.guidedDialogue ? {
+            guidedBase: adaptiveFollowUp,
+            guidedPreference: applyPreference ? preference : null
+          } : {}),
           ...(pilotSelection ? { followUpPilotArm: pilotSelection.arm } : {}),
           options: []
         };
@@ -3852,7 +3880,11 @@
 
     async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null, { guided = false } = {}) {
       state.guidedDialogue = guided;
-      if (guided) cancelActiveSemanticRequest();
+      if (guided) {
+        cancelActiveSemanticRequest();
+        state.rememberedGuidedPreference = readRememberedGuidedPreference();
+      }
+      state.guidedDialoguePreference = guided ? state.rememberedGuidedPreference : null;
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
       state.followUpPilot = !guided && state.followUpPilotRequested
         ? { assignment: null, recordLearning: state.followUpLearningRequested }
@@ -3980,10 +4012,16 @@
     }
 
     function startGuidedDialogue() {
+      const key = "socratest_last_guided_opening_v1";
+      let previousId = state.lastGuidedOpeningId;
+      try { previousId ||= sessionStorage.getItem(key); } catch {}
+
+      const opening = nextGuidedOpening(previousId);
+      state.lastGuidedOpeningId = opening.id;
+      // Remember only the opening ID for this tab. / Bu sekmede yalnızca açılışın kimliğini tut.
+      try { sessionStorage.setItem(key, opening.id); } catch {}
       return startDialogueFlow({
-        id: "guided_honesty",
-        domain: "Dürüstlük ve arkadaşlık",
-        question: "Bir arkadaşını üzmemek için ondan gerçeği saklar mısın?",
+        ...opening,
         context: "Ne yapardın? Bir cümleyle nedenini yaz.",
         options: []
       }, null, null, { guided: true });
@@ -5125,6 +5163,7 @@
             </button>
           </div>
           <p id="guidedStartHelp" class="text-xs mb-5" style="color: var(--ink-secondary);">3 soru · Yanıtların tarayıcıda işlenir.</p>
+          ${state.rememberedGuidedPreference ? renderGuidedPreferenceMemory() : ""}
 
           <!-- Manuel Diyalog Konusu / Soru Kutusu -->
           <div id="manualTopicPanel" class="${state.manualBoxOpen ? '' : 'hidden'} marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto mb-8 animate-stage">
@@ -5290,6 +5329,72 @@
       `;
     }
 
+    function renderGuidedPreferenceMemory({ canRemember = false } = {}) {
+      return `
+        <div class="my-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style="color: var(--ink-secondary);">
+          ${canRemember ? `
+            <button id="rememberGuidedPreference" type="button" class="btn-ghost rounded-full px-3 py-2"
+              ${state.currentNode.guidedPreference ? "" : "hidden"}>Bu tercihi tarayıcıda hatırla</button>
+          ` : ""}
+          <span id="guidedPreferenceStatus" role="status">${guidedPreferenceMemoryStatus()}</span>
+          <button id="resetGuidedPreference" type="button" class="btn-ghost rounded-full px-3 py-2"
+            ${state.rememberedGuidedPreference ? "" : "hidden"}>Tercihi sıfırla</button>
+        </div>
+      `;
+    }
+
+    function guidedPreferenceMemoryStatus() {
+      const label = guidedPreferenceLabel(state.rememberedGuidedPreference);
+      return label ? `Sonraki sade diyaloglar için hatırlanan tercih · ${label}` : "";
+    }
+
+    function updateGuidedPreferenceMemoryUi(container, message = guidedPreferenceMemoryStatus()) {
+      const remember = container.querySelector("#rememberGuidedPreference");
+      const reset = container.querySelector("#resetGuidedPreference");
+      if (remember) {
+        const current = state.currentNode?.guidedPreference;
+        remember.hidden = !current || current === state.rememberedGuidedPreference;
+      }
+      if (reset) reset.hidden = !state.rememberedGuidedPreference;
+      const status = container.querySelector("#guidedPreferenceStatus");
+      if (status) status.textContent = message;
+    }
+
+    function bindGuidedPreferenceMemory(container) {
+      const remember = container.querySelector("#rememberGuidedPreference");
+      const reset = container.querySelector("#resetGuidedPreference");
+      remember?.addEventListener("click", () => {
+        const preference = state.currentNode?.guidedPreference;
+        if (!guidedPreferenceLabel(preference)) return;
+        try {
+          localStorage.setItem(GUIDED_PREFERENCE_STORAGE_KEY, preference);
+        } catch {
+          updateGuidedPreferenceMemoryUi(container, "Tarayıcı bu tercihi saklayamadı.");
+          return;
+        }
+        state.rememberedGuidedPreference = preference;
+        updateGuidedPreferenceMemoryUi(container);
+        if (remember === document.activeElement) reset?.focus();
+      });
+      reset?.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(GUIDED_PREFERENCE_STORAGE_KEY);
+        } catch {
+          updateGuidedPreferenceMemoryUi(container, "Tarayıcı kaydedilen tercihi silemedi.");
+          return;
+        }
+        state.rememberedGuidedPreference = null;
+        state.guidedDialoguePreference = null;
+        updateGuidedPreferenceMemoryUi(container, "Hatırlanan tercih sıfırlandı.");
+        if (reset === document.activeElement) {
+          const focusTarget = remember && !remember.hidden ? remember
+            : container.querySelector("#startGuidedBtn, [data-guided-preference]:enabled, #customAnswerInput");
+          focusTarget?.focus();
+        }
+      });
+      updateGuidedPreferenceMemoryUi(container);
+    }
+
     function renderGuidedFollowUpControls(node) {
       const variants = node.guidedBase?.variants;
       if (!variants) return "";
@@ -5326,6 +5431,7 @@
       const example = container.querySelector("#guidedFollowUpExample");
       example.textContent = variant.hint || "";
       example.hidden = !variant.hint;
+      updateGuidedPreferenceMemoryUi(container);
       const asked = getAskedDialogueQuestions();
       for (const choice of container.querySelectorAll("[data-guided-preference]")) {
         const active = choice.dataset.guidedPreference === preference;
@@ -5508,6 +5614,8 @@
               <p id="guidedFollowUpExample" class="mt-2 text-sm leading-relaxed" style="color: var(--ink-secondary);"
                 ${node.adaptiveFollowUp.hint ? "" : "hidden"}>${escapeHtml(node.adaptiveFollowUp.hint || "")}</p>
               ${renderGuidedFollowUpControls(node)}
+              ${node.guidedBase.variants || state.rememberedGuidedPreference
+                ? renderGuidedPreferenceMemory({ canRemember: Boolean(node.guidedBase.variants) }) : ""}
             ` : ""}
             ${node.adaptiveFollowUp ? `
               <details id="adaptiveFollowUpReason" class="mt-3 text-sm" style="color: var(--ink-secondary);">
@@ -7222,6 +7330,7 @@
 
       if (state.view === "welcome") {
         main.innerHTML = renderWelcome();
+        bindGuidedPreferenceMemory(main);
         const learningOptIn = document.getElementById("followUpLearningOptIn");
         document.getElementById("followUpPilotOptIn").addEventListener("change", event => {
           state.followUpPilotRequested = event.target.checked;
@@ -7310,6 +7419,7 @@
         });
       } else if (state.view === "dialogue") {
         main.innerHTML = renderDialogue();
+        bindGuidedPreferenceMemory(main);
         main.querySelectorAll("[data-guided-preference]").forEach(button => {
           button.addEventListener("click", () => applyGuidedFollowUpPreference(main, button));
         });

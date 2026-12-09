@@ -3135,7 +3135,7 @@ async function runE2E() {
       })()`);
       assert.equal(guided.advancedAccessible, true, `${label}: Diğer modlar ve pilot erişilebilir olmalı`);
       assert.equal(guided.startVisible, true, `${label}: Başlangıç düğmesi ekrana sığmalı`);
-      assert.match(guided.opening.question, /arkadaşını üzmemek/);
+      assert.match(guided.opening.question, /arkadaşını üzmemek|aynı notu|yapay zekâ|yüksek sesle müzik/);
       assert.deepEqual({ ...guided.opening, question: null }, { question: null, stages: 3, noOverflow: true, directAnswer: true });
       assert.deepEqual(guided.labels, ["Örnek ver", "Daha sade sor", "Derinleştir"]);
       assert.match(guided.initialReason, /zarar verir/);
@@ -3159,6 +3159,30 @@ async function runE2E() {
       console.log(`✔ E2E-60 (${label}): Sade başlangıç, gerekçeye bağlı üç tercih, taslak, geri alma, portre ve sıfır ağ isteği doğrulandı`);
     }
     await cdp.send("Emulation.clearDeviceMetricsOverride");
+
+    const guidedOpenings = await evalJs(`(() => {
+      const api = window.__socratestTestApi;
+      const openings = [];
+      for (let i = 0; i < 4; i++) {
+        api.goHome();
+        document.getElementById("startGuidedBtn").click();
+        const question = document.getElementById("guidedQuestion").textContent.trim();
+        document.getElementById("customAnswerInput").value = "Kararımı değiştiririm çünkü yanlış bir seçim zarar verebilir.";
+        document.getElementById("submitCustomBtn").click();
+        document.querySelector('[data-guided-preference="example"]').click();
+        openings.push({ question, example: document.getElementById("guidedFollowUpExample").textContent });
+      }
+      return openings;
+    })()`);
+    assert.equal(new Set(guidedOpenings.map(({ question }) => question)).size, 4);
+    const examplesByTopic = [
+      [/arkadaşını üzmemek/, /arkadaşını/], [/aynı notu/, /öğrenci/],
+      [/yapay zekâ/, /özgeçmiş/], [/yüksek sesle müzik/, /komşun/]
+    ];
+    for (const [topic, example] of examplesByTopic) {
+      assert.match(guidedOpenings.find(({ question }) => topic.test(question))?.example || "", example);
+    }
+    console.log("✔ E2E-62: Aynı sekmede dört sade başlangıç dört farklı ikilem gösterdi");
 
     // An HTTP origin is required to exercise actual Chromium sessionStorage.
     const learningDb = createLocalSqliteD1("e2e-learning");
@@ -3547,6 +3571,99 @@ async function runE2E() {
           return Boolean(api.getState().currentNode.followUpPilotArm) && before === sessionStorage.getItem(storageKey);
         })()`);
         assert.equal(aggregateOnly, true);
+        const guidedPreferenceFlow = await evalJs(`(() => {
+          const api = window.__socratestTestApi;
+          const key = "socratest_guided_preference_v1";
+          const byId = id => document.getElementById(id);
+          const read = () => localStorage.getItem(key);
+          const click = id => byId(id).click();
+          const pick = id => document.querySelector('[data-guided-preference="' + id + '"]').click();
+          const start = () => { api.goHome(); click("startGuidedBtn"); };
+          const submit = value => { byId("customAnswerInput").value = value; click("submitCustomBtn"); };
+          const active = () => document.querySelector('[data-guided-preference][aria-pressed="true"]')?.dataset.guidedPreference || null;
+          const first = "Saklarım çünkü gerçeği duyması ona zarar verir.";
+          const initial = read();
+          start();
+          submit(first);
+          pick("example");
+          const noConsent = read();
+          click("rememberGuidedPreference");
+          const saved = read();
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          const sameDialogue = active();
+          start();
+          submit(first);
+          const applied = { preference: active(), example: !byId("guidedFollowUpExample").hidden };
+          pick("simple");
+          const temporaryOverride = read();
+          start();
+          submit(first);
+          const originalRetained = active();
+          submit("Yine beklerim çünkü risk çok yüksek.");
+          const repeatFallback = active();
+          start();
+          submit(first);
+          pick("deep");
+          click("rememberGuidedPreference");
+          return { initial, noConsent, saved, sameDialogue, applied, temporaryOverride, originalRetained,
+            repeatFallback, newValue: read() };
+        })()`);
+        assert.deepEqual(guidedPreferenceFlow, {
+          initial: null, noConsent: null, saved: "example", sameDialogue: null,
+          applied: { preference: "example", example: true }, temporaryOverride: "example",
+          originalRetained: "example", repeatFallback: null, newValue: "deep"
+        });
+
+        const reloadGuidedPage = async () => {
+          await cdp.send("Page.reload");
+          assert.equal(await evalJs(`(async () => {
+            for (let i = 0; i < 70; i++) {
+              if (window.__socratestTestApi && document.getElementById("startGuidedBtn")) return true;
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            return false;
+          })()`), true);
+        };
+        await reloadGuidedPage();
+        const afterReload = await evalJs(`(() => {
+          const api = window.__socratestTestApi;
+          const byId = id => document.getElementById(id);
+          const click = id => byId(id).click();
+          const active = () => document.querySelector('[data-guided-preference][aria-pressed="true"]')?.dataset.guidedPreference || null;
+          const submit = value => { byId("customAnswerInput").value = value; click("submitCustomBtn"); };
+          const homeStatus = byId("guidedPreferenceStatus").textContent;
+          const openingKey = "socratest_last_guided_opening_v1";
+          const beforeReload = sessionStorage.getItem(openingKey);
+          click("startGuidedBtn");
+          const openingAdvanced = beforeReload !== null && beforeReload !== api.getState().currentDilemma.id;
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          const applied = active();
+          const reason = document.querySelector("#adaptiveFollowUpReason blockquote q").textContent;
+          document.querySelector('[data-guided-preference="simple"]').click();
+          click("rememberGuidedPreference");
+          api.goHome();
+          click("startGuidedBtn");
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          const appliedSimple = active();
+          api.goHome();
+          click("resetGuidedPreference");
+          const resetStatus = byId("guidedPreferenceStatus").textContent;
+          click("startGuidedBtn");
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          return { homeStatus, openingAdvanced, applied, appliedSimple, reason, resetStatus, afterReset: active(),
+            stored: localStorage.getItem("socratest_guided_preference_v1") };
+        })()`);
+        assert.match(afterReload.homeStatus, /Derinleştir/);
+        assert.equal(afterReload.openingAdvanced, true);
+        assert.equal(afterReload.applied, "deep");
+        assert.equal(afterReload.appliedSimple, "simple");
+        assert.match(afterReload.reason, /dürüstlük bir sorumluluktur/);
+        assert.match(afterReload.resetStatus, /sıfırlandı/);
+        assert.equal(afterReload.afterReset, null);
+        assert.equal(afterReload.stored, null);
+        await reloadGuidedPage();
+        assert.equal(await evalJs('document.getElementById("resetGuidedPreference") === null'), true);
+        console.log("✔ E2E-61: Ayrı izin, sonraki diyalog ve yenilemede hatırlama, tekrar koruması, geçici tercih ve kalıcı sıfırlama doğrulandı");
         return { feedbackFlow, pilotFlow };
       } finally {
         feedbackServer.close();

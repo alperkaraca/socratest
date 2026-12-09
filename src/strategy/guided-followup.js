@@ -6,6 +6,36 @@ export const GUIDED_FOLLOW_UP_PREFERENCES = [
   { id: "deep", label: "Derinleştir" }
 ];
 
+export const GUIDED_OPENINGS = [
+  { id: "guided_honesty", domain: "Dürüstlük ve arkadaşlık",
+    question: "Bir arkadaşını üzmemek için ondan gerçeği saklar mısın?" },
+  { id: "guided_fairness", domain: "Adalet ve emek",
+    question: "Bir grup işinde herkes aynı notu mu almalı, daha çok çalışan daha yüksek not mu almalı?",
+    example: "Diyelim ki bir öğrenci işin çoğunu yaptı, ama ekipten biri onun tek başına çözemediği bir sorunu çözdü." },
+  { id: "guided_ai", domain: "Yapay zekâ ve kararlar",
+    question: "Bir işe kimin alınacağına yapay zekâ karar vermeli mi?",
+    example: "Diyelim ki yapay zekâ başvuruları hızla inceliyor, ama bir adayın deneyimini özgeçmişindeki boşluk yüzünden gözden kaçırıyor." },
+  { id: "guided_freedom", domain: "Özgürlük ve ortak yaşam",
+    question: "Komşuların rahatsız oluyorsa evinde ne kadar yüksek sesle müzik dinleyebilmelisin?",
+    example: "Diyelim ki evinde bir kutlama var, ama komşun ertesi sabah erkenden işe gidecek ve gürültü yüzünden uyuyamıyor." }
+];
+
+export function nextGuidedOpening(previousId, random = Math.random) {
+  const previousIndex = GUIDED_OPENINGS.findIndex(({ id }) => id === previousId);
+  const nextIndex = previousIndex === -1
+    ? Math.floor(random() * GUIDED_OPENINGS.length)
+    : (previousIndex + 1) % GUIDED_OPENINGS.length;
+  return GUIDED_OPENINGS[nextIndex];
+}
+
+const EXAMPLE_QUESTIONS = {
+  consequence: "Bu durumda hangi sonucu kararında daha çok önemserdin?",
+  evidence: "Karar vermeden önce neyi öğrenmek isterdin?",
+  principle: "Bu durumda hangi kurala göre karar verirdin?",
+  mixed: "Bu durumda hangi gerekçene daha çok ağırlık verirdin?",
+  general: "Gerekçen bu durumda kararını nasıl etkilerdi?"
+};
+
 const PROMPTS = {
   consequence: {
     question: "Beklediğin sonuç gerçekleşmezse kararın değişir mi?",
@@ -49,7 +79,7 @@ const PROMPTS = {
   }
 };
 
-export function buildGuidedFollowUp(answer) {
+export function buildGuidedFollowUp(answer, opening = GUIDED_OPENINGS[0]) {
   const reason = readExplicitReason(answer);
   if (!reason) return {
     kind: "clarification",
@@ -58,15 +88,19 @@ export function buildGuidedFollowUp(answer) {
     hint: "Bir cümle yeter. Örneğin “Böyle düşünüyorum, çünkü …” diye başlayabilirsin."
   };
 
-  const prompt = PROMPTS[reason.types.length > 1 ? "mixed" : reason.types[0] || "general"];
+  const reasonType = reason.types.length > 1 ? "mixed" : reason.types[0] || "general";
+  const prompt = PROMPTS[reasonType];
   return {
     kind: "reason",
     quote: reason.quote,
     question: prompt.question,
     explanation: prompt.explanation,
     variants: {
-      example: { question: prompt.exampleQuestion, hint: prompt.example,
-        explanation: "Aynı gerekçenin somut bir durumda kararını nasıl etkileyebileceğine bakıyoruz." },
+      example: {
+        question: opening?.example ? EXAMPLE_QUESTIONS[reasonType] : prompt.exampleQuestion,
+        hint: opening?.example || prompt.example,
+        explanation: "Aynı gerekçenin somut bir durumda kararını nasıl etkileyebileceğine bakıyoruz."
+      },
       simple: { question: prompt.simple, explanation: prompt.explanation },
       deep: { question: prompt.deep, explanation: "Gerekçenin sınırını ve hangi koşulda kararını değiştireceğini sınamak için soruyorum." }
     }
