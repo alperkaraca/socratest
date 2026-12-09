@@ -1,11 +1,14 @@
 import { validateFollowUpLearningUpload } from "../src/strategy/follow-up-learning-events.js";
 import { FOLLOW_UP_MODEL } from "../src/strategy/follow-up-model.js";
+import {
+  createFollowUpCandidateSelector, followUpCandidateInput, followUpContextKey,
+  FOLLOW_UP_CANDIDATE_VERSION, MINIMUM_PREDICTED_GAIN
+} from "../src/strategy/follow-up-candidate.js";
 import { fitFollowUpLogistic } from "./fit-follow-up-logistic.mjs";
 
 const ARMS = ["contextual", "standard"];
 const MINIMUM_VOTES_PER_ARM = 50;
 const MINIMUM_CONTEXT_EXPOSURES_PER_ARM = 5;
-const MINIMUM_PREDICTED_GAIN = 0.03;
 const D1_COLUMNS = ["event_id", "consent_version", "event_json", "received_at"];
 
 function validInstant(value) {
@@ -55,20 +58,10 @@ function statistics(events) {
   }));
 }
 
-function contextKey(event) {
-  return `${event.reasonType}:${event.features.join("")}`;
-}
-
-function modelInput(event) {
-  const [context, condition, tradeoff, general, lengthBand] = event.features;
-  return [1, Number(event.reasonType === "evidence"), Number(event.reasonType === "principle"),
-    context, condition, tradeoff, general, lengthBand / 3];
-}
-
 function trainCandidate(events) {
   const armCountsByContext = new Map();
   for (const event of events) {
-    const key = contextKey(event);
+    const key = followUpContextKey(event);
     if (!armCountsByContext.has(key)) armCountsByContext.set(key, { contextual: 0, standard: 0 });
     armCountsByContext.get(key)[event.selectedStrategy]++;
   }
@@ -78,31 +71,22 @@ function trainCandidate(events) {
 
   const models = Object.fromEntries(ARMS.map(arm => [arm, fitFollowUpLogistic(events
     .filter(event => event.selectedStrategy === arm)
-    .map(event => ({ input: modelInput(event), target: Number(event.vote === "helpful") })))]));
-  return { version: "follow-up-helpfulness-v1", policyVersion: FOLLOW_UP_MODEL.version,
+    .map(event => ({ input: followUpCandidateInput(event), target: Number(event.vote === "helpful") })))]));
+  return { version: FOLLOW_UP_CANDIDATE_VERSION, policyVersion: FOLLOW_UP_MODEL.version,
     minimumPredictedGain: MINIMUM_PREDICTED_GAIN, supportedContexts, models };
 }
 
-function score(model, input) {
-  const logit = model.weights.reduce((sum, weight, index) => sum + weight * input[index + 1], model.bias);
-  return 1 / (1 + Math.exp(-logit));
-}
-
 function evaluatePolicies(events, candidate) {
-  const supported = new Set(candidate.supportedContexts);
+  const select = createFollowUpCandidateSelector(candidate);
   const summary = Object.fromEntries(["candidate", "currentModel", "standard08_4"].map(name => [
     name, { selectedStandard: 0, matchedExposures: 0, matchedVotes: 0, weightedHelpful: 0 }
   ]));
   let supportedExposures = 0;
   for (const event of events) {
-    const hasSupport = supported.has(contextKey(event));
-    supportedExposures += Number(hasSupport);
-    const input = modelInput(event);
-    const chooseStandard = hasSupport && (
-      score(candidate.models.standard, input) - score(candidate.models.contextual, input) >= candidate.minimumPredictedGain
-    );
-    // 11.2 randomized only when the incumbent cleared its threshold and both questions passed the repeat guard.
-    const actions = { candidate: chooseStandard ? "standard" : "contextual", currentModel: "contextual", standard08_4: "standard" };
+    const { supported, strategy } = select(event);
+    supportedExposures += Number(supported);
+    // The incumbent cleared its threshold here. / Bu olaylarda mevcut model güven eşiğini geçti.
+    const actions = { candidate: strategy, currentModel: "contextual", standard08_4: "standard" };
     for (const [name, action] of Object.entries(actions)) {
       const policy = summary[name];
       policy.selectedStandard += Number(action === "standard");

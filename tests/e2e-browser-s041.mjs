@@ -2934,6 +2934,109 @@ async function runE2E() {
     assert.equal(learnedFlow.apiCalls, 2);
     console.log("✔ E2E-49: Varsayılan Model, eşik altında 08.4, dayanaklar, geri alma ve yerel/hibrit akış doğrulandı");
 
+    const shadowFlow = await evalJs(`(async () => {
+      const api = window.__socratestTestApi;
+      const opening = "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?";
+      const first = "Bunu önemsiyorum, çünkü dün okulda ciddi zarar doğdu.";
+      const second = "Duruma göre karar veririm, çünkü bugün hastanede bekleme riski arttı.";
+      const originalFetch = window.fetch;
+      let requests = 0;
+      const weights = Array(7).fill(0);
+      const report = {
+        schemaVersion: 1, evidence: "submitted_randomized_overlap_only",
+        candidate: { version: "follow-up-helpfulness-v1", policyVersion: "follow-up-selection-v1",
+          minimumPredictedGain: 0.03, supportedContexts: ["consequence:10001"],
+          models: { contextual: { bias: -3, weights }, standard: { bias: 3, weights } } }
+      };
+      const start = async (question = opening, pilot = false) => {
+        api.goHome();
+        if (pilot) document.getElementById("followUpPilotOptIn").click();
+        await api.startDialogue(null, question);
+      };
+      const answerPair = async () => {
+        await api.handleSubmitCustomAnswer(first, []);
+        await api.handleSubmitCustomAnswer(second, []);
+      };
+      const visibleQuestion = () => {
+        const node = api.getState().currentNode;
+        return { question: node.question, options: node.options, sources: [...document.querySelectorAll("#adaptiveFollowUpReason q")]
+          .map(quote => quote.textContent.trim()) };
+      };
+      const counts = () => ["Observed", "Supported", "Standard"].map(key =>
+        Number(document.getElementById("followUpShadow" + key)?.textContent));
+      const load = async (payload) => {
+        const input = document.getElementById("followUpShadowFile");
+        const files = new DataTransfer();
+        files.items.add(new File([JSON.stringify(payload)], "candidate.json", { type: "application/json" }));
+        input.files = files.files;
+        input.dispatchEvent(new Event("change"));
+        for (let i = 0; input.isConnected && i < 80; i++) await new Promise(resolve => setTimeout(resolve, 25));
+        return document.getElementById("followUpShadowStatus").textContent;
+      };
+      try {
+        window.fetch = (...args) => { requests++; return originalFetch(...args); };
+        api.disableDevMode();
+        const normalHidden = !document.getElementById("followUpShadowPanel");
+        api.enableDevMode();
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+        api.getState().dialogueMode = "quick";
+        await start();
+        await answerPair();
+        const baseline = visibleQuestion();
+        const enabled = await load(report);
+        await start();
+        await answerPair();
+        const withShadow = visibleQuestion();
+        const firstCounts = counts();
+        api.handleStepBack();
+        await api.handleSubmitCustomAnswer(second, []);
+        const replayCounts = counts();
+        await start(baseline.question);
+        await answerPair();
+        const repeatedCounts = counts();
+        await start();
+        await api.handleSubmitCustomAnswer(first, []);
+        api.getState().lastUserCorrectionStage = 3;
+        await api.handleSubmitCustomAnswer(second, []);
+        delete api.getState().lastUserCorrectionStage;
+        const correctionCounts = counts();
+        await start(opening, true);
+        await answerPair();
+        const pilotCounts = counts();
+        const rejected = await load({ ...report, candidate: { ...report.candidate, policyVersion: "wrong-version" } });
+        const stoppedOnInvalid = !document.getElementById("followUpShadowObserved");
+        await load(report);
+        document.getElementById("followUpShadowStop").click();
+        await start();
+        await answerPair();
+        const stopped = !document.getElementById("followUpShadowObserved");
+        const afterStop = visibleQuestion();
+        api.disableDevMode();
+        return { normalHidden, enabled, baseline, withShadow, firstCounts, replayCounts, repeatedCounts,
+          correctionCounts, pilotCounts, rejected, stoppedOnInvalid, stopped, afterStop, requests };
+      } finally {
+        delete api.getState().lastUserCorrectionStage;
+        window.fetch = originalFetch;
+        api.setPrivacyMode("full_local");
+        api.setEngineMode("local");
+      }
+    })()`);
+    assert.equal(shadowFlow.normalHidden, true);
+    assert.match(shadowFlow.enabled, /Gölge modu açık/);
+    assert.match(shadowFlow.baseline.question, /somut bir durumda/);
+    assert.equal(shadowFlow.baseline.sources.length, 2);
+    assert.deepEqual(shadowFlow.withShadow, shadowFlow.baseline);
+    assert.deepEqual(shadowFlow.afterStop, shadowFlow.baseline);
+    for (const field of ["firstCounts", "replayCounts", "repeatedCounts", "correctionCounts", "pilotCounts"]) {
+      assert.deepEqual(shadowFlow[field], [1, 1, 1], field);
+    }
+    assert.match(shadowFlow.rejected, /Gölge modu kapalı/);
+    assert.equal(shadowFlow.stoppedOnInvalid, true);
+    assert.equal(shadowFlow.stopped, true);
+    assert.equal(shadowFlow.requests, 0);
+    console.log("✔ E2E-59: Gölge aday 08.4’ü seçti, gösterilen soru ve dayanaklar aynı kaldı, pilot ve öncelik korundu, ağ isteği çıkmadı");
+
     // An HTTP origin is required to exercise actual Chromium sessionStorage.
     const learningDb = createLocalSqliteD1("e2e-learning");
     learningDb.applyMigrationFile(path.join(REPO_ROOT, "migrations/0002_follow_up_learning_events.sql"));

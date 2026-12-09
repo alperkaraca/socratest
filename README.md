@@ -105,3 +105,14 @@ node learning/train-follow-up-from-events.mjs ../follow-up-events.json 2026-12-0
 - Aday, eğitimde aynı özellik bileşiminde her iki kol da en az beş kez görüldüğünde ve 08.4'ün tahmini yararlılığı en az 3 yüzde puan öndeyse 08.4'ü seçer. Diğer durumlarda mevcut modelin seçimini korur.
 - Üç strateji aynı ayrılmış olaylarda değerlendirilir. Rapor, strateji seçimiyle pilotta gösterilen kol eşleştiğinde gözlenen yararlı oyu kayıtlı seçim olasılığına göre ağırlıklandırır. Bu veri, mevcut modelin eşiği geçtiği ve her iki sorunun da tekrar kontrolünü geçtiği durumları kapsar. Bu aralıkta mevcut model bağlamsal soruyu, 08.4 ise standart soruyu seçer.
 - Sonuç keşif amaçlıdır. Onay ve gönderim soru gösterildikten sonra gerçekleştiği için gönderilen olaylar tüm gösterimleri temsil etmeyebilir. Olay kimliği kişiyi tanımlamadığından, aynı kişinin birden fazla diyaloğunu ayırma tarihinin iki tarafında tanımak mümkün değildir. Rapor otomatik terfi kararı üretmez.
+
+### Sprint 11.4 gölge modu ve geçiş ölçütleri
+
+Geliştirici görünümündeki **Takip sorusu gölge modu** bölümüne 11.3 karşılaştırma JSON’unu yükle. Bu bir inceleme aracıdır. Sayaçlar sayfada kalır, sekme yenilenince sıfırlanır ve **Gölge modu kapat** düğmesiyle temizlenir. Pilot dışındaki her diyalogda iki seçenek de güven ve tekrar kontrollerini geçtiğinde ilk uygun tur sayılır. Öncelikli bir düzeltme, çelişki veya hafıza akışı gölge adayına açılmaz. Sayaçlar gösterilen sorunun ve dayanak panelinin işleyişine katılmaz.
+
+Devreye alma iki aşamalıdır.
+
+1. **Gölgeden kontrollü denemeye.** Sürümü sabitlenmiş adayla en az 100 uygun diyalog incele. Tekrar, öncelik ve gizlilik ihlali sıfır olmalı. Eğitimde desteklenen durumları ve adayın mevcut kararı değiştireceği örnekleri ayrıca incele. Gölge sayaçları aday sorusu gösterilmediği için yararlılık kanıtı vermez.
+2. **Kontrollü denemeden varsayılana.** İki stratejinin uygun olduğu turlarda aday ile mevcut seçimi rastgele karşılaştır. Her kolda en az 50 oy topla. Yararlı oy / gösterim farkı aday lehine en az 5 yüzde puan olmalı ve %95 güven aralığının alt sınırı sıfırın üstünde kalmalı. Tamamlama ve geri alma oranları için kabul sınırlarını deneme başlamadan sabitle. 08.4 karşılaştırmasını 11.3 raporunda ayrıca incele. Son terfi kararı insan incelemesi gerektirir.
+
+Bir tekrar, öncelik veya gizlilik ihlali tespit edilirse kontrollü denemeyi durdur ve mevcut seçiciye dön. Aday geçersiz, kapsama alanı dışında veya devre dışı olduğunda mevcut seçici çalışır. Kontrollü deneme sonrasında yararlılık, tamamlama veya geri alma sonuçları önceden belirlenen sınırları aşarsa mevcut seçiciyi geri yükle. Mevcut seçicinin eşik altındaki 08.4 dönüşü bu süreçte korunur.

@@ -674,6 +674,7 @@
       FOLLOW_UP_LEARNING_CONSENT_VERSION,
       followUpLearningFeatures,
       FOLLOW_UP_MODEL,
+      createFollowUpCandidateSelector,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
@@ -2366,6 +2367,8 @@
 
     function disableDevMode() {
       state.devMode = false;
+      followUpShadow = null;
+      followUpShadowStatus = "";
       state.engineMode = "hybrid";
       try {
         sessionStorage.removeItem("socratest_dev_mode");
@@ -2662,11 +2665,12 @@
             })
           ].filter(Boolean)
         : [];
+      const eligiblePatternCandidates = state.followUpPilot || (state.devMode && followUpShadow)
+        ? adaptiveCandidates.filter(candidate => candidate.kind === "reason_pattern"
+          && pickNonRepeatingQuestion([candidate.question], askedQuestions) === candidate.question)
+        : [];
       const pilotSelection = state.followUpPilot && selectFollowUpPilotCandidate(
-        adaptiveCandidates.filter(candidate => candidate.kind === "reason_pattern"
-          && pickNonRepeatingQuestion([candidate.question], askedQuestions) === candidate.question),
-        state.followUpPilot.assignment,
-        nextStage
+        eligiblePatternCandidates, state.followUpPilot.assignment, nextStage
       );
       const adaptiveQuestion = adaptiveCandidates.length && !pilotSelection
         ? pickNonRepeatingQuestion(adaptiveCandidates.map(candidate => candidate.question), askedQuestions)
@@ -2729,6 +2733,7 @@
       } else {
         state.activeStrategyTurn = null;
       }
+      observeFollowUpShadow(boundNode, eligiblePatternCandidates);
       return boundNode;
     }
 
@@ -4380,6 +4385,76 @@
       state.activeSource = "local";
       showNextDialogueNode(buildLocalNextNode(nextStage, opt), strategyForTurn, nextStage, "local");
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    let followUpShadow = null;
+    let followUpShadowStatus = "";
+
+    function observeFollowUpShadow(node, eligibleCandidates) {
+      const shadow = followUpShadow;
+      if (!state.devMode || !shadow || state.followUpPilot || shadow.lastDialogue === state.dialogueId
+        || eligibleCandidates.length !== 2 || eligibleCandidates[0] !== node.adaptiveFollowUp) return;
+
+      // Observe the delivered model question. / Kullanıcıya çıkan mevcut model sorusunu gözlemle.
+      const followUp = node.adaptiveFollowUp;
+      const { supported, strategy } = shadow.select({
+        reasonType: followUp.reasonType,
+        features: followUpLearningFeatures(followUp.sources.map(source => source.quote))
+      });
+      shadow.lastDialogue = state.dialogueId;
+      shadow.observed++;
+      shadow.supported += Number(supported);
+      shadow.wouldChooseStandard += Number(strategy === "standard");
+    }
+
+    function renderFollowUpShadowPanel() {
+      if (!state.devMode) return "";
+      const shadow = followUpShadow;
+      return `
+        <section id="followUpShadowPanel" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
+          <h3 class="font-semibold">Takip sorusu gölge modu</h3>
+          <label for="followUpShadowFile" class="block">Sprint 11.3 karşılaştırma JSON’u</label>
+          <input type="file" id="followUpShadowFile" accept=".json,application/json" class="block max-w-full">
+          <p>Yalnızca bu sayfada çalışır. Kullanıcıya çıkan soruyu etkilemez.</p>
+          <p id="followUpShadowStatus" role="status">${followUpShadowStatus || "Kapalı"}</p>
+          ${shadow ? `
+            <dl class="space-y-1">
+              <div><dt class="inline">Gözlenen diyalog</dt> · <dd id="followUpShadowObserved" class="inline">${shadow.observed}</dd></div>
+              <div><dt class="inline">Eğitimde desteklenen</dt> · <dd id="followUpShadowSupported" class="inline">${shadow.supported}</dd></div>
+              <div><dt class="inline">Adayın 08.4’ü seçeceği</dt> · <dd id="followUpShadowStandard" class="inline">${shadow.wouldChooseStandard}</dd></div>
+            </dl>
+            <button type="button" id="followUpShadowStop" class="btn-ghost rounded-xl px-3 py-2">Gölge modu kapat</button>
+          ` : ""}
+        </section>
+      `;
+    }
+
+    function bindFollowUpShadowPanel(container) {
+      const fileInput = container.querySelector("#followUpShadowFile");
+      fileInput?.addEventListener("change", async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        let select = null;
+        if (file.size <= 32768) {
+          try {
+            const report = JSON.parse(await file.text());
+            if (report?.schemaVersion === 1 && report.evidence === "submitted_randomized_overlap_only") {
+              select = createFollowUpCandidateSelector(report.candidate);
+            }
+          } catch {
+            // No raw file contents in feedback. / Dosya içeriği hata mesajına eklenmez.
+          }
+        }
+        if (!fileInput.isConnected || fileInput.files?.[0] !== file || !state.devMode) return;
+        followUpShadow = select ? { select, lastDialogue: null, observed: 0, supported: 0, wouldChooseStandard: 0 } : null;
+        followUpShadowStatus = select ? "Gölge modu açık" : "Uyumlu bir 11.3 aday modeli bulunamadı. Gölge modu kapalı.";
+        renderReasoningDrawer();
+      });
+      container.querySelector("#followUpShadowStop")?.addEventListener("click", () => {
+        followUpShadow = null;
+        followUpShadowStatus = "";
+        renderReasoningDrawer();
+      });
     }
 
     const feedbackSessionStorage = (() => {
@@ -6767,6 +6842,7 @@
           ` : ""}
         </details>
         ${renderFollowUpPilotReport()}
+        ${renderFollowUpShadowPanel()}
         ${devPanelHTML}
         ${sadeGraphSummaryHTML}
 
@@ -6797,6 +6873,7 @@
         </div>
       `;
 
+      bindFollowUpShadowPanel(container);
       const exitDevBtn = document.getElementById("exitDevModeBtn");
       const hybridBtn = document.getElementById("modeHybridBtn");
       const localBtn = document.getElementById("modeLocalBtn");
