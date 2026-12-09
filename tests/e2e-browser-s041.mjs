@@ -35,6 +35,7 @@ import { createLocalSqliteD1 } from "./helpers/sqlite-d1-harness.mjs";
 import { handleMemoryApiRequest } from "../src/server/memory-api.js";
 import { buildPilotReportScreen } from "../learning/build-pilot-report-screen.mjs";
 import { createFollowUpPilotMetrics } from "../src/strategy/follow-up-pilot.js";
+import { FOLLOW_UP_LEARNING_STORAGE_KEY } from "../src/strategy/follow-up-learning-events.js";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -3026,6 +3027,7 @@ async function runE2E() {
           const oldFetch = window.fetch;
           const oldRandom = crypto.getRandomValues;
           const readPilot = () => JSON.parse(sessionStorage.getItem("socratest_follow_up_pilot_v1:follow-up-selection-v1"));
+          const readLearning = () => JSON.parse(sessionStorage.getItem(${JSON.stringify(FOLLOW_UP_LEARNING_STORAGE_KEY)}));
           const readOrdinary = () => sessionStorage.getItem("socratest_follow_up_feedback_v1");
           const rating = type => document.querySelector('[data-follow-up-rating="' + type + '"]').click();
           let draws = 0;
@@ -3038,11 +3040,14 @@ async function runE2E() {
             return bytes;
           };
           window.fetch = (...args) => { requests++; return oldFetch(...args); };
-          const start = async (optIn, question = opening) => {
+          const start = async (optIn, question = opening, recordLearning = false) => {
             api.goHome();
             const checkbox = document.getElementById("followUpPilotOptIn");
             const initiallyUnchecked = !checkbox.checked;
             if (optIn) checkbox.click();
+            const learning = document.getElementById("followUpLearningOptIn");
+            if (learning.checked) throw new Error("Öğrenme onayı her diyalogda sıfırlanmalı.");
+            if (recordLearning) learning.click();
             api.setPrivacyMode("full_local");
             api.setEngineMode("local");
             api.getState().dialogueMode = "quick";
@@ -3062,7 +3067,7 @@ async function runE2E() {
             api.finishDialogue();
             const optOutDownload = !!document.getElementById("followUpPilotResultDownload");
             const optOutCopy = !!document.getElementById("followUpPilotResultCopy");
-            await start(true);
+            await start(true, opening, true);
             await api.handleSubmitCustomAnswer("Duruma göre risk değişir, bu yüzden kabul etmem.", []);
             await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
             const belowThreshold = api.getState().currentNode.followUpPilotArm;
@@ -3072,31 +3077,47 @@ async function runE2E() {
             const zeroCopy = !!document.getElementById("followUpPilotResultCopy");
             await start(true, "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?");
             const repeated = await completePair();
-            const beforeFirstEligible = { draws, storage: readPilot() };
+            const beforeFirstEligible = { draws, storage: readPilot(), learning: readLearning() };
 
-            const consentReset = await start(true);
+            const consentReset = await start(true, opening, true);
             const standard = await completePair();
+            const unvotedLearning = readLearning();
+            rating("helpful");
+            const firstLearningVote = readLearning();
+            rating("unhelpful");
+            const changedLearningVote = readLearning();
             rating("helpful");
             api.renderReasoningDrawer();
             const hiddenDuringDialogue = !document.getElementById("followUpPilotReport");
             const ratedStandard = readPilot().standard;
             api.handleStepBack();
             const afterUndo = readPilot().standard;
+            const learningUndo = readLearning();
             nextByte = 0;
             await api.handleSubmitCustomAnswer(second, []);
             const sameArm = api.getState().currentNode.followUpPilotArm;
             const replay = readPilot().standard;
-            await start(true);
+            rating("helpful");
+            const learningReplay = readLearning();
+            api.handleStepBack();
+            await api.handleSubmitCustomAnswer("Bugün otobüste bekleme riski arttı. Bu yüzden kararı erteledim.", []);
+            rating("helpful");
+            const editedReplay = readLearning();
+            api.handleStepBack();
+            await start(true, opening, true);
             const model = await completePair();
             rating("unhelpful");
-            const resultHiddenDuringDialogue = !document.querySelector("#followUpPilotResultDownload, #followUpPilotResultCopy");
+            const resultHiddenDuringDialogue = !document.querySelector("#followUpPilotResultDownload, #followUpPilotResultCopy, [data-follow-up-learning-download]");
             await api.handleSubmitCustomAnswer("Dürüstlük temel bir haktır, bu yüzden gerçeği söylerim.", []);
             api.renderReasoningDrawer();
             const report = document.getElementById("followUpPilotReport");
             const href = report.querySelector("a[download]").getAttribute("href");
             const exported = JSON.parse(decodeURIComponent(href.split(",")[1]));
+            const learningHref = document.querySelector("#philosophicalPortraitResult [data-follow-up-learning-download]").getAttribute("href");
+            const learningExport = JSON.parse(decodeURIComponent(learningHref.split(",")[1]));
             return { unchecked, consentReset, optedOut, optOutDownload, optOutCopy, belowThreshold, zeroReport, zeroCopy, repeated, beforeFirstEligible, standard,
               ratedStandard, afterUndo, sameArm, replay, model, hiddenDuringDialogue, resultHiddenDuringDialogue,
+              unvotedLearning, firstLearningVote, changedLearningVote, learningUndo, learningReplay, editedReplay, learningExport,
               inResult: api.getState().view === "result", exported, draws, requests,
               ordinaryUnchanged: ordinaryBefore === readOrdinary() };
           } finally {
@@ -3216,6 +3237,18 @@ async function runE2E() {
           return document.querySelector("#followUpPilotReport a[download]").href;
         })()`);
         assert.deepEqual(JSON.parse(decodeURIComponent(drawerHref.split(",")[1])), pilotFlow.exported);
+        const aggregateOnly = await evalJs(`(async () => {
+          const api = window.__socratestTestApi;
+          const storageKey = ${JSON.stringify(FOLLOW_UP_LEARNING_STORAGE_KEY)};
+          const before = sessionStorage.getItem(storageKey);
+          document.getElementById("followUpPilotOptIn").click();
+          await api.startDialogue(null, "Bir arkadaşımızı üzmemek için gerçeği saklamak doğru mudur?");
+          await api.handleSubmitCustomAnswer("Dün okulda ciddi zarar doğduğu için bunu önemsiyorum.", []);
+          await api.handleSubmitCustomAnswer("Bugün hastanede bekleme riski arttı. Bu yüzden kararı erteledim.", []);
+          document.querySelector('[data-follow-up-rating="helpful"]').click();
+          return Boolean(api.getState().currentNode.followUpPilotArm) && before === sessionStorage.getItem(storageKey);
+        })()`);
+        assert.equal(aggregateOnly, true);
         return { feedbackFlow, pilotFlow };
       } finally {
         feedbackServer.close();
@@ -3261,7 +3294,7 @@ async function runE2E() {
     assert.equal(pilotFlow.zeroReport.model.exposed + pilotFlow.zeroReport.standard.exposed, 0);
     assert.equal(pilotFlow.zeroCopy, true);
     assert.equal(pilotFlow.repeated.arm, undefined);
-    assert.deepEqual(pilotFlow.beforeFirstEligible, { draws: 0, storage: null });
+    assert.deepEqual(pilotFlow.beforeFirstEligible, { draws: 0, storage: null, learning: null });
     assert.equal(pilotFlow.standard.arm, "standard");
     assert.match(pilotFlow.standard.question, /hangisine öncelik/);
     assert.equal(pilotFlow.model.arm, "model");
@@ -3278,6 +3311,24 @@ async function runE2E() {
     assert.equal(pilotFlow.ordinaryUnchanged, true);
     assert.equal(pilotFlow.draws, 2);
     assert.equal(pilotFlow.requests, 0);
+    const firstEvent = pilotFlow.unvotedLearning.events[0];
+    assert.equal(firstEvent.vote, null);
+    assert.equal(firstEvent.selectedStrategy, "standard");
+    assert.equal(firstEvent.reasonType, "consequence");
+    assert.equal(firstEvent.selectionProbability, 0.5);
+    assert.deepEqual(firstEvent.eligibleStrategies, ["contextual", "standard"]);
+    assert.deepEqual(firstEvent.features, [1, 0, 0, 0, 1]);
+    assert.deepEqual(pilotFlow.firstLearningVote.events, [{ ...firstEvent, vote: "helpful" }]);
+    assert.deepEqual(pilotFlow.changedLearningVote.events, [{ ...firstEvent, vote: "unhelpful" }]);
+    assert.deepEqual(pilotFlow.learningUndo.events, [firstEvent]);
+    assert.deepEqual(pilotFlow.learningReplay.events, [{ ...firstEvent, vote: "helpful" }]);
+    assert.deepEqual(pilotFlow.editedReplay.events, [firstEvent]);
+    assert.equal(pilotFlow.learningExport.events.length, 2);
+    assert.equal(pilotFlow.learningExport.events[1].selectedStrategy, "contextual");
+    assert.equal(pilotFlow.learningExport.events[1].vote, "unhelpful");
+    assert.notEqual(pilotFlow.learningExport.events[1].eventId, firstEvent.eventId);
+    assert(!/Dün okulda|okulda|hastanede|otobüste|Dürüstlük/i.test(JSON.stringify(pilotFlow.learningExport)));
+    console.log("✔ E2E-57: İki kolda metinsiz öğrenme kaydı, ayrı onay, oy değişimi, geri alma ve yeni gerekçenin ayrımı doğrulandı");
     console.log("✔ E2E-51: Pilot onayı, iki rastgele kol, uygunluk, geri alma ve yerel rapor doğrulandı");
 
     const intakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "socratest-pilot-screen-"));

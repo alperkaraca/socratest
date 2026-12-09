@@ -5,6 +5,7 @@ const RATINGS = ["helpful", "unhelpful"];
 const MINIMUM_RATINGS_PER_ARM = 20;
 const STORAGE_PREFIX = "socratest_follow_up_pilot_v1:";
 export const FOLLOW_UP_PILOT_DESIGN = "randomized_first_eligible_follow_up_per_dialogue";
+export const FOLLOW_UP_PILOT_SELECTION_PROBABILITY = 1 / ARMS.length;
 
 function randomArm() {
   return ARMS[globalThis.crypto.getRandomValues(new Uint8Array(1))[0] & 1];

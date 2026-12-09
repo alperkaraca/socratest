@@ -669,6 +669,8 @@
       buildFollowUpQualityReview,
       selectFollowUpPilotCandidate,
       createFollowUpPilotMetrics,
+      createFollowUpLearningEvents,
+      followUpLearningFeatures,
       FOLLOW_UP_MODEL,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
@@ -2131,6 +2133,7 @@
       currentDilemma: null,
       currentNode: null,
       followUpPilotRequested: false,
+      followUpLearningRequested: false,
       followUpPilot: null,
       dialogueMode: "classic", // 'quick' | 'classic' | 'devils_advocate'
       vectors: { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 },
@@ -2734,6 +2737,29 @@
       if (node.followUpPilotArm && !state.followUpPilot.assignment) {
         state.followUpPilot.assignment = { stage: nextStage, arm: node.followUpPilotArm };
         followUpPilotMetrics.expose(node.followUpPilotArm);
+        if (state.followUpPilot.recordLearning) {
+          const followUp = node.adaptiveFollowUp;
+          state.followUpPilot.learningEvent = {
+            id: followUpLearningEvents.recordExposure({
+              policyVersion: FOLLOW_UP_MODEL.version,
+              reasonType: followUp.reasonType,
+              features: followUpLearningFeatures(followUp.sources.map(source => source.quote)),
+              arm: node.followUpPilotArm
+            }),
+            originalFollowUp: followUp
+          };
+        }
+      }
+      const learningEvent = state.followUpPilot?.learningEvent;
+      if (node.followUpPilotArm && learningEvent?.id) {
+        // Undo keeps the first exposure. Only a replay with the same grounds may update its vote.
+        const original = learningEvent.originalFollowUp;
+        const followUp = node.adaptiveFollowUp;
+        if (original.reasonType === followUp.reasonType && original.sources.length === followUp.sources.length
+          && original.sources.every(({ stage, quote }, index) =>
+            stage === followUp.sources[index].stage && quote === followUp.sources[index].quote)) {
+          node.followUpLearningEventId = learningEvent.id;
+        }
       }
       state.currentNode = node;
       updateAxiomBadge();
@@ -3783,8 +3809,11 @@
 
     async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null) {
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
-      state.followUpPilot = state.followUpPilotRequested ? { assignment: null } : null;
+      state.followUpPilot = state.followUpPilotRequested
+        ? { assignment: null, recordLearning: state.followUpLearningRequested }
+        : null;
       state.followUpPilotRequested = false;
+      state.followUpLearningRequested = false;
       state.isLoading = false;
       state.customTopic = cleanCustomTopic;
       state.dialogueId = (continuationPayload && continuationPayload.childDialogueId)
@@ -4357,6 +4386,7 @@
     })();
     const followUpFeedback = createFollowUpFeedback(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
     const followUpPilotMetrics = createFollowUpPilotMetrics(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
+    const followUpLearningEvents = createFollowUpLearningEvents(feedbackSessionStorage);
     const followUpPilotReportFilename = "socratest-soru-pilotu.json";
 
     function followUpPilotReportHref(reportJson) {
@@ -4366,6 +4396,7 @@
     function changeFollowUpVote(node, nextRating) {
       if (node.followUpPilotArm) {
         followUpPilotMetrics.changeVote(node.followUpPilotArm, node.followUpRating, nextRating);
+        if (node.followUpLearningEventId) followUpLearningEvents.changeVote(node.followUpLearningEventId, nextRating);
       } else {
         followUpFeedback.change(followUpFeedbackPath(node.adaptiveFollowUp), node.followUpRating, nextRating);
       }
@@ -4987,6 +5018,16 @@
             <p id="followUpPilotConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
               Uygun bir takip sorusu rastgele seçilir. Katılım ve oy vermek isteğe bağlıdır. Pilot toplamları bu sekmede kalır.
             </p>
+            <div id="followUpLearningConsentBlock" class="mt-2" ${state.followUpPilotRequested ? "" : "hidden"}>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
+                <input id="followUpLearningOptIn" type="checkbox" aria-describedby="followUpLearningConsent"
+                  ${state.followUpLearningRequested ? "checked" : ""} />
+                Bu pilotta öğrenme kaydı oluştur
+              </label>
+              <p id="followUpLearningConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
+                Gerekçe türü, sayısal özellikler, gösterilen soru türü ve oyun bu sekmede tutulur. Yanıt metnin öğrenme kaydına eklenmez.
+              </p>
+            </div>
           </div>
 
           <!-- Manuel Diyalog Konusu / Soru Kutusu -->
@@ -6314,6 +6355,15 @@
       `;
     }
 
+    function renderFollowUpLearningDownload() {
+      const report = followUpLearningEvents.report();
+      if (!report.events.length) return "";
+      return `
+        <a data-follow-up-learning-download href="${followUpPilotReportHref(JSON.stringify(report, null, 2))}"
+          download="socratest-soru-ogrenme.json" class="btn-ghost inline-block rounded-xl px-3 py-2">Öğrenme olaylarını indir</a>
+      `;
+    }
+
     function renderFollowUpPilotResultReport() {
       const reportJson = JSON.stringify(followUpPilotMetrics.report(), null, 2);
       return `
@@ -6329,6 +6379,7 @@
             İnen JSON dosyasını pilot davetine özelden ekle ya da raporu kopyalayıp özel mesajına yapıştır.
             Telefonda dosyayı <strong>Dosyalar → İndirilenler</strong> bölümünde bulabilirsin.
           </p>
+          ${state.followUpPilot.recordLearning ? renderFollowUpLearningDownload() : ""}
           <p id="followUpPilotCopyStatus" role="status" class="text-xs text-left" style="color: var(--ink-secondary);"></p>
           <div id="followUpPilotCopyFallback" hidden>
             <label for="followUpPilotReportText" class="block text-xs mb-1">Pilot raporu (JSON)</label>
@@ -6389,6 +6440,7 @@
             : `İnsan incelemesine hazır. Yararlı oy / gösterim farkı (model − 08.4) ${difference} yüzde puan.`}</p>
           <a href="${followUpPilotReportHref(JSON.stringify(pilotReport, null, 2))}"
             download="${followUpPilotReportFilename}" class="btn-ghost inline-block rounded-full px-3 py-2">Pilot toplamlarını indir</a>
+          ${state.view !== "dialogue" ? renderFollowUpLearningDownload() : ""}
         </details>
       `;
     }
@@ -6906,8 +6958,17 @@
 
       if (state.view === "welcome") {
         main.innerHTML = renderWelcome();
+        const learningOptIn = document.getElementById("followUpLearningOptIn");
         document.getElementById("followUpPilotOptIn").addEventListener("change", event => {
           state.followUpPilotRequested = event.target.checked;
+          document.getElementById("followUpLearningConsentBlock").hidden = !state.followUpPilotRequested;
+          if (!state.followUpPilotRequested) {
+            state.followUpLearningRequested = false;
+            learningOptIn.checked = false;
+          }
+        });
+        learningOptIn.addEventListener("change", event => {
+          state.followUpLearningRequested = state.followUpPilotRequested && event.target.checked;
         });
         const startBtn = document.getElementById("startRandomBtn");
         if (startBtn) startBtn.addEventListener("click", startRandomDialogue);

@@ -271,6 +271,7 @@ export { createFollowUpFeedback, followUpFeedbackPath } from "../strategy/follow
 export { buildFollowUpQualityReview } from "../strategy/follow-up-quality-review.js";
 export { FOLLOW_UP_MODEL } from "../strategy/follow-up-model.js";
 export { selectFollowUpPilotCandidate, createFollowUpPilotMetrics } from "../strategy/follow-up-pilot.js";
+export { createFollowUpLearningEvents, followUpLearningFeatures } from "../strategy/follow-up-learning-events.js";
 
 export function safeUrl(url) {
   if (typeof url !== "string") return "";
