@@ -226,7 +226,8 @@ export function createSprint07KnowledgeController(options = {}) {
     currentTopic = "",
     currentDialogueId = "",
     isFullLocalMode = false,
-    previouslyAskedQuestions = []
+    previouslyAskedQuestions = [],
+    recentScopeQuestions = []
   } = {}) {
     if (!statementText || !String(statementText).trim()) {
       lastKnowledgePlan = null;
@@ -248,6 +249,7 @@ export function createSprint07KnowledgeController(options = {}) {
       privacyPreferences: memResolved.privacyPreferences,
       personalMemoryItems: memResolved.authorizedItems,
       previouslyAskedQuestions,
+      recentScopeQuestions,
       index
     });
 

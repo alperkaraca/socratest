@@ -2196,6 +2196,9 @@ async function runE2E() {
       api.goHome();
       await new Promise(r => setTimeout(r, 60));
 
+      const otherModes = document.getElementById("welcomeMoreOptions");
+      const collapsedInitially = !otherModes.open;
+      otherModes.querySelector("summary").click();
       const welcomeText = document.getElementById("appMain")?.innerText || "";
       const hasStageCountsOnWelcome = welcomeText.includes("3 Aşama") && welcomeText.includes("5 Aşama");
 
@@ -2226,6 +2229,7 @@ async function runE2E() {
 
       return {
         hasStageCountsOnWelcome,
+        collapsedInitially,
         quickMax,
         quickHasOneOfThree: quickProg.includes("1/3") || quickProg.includes("1 / 3") || quickMax === 3,
         classicMax,
@@ -2234,7 +2238,8 @@ async function runE2E() {
         modesSwitched: isSem && isHyb && isFull
       };
     })()`);
-    assert.equal(p0Scenario3.hasStageCountsOnWelcome, true, "Senaryo 3: Başlangıç ekranında mod aşama sayıları görünür olmalı");
+    assert.equal(p0Scenario3.collapsedInitially, true, "Senaryo 3: Diğer modlar başlangıçta kapalı olmalı");
+    assert.equal(p0Scenario3.hasStageCountsOnWelcome, true, "Senaryo 3: Diğer modlar açılınca aşama sayıları görünür olmalı");
     assert.equal(p0Scenario3.quickMax, 3, "Senaryo 3: Hızlı mod 3 aşamalı olmalı");
     assert.equal(p0Scenario3.classicMax, 5, "Senaryo 3: Klasik mod 5 aşamalı olmalı");
     assert.equal(p0Scenario3.deepMax, 7, "Senaryo 3: Derin mod (Şeytanın Avukatı) 7 aşamalı olmalı");
@@ -2379,8 +2384,11 @@ async function runE2E() {
           document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           menuClosedEsc = menu ? menu.classList.contains("hidden") : false;
         }
+        const more = document.getElementById("welcomeMoreOptions");
+        const guidedVisible = Boolean(document.getElementById("startGuidedBtn")?.getBoundingClientRect().height);
+        if (!more.open) more.querySelector("summary").click();
         const welcomeText = document.getElementById("appMain")?.innerText || "";
-        const stageCountsVisible = welcomeText.includes("3 Aşama") && welcomeText.includes("5 Aşama");
+        const stageCountsVisible = guidedVisible && welcomeText.includes("3 Aşama") && welcomeText.includes("5 Aşama");
         return { overflow, toggleVisible, menuOpened, menuItemsAccessible, menuClosedEsc, stageCountsVisible };
       })()`);
     };
@@ -2388,7 +2396,7 @@ async function runE2E() {
     const mob360 = await checkViewport(360, 800);
     assert.equal(mob360.overflow, false, "Senaryo 5 (360px): Yatay taşma olmamalı");
     assert.equal(mob360.toggleVisible && mob360.menuOpened && mob360.menuItemsAccessible && mob360.menuClosedEsc, true, "Senaryo 5 (360px): Mobil menü açılıp tüm öğelere ulaşılabilmeli ve Escape ile kapanmalı");
-    assert.equal(mob360.stageCountsVisible, true, "Senaryo 5 (360px): Aşama sayıları mobilde görünür olmalı");
+    assert.equal(mob360.stageCountsVisible, true, "Senaryo 5 (360px): Giriş ve diğer seçeneklerdeki aşama sayıları mobilde erişilebilir olmalı");
 
     const mob390 = await checkViewport(390, 844);
     assert.equal(mob390.overflow, false, "Senaryo 5 (390px): Yatay taşma olmamalı");
@@ -2502,11 +2510,14 @@ async function runE2E() {
         window.fetch = async (url, options) => {
           if (!String(url).includes("/api/socratest")) return originalFetch(url, options);
           dialogueRequests++;
+          const proposed = dialogueRequests === 1 ? question : question.replace(
+            /“[^”]+”/u, "“Kültürel mirasın insan seçiminden önce geldiği ileri sürülür.”"
+          );
           return Response.json({
             ok: true,
             node: {
               tag: "Kapsam ve istisna sınaması",
-              question,
+              question: proposed,
               options: [{ label: "Kültürel miras hazır anlam sunar." }, { label: "Doğuştan gelen koşullar anlamı sınırlar." }]
             }
           });
@@ -2526,7 +2537,8 @@ async function runE2E() {
           asksForWrittenAnswer,
           dialogueRequests,
           answeredQuestionPreserved: state.transcript[0]?.question === question && state.transcript[0]?.rawText === answer,
-          newQuestion: state.stage === 2 && Boolean(state.currentNode?.question) && state.currentNode.question !== question
+          newQuestion: state.stage === 2 && Boolean(state.currentNode?.question) && state.currentNode.question !== question,
+          avoidsLegacyTemplate: !state.currentNode?.question?.includes("görüşünü kendi ölçütünle")
         };
       } finally {
         window.fetch = originalFetch;
@@ -2541,7 +2553,8 @@ async function runE2E() {
       asksForWrittenAnswer: true,
       dialogueRequests: 2,
       answeredQuestionPreserved: true,
-      newQuestion: true
+      newQuestion: true,
+      avoidsLegacyTemplate: true
     });
     console.log("✔ E2E-45: Hibrit Sartre sorusu şıksız gösterildi; yazılı yanıttan sonra yinelenen soru elendi");
 
@@ -3036,6 +3049,116 @@ async function runE2E() {
     assert.equal(shadowFlow.stopped, true);
     assert.equal(shadowFlow.requests, 0);
     console.log("✔ E2E-59: Gölge aday 08.4’ü seçti, gösterilen soru ve dayanaklar aynı kaldı, pilot ve öncelik korundu, ağ isteği çıkmadı");
+
+    for (const [label, width, height, mobile] of [["masaüstü", 1280, 800, false], ["mobil", 390, 844, true]]) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+      const guided = await evalJs(`(async () => {
+        const api = window.__socratestTestApi;
+        const originalFetch = window.fetch;
+        const previousMock = window.__socratestMockBackend;
+        let requests = 0;
+        const selector = id => document.getElementById(id);
+        const question = () => selector("guidedQuestion")?.textContent.trim();
+        const reason = () => document.querySelector("#adaptiveFollowUpReason blockquote q")?.textContent;
+        const noOverflow = () => document.documentElement.scrollWidth <= innerWidth + 1;
+        const btn = preference => document.querySelector('[data-guided-preference="' + preference + '"]');
+        const submit = text => {
+          const input = selector("customAnswerInput");
+          input.value = text;
+          input.dispatchEvent(new Event("input"));
+          selector("submitCustomBtn").click();
+        };
+        const launch = () => {
+          api.goHome();
+          selector("startGuidedBtn").click();
+        };
+        try {
+          window.__socratestMockBackend = true;
+          window.fetch = async () => { requests++; return Response.json({ ok: false }); };
+          api.setPrivacyMode("hybrid");
+          api.setEngineMode("hybrid");
+          api.getState().dialogueMode = "classic";
+          api.goHome();
+          const more = selector("welcomeMoreOptions");
+          const advancedAccessible = !!more.querySelector("#followUpPilotOptIn") && !!more.querySelector(".domain-start-btn");
+          const startButton = selector("startGuidedBtn");
+          startButton.scrollIntoView({ block: "center", behavior: "instant" });
+          const startRect = startButton.getBoundingClientRect();
+          const startVisible = startRect.width > 0 && startRect.right <= innerWidth && startRect.top >= 0 && startRect.bottom <= innerHeight;
+          launch();
+          const opening = { question: question(), stages: api.getMaxStages(), noOverflow: noOverflow(),
+            directAnswer: !!selector("submitCustomBtn") && !selector("previewDraftBtn") && !selector("privacyModeSelect") };
+          submit("Saklarım çünkü gerçeği duyması ona zarar verir.");
+          const panel = selector("adaptiveFollowUpReason");
+          panel.querySelector("summary").click();
+          const base = question();
+          const initialReason = reason();
+          const editor = selector("customAnswerInput");
+          editor.value = "Henüz göndermediğim yanıt";
+          const labels = [...document.querySelectorAll("[data-guided-preference]")].map(button => button.textContent.trim());
+          const buttonsFit = [...document.querySelectorAll("[data-guided-preference]")].every(button => {
+            const rect = button.getBoundingClientRect();
+            return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth;
+          });
+          btn("example").click();
+          const example = { question: question(), text: selector("guidedFollowUpExample").textContent, visible: !selector("guidedFollowUpExample").hidden };
+          btn("simple").click();
+          const simple = question();
+          const exampleHidden = selector("guidedFollowUpExample").hidden;
+          btn("simple").click();
+          const backToBase = question();
+          btn("deep").click();
+          const deep = question();
+          const sameTurn = panel.open && initialReason === reason() && editor.value === "Henüz göndermediğim yanıt"
+            && api.getState().stage === 2 && api.getState().transcript.length === 1;
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          const next = { question: question(), reason: reason(), answered: api.getState().transcript.at(-1).question,
+            preferenceReset: btn("deep")?.getAttribute("aria-pressed") === "false" };
+          selector("stepBackBtn").click();
+          const undo = { question: question(), pressed: btn("deep")?.getAttribute("aria-pressed") };
+          submit("Söylerim çünkü dürüstlük bir sorumluluktur.");
+          submit("Her kuralın istisnası olabilir.");
+          const finished = api.getState().view === "result" && api.getState().transcript.length === 3;
+          launch();
+          submit("Evet.");
+          const clarification = { question: question(), reason: reason(), controls: !!btn("simple") };
+          const preferredMode = api.getState().dialogueMode;
+          api.goHome();
+          return { advancedAccessible, startVisible, opening, initialReason, base, example, simple, backToBase,
+            exampleHidden, deep, sameTurn, labels, buttonsFit, next, undo, finished, clarification, preferredMode, requests };
+        } finally {
+          window.fetch = originalFetch;
+          window.__socratestMockBackend = previousMock;
+          api.setPrivacyMode("full_local");
+          api.setEngineMode("local");
+        }
+      })()`);
+      assert.equal(guided.advancedAccessible, true, `${label}: Diğer modlar ve pilot erişilebilir olmalı`);
+      assert.equal(guided.startVisible, true, `${label}: Başlangıç düğmesi ekrana sığmalı`);
+      assert.match(guided.opening.question, /arkadaşını üzmemek/);
+      assert.deepEqual({ ...guided.opening, question: null }, { question: null, stages: 3, noOverflow: true, directAnswer: true });
+      assert.deepEqual(guided.labels, ["Örnek ver", "Daha sade sor", "Derinleştir"]);
+      assert.match(guided.initialReason, /zarar verir/);
+      assert.match(guided.base, /sonuç/);
+      assert.equal(guided.example.visible, true);
+      assert.match(guided.example.text, /^Diyelim ki/);
+      assert.equal(guided.exampleHidden && guided.sameTurn && guided.buttonsFit, true);
+      assert.equal(guided.backToBase, guided.base);
+      assert.equal(new Set([guided.base, guided.example.question, guided.simple, guided.deep]).size, 4);
+      assert.match(guided.next.question, /kural/);
+      assert.match(guided.next.reason, /dürüstlük bir sorumluluktur/);
+      assert.equal(guided.next.answered, guided.deep);
+      assert.equal(guided.next.preferenceReset, true);
+      assert.deepEqual(guided.undo, { question: guided.deep, pressed: "true" });
+      assert.equal(guided.finished, true);
+      assert.match(guided.clarification.question, /en önemli neden/);
+      assert.equal(guided.clarification.reason, undefined);
+      assert.equal(guided.clarification.controls, false);
+      assert.equal(guided.preferredMode, "classic");
+      assert.equal(guided.requests, 0);
+      console.log(`✔ E2E-60 (${label}): Sade başlangıç, gerekçeye bağlı üç tercih, taslak, geri alma, portre ve sıfır ağ isteği doğrulandı`);
+    }
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
 
     // An HTTP origin is required to exercise actual Chromium sessionStorage.
     const learningDb = createLocalSqliteD1("e2e-learning");

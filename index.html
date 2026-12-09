@@ -142,6 +142,12 @@
       color: var(--ink);
     }
 
+    [data-guided-preference][aria-pressed="true"] {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--ink);
+    }
+
     @keyframes fadeSlideUp {
       from {
         opacity: 0;
@@ -675,6 +681,8 @@
       followUpLearningFeatures,
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
+      buildGuidedFollowUp,
+      GUIDED_FOLLOW_UP_PREFERENCES,
       followUpFeedbackPath,
       buildDialogueReasoningProfile,
       hasRecurringReasons,
@@ -2182,6 +2190,9 @@
       openEvidenceClaimId: null,
       openCorrectionClaimId: null,
       detailedAnalysisExpanded: false,
+      guidedDialogue: false,
+      welcomeOptionsOpen: false,
+      recentKnowledgeScopeQuestions: [],
       devPortraitInspectorOpen: false,
       lastFocusedElement: null,
       activeLaunchGuard: false,
@@ -2209,7 +2220,7 @@
     };
 
     function canReachBackend() {
-      if (state.privacyMode === "full_local") return false;
+      if (state.privacyMode === "full_local" || (state.guidedDialogue && state.view !== "welcome")) return false;
       if (typeof window !== "undefined" && window.__socratestMockBackend) return state.engineMode === "hybrid";
       return (
         state.engineMode === "hybrid" &&
@@ -2441,16 +2452,20 @@
       return out;
     }
 
+    function getDialogueMode() {
+      return state.guidedDialogue && state.view !== "welcome" ? "quick" : state.dialogueMode;
+    }
+
     function getActiveModeConfig() {
-      return DIALOGUE_MODES.find(m => m.id === state.dialogueMode) || DIALOGUE_MODES[1];
+      return DIALOGUE_MODES.find(m => m.id === getDialogueMode()) || DIALOGUE_MODES[1];
     }
 
     function getMaxStages() {
-      return coreGetMaxStages(state.dialogueMode);
+      return coreGetMaxStages(getDialogueMode());
     }
 
     function getStageMeta(stageNum) {
-      const meta = coreGetStageMeta(state.dialogueMode, stageNum);
+      const meta = coreGetStageMeta(getDialogueMode(), stageNum);
       return { roman: meta.roman, name: meta.name };
     }
 
@@ -2589,8 +2604,9 @@
             memoryController: s06Memory,
             currentTopic: state.customTopic || state.activeDomainLabel || "",
             currentDialogueId: state.dialogueId || "",
-            isFullLocalMode: state.privacyMode === "full_local",
-            previouslyAskedQuestions: getAskedDialogueQuestions()
+            isFullLocalMode: state.guidedDialogue || state.privacyMode === "full_local",
+            previouslyAskedQuestions: getAskedDialogueQuestions(),
+            recentScopeQuestions: state.recentKnowledgeScopeQuestions
           });
           state.lastKnowledgePlan = kPlan;
           if (kPlan && kPlan.knowledgeInfluencedQuestion && kPlan.effectiveStrategy) {
@@ -2657,14 +2673,22 @@
         || ["contradiction_probe", "contradiction_clarification", "elenchus_conflict", "user_correction", "repair_misinterpretation"].includes(
           boundNode.sadeStrategyMeta?.strategyType
         );
-      const adaptiveCandidates = lastAnswer?.isCustom && !hasPriority
-        ? [
-            ...buildPatternGroundedCandidates(state.transcript),
-            buildAnswerGroundedFollowUp(lastAnswer.rawText, {
-              clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
-            })
-          ].filter(Boolean)
-        : [];
+      const canAdapt = lastAnswer?.isCustom && !hasPriority;
+      let adaptiveCandidates = [];
+      if (canAdapt && state.guidedDialogue) {
+        const guided = buildGuidedFollowUp(lastAnswer.rawText);
+        adaptiveCandidates = [guided, {
+          ...guided,
+          question: guided.variants ? "Ne değişirse bu gerekçe karar vermene yetmez?" : "Hangi düşünce kararında en çok rol oynadı?"
+        }];
+      } else if (canAdapt) {
+        adaptiveCandidates = [
+          ...buildPatternGroundedCandidates(state.transcript),
+          buildAnswerGroundedFollowUp(lastAnswer.rawText, {
+            clarifyUnmarked: !boundNode.sadeStrategyMeta && !requiresWrittenExample(lastAnswer.question)
+          })
+        ].filter(Boolean);
+      }
       const eligiblePatternCandidates = state.followUpPilot || (state.devMode && followUpShadow)
         ? adaptiveCandidates.filter(candidate => candidate.kind === "reason_pattern"
           && pickNonRepeatingQuestion([candidate.question], askedQuestions) === candidate.question)
@@ -2682,6 +2706,7 @@
           tag: buildAlignedStageTagForStrategy(nextStage),
           question: adaptiveFollowUp.question,
           adaptiveFollowUp,
+          ...(state.guidedDialogue ? { guidedBase: adaptiveFollowUp } : {}),
           ...(pilotSelection ? { followUpPilotArm: pilotSelection.arm } : {}),
           options: []
         };
@@ -2715,6 +2740,12 @@
           fallbackUsed: Boolean(meta.fallbackUsed || sourceMode === "local_fallback")
         };
         boundNode.sadeStrategyMeta = deliveryRecord;
+        if (meta.strategyType === "knowledge_scope_and_exception_test") {
+          const delivered = deliveryRecord.deliveredQuestionText;
+          state.recentKnowledgeScopeQuestions = [
+            ...state.recentKnowledgeScopeQuestions.filter(question => question !== delivered), delivered
+          ].slice(-3);
+        }
         const history = sade.session?.strategyState?.getState?.()?.previouslyAskedQuestions || [];
         const alreadyRecorded = history.some(q => q.questionId === meta.questionId && q.questionText === deliveryRecord.deliveredQuestionText);
         if (!alreadyRecorded && typeof sade.session?.strategyState?.recordAskedQuestion === "function") {
@@ -2917,6 +2948,7 @@
     }
 
     function openOmegaDraftPreview(overrideText = null, options = {}) {
+      if (state.guidedDialogue) return false;
       const input = document.getElementById("customAnswerInput");
       const text = (typeof overrideText === "string" && overrideText.trim())
         ? overrideText.trim()
@@ -2975,6 +3007,7 @@
         finishDialogue();
         return;
       }
+      if (state.guidedDialogue) return handleSubmitCustomAnswer(text, []);
       // Automatically open or refresh proposition draft so free-text answers never silently bypass confirmation
       if (!state.pendingOmegaDraft || state.pendingOmegaDraft.rawText !== text || state.pendingOmegaDraft.stale) {
         openOmegaDraftPreview(text);
@@ -3817,9 +3850,11 @@
       };
     }
 
-    async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null) {
+    async function startDialogueFlow(preferredDilemma, manualTopicText, continuationPayload = null, { guided = false } = {}) {
+      state.guidedDialogue = guided;
+      if (guided) cancelActiveSemanticRequest();
       const cleanCustomTopic = typeof manualTopicText === "string" ? manualTopicText.trim().slice(0, 260) : "";
-      state.followUpPilot = state.followUpPilotRequested
+      state.followUpPilot = !guided && state.followUpPilotRequested
         ? { assignment: null, recordLearning: state.followUpLearningRequested }
         : null;
       state.followUpPilotRequested = false;
@@ -3886,7 +3921,9 @@
         state.isLoading = true;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
+        const sessionEpoch = state.sessionEpoch;
         const aiNode = await requestHybridNode(1, state.activeDomainLabel);
+        if (sessionEpoch !== state.sessionEpoch || state.view !== "dialogue") return;
         state.isLoading = false;
         if (aiNode) {
           const extractTopicFromTag = (tagStr) => {
@@ -3940,6 +3977,16 @@
       render();
       renderReasoningDrawer();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function startGuidedDialogue() {
+      return startDialogueFlow({
+        id: "guided_honesty",
+        domain: "Dürüstlük ve arkadaşlık",
+        question: "Bir arkadaşını üzmemek için ondan gerçeği saklar mısın?",
+        context: "Ne yapardın? Bir cümleyle nedenini yaz.",
+        options: []
+      }, null, null, { guided: true });
     }
 
     function startRandomDialogue() {
@@ -4165,7 +4212,7 @@
     }
 
     function buildLocalNextNode(nextStage, prevOption) {
-      if (state.dialogueMode === "quick") {
+      if (getDialogueMode() === "quick") {
         if (nextStage === 2) {
           const domAxis = getDominantAxis();
           const exp = STAGE3_EXPERIMENTS[domAxis] || STAGE3_EXPERIMENTS.epistemology;
@@ -4187,7 +4234,7 @@
           options: STAGE5_SYNTHESIS.options
         };
       }
-      if (state.dialogueMode === "devils_advocate" && nextStage >= 5) {
+      if (getDialogueMode() === "devils_advocate" && nextStage >= 5) {
         const domAxis = getDominantAxis();
         const challenge = DEVILS_ADVOCATE[domAxis] || DEVILS_ADVOCATE.default;
         return {
@@ -5064,51 +5111,20 @@
           </h1>
 
           <p class="welcome-intro max-w-xl mx-auto text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-secondary);">
-            Socratest sana her seferinde taze bir felsefi ikilem sunar; verdiğin her yanıtın mantıksal sonuçlarını ve gizli çelişkilerini analiz ederek yeni sorularla kendi felsefi duruşunu inşa etmeni sağlar.
+            Gündelik bir soruyla başla. Ne düşündüğünü yaz, Socrates de yanıtından yola çıkarak bir sonraki soruyu sorsun.
           </p>
 
-          <!-- Diyalog Modu Seçici -->
-          <div class="welcome-modes inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
-            ${DIALOGUE_MODES.map(m => `
-              <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
-                <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
-                <span>${m.label}</span>
-                <span class="opacity-85 text-[10px]">· ${m.sub}</span>
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
-            <button id="startRandomBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>Rastgele Diyaloğa Başla</span>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
+            <button id="startGuidedBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center" aria-describedby="guidedStartHelp">
+              <span>Diyaloğa Başla</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
             <button id="toggleManualBoxBtn" type="button" class="btn-ghost px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2 w-full sm:w-auto justify-center" style="border-color: var(--gold); color: var(--ink);">
               <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
-              <span>Kendi Konunu / Sorunu Sor</span>
+              <span>Kendi Konunu Yaz</span>
             </button>
           </div>
-
-          <div class="max-w-xl mx-auto mb-5 text-left">
-            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
-              <input id="followUpPilotOptIn" type="checkbox" aria-describedby="followUpPilotConsent" ${state.followUpPilotRequested ? "checked" : ""} />
-              Bu diyalogda soru karşılaştırmasına katıl
-            </label>
-            <p id="followUpPilotConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
-              Uygun bir takip sorusu rastgele seçilir. Katılım ve oy vermek isteğe bağlıdır. Pilot toplamları bu sekmede kalır.
-            </p>
-            <div id="followUpLearningConsentBlock" class="mt-2" ${state.followUpPilotRequested ? "" : "hidden"}>
-              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
-                <input id="followUpLearningOptIn" type="checkbox" aria-describedby="followUpLearningConsent"
-                  ${state.followUpLearningRequested ? "checked" : ""} />
-                Bu pilotta öğrenme kaydı oluştur
-              </label>
-              <p id="followUpLearningConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
-                Gerekçe türü, sayısal özellikler, gösterilen soru türü ve oyun bu sekmede tutulur. Yanıt metnin öğrenme kaydına eklenmez.
-              </p>
-            </div>
-          </div>
+          <p id="guidedStartHelp" class="text-xs mb-5" style="color: var(--ink-secondary);">3 soru · Yanıtların tarayıcıda işlenir.</p>
 
           <!-- Manuel Diyalog Konusu / Soru Kutusu -->
           <div id="manualTopicPanel" class="${state.manualBoxOpen ? '' : 'hidden'} marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto mb-8 animate-stage">
@@ -5149,15 +5165,59 @@
             </div>
           </div>
 
-          <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
-              <span class="text-xs uppercase tracking-[0.16em] font-semibold" style="color: var(--ink-muted);">Veya Belirli Bir Konuyla Başla</span>
-              <span id="welcomeModeStageBadge" class="text-xs font-medium" style="color: var(--ink-muted);">${getActiveModeConfig().sub}lı ${getActiveModeConfig().label}</span>
+          <details id="welcomeMoreOptions" class="max-w-2xl mx-auto mb-5" ${state.welcomeOptionsOpen ? "open" : ""}>
+            <summary class="cursor-pointer text-sm font-semibold rounded-xl px-3 py-2" style="color: var(--ink-secondary);">Diğer diyalog seçenekleri</summary>
+            <div class="mt-3">
+              <!-- Diyalog Modu Seçici -->
+              <div class="welcome-modes inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
+                ${DIALOGUE_MODES.map(m => `
+                  <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
+                    <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+                    <span>${m.label}</span>
+                    <span class="opacity-85 text-[10px]">· ${m.sub}</span>
+                  </button>
+                `).join("")}
+              </div>
+
+              <div class="flex justify-center mb-4">
+                <button id="startRandomBtn" type="button" class="btn-ghost px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span>Rastgele Diyaloğa Başla</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="max-w-xl mx-auto mb-5 text-left">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
+                  <input id="followUpPilotOptIn" type="checkbox" aria-describedby="followUpPilotConsent" ${state.followUpPilotRequested ? "checked" : ""} />
+                  Bu diyalogda soru karşılaştırmasına katıl
+                </label>
+                <p id="followUpPilotConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
+                  Uygun bir takip sorusu rastgele seçilir. Katılım ve oy vermek isteğe bağlıdır. Pilot toplamları bu sekmede kalır.
+                </p>
+                <div id="followUpLearningConsentBlock" class="mt-2" ${state.followUpPilotRequested ? "" : "hidden"}>
+                  <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
+                    <input id="followUpLearningOptIn" type="checkbox" aria-describedby="followUpLearningConsent"
+                      ${state.followUpLearningRequested ? "checked" : ""} />
+                    Bu pilotta öğrenme kaydı oluştur
+                  </label>
+                  <p id="followUpLearningConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
+                    Gerekçe türü, sayısal özellikler, gösterilen soru türü ve oyun bu sekmede tutulur. Yanıt metnin öğrenme kaydına eklenmez.
+                  </p>
+                </div>
+              </div>
+
+              <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
+                <div class="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
+                  <span class="text-xs uppercase tracking-[0.16em] font-semibold" style="color: var(--ink-muted);">Veya Belirli Bir Konuyla Başla</span>
+                  <span id="welcomeModeStageBadge" class="text-xs font-medium" style="color: var(--ink-muted);">${getActiveModeConfig().sub}lı ${getActiveModeConfig().label}</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${domainPills}
+                </div>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              ${domainPills}
-            </div>
-          </div>
+          </details>
 
           ${state.devMode ? `
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto text-left">
@@ -5230,11 +5290,56 @@
       `;
     }
 
+    function renderGuidedFollowUpControls(node) {
+      const variants = node.guidedBase?.variants;
+      if (!variants) return "";
+      const asked = getAskedDialogueQuestions();
+      return `
+        <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Takip sorusunu uyarlama">
+          ${GUIDED_FOLLOW_UP_PREFERENCES.map(({ id, label }) => `
+            <button type="button" class="btn-ghost rounded-full px-3 py-2 text-xs sm:text-sm font-semibold disabled:opacity-50"
+              data-guided-preference="${id}" aria-pressed="${node.guidedPreference === id}"
+              ${node.guidedPreference !== id && pickNonRepeatingQuestion([variants[id].question], asked) !== variants[id].question ? "disabled" : ""}>
+              ${label}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function applyGuidedFollowUpPreference(container, button) {
+      const node = state.currentNode;
+      const base = node?.guidedBase;
+      const id = button.dataset.guidedPreference;
+      if (state.view !== "dialogue" || state.isLoading || !button.isConnected || !base?.variants
+        || !Object.hasOwn(base.variants, id)) return;
+      const preference = node.guidedPreference === id ? null : id;
+      const variant = preference ? base.variants[preference] : base;
+      if (pickNonRepeatingQuestion([variant.question], getAskedDialogueQuestions()) !== variant.question) return;
+
+      // Keep the answer draft and the original grounds while rephrasing the current question.
+      // Geçerli soruyu değiştirirken yanıt taslağını ve özgün dayanağı koru.
+      const adaptiveFollowUp = { ...base, ...variant };
+      state.currentNode = { ...node, question: variant.question, adaptiveFollowUp, guidedPreference: preference };
+      container.querySelector("#guidedQuestion").textContent = variant.question;
+      container.querySelector("#guidedFollowUpExplanation").textContent = variant.explanation;
+      const example = container.querySelector("#guidedFollowUpExample");
+      example.textContent = variant.hint || "";
+      example.hidden = !variant.hint;
+      const asked = getAskedDialogueQuestions();
+      for (const choice of container.querySelectorAll("[data-guided-preference]")) {
+        const active = choice.dataset.guidedPreference === preference;
+        const question = base.variants[choice.dataset.guidedPreference].question;
+        choice.setAttribute("aria-pressed", String(active));
+        choice.disabled = !active && pickNonRepeatingQuestion([question], asked) !== question;
+      }
+    }
+
     function renderDialogue() {
       const consReport = computeConsistencyReport();
       const consistency = consReport.score;
       const activeModeCfg = getActiveModeConfig();
-      const totalDisplayStages = state.dialogueMode === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
+      const totalDisplayStages = getDialogueMode() === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
 
       const stepperHTML = activeModeCfg.stages.map((st, idx) => {
         const num = idx + 1;
@@ -5264,9 +5369,9 @@
             <div class="mb-6">
               <div class="flex items-center justify-between gap-2 mb-4">
                 <span class="text-xs font-medium" style="color: var(--ink-muted);">Hibrit motor hazırlanıyor...</span>
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / ${totalDisplayStages}</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}</span>
               </div>
-              <div class="flex items-center justify-between px-1">${stepperHTML}</div>
+              ${state.guidedDialogue ? "" : `<div class="flex items-center justify-between px-1">${stepperHTML}</div>`}
             </div>
 
             <div class="marble-card rounded-3xl p-10 sm:p-12 text-center">
@@ -5363,7 +5468,7 @@
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                     <span>Önceki Adım</span>
                   </button>
-                ` : `
+                ` : state.guidedDialogue ? "" : `
                   <button id="shuffleQuestionBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
                     <i data-lucide="shuffle" class="w-3.5 h-3.5" style="color: var(--terracotta);"></i>
                     <span>Rastgele Soru Değiştir</span>
@@ -5372,33 +5477,38 @@
               </div>
               <div class="flex items-center gap-2 flex-wrap justify-end">
                 ${sourceBadge}
-                ${state.dialogueMode === "devils_advocate" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">Devil's Advocate</span>` : ''}
-                ${state.dialogueMode === "devils_advocate" && state.stage >= 4 ? `
+                ${getDialogueMode() === "devils_advocate" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">Devil's Advocate</span>` : ''}
+                ${getDialogueMode() === "devils_advocate" && state.stage >= 4 ? `
                   <button id="finishEarlyTopBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-all hover:opacity-90 flex items-center gap-1" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
                     <span>Senteze Geç</span>
                     <i data-lucide="arrow-right" class="w-3 h-3"></i>
                   </button>
                 ` : ''}
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">Aşama ${state.stage} / ${totalDisplayStages}</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}</span>
               </div>
             </div>
 
-            <div class="flex items-center justify-between px-1">${stepperHTML}</div>
+            ${state.guidedDialogue ? "" : `<div class="flex items-center justify-between px-1">${stepperHTML}</div>`}
           </div>
 
           ${reflectionHTML}
 
           <div class="marble-card rounded-3xl p-6 sm:p-8 mb-5">
-            <div class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style="color: var(--terracotta);">
+            ${state.guidedDialogue ? "" : `<div class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style="color: var(--terracotta);">
               <span class="w-1.5 h-1.5 rounded-full" style="background: var(--terracotta);"></span>
               <span>${node.tag}</span>
-            </div>
+            </div>`}
 
-            <h2 class="font-serif-display text-2xl sm:text-[32px] font-semibold leading-[1.24] tracking-tight mb-3" style="color: var(--ink);">
+            <h2 ${state.guidedDialogue ? 'id="guidedQuestion" aria-live="polite"' : ""} class="font-serif-display text-2xl sm:text-[32px] font-semibold leading-[1.24] tracking-tight mb-3" style="color: var(--ink);">
               ${escapeHtml(node.question)}
             </h2>
 
             ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(node.context)}</p>` : ''}
+            ${node.guidedBase ? `
+              <p id="guidedFollowUpExample" class="mt-2 text-sm leading-relaxed" style="color: var(--ink-secondary);"
+                ${node.adaptiveFollowUp.hint ? "" : "hidden"}>${escapeHtml(node.adaptiveFollowUp.hint || "")}</p>
+              ${renderGuidedFollowUpControls(node)}
+            ` : ""}
             ${node.adaptiveFollowUp ? `
               <details id="adaptiveFollowUpReason" class="mt-3 text-sm" style="color: var(--ink-secondary);">
                 <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Neden bu soru?</summary>
@@ -5412,10 +5522,10 @@
                   </ul>
                 ` : node.adaptiveFollowUp.quote ? `
                   <blockquote class="mt-2 border-l-2 pl-3" style="border-color: var(--gold);">
-                    <span class="font-semibold">Yanıtındaki gerekçe</span> · “${escapeHtml(node.adaptiveFollowUp.quote)}”
+                    <span class="font-semibold">Yanıtındaki gerekçe</span> · <q>${escapeHtml(node.adaptiveFollowUp.quote)}</q>
                   </blockquote>
                 ` : ''}
-                <p class="mt-2">${escapeHtml(node.adaptiveFollowUp.explanation)}</p>
+                <p ${node.guidedBase ? 'id="guidedFollowUpExplanation"' : ""} class="mt-2">${escapeHtml(node.adaptiveFollowUp.explanation)}</p>
               </details>
             ` : ''}
             ${renderFollowUpFeedback(node)}
@@ -5427,7 +5537,7 @@
 
           <!-- Serbest Tartışma Kutusu -->
           <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
-            ${s07Knowledge.renderDialogueKnowledgeNotesHTML((state.transcript && state.transcript.length ? (state.transcript[state.transcript.length - 1].rawText || state.transcript[state.transcript.length - 1].chosenLabel) : "") || state.customTopic || (state.currentNode && state.currentNode.question) || "", state.lastKnowledgePlan?.knowledgeTurn || null)}
+            ${state.guidedDialogue ? "" : s07Knowledge.renderDialogueKnowledgeNotesHTML((state.transcript && state.transcript.length ? (state.transcript[state.transcript.length - 1].rawText || state.transcript[state.transcript.length - 1].chosenLabel) : "") || state.customTopic || (state.currentNode && state.currentNode.question) || "", state.lastKnowledgePlan?.knowledgeTurn || null)}
             <div class="flex items-center justify-between gap-2 mb-2.5 mt-3">
               <div class="flex items-center gap-2">
                 <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
@@ -5435,7 +5545,7 @@
               </div>
               <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
+            ${state.guidedDialogue ? "" : `<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
               <label for="privacyModeSelect" class="font-medium flex items-center gap-1.5" style="color: var(--ink-secondary);">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--olive);"></i>
                 <span>Gizlilik & Çalışma Modu:</span>
@@ -5452,14 +5562,14 @@
                 : (state.privacyMode === "semantic_local"
                     ? "Semantik Yalnızca Yerel mod: Önerme ayrıştırması tarayıcıda yapılır (sunucuya gitmez); ancak sonraki diyalog sorusu için yanıt hibrit servise gönderilebilir."
                     : "Hibrit mod: Metnin hem önerme netleştirme hem de sonraki Sokratik soru üretimi için sunucuya gönderilebilir.")}
-            </p>
+            </p>`}
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" rows="2" maxlength="280" placeholder="${optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
+              <textarea id="customAnswerInput" aria-label="Yanıtın" rows="2" maxlength="280" placeholder="${state.guidedDialogue && state.stage === 1 ? "Bence … çünkü …" : optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
-                <button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
+                ${state.guidedDialogue ? "" : `<button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
                   <span>Önermeyi Netleştir</span>
-                </button>
+                </button>`}
                 <button id="submitCustomBtn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
                   <span>Yanıtla</span>
                   <i data-lucide="send" class="w-3.5 h-3.5"></i>
@@ -5629,6 +5739,7 @@
             ` : ''}
           </div>
 
+          ${state.guidedDialogue ? "" : `
           ${renderDialogueReasoningProfile()}
 
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
@@ -5645,7 +5756,7 @@
               ` : ''}
             </div>
             <div class="flex items-center gap-3">
-              ${state.dialogueMode === "devils_advocate" && state.stage >= 4 ? `
+              ${getDialogueMode() === "devils_advocate" && state.stage >= 4 ? `
                 <button id="finishEarlyBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-colors" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
                   Senteze Geç →
                 </button>
@@ -5654,7 +5765,7 @@
                 Algoritma analizini gör
               </button>
             </div>
-          </div>
+          </div>`}
         </section>
       `;
     }
@@ -7123,6 +7234,11 @@
         learningOptIn.addEventListener("change", event => {
           state.followUpLearningRequested = state.followUpPilotRequested && event.target.checked;
         });
+        document.getElementById("startGuidedBtn")?.addEventListener("click", startGuidedDialogue);
+        const moreOptions = document.getElementById("welcomeMoreOptions");
+        moreOptions?.addEventListener("toggle", () => {
+          if (moreOptions.isConnected) state.welcomeOptionsOpen = moreOptions.open;
+        });
         const startBtn = document.getElementById("startRandomBtn");
         if (startBtn) startBtn.addEventListener("click", startRandomDialogue);
         const toggleManualBtn = document.getElementById("toggleManualBoxBtn");
@@ -7194,6 +7310,9 @@
         });
       } else if (state.view === "dialogue") {
         main.innerHTML = renderDialogue();
+        main.querySelectorAll("[data-guided-preference]").forEach(button => {
+          button.addEventListener("click", () => applyGuidedFollowUpPreference(main, button));
+        });
         const ratingButtons = main.querySelectorAll("[data-follow-up-rating]");
         const feedbackNode = state.currentNode;
         ratingButtons.forEach(button => {

@@ -269,6 +269,7 @@ export { buildDialogueReasoningProfile, hasRecurringReasons } from "../strategy/
 export { buildPatternGroundedCandidates } from "../strategy/reason-pattern-followup.js";
 export { createFollowUpFeedback, followUpFeedbackPath } from "../strategy/follow-up-feedback.js";
 export { buildFollowUpQualityReview } from "../strategy/follow-up-quality-review.js";
+export { buildGuidedFollowUp, GUIDED_FOLLOW_UP_PREFERENCES } from "../strategy/guided-followup.js";
 export { createFollowUpCandidateSelector } from "../strategy/follow-up-candidate.js";
 export { FOLLOW_UP_MODEL } from "../strategy/follow-up-model.js";
 export { selectFollowUpPilotCandidate, createFollowUpPilotMetrics } from "../strategy/follow-up-pilot.js";

@@ -1,4 +1,4 @@
-import { runKnowledgeReasoningTurn, selectKnowledgeEnhancedSadeStrategy } from "../src/knowledge/knowledge-reasoning.js";
+import { pickNonRepeatingQuestion, runKnowledgeReasoningTurn, selectKnowledgeEnhancedSadeStrategy } from "../src/knowledge/knowledge-reasoning.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -189,13 +189,13 @@ test("P1-1 & P1-2: Normal kullanıcı bağlamında s06Memory.bindEvents, mobil m
 test("P0-1.4: Bilgiye dayalı adaylar ve yedekler tükenince soru tekrarlanmaz", () => {
   const statement = "Yaşamın anlamını insan kendi eylemleri ve seçimleriyle bizzat kurar.";
   const history = [];
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 20; attempt++) {
     const { socraticQuestionTr } = runKnowledgeReasoningTurn(statement, { previouslyAskedQuestions: history });
     if (socraticQuestionTr === null) break;
     assert.ok(!history.includes(socraticQuestionTr), "Geçmişteki bir soru yeniden seçilmemeli");
     history.push(socraticQuestionTr);
   }
-  assert.ok(history.length >= 4 && history.length < 12, "Aday havuzu sonlu olmalı ve birden fazla soru üretmeli");
+  assert.ok(history.length >= 4 && history.length < 20, "Aday havuzu sonlu olmalı ve birden fazla soru üretmeli");
   const baseStrategy = { selected: { strategyType: "clarify_scope", questionText: "Burada temel ilken nedir?" } };
   const plan = selectKnowledgeEnhancedSadeStrategy({ userStatement: statement, baseStrategy, previouslyAskedQuestions: history });
   assert.equal(plan.knowledgeTurn.socraticQuestionTr, null);
@@ -203,4 +203,32 @@ test("P0-1.4: Bilgiye dayalı adaylar ve yedekler tükenince soru tekrarlanmaz",
   assert.equal(plan.knowledgeInfluencedQuestion, false);
   assert.equal(plan.reason, "knowledge_questions_exhausted");
   assert.equal(plan.effectiveStrategy, baseStrategy);
+});
+
+
+test("Kapsam soruları, alıntı değişse bile eski kalıbı tekrar sayar ve yeni diyalogda farklı bir soru önceler", () => {
+  const ending = "görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?";
+  const firstLegacy = `“Sartre, yaşamın anlamını insanın kurduğunu savunur.” ${ending}`;
+  const secondLegacy = `“Mill, başkasına zarar vermeyi özgürlüğün sınırı sayar.” ${ending}`;
+  const evidence = "İyi bir gerekçe ile gözlemin çeliştiği bir durumda hangisini yeniden incelerdin?";
+  assert.equal(pickNonRepeatingQuestion([secondLegacy, evidence], [{ questionText: firstLegacy }]), evidence);
+  assert.equal(pickNonRepeatingQuestion([secondLegacy], []), secondLegacy);
+
+  const subject = "Yaşamın önceden verilmiş hazır bir anlamı olmadığını düşünüyorum.";
+  const first = runKnowledgeReasoningTurn(subject);
+  const restarted = runKnowledgeReasoningTurn(subject, { recentScopeQuestions: [first.socraticQuestionTr] });
+  const continued = runKnowledgeReasoningTurn(subject, { previouslyAskedQuestions: [firstLegacy, first.socraticQuestionTr] });
+  assert.equal(first.strategySelection.strategy.id, "scope_and_exception_test");
+  assert.equal(first.socraticQuestionTr, "Bir gelenekten öğrendiğin bir amaç ne zaman gerçekten senin amacın olur?");
+  assert.equal(restarted.socraticQuestionTr, "İki kişi aynı işi yapıp ona farklı anlamlar yüklüyorsa, bu farkı yaratan nedir?");
+  assert.equal(continued.socraticQuestionTr, restarted.socraticQuestionTr);
+  const third = runKnowledgeReasoningTurn(subject, {
+    recentScopeQuestions: [first.socraticQuestionTr, restarted.socraticQuestionTr]
+  });
+  assert.equal(third.socraticQuestionTr, "Bir bağlılığı sonradan sorgulamak, onun hayatına kattığı anlamı nasıl değiştirir?");
+  assert.equal(continued.externalSafeQuestionTr, continued.socraticQuestionTr);
+  assert.equal(continued.citations[0].verified, true);
+
+  const otherTopic = runKnowledgeReasoningTurn("Rasyonalizm ve ampirizm arasındaki akıl ile deneyim farkı önemlidir.");
+  assert.equal(otherTopic.socraticQuestionTr, evidence);
 });

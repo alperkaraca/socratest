@@ -311,9 +311,38 @@ export function selectKnowledgeSocraticStrategy({ retrieval, admissibleUnits = [
   };
 }
 
+const SCOPE_QUESTIONS = {
+  meaning: [
+    "Bir gelenekten öğrendiğin bir amaç ne zaman gerçekten senin amacın olur?",
+    "İki kişi aynı işi yapıp ona farklı anlamlar yüklüyorsa, bu farkı yaratan nedir?",
+    "Bir bağlılığı sonradan sorgulamak, onun hayatına kattığı anlamı nasıl değiştirir?"
+  ],
+  harm_principle: [
+    "Bir kararın başkalarına dolaylı zarar verdiğini söylemek için neyi bilmen gerekir?",
+    "Küçük etkiler birikip başkalarına zarar verdiğinde sorumluluk kimde olur?"
+  ],
+  rationalism: [
+    "İyi bir gerekçe ile gözlemin çeliştiği bir durumda hangisini yeniden incelerdin?",
+    "Bir düşüncenin doğru göründüğü hâlde gözlemle sınanması gereken bir örnek verebilir misin?"
+  ]
+};
+
+const GENERAL_SCOPE_QUESTIONS = [
+  "Koşullardan hangisi değişirse bu ilke seni farklı bir karara götürür?",
+  "Bu ilkenin yol gösterdiği bir karar ile yetersiz kaldığı bir karar arasında ne fark olur?",
+  "Bu ilkeyi ilk kez duyan birine, hangi durumda uygulanacağını nasıl açıklardın?"
+];
+
+// Treat legacy copies with different citations as the same prompt.
+// Eski soru, başındaki alıntı değişse bile aynı kalıp sayılır.
+const LEGACY_SCOPE_ENDING = "görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu";
+
 export function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestions = []) {
-  const normalize = (question) => String(question || "").normalize("NFKC")
-    .replace(/\s+/gu, " ").replace(/[.?!]+\s*$/u, "").trim().toLocaleLowerCase("tr-TR");
+  const normalize = (question) => {
+    const text = String(question || "").normalize("NFKC")
+      .replace(/\s+/gu, " ").replace(/[.?!]+\s*$/u, "").trim().toLocaleLowerCase("tr-TR");
+    return text.endsWith(LEGACY_SCOPE_ENDING) ? LEGACY_SCOPE_ENDING : text;
+  };
   const askedSet = new Set(
     previouslyAskedQuestions.map(q => normalize(typeof q === "string" ? q : q?.questionText))
   );
@@ -337,7 +366,7 @@ export function pickNonRepeatingQuestion(candidates = [], previouslyAskedQuestio
  * Generate a substantive, proposition-grounded Turkish Socratic question (Pre-Merge Review §10).
  * Avoids generic philosopher-name comparison templates and asks one meaningful question per turn.
  */
-function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, conflictAnalysis, authorizedMemoryItems = [], previouslyAskedQuestions = []) {
+function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, conflictAnalysis, authorizedMemoryItems = [], previouslyAskedQuestions = [], recentScopeQuestions = []) {
   const top = admissibleUnits[0];
   if (!top) {
     return pickNonRepeatingQuestion([
@@ -375,6 +404,21 @@ function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, 
     ], previouslyAskedQuestions);
   }
 
+  if (strategyId === "scope_and_exception_test") {
+    const matchedConcept = retrieval.profile?.detectedConceptIds?.find(
+      concept => top.concepts?.includes(concept) && Object.hasOwn(SCOPE_QUESTIONS, concept)
+    );
+    const concept = matchedConcept || top.concepts?.find(key => Object.hasOwn(SCOPE_QUESTIONS, key));
+    const candidates = [...(SCOPE_QUESTIONS[concept] || []), ...axisCandidates, ...GENERAL_SCOPE_QUESTIONS];
+    // Prefer another option after a restart, while keeping the current dialogue's guards strict.
+    // Yeni diyalogda başka bir soruyu öncele, mevcut diyaloğun tekrar kuralını koru.
+    const ordered = [
+      ...candidates.filter(question => !recentScopeQuestions.includes(question)),
+      ...recentScopeQuestions.filter(question => candidates.includes(question))
+    ];
+    return pickNonRepeatingQuestion(ordered, previouslyAskedQuestions);
+  }
+
   if (axisCandidates.length > 0) {
     return pickNonRepeatingQuestion(axisCandidates, previouslyAskedQuestions);
   }
@@ -395,10 +439,7 @@ function buildKnowledgeGroundedQuestion(strategyId, retrieval, admissibleUnits, 
     ], previouslyAskedQuestions);
   }
 
-  return pickNonRepeatingQuestion([
-    `“${top.statement}” görüşünü kendi ölçütünle sınadığında, bu ilkeyi geçersiz kılabilecek en güçlü karşı örnek ne olurdu?`,
-    ...secondaryUnitCandidates
-  ], previouslyAskedQuestions);
+  return pickNonRepeatingQuestion(secondaryUnitCandidates, previouslyAskedQuestions);
 }
 
 /**
@@ -454,7 +495,8 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     admissibleUnits,
     conflictAnalysis,
     authorizedMemoryItems,
-    options.previouslyAskedQuestions || []
+    options.previouslyAskedQuestions || [],
+    options.recentScopeQuestions
   );
 
   // Always compute a strictly external-only question & rationale with ZERO historical memory
@@ -471,7 +513,8 @@ export function runKnowledgeReasoningTurn(userStatement, options = {}) {
     admissibleUnits,
     conflictAnalysis,
     [],
-    options.previouslyAskedQuestions || []
+    options.previouslyAskedQuestions || [],
+    options.recentScopeQuestions
   );
   const externalSafeRationaleTr = externalOnlyStrategySelection.rationaleTr;
   const containsHistoricalMemory =
@@ -592,6 +635,7 @@ export function selectKnowledgeEnhancedSadeStrategy({
   privacyPreferences = {},
   personalMemoryItems = [],
   previouslyAskedQuestions = [],
+  recentScopeQuestions = [],
   index = null
 } = {}) {
   const knowledgeTurn = runKnowledgeReasoningTurn(userStatement, {
@@ -599,7 +643,8 @@ export function selectKnowledgeEnhancedSadeStrategy({
     topK: 4,
     privacyPreferences,
     personalMemoryItems,
-    previouslyAskedQuestions
+    previouslyAskedQuestions,
+    recentScopeQuestions
   });
 
   const baseType = String(baseStrategy?.selected?.strategyType || baseStrategy?.strategyType || "").toLowerCase();
