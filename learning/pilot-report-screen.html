@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>SocraTest · Pilot raporları</title>
+<style>
+  :root{color-scheme:light;--paper:#f7f6f1;--white:#fffefa;--ink:#23332a;--muted:#536359;--line:#d7ded4;--accent:#26583e;--soft:#e7eee5;--warn:#823825;--warn-bg:#f8e9df}
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,sans-serif}
+  main{max-width:1050px;margin:auto;padding:40px 24px 56px}
+  header{border-bottom:1px solid var(--line);padding-bottom:23px;margin-bottom:24px}
+  .product{color:var(--accent);font-weight:700;letter-spacing:.04em}
+  h1{font:clamp(2.3rem,6vw,4rem)/1.04 Georgia,serif;letter-spacing:-.04em;margin:10px 0}
+  h2{font:1.55rem/1.2 Georgia,serif;margin:0}
+  p{margin:0;color:var(--muted)}
+  .intake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .file-card{background:var(--soft)}
+  label{display:block;font-size:.875rem;font-weight:650;margin:0 0 4px}
+  .hint{font-size:.875rem;margin:8px 0 16px}
+  input,textarea,button,a.download{font:inherit}
+  input[type=text],textarea{display:block;width:100%;border:1px solid #a9bbab;background:var(--white);border-radius:7px;color:var(--ink);padding:8px 10px}
+  textarea{min-height:76px;resize:vertical;font:14px/1.5 ui-monospace,monospace;margin-bottom:12px}
+  .paste-field{margin-top:9px}
+  input[type=file]{max-width:100%;font-size:.875rem}
+  input[type=file]::file-selector-button{font:inherit;margin-right:8px;border:1px solid var(--accent);border-radius:7px;padding:7px 9px;background:var(--white);color:var(--accent);cursor:pointer}
+  button,a.download{border:1px solid var(--accent);border-radius:7px;padding:7px 12px;background:var(--accent);color:white;font-size:.875rem;font-weight:650;cursor:pointer}
+  a.download{text-decoration:none;display:inline-block}
+  button.secondary{background:transparent;color:var(--accent)}
+  button.remove{background:transparent;color:var(--ink);border-color:var(--line);justify-self:end}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid #986229;outline-offset:3px}
+  .panel{margin-top:16px}
+  .section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .summary-state{background:var(--soft);border-radius:8px;padding:9px 11px;color:var(--ink)}
+  .summary-state[data-error=true]{background:var(--warn-bg);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;margin:12px 0 6px}
+  th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+  th:first-child{text-align:left}
+  .records{list-style:none;margin:0;padding:0}
+  .record{display:grid;align-items:start;grid-template-columns:minmax(110px,.8fr) minmax(110px,1fr) minmax(140px,1.45fr) auto;gap:12px;border-top:1px solid var(--line);padding:11px 0}
+  .source,.row-result{overflow-wrap:anywhere;font-size:.875rem}
+  .source{color:var(--muted)}
+  .row-result span{display:block;color:var(--muted)}
+  .row-result[data-state=conflict],.row-result[data-state=invalid]{color:var(--warn)}
+  @media(max-width:680px){
+    main{padding:24px 14px 40px}.intake{grid-template-columns:1fr}.card{padding:15px}
+    .record{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+    .record button{align-self:start}
+  }
+</style>
+<main>
+  <header>
+    <div class="product">SocraTest</div>
+    <h1>Pilot raporları</h1>
+    <p>Bir pilot turunun dosya ve mesaj kayıtlarını birleştir. Raporlar bu sekmede işlenir.</p>
+  </header>
+
+  <div class="intake">
+    <section class="card file-card" aria-labelledby="files-title">
+      <h2 id="files-title">Dosya ekle</h2>
+      <p class="hint" id="files-help">Birden çok JSON veya TXT dosyası seçebilirsin. <strong>T2-001-socratest-soru-pilotu.json</strong> gibi adlandırılan dosyalarda kod otomatik dolar.</p>
+      <input id="files" type="file" accept=".json,.txt,application/json,text/plain" multiple aria-labelledby="files-title" aria-describedby="files-help">
+    </section>
+    <form id="paste-form" class="card" aria-labelledby="paste-title">
+      <h2 id="paste-title">Mesajdan ekle</h2>
+      <div class="paste-field">
+        <label for="paste-code">Katılımcı kodu</label>
+        <input id="paste-code" type="text" required maxlength="64" placeholder="T2-001" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="paste-field">
+        <label for="paste-json">Rapor JSON’u</label>
+        <textarea id="paste-json" required rows="3" spellcheck="false" placeholder="Mesajdaki raporu buraya yapıştır."></textarea>
+      </div>
+      <button type="submit">Kayda ekle</button>
+    </form>
+  </div>
+
+  <section class="card panel" aria-labelledby="summary-title">
+    <div class="section-head">
+      <h2 id="summary-title">Birleşik rapor</h2>
+      <a class="download" id="export" download="socratest-pilot-birlesik.json" hidden>Birleşik JSON’u indir</a>
+    </div>
+    <p class="summary-state" role="status" id="summary-state">Başlamak için dosya veya mesaj ekle.</p>
+    <table id="summary-table" hidden aria-label="Kol başına sonuçlar">
+      <thead><tr><th scope="col">Kol</th><th scope="col">Gösterim</th><th scope="col">Oy</th><th scope="col">Yararlı</th><th scope="col">Yararlı oranı</th></tr></thead>
+      <tbody id="summary-rows"></tbody>
+    </table>
+  </section>
+
+  <section class="card panel" aria-labelledby="records-title">
+    <div class="section-head">
+      <h2 id="records-title">Kayıtlar</h2>
+      <button class="secondary" id="clear" type="button" hidden>Listeyi temizle</button>
+    </div>
+    <p id="records-state">Henüz kayıt eklenmedi.</p>
+    <ul class="records" id="records" aria-label="Eklenen raporlar"></ul>
+  </section>
+</main>
+<!-- PILOT_SCREEN_SCRIPT -->
+</html>

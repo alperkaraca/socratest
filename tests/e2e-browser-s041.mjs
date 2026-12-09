@@ -28,11 +28,13 @@ import net from "node:net";
 import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import http from "node:http";
 import { webcrypto } from "node:crypto";
 import { createLocalSqliteD1 } from "./helpers/sqlite-d1-harness.mjs";
 import { handleMemoryApiRequest } from "../src/server/memory-api.js";
+import { buildPilotReportScreen } from "../learning/build-pilot-report-screen.mjs";
+import { createFollowUpPilotMetrics } from "../src/strategy/follow-up-pilot.js";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -3277,6 +3279,109 @@ async function runE2E() {
     assert.equal(pilotFlow.draws, 2);
     assert.equal(pilotFlow.requests, 0);
     console.log("✔ E2E-51: Pilot onayı, iki rastgele kol, uygunluk, geri alma ve yerel rapor doğrulandı");
+
+    const intakeDir = fs.mkdtempSync(path.join(os.tmpdir(), "socratest-pilot-screen-"));
+    try {
+      const screenPath = path.join(intakeDir, "pilot.html");
+      const reportFile = (arm, vote) => {
+        const metrics = createFollowUpPilotMetrics(null, "follow-up-selection-v1");
+        metrics.expose(arm);
+        metrics.changeVote(arm, null, vote);
+        return JSON.stringify(metrics.report());
+      };
+      const helpful = reportFile("model", "helpful");
+      const unhelpful = reportFile("model", "unhelpful");
+      const standard = reportFile("standard", "helpful");
+      const testFiles = ["T2-001-socratest-soru-pilotu.json", "T2-002-socratest-soru-pilotu.json", "socratest-soru-pilotu.json"]
+        .map(filename => path.join(intakeDir, filename));
+      fs.writeFileSync(screenPath, await buildPilotReportScreen());
+      [helpful, standard, helpful].forEach((text, index) => fs.writeFileSync(testFiles[index], text));
+      const screenUrl = pathToFileURL(screenPath).href;
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+      await cdp.send("Page.navigate", { url: screenUrl });
+      assert(await evalJs(`(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (location.href === ${JSON.stringify(screenUrl)} && document.getElementById("files")) return true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return false;
+      })()`));
+
+      const loadFiles = async files => {
+        const { root } = await cdp.send("DOM.getDocument");
+        const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#files" });
+        await cdp.send("DOM.setFileInputFiles", { nodeId, files });
+        assert(await evalJs(`(async () => {
+          const input = document.getElementById("files");
+          for (let i = 0; i < 60; i++) {
+            if (!input.disabled && input.files.length === 0) return true;
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
+          return false;
+        })()`));
+      };
+      const paste = (code, text) => evalJs(`(() => {
+        document.getElementById("paste-code").value = ${JSON.stringify(code)};
+        document.getElementById("paste-json").value = ${JSON.stringify(text)};
+        document.getElementById("paste-form").requestSubmit();
+      })()`);
+      const intakeState = () => evalJs(`(() => {
+        const link = document.getElementById("export");
+        return { report: link.hidden ? null : JSON.parse(decodeURIComponent(link.href.split(",")[1])),
+          status: document.getElementById("summary-state").textContent,
+          rows: [...document.querySelectorAll(".row-result")].map(node => node.dataset.state),
+          width: innerWidth, client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
+      })()`);
+      await loadFiles(testFiles.slice(0, 2));
+      let state = await intakeState();
+      assert.equal(state.report.intake.uniqueParticipants, 2);
+      assert.equal(state.report.model.helpful, 1);
+      assert.equal(state.report.standard.helpful, 1);
+      assert.equal(state.scroll, state.client);
+
+      await paste("t2-001", helpful);
+      state = await intakeState();
+      assert.deepEqual(state.rows, ["ready", "ready", "duplicate"]);
+      assert.equal(state.report.intake.duplicatesSkipped, 1);
+      await paste("T2-002", unhelpful);
+      await paste("T2-003", "{bozuk");
+      state = await intakeState();
+      assert.deepEqual(state.rows, ["ready", "conflict", "duplicate", "conflict", "invalid"]);
+      assert.match(state.status, /T2-002/);
+      assert.equal(state.report, null);
+
+      await evalJs(`document.querySelectorAll(".record button")[4].click()`);
+      await evalJs(`document.querySelectorAll(".record button")[3].click()`);
+      await loadFiles([testFiles[2]]);
+      state = await intakeState();
+      assert.equal(state.report, null);
+      await evalJs(`(() => {
+        const code = document.querySelectorAll(".record input")[3];
+        code.value = "T2-003";
+        code.dispatchEvent(new Event("input"));
+      })()`);
+      state = await intakeState();
+      assert.equal(state.report.intake.uniqueParticipants, 3);
+      assert.equal(state.report.model.helpful, 2);
+      assert.equal(state.report.intake.duplicatesSkipped, 1);
+
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: intakeDir });
+      const mobile = await intakeState();
+      assert.equal(mobile.width, 390);
+      assert.equal(mobile.scroll, mobile.client);
+      await evalJs(`document.getElementById("export").click()`);
+      const exportedPath = path.join(intakeDir, "socratest-pilot-birlesik.json");
+      for (let i = 0; i < 60 && !fs.existsSync(exportedPath); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      assert.deepEqual(JSON.parse(fs.readFileSync(exportedPath, "utf8")), state.report);
+      await evalJs(`document.getElementById("clear").click()`);
+      assert.deepEqual((await intakeState()).rows, []);
+      console.log("✔ E2E-54: Çevrimdışı pilot ekranında dosya yükleme, mesaj, tekrar, çelişki, kod düzenleme ve JSON indirme doğrulandı");
+    } finally {
+      fs.rmSync(intakeDir, { recursive: true, force: true });
+    }
 
     assert.equal(pageErrors.length, 0, `Sayfa JS hataları oluştu: ${pageErrors.join(" | ")}`);
     assert.equal(consoleErrors.length, 0, `Konsol hataları oluştu: ${consoleErrors.join(" | ")}`);

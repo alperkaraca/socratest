@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "pilot:screen": "node learning/build-pilot-report-screen.mjs",
     "deploy": "wrangler deploy",
     "eval": "node evaluation/run-socratest-eval.mjs --out evaluation/baseline-report.json",
     "eval:symbolic": "node evaluation/run-socratest-eval.mjs --mode symbolic --out evaluation/symbolic-report.json",
@@ -47,6 +48,7 @@
     "eval:knowledge:dialogue": "node evaluation/scientific/knowledge-eval.mjs dialogue"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "wrangler": "^4.171.0"
   }
 }
