@@ -49,7 +49,8 @@ try:
         conn.execute("BEGIN")
         for stmt in payload["statements"]:
             cur = conn.execute(stmt["sql"], stmt.get("params", []))
-            results.append({"meta": {"changes": cur.rowcount}})
+            rows = [dict(row) for row in cur.fetchall()] if cur.description else []
+            results.append({"meta": {"changes": cur.rowcount}, "results": rows})
         conn.commit()
         print(json.dumps({"ok": True, "results": results}))
 except Exception as e:

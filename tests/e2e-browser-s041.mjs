@@ -32,6 +32,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import http from "node:http";
 import { webcrypto } from "node:crypto";
 import { createLocalSqliteD1 } from "./helpers/sqlite-d1-harness.mjs";
+import worker from "../worker.js";
 import { handleMemoryApiRequest } from "../src/server/memory-api.js";
 import { buildPilotReportScreen } from "../learning/build-pilot-report-screen.mjs";
 import { createFollowUpPilotMetrics } from "../src/strategy/follow-up-pilot.js";
@@ -2934,7 +2935,19 @@ async function runE2E() {
     console.log("✔ E2E-49: Varsayılan Model, eşik altında 08.4, dayanaklar, geri alma ve yerel/hibrit akış doğrulandı");
 
     // An HTTP origin is required to exercise actual Chromium sessionStorage.
-    const feedbackServer = http.createServer((request, response) => {
+    const learningDb = createLocalSqliteD1("e2e-learning");
+    learningDb.applyMigrationFile(path.join(REPO_ROOT, "migrations/0002_follow_up_learning_events.sql"));
+    const uploadStatuses = [];
+    const feedbackServer = http.createServer(async (request, response) => {
+      if (request.url === "/api/follow-up-learning") {
+        const body = await Array.fromAsync(request);
+        const result = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, {
+          method: request.method, headers: request.headers, body: Buffer.concat(body)
+        }), { SOCRATEST_DB: learningDb });
+        uploadStatuses.push(result.status);
+        response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
+        return;
+      }
       if (request.url !== "/") {
         response.writeHead(204).end();
         return;
@@ -3231,6 +3244,65 @@ async function runE2E() {
             fs.rmSync(downloadDir, { recursive: true, force: true });
           }
         }
+        const uploadChecks = await evalJs(`(async () => {
+          const api = window.__socratestTestApi;
+          const originalFetch = window.fetch;
+          const requests = [];
+          const findButton = () => document.getElementById("followUpLearningUpload");
+          const findConsent = () => document.getElementById("followUpLearningUploadConsent");
+          const waitFor = async text => {
+            for (let i = 0; i < 80; i++) {
+              if (document.getElementById("appMain").textContent.includes(text)) return true;
+              await new Promise(resolve => setTimeout(resolve, 25));
+            }
+            return false;
+          };
+          try {
+            window.fetch = async (url, options) => {
+              const response = await originalFetch(url, options);
+              if (url !== "/api/follow-up-learning") return response;
+              requests.push({ upload: JSON.parse(options.body), credentials: options.credentials });
+              if (requests.length === 1) throw new TypeError("Simulated lost response");
+              return response;
+            };
+            api.setEngineMode("hybrid");
+            api.setPrivacyMode("hybrid");
+            const initiallyUnchecked = !findConsent().checked && findButton().disabled;
+            findButton().click();
+            const beforeConsent = requests.length;
+            findConsent().click();
+            const oldButton = findButton();
+            api.setPrivacyMode("full_local");
+            oldButton.click();
+            const blockedInFullLocal = !findButton() && !findConsent() && requests.length === 0;
+            api.setPrivacyMode("hybrid");
+            const consentReset = !findConsent().checked && findButton().disabled;
+            findConsent().click();
+            findButton().click();
+            const retryShown = await waitFor("Gönderim doğrulanamadı");
+            const retryRequiresConsent = !findConsent().checked && findButton().disabled;
+            findConsent().click();
+            findButton().click();
+            const success = await waitFor("Öğrenme kaydı alındı.");
+            api.setPrivacyMode("full_local");
+            api.setEngineMode("local");
+            return { initiallyUnchecked, beforeConsent, blockedInFullLocal, consentReset,
+              retryShown, retryRequiresConsent, success, requests };
+          } finally {
+            window.fetch = originalFetch;
+          }
+        })()`);
+        assert.deepEqual(uploadChecks, {
+          initiallyUnchecked: true, beforeConsent: 0, blockedInFullLocal: true, consentReset: true,
+          retryShown: true, retryRequiresConsent: true, success: true,
+          requests: Array.from({ length: 2 }, () => ({
+            upload: { consentVersion: 1, event: pilotFlow.learningExport.events[1] }, credentials: "omit"
+          }))
+        });
+        assert.deepEqual(uploadStatuses, [201, 200]);
+        const { results: learningRows } = await learningDb.prepare("SELECT event_json FROM follow_up_learning_events").all();
+        assert.deepEqual(learningRows.map(row => JSON.parse(row.event_json)), [pilotFlow.learningExport.events[1]]);
+        console.log("✔ E2E-58: Ayrı gönderim onayı, Tamamen Yerel modda sıfır istek ve kayıp yanıttan sonra D1 tekilleştirmesi doğrulandı");
         const drawerHref = await evalJs(`(() => {
           window.__socratestTestApi.goHome();
           window.__socratestTestApi.renderReasoningDrawer();
@@ -3253,6 +3325,7 @@ async function runE2E() {
       } finally {
         feedbackServer.close();
         feedbackServer.closeAllConnections();
+        learningDb.cleanup();
       }
     })();
     assert.equal(feedbackFlow.single, 0);

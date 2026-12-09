@@ -1,7 +1,10 @@
+import { FOLLOW_UP_MODEL } from "./follow-up-model.js";
 import { followUpModelFeatures } from "./follow-up-model-features.js";
 import { FOLLOW_UP_PILOT_DESIGN, FOLLOW_UP_PILOT_SELECTION_PROBABILITY } from "./follow-up-pilot.js";
 
 export const FOLLOW_UP_LEARNING_STORAGE_KEY = "socratest_follow_up_learning_v1";
+export const FOLLOW_UP_LEARNING_ENDPOINT = "/api/follow-up-learning";
+export const FOLLOW_UP_LEARNING_CONSENT_VERSION = 1;
 const FEATURE_VERSION = "follow-up-features-binned-v1";
 const STRATEGY_BY_ARM = { model: "contextual", standard: "standard" };
 const STRATEGIES = Object.values(STRATEGY_BY_ARM);
@@ -37,6 +40,20 @@ function safeEvent(event) {
     selectionProbability: FOLLOW_UP_PILOT_SELECTION_PROBABILITY,
     vote: event.vote
   };
+}
+
+export function validateFollowUpLearningUpload(upload) {
+  if (upload?.consentVersion !== FOLLOW_UP_LEARNING_CONSENT_VERSION
+    || Object.keys(upload).length !== 2) return null;
+  const event = safeEvent(upload.event);
+  if (!event || event.policyVersion !== FOLLOW_UP_MODEL.version
+    || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(event.eventId)
+    || Object.keys(upload.event).length !== Object.keys(event).length
+    || !Object.keys(event).every(key => Object.hasOwn(upload.event, key))
+    || !Array.isArray(upload.event.eligibleStrategies)
+    || upload.event.eligibleStrategies.length !== STRATEGIES.length
+    || !STRATEGIES.every((strategy, index) => upload.event.eligibleStrategies[index] === strategy)) return null;
+  return event;
 }
 
 export function createFollowUpLearningEvents(storage, newId = () => globalThis.crypto?.randomUUID?.()) {
@@ -82,6 +99,9 @@ export function createFollowUpLearningEvents(storage, newId = () => globalThis.c
       if (!event || !VOTES.includes(vote) || event.vote === vote) return;
       event.vote = vote;
       save();
+    },
+    getEvent(eventId) {
+      return safeEvent(events.get(eventId));
     },
     report
   };

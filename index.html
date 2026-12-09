@@ -670,6 +670,8 @@
       selectFollowUpPilotCandidate,
       createFollowUpPilotMetrics,
       createFollowUpLearningEvents,
+      FOLLOW_UP_LEARNING_ENDPOINT,
+      FOLLOW_UP_LEARNING_CONSENT_VERSION,
       followUpLearningFeatures,
       FOLLOW_UP_MODEL,
       followUpFeedbackPath,
@@ -2233,6 +2235,7 @@
       if (state.semanticLocalOnly) {
         // Immediately abort any in-flight Gemini semantic request and invalidate late responses
         cancelActiveSemanticRequest();
+        state.followUpPilot?.learningUpload?.controller?.abort();
         state.semanticRequestSeq += 1;
         if (state.pendingOmegaDraft) {
           state.pendingOmegaDraft.isLoadingSemantic = false;
@@ -2386,6 +2389,8 @@
       try {
         localStorage.setItem("socratest_engine_mode", state.engineMode);
       } catch (e) {}
+      if (state.engineMode === "local") state.followUpPilot?.learningUpload?.controller?.abort();
+      if (state.view === "result") render();
       renderReasoningDrawer();
       showToast(state.engineMode === "hybrid"
         ? "Hibrit AI modu etkin (Gemini + Akılcı Motor)."
@@ -6364,6 +6369,77 @@
       `;
     }
 
+    function canSendFollowUpLearning() {
+      return state.view === "result" && state.privacyMode === "hybrid" && canReachBackend();
+    }
+
+    function renderFollowUpLearningUpload() {
+      const pilot = state.followUpPilot;
+      if (!pilot?.learningEvent?.id || !canSendFollowUpLearning()) return "";
+      const upload = pilot.learningUpload;
+      return `
+        <div class="space-y-2 text-left">
+          ${upload?.complete ? "" : `
+            <label class="flex items-start gap-2 text-xs">
+              <input id="followUpLearningUploadConsent" type="checkbox" ${upload?.controller ? "disabled" : ""}>
+              <span>Bu diyalogdaki gerekçe türünün, sayısal özelliklerin, soru stratejisinin ve varsa oyumun
+                takip sorularını iyileştirmek için SocraTest’e gönderilmesini kabul ediyorum.
+                Soru ve yanıt metni gönderilmez.</span>
+            </label>
+            <button id="followUpLearningUpload" type="button" disabled
+              class="btn-ghost rounded-xl px-3 py-2 text-sm disabled:opacity-50">Öğrenme kaydını gönder</button>
+          `}
+          <p role="status" class="text-xs" style="color: var(--ink-secondary);">${upload?.message || ""}</p>
+        </div>
+      `;
+    }
+
+    function bindFollowUpLearningUpload(container) {
+      const consent = container.querySelector("#followUpLearningUploadConsent");
+      const button = container.querySelector("#followUpLearningUpload");
+      if (!consent || !button) return;
+      consent.addEventListener("change", () => { button.disabled = !consent.checked; });
+      button.addEventListener("click", async () => {
+        const pilot = state.followUpPilot;
+        if (!button.isConnected || !consent.checked || !pilot?.recordLearning || !canSendFollowUpLearning()
+          || pilot.learningUpload?.controller || pilot.learningUpload?.complete) return;
+        const event = followUpLearningEvents.getEvent(pilot.learningEvent?.id);
+        if (!event) return;
+
+        const controller = new AbortController();
+        pilot.learningUpload = { controller, message: "Öğrenme kaydı gönderiliyor…" };
+        render();
+        let message = "Gönderim doğrulanamadı. Kaydı tekrar gönderebilirsin.";
+        let complete = false;
+        try {
+          if (!controller.signal.aborted && canSendFollowUpLearning() && state.followUpPilot === pilot) {
+            const response = await fetch(FOLLOW_UP_LEARNING_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "omit",
+              referrerPolicy: "no-referrer",
+              redirect: "error",
+              signal: controller.signal,
+              body: JSON.stringify({ consentVersion: FOLLOW_UP_LEARNING_CONSENT_VERSION, event })
+            });
+            if (response.status === 200 || response.status === 201) {
+              const { code } = await response.json();
+              complete = code === "recorded" || code === "already_recorded";
+              if (complete) message = "Öğrenme kaydı alındı.";
+            } else if (response.status === 409) {
+              complete = true;
+              message = "Bu olayın ilk gönderilen kaydı saklanıyor.";
+            }
+          }
+        } catch {
+          // The same event ID remains available if the user chooses to send again.
+        } finally {
+          pilot.learningUpload = { complete, message };
+          if (state.followUpPilot === pilot && state.view === "result") render();
+        }
+      });
+    }
+
     function renderFollowUpPilotResultReport() {
       const reportJson = JSON.stringify(followUpPilotMetrics.report(), null, 2);
       return `
@@ -6379,7 +6455,7 @@
             İnen JSON dosyasını pilot davetine özelden ekle ya da raporu kopyalayıp özel mesajına yapıştır.
             Telefonda dosyayı <strong>Dosyalar → İndirilenler</strong> bölümünde bulabilirsin.
           </p>
-          ${state.followUpPilot.recordLearning ? renderFollowUpLearningDownload() : ""}
+          ${state.followUpPilot.recordLearning ? renderFollowUpLearningDownload() + renderFollowUpLearningUpload() : ""}
           <p id="followUpPilotCopyStatus" role="status" class="text-xs text-left" style="color: var(--ink-secondary);"></p>
           <div id="followUpPilotCopyFallback" hidden>
             <label for="followUpPilotReportText" class="block text-xs mb-1">Pilot raporu (JSON)</label>
@@ -7151,6 +7227,7 @@
       } else if (state.view === "result") {
         main.innerHTML = renderResult();
         bindFollowUpPilotResultCopy(main);
+        bindFollowUpLearningUpload(main);
         if (!state.resultRevealDone) {
           runResultCountersAnimation();
         }

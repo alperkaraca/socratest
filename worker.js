@@ -1,6 +1,9 @@
 import { onRequestGet, onRequestPost, onSemanticRequestPost } from "./functions/api/socratest.js";
 import { handleMemoryApiRequest } from "./src/server/memory-api.js";
 
+import { FOLLOW_UP_LEARNING_ENDPOINT } from "./src/strategy/follow-up-learning-events.js";
+import { handleFollowUpLearningUpload } from "./src/server/follow-up-learning-api.js";
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -14,6 +17,9 @@ export default {
       const context = { request, env, ctx };
       if (request.method === "POST") return onSemanticRequestPost(context);
       return new Response("Method Not Allowed", { status: 405 });
+    }
+    if (url.pathname === FOLLOW_UP_LEARNING_ENDPOINT) {
+      return handleFollowUpLearningUpload(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });
