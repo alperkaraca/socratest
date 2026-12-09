@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createFollowUpPilotMetrics, selectFollowUpPilotCandidate } from "../src/strategy/follow-up-pilot.js";
-import { combineFollowUpPilotReports } from "../learning/summarize-follow-up-pilot.mjs";
+import { combineFollowUpPilotReports, combineFollowUpPilotSubmissions } from "../learning/summarize-follow-up-pilot.mjs";
 
 const standard = { kind: "reason_pattern", question: "Önceliğin ne olurdu?" };
 const model = { kind: "reason_pattern", modelVersion: "v1", question: "Bu durumda neyi kontrol ederdin?" };
@@ -79,4 +84,83 @@ test("bağımsız pilot dosyaları yalnızca aynı model sürümü ve geçerli s
   assert.equal(combined.standard.unhelpful, 1);
   assert.throws(() => combineFollowUpPilotReports([first.report(), { ...second.report(), modelVersion: "v2" }]));
   assert.throws(() => combineFollowUpPilotReports([{ ...first.report(), model: { exposed: 0, helpful: 1, unhelpful: 0 } }]));
+});
+
+function exportReport(arm, vote = null, version = "v1") {
+  const pilot = createFollowUpPilotMetrics(null, version);
+  if (arm) {
+    pilot.expose(arm);
+    if (vote) pilot.changeVote(arm, null, vote);
+  }
+  return JSON.stringify(pilot.report());
+}
+
+test("aynı kodun eşdeğer raporu bir kez, farklı kodların aynı raporları ayrı ayrı sayılır", () => {
+  const helpful = exportReport("model", "helpful");
+  const reordered = JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(helpful)).reverse()), null, 2);
+  const result = combineFollowUpPilotSubmissions([
+    { code: "T2-001", text: helpful },
+    { code: " t2-001 ", text: `\`\`\`json\r\n${reordered}\r\n\`\`\`` },
+    { code: "T2-002", text: helpful },
+    { code: "T2-003", text: exportReport("standard") },
+    { code: "T2-004", text: exportReport(null) }
+  ]);
+  assert.equal(result.model.helpful, 2);
+  assert.equal(result.standard.unrated, 1);
+  assert.deepEqual(result.intake, {
+    received: 5, uniqueParticipants: 4, duplicatesSkipped: 1, duplicateParticipantCodes: ["T2-001"]
+  });
+});
+
+test("çelişen, hatalı ve uyumsuz raporlar toplama girmeden durdurulur", () => {
+  const original = { code: "AP01", text: exportReport("model", "helpful") };
+  assert.throws(() => combineFollowUpPilotSubmissions([
+    original, { code: "ap01", text: exportReport("model", "unhelpful") }
+  ]), /AP01.*çelişen/);
+  assert.throws(() => combineFollowUpPilotSubmissions([
+    original, { code: "AP02", text: exportReport("standard", null, "v2") }
+  ]), /model sürümü eşleşmeli/);
+  const changed = JSON.parse(original.text);
+  changed.model.rated = 0;
+  assert.throws(() => combineFollowUpPilotSubmissions([
+    original, { code: "AP02", text: JSON.stringify(changed) }
+  ]), /AP02.*tutarsız/);
+  const alteredSchema = { ...JSON.parse(original.text), schemaVersion: 2 };
+  assert.throws(() => combineFollowUpPilotSubmissions([{ ...original, text: JSON.stringify(alteredSchema) }]), /AP01.*şeması/);
+  assert.throws(() => combineFollowUpPilotSubmissions([{ ...original, text: "Mesaj metni {hatalı}" }]), /AP01.*geçerli JSON/);
+  assert.throws(() => combineFollowUpPilotSubmissions([{ ...original, code: "" }]), /katılımcı kodu/);
+  const multiple = createFollowUpPilotMetrics(null, "v1");
+  multiple.expose("model");
+  multiple.expose("standard");
+  assert.throws(() => combineFollowUpPilotSubmissions([
+    { ...original, text: JSON.stringify(multiple.report()) }
+  ]), /AP01.*en fazla bir soru gösterimi/);
+});
+
+test("komut satırı dosya, mesaj dosyası ve stdin raporunu tek işlemde alır", t => {
+  const temp = mkdtempSync(join(tmpdir(), "socratest-pilot-intake-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("../learning/summarize-follow-up-pilot.mjs", import.meta.url));
+  const download = join(temp, "AP01-socratest-soru-pilotu.json");
+  const secondFile = join(temp, "message.txt");
+  const helpful = exportReport("model", "helpful");
+  writeFileSync(download, helpful);
+  writeFileSync(secondFile, exportReport("standard", "unhelpful"));
+  const run = (args, input) => spawnSync(process.execPath, [script, ...args], { input, encoding: "utf8" });
+
+  const accepted = run([download, "--file", "AP02", secondFile, "--paste", "ap01"], helpful);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const report = JSON.parse(accepted.stdout);
+  assert.equal(report.intake.uniqueParticipants, 2);
+  assert.equal(report.intake.duplicatesSkipped, 1);
+  assert.equal(report.model.helpful, 1);
+  assert.equal(report.standard.unhelpful, 1);
+
+  const conflict = run([download, "--paste", "AP01"], exportReport("model", "unhelpful"));
+  assert.equal(conflict.status, 1);
+  assert.equal(conflict.stdout, "");
+  assert.match(conflict.stderr, /AP01.*çelişen/);
+  assert.match(run([secondFile]).stderr, /--file KOD DOSYA/);
+  assert.match(run(["--file", "AP02", download]).stderr, /kod.*eşleşmeli/);
+  assert.match(run(["--file", "AP02", secondFile, "--file", "AP03", secondFile]).stderr, /iki farklı katılımcı koduyla/);
 });
