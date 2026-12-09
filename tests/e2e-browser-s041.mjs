@@ -3452,6 +3452,72 @@ async function runE2E() {
       assert.match(await evalJs(`document.getElementById("session-restore-status").textContent`), /iptal edildi/);
       assert.deepEqual((await intakeState()).report, state.report);
 
+      // Compare both versions, switch the counted report, then verify the choice is portable.
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await paste("T2-001", unhelpful);
+      assert.equal((await intakeState()).report, null);
+      const compare = await evalJs(`(() => {
+        const cards = [...document.querySelectorAll(".candidate")];
+        return cards.map(card => ({ left:card.getBoundingClientRect().left, top:card.getBoundingClientRect().top, text:card.innerText }));
+      })()`);
+      assert.equal(compare.length, 2);
+      assert.equal(compare[0].top, compare[1].top);
+      assert(compare[0].left < compare[1].left);
+      assert.match(compare[0].text, /(?:^|\n)Yararlı(?=\n|$)/);
+      assert.match(compare[1].text, /Yararlı değil/);
+      assert.match(compare[0].text, /2 eşdeğer kayıt/);
+
+      const choose = index => evalJs(`document.querySelectorAll(".candidate button")[${index}].click()`);
+      await choose(1);
+      const unhelpfulSelected = await intakeState();
+      assert.equal(unhelpfulSelected.report.intake.uniqueParticipants, 3);
+      assert.deepEqual(
+        [unhelpfulSelected.report.model.helpful, unhelpfulSelected.report.model.unhelpful, unhelpfulSelected.report.standard.helpful],
+        [1, 1, 1]
+      );
+      assert.equal(unhelpfulSelected.report.intake.conflictsExcluded, 2);
+      assert.equal(unhelpfulSelected.rows.filter(status => status === "excluded").length, 2);
+      await choose(0);
+      const helpfulSelected = await intakeState();
+      assert.deepEqual(helpfulSelected.report.model, state.report.model);
+      assert.equal(helpfulSelected.report.intake.duplicatesSkipped, 1);
+      await evalJs(`document.querySelector(".comparison .section-head button").click()`);
+      assert.equal((await intakeState()).report, null);
+      await choose(0);
+      await paste("T2-001", standard);
+      assert.equal((await intakeState()).report, null);
+      await choose(2);
+      const switchedArm = await intakeState();
+      assert.equal(switchedArm.report.intake.uniqueParticipants, 3);
+      assert.deepEqual([switchedArm.report.model.rated, switchedArm.report.standard.rated], [1, 2]);
+      assert.equal(switchedArm.report.intake.conflictsExcluded, 3);
+
+      const resolvedDir = fs.mkdtempSync(path.join(intakeDir, "resolved-"));
+      await cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: resolvedDir });
+      await evalJs(`document.getElementById("session-backup").click()`);
+      const resolvedPath = path.join(resolvedDir, "socratest-pilot-oturumu.json");
+      for (let i = 0; i < 60 && !fs.existsSync(resolvedPath); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const resolved = JSON.parse(fs.readFileSync(resolvedPath, "utf8"));
+      assert.equal(resolved.submissions.length, 6);
+      assert.equal(resolved.resolutions[0].code, "T2-001");
+      acceptDialog = true;
+      await evalJs(`document.getElementById("clear").click()`);
+      await dialogResponse;
+      await loadFiles([resolvedPath], "#session-restore");
+      assert.deepEqual((await intakeState()).report, switchedArm.report);
+      await cdp.send("Page.reload");
+      assert(await evalJs(`(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (document.getElementById("session-status")?.textContent.includes("6 kayıt geri geldi")) return true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return false;
+      })()`));
+      assert.deepEqual((await intakeState()).report, switchedArm.report);
+      console.log("✔ E2E-56: Yan yana karşılaştırma, rapor seçimi, oy/kol güncellemesi, geri alma ve yedekten seçim doğrulandı");
+
       await evalJs(`(() => {
         Storage.prototype.setItem = () => { throw new DOMException("Storage full", "QuotaExceededError"); };
       })()`);

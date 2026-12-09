@@ -70,15 +70,16 @@ function normalizeParticipantReport(text) {
   return canonical;
 }
 
-export function inspectFollowUpPilotSubmissions(submissions) {
+export function inspectFollowUpPilotSubmissions(submissions, resolutions = []) {
   const groups = new Map();
-  const rows = submissions.map(({ code, text, readError }) => {
+  const savedChoices = new Map(resolutions.map(resolution => [resolution.code, resolution]));
+  const rows = submissions.map(({ code, text, readError }, index) => {
     let id;
     try {
       id = participantCode(code);
       if (readError) throw new Error(readError);
       const report = normalizeParticipantReport(text);
-      const row = { code: id, report, status: "ready" };
+      const row = { code: id, report, index, status: "ready" };
       const group = groups.get(id) ?? [];
       group.push(row);
       groups.set(id, group);
@@ -90,23 +91,52 @@ export function inspectFollowUpPilotSubmissions(submissions) {
 
   const duplicates = [];
   const conflicts = [];
+  const comparisons = [];
   const distinct = [];
   for (const [code, group] of groups) {
-    if (new Set(group.map(row => JSON.stringify(row.report))).size > 1) {
-      conflicts.push(code);
-      for (const row of group) {
-        row.status = "conflict";
-        row.message = `${code}: Aynı katılımcı için çelişen raporlar var. Son raporu doğrulayıp tek kayıt bırak.`;
-      }
-    } else {
-      distinct.push(group[0].report);
-      if (group.length > 1) duplicates.push(code);
-      for (const row of group.slice(1)) row.status = "duplicate";
+    const byReport = new Map();
+    for (const row of group) {
+      const signature = JSON.stringify(row.report);
+      const equivalent = byReport.get(signature) ?? [];
+      equivalent.push(row);
+      byReport.set(signature, equivalent);
     }
+
+    let kept = group;
+    if (byReport.size > 1) {
+      const candidates = [...byReport.keys()].sort();
+      const saved = savedChoices.get(code);
+      const selection = saved && saved.candidates.length === candidates.length
+        && candidates.every((signature, index) => signature === saved.candidates[index])
+        && byReport.has(saved.selected) ? saved.selected : null;
+      comparisons.push({
+        code, candidates, selection,
+        versions: [...byReport].map(([signature, equivalent]) => ({
+          signature, report: equivalent[0].report, indices: equivalent.map(row => row.index)
+        }))
+      });
+      if (!selection) {
+        conflicts.push(code);
+        for (const row of group) {
+          row.status = "conflict";
+          row.message = `${code}: Aynı katılımcı için çelişen raporlar var. Son raporu doğrulayıp birini seç.`;
+        }
+        continue;
+      }
+      kept = byReport.get(selection);
+      for (const [signature, equivalent] of byReport) {
+        if (signature === selection) continue;
+        for (const row of equivalent) row.status = "excluded";
+      }
+    }
+    distinct.push(kept[0].report);
+    if (kept.length > 1) duplicates.push(code);
+    for (const row of kept.slice(1)) row.status = "duplicate";
   }
 
   const invalidCount = rows.filter(row => row.status === "invalid").length;
   const duplicatesSkipped = rows.filter(row => row.status === "duplicate").length;
+  const excludedCount = rows.filter(row => row.status === "excluded").length;
   let error = rows.find(row => row.message)?.message;
   let summary = null;
   if (!error && distinct.length) {
@@ -117,6 +147,7 @@ export function inspectFollowUpPilotSubmissions(submissions) {
           received: rows.length,
           uniqueParticipants: distinct.length,
           duplicatesSkipped,
+          ...(excludedCount ? { conflictsExcluded: excludedCount } : {}),
           duplicateParticipantCodes: duplicates.sort()
         }
       };
@@ -124,7 +155,7 @@ export function inspectFollowUpPilotSubmissions(submissions) {
       error = exception.message;
     }
   }
-  return { rows, summary, error, conflicts, invalidCount, duplicatesSkipped };
+  return { rows, summary, error, conflicts, comparisons, invalidCount, duplicatesSkipped };
 }
 
 export function combineFollowUpPilotSubmissions(submissions) {

@@ -15,8 +15,11 @@ const sessionStatus = find("session-status");
 const restoreStatus = find("session-restore-status");
 const backupLink = find("session-backup");
 const restoreInput = find("session-restore");
+const comparisonsPanel = find("comparisons-panel");
+const comparisonsList = find("comparisons");
 const decimalPercent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
 const submissions = [];
+let resolutions = [];
 let recordControls = [];
 let reading = false;
 let lastStored = null;
@@ -26,6 +29,7 @@ const states = {
   ready: "Geçerli",
   duplicate: "Tekrar · sayılmadı",
   conflict: "Çelişki",
+  excluded: "Seçimle dışarıda",
   invalid: "Kontrol gerekli"
 };
 
@@ -53,7 +57,9 @@ function loadSession() {
     return;
   }
   try {
-    for (const entry of parsePilotSession(lastStored)) submissions.push(entry);
+    const session = parsePilotSession(lastStored);
+    for (const entry of session.submissions) submissions.push(entry);
+    resolutions = session.resolutions;
     reportSessionStatus(`Kayıtlı oturum açıldı. ${submissions.length} kayıt geri geldi.`);
   } catch {
     unreadableSession = true;
@@ -71,7 +77,7 @@ function saveSession({ replacing = false } = {}) {
       reportSessionStatus("Tarayıcıdaki oturum değişti. Bu sekmedeki kayıtları yedekle veya ekranı yeniden aç.", true);
       return false;
     }
-    const saved = serializePilotSession(submissions);
+    const saved = serializePilotSession(submissions, resolutions);
     localStorage.setItem(PILOT_SESSION_KEY, saved);
     lastStored = saved;
     unreadableSession = false;
@@ -99,8 +105,9 @@ function renderSummary({ summary, error, invalidCount, conflicts }) {
     summaryState.textContent = `Toplam bekliyor. ${problems.join(". ")}.`;
   } else if (error) summaryState.textContent = error;
   else if (summary) {
-    const { uniqueParticipants, duplicatesSkipped } = summary.intake;
-    summaryState.textContent = `${uniqueParticipants} katılımcı birleştirildi. ${duplicatesSkipped} tekrar atlandı. Model sürümü: ${summary.modelVersion}.`;
+    const { uniqueParticipants, duplicatesSkipped, conflictsExcluded } = summary.intake;
+    const exclusionNote = conflictsExcluded ? ` Seçimle ${conflictsExcluded} kayıt toplam dışında kaldı.` : "";
+    summaryState.textContent = `${uniqueParticipants} katılımcı birleştirildi. ${duplicatesSkipped} tekrar atlandı.${exclusionNote} Model sürümü: ${summary.modelVersion}.`;
   } else summaryState.textContent = "Başlamak için dosya veya mesaj ekle.";
 
   summaryTable.hidden = exportLink.hidden = reading || !summary;
@@ -122,9 +129,69 @@ function renderSummary({ summary, error, invalidCount, conflicts }) {
   exportLink.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(summary, null, 2));
 }
 
-function refreshReports() {
-  const analysis = inspectFollowUpPilotSubmissions(submissions);
+function renderComparisons(comparisons, focusedCode) {
+  comparisonsPanel.hidden = !comparisons.length;
+  const fragment = document.createDocumentFragment();
+  let focusAfter;
+  for (const { code, candidates, selection, versions } of comparisons) {
+    const group = element("section", "", "comparison");
+    const header = element("div", "", "section-head");
+    const heading = element("h3", code);
+    heading.tabIndex = -1;
+    if (code === focusedCode) focusAfter = heading;
+    header.append(heading);
+    const select = selected => {
+      resolutions = resolutions.filter(choice => choice.code !== code);
+      if (selected) resolutions.push({ code, candidates, selected });
+      refreshReports({ save: true, focusedCode: code });
+    };
+    if (selection) {
+      const undo = element("button", "Seçimi geri al", "secondary");
+      undo.type = "button";
+      undo.disabled = reading;
+      undo.addEventListener("click", () => select(null));
+      header.append(undo);
+    }
+    group.append(header);
+
+    const grid = element("div", "", "comparison-grid");
+    for (const { signature, report, indices } of versions) {
+      const chosen = signature === selection;
+      const card = element("div", "", "candidate");
+      card.dataset.selected = String(chosen);
+      const arm = report.model.exposed ? report.model : report.standard;
+      const label = report.model.exposed ? "Model" : report.standard.exposed ? "08.4" : "Gösterim yok";
+      const vote = arm.helpful ? "Yararlı" : arm.unhelpful ? "Yararlı değil" : "Oy yok";
+      const sources = indices.map(index => submissions[index].source);
+      card.append(
+        element("h4", label),
+        element("p", vote),
+        element("p", `Model sürümü: ${report.modelVersion}`),
+        element("p", [...new Set(sources)].join(", ")),
+        ...(indices.length > 1 ? [element("p", `${indices.length} eşdeğer kayıt`)] : [])
+      );
+      const choice = element("button", chosen ? "Toplama dahil" : "Bu raporu tut");
+      choice.type = "button";
+      choice.disabled = chosen || reading;
+      choice.setAttribute("aria-label", `${choice.textContent}: ${code}, ${label}, ${vote}, ${report.modelVersion}`);
+      choice.addEventListener("click", () => select(signature));
+      card.append(choice);
+      grid.append(card);
+    }
+    group.append(grid);
+    fragment.append(group);
+  }
+  comparisonsList.replaceChildren(fragment);
+  focusAfter?.focus();
+}
+
+function refreshReports({ save = false, replacing = false, focusedCode } = {}) {
+  const analysis = inspectFollowUpPilotSubmissions(submissions, resolutions);
+  resolutions = analysis.comparisons
+    .filter(comparison => comparison.selection)
+    .map(({ code, candidates, selection }) => ({ code, candidates, selected: selection }));
   renderSummary(analysis);
+  renderComparisons(analysis.comparisons, focusedCode);
   clearButton.hidden = !submissions.length || reading;
   backupLink.hidden = !submissions.length || reading;
   restoreInput.disabled = reading;
@@ -140,9 +207,10 @@ function refreshReports() {
     }
     remove.setAttribute("aria-label", `${submissions[index].code || index + 1} kaydını kaldır`);
   }
+  return save && saveSession({ replacing });
 }
 
-function render(updatedRecord) {
+function render(updatedRecord, options) {
   const fragment = document.createDocumentFragment();
   let focusAfter;
   recordControls = [];
@@ -158,15 +226,13 @@ function render(updatedRecord) {
     const status = element("div", "", "row-result");
     code.addEventListener("input", () => {
       entry.code = code.value;
-      saveSession();
-      refreshReports();
+      refreshReports({ save: true });
     });
     const remove = element("button", "Kaldır", "remove");
     remove.type = "button";
     remove.addEventListener("click", () => {
       submissions.splice(index, 1);
-      saveSession();
-      render(submissions[Math.min(index, submissions.length - 1)]);
+      render(submissions[Math.min(index, submissions.length - 1)], { save: true });
       if (!submissions.length) filesInput.focus();
     });
     if (entry === updatedRecord) focusAfter = code;
@@ -175,8 +241,9 @@ function render(updatedRecord) {
     fragment.append(record);
   }
   records.replaceChildren(fragment);
-  refreshReports();
+  const saved = refreshReports(options);
   focusAfter?.focus();
+  return saved;
 }
 
 filesInput.addEventListener("change", async () => {
@@ -197,8 +264,7 @@ filesInput.addEventListener("change", async () => {
   reading = false;
   filesInput.disabled = false;
   filesInput.value = "";
-  saveSession();
-  render(incoming.find(entry => !entry.code));
+  render(incoming.find(entry => !entry.code), { save: true });
 });
 
 find("paste-form").addEventListener("submit", event => {
@@ -206,21 +272,19 @@ find("paste-form").addEventListener("submit", event => {
   submissions.push({ code: codeInput.value, source: "Yapıştırılan JSON", text: pasteInput.value });
   codeInput.value = "";
   pasteInput.value = "";
-  saveSession();
-  render();
+  render(undefined, { save: true });
   codeInput.focus();
 });
 
 clearButton.addEventListener("click", () => {
   if (!window.confirm("Bu ekranın kayıtlı oturumu temizlensin mi?")) return;
   submissions.length = 0;
-  saveSession();
-  render();
+  render(undefined, { save: true });
   filesInput.focus();
 });
 
 backupLink.addEventListener("click", () => {
-  backupLink.href = "data:application/json;charset=utf-8," + encodeURIComponent(serializePilotSession(submissions));
+  backupLink.href = "data:application/json;charset=utf-8," + encodeURIComponent(serializePilotSession(submissions, resolutions));
 });
 
 restoreInput.addEventListener("change", async () => {
@@ -230,18 +294,18 @@ restoreInput.addEventListener("change", async () => {
   filesInput.disabled = true;
   restoreStatus.hidden = true;
   refreshReports();
+  let restoredCount = null;
   try {
     const restored = parsePilotSession(await file.text());
+    const count = restored.submissions.length;
     if ((submissions.length || unreadableSession)
-      && !window.confirm(`Bu yedekte ${restored.length} kayıt var. Ekrandaki oturum değiştirilsin mi?`)) {
+      && !window.confirm(`Bu yedekte ${count} kayıt var. Ekrandaki oturum değiştirilsin mi?`)) {
       restoreStatus.textContent = "Geri yükleme iptal edildi.";
     } else {
       submissions.length = 0;
-      for (const entry of restored) submissions.push(entry);
-      const saved = saveSession({ replacing: true });
-      restoreStatus.textContent = saved
-        ? `${restored.length} kayıt geri yüklendi.`
-        : `${restored.length} kayıt bu sekmeye geri yüklendi. Kapatmadan önce bir yedek indir.`;
+      for (const entry of restored.submissions) submissions.push(entry);
+      resolutions = restored.resolutions;
+      restoredCount = count;
     }
   } catch (error) {
     restoreStatus.textContent = error.message;
@@ -250,7 +314,12 @@ restoreInput.addEventListener("change", async () => {
     reading = false;
     restoreInput.value = "";
     filesInput.disabled = false;
-    render();
+    const saved = render(undefined, { save: restoredCount !== null, replacing: true });
+    if (restoredCount !== null) {
+      restoreStatus.textContent = saved
+        ? `${restoredCount} kayıt geri yüklendi.`
+        : `${restoredCount} kayıt bu sekmeye geri yüklendi. Kapatmadan önce bir yedek indir.`;
+    }
   }
 });
 

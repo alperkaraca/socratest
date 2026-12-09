@@ -49,6 +49,15 @@
   .source{color:var(--muted)}
   .row-result span{display:block;color:var(--muted)}
   .row-result[data-state=conflict],.row-result[data-state=invalid]{color:var(--warn)}
+  .comparison{padding:12px 0 16px;border-top:1px solid var(--line)}
+  .comparison:last-child{padding-bottom:0}
+  .comparison h3,.candidate h4{font-size:1rem;margin:0;overflow-wrap:anywhere}
+  .comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .candidate{border:1px solid var(--line);border-radius:9px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .candidate[data-selected=true]{border-color:var(--accent);background:var(--soft)}
+  .candidate p{font-size:.875rem;overflow-wrap:anywhere}
+  .candidate button{margin-top:auto;text-align:left}
+  button:disabled{cursor:default}
   @media(max-width:680px){
     main{padding:24px 14px 40px}.intake{grid-template-columns:1fr}.card{padding:15px}
     .record{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -105,6 +114,12 @@
       <thead><tr><th scope="col">Kol</th><th scope="col">Gösterim</th><th scope="col">Oy</th><th scope="col">Yararlı</th><th scope="col">Yararlı oranı</th></tr></thead>
       <tbody id="summary-rows"></tbody>
     </table>
+  </section>
+
+  <section class="card panel" id="comparisons-panel" aria-labelledby="comparisons-title" hidden>
+    <h2 id="comparisons-title">Çelişen raporlar</h2>
+    <p class="hint">Aynı katılımcının raporlarını karşılaştır. Toplama girecek raporu seç.</p>
+    <div id="comparisons"></div>
   </section>
 
   <section class="card panel" aria-labelledby="records-title">
