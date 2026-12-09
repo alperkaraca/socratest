@@ -3059,6 +3059,7 @@ async function runE2E() {
             const optedOut = await completePair();
             api.finishDialogue();
             const optOutDownload = !!document.getElementById("followUpPilotResultDownload");
+            const optOutCopy = !!document.getElementById("followUpPilotResultCopy");
             await start(true);
             await api.handleSubmitCustomAnswer("Duruma göre risk değişir, bu yüzden kabul etmem.", []);
             await api.handleSubmitCustomAnswer("Zamanla risk azaldığı için tekrar düşünürüm.", []);
@@ -3066,6 +3067,7 @@ async function runE2E() {
             api.finishDialogue();
             const zeroExport = document.getElementById("followUpPilotResultDownload");
             const zeroReport = JSON.parse(decodeURIComponent(zeroExport.getAttribute("href").split(",")[1]));
+            const zeroCopy = !!document.getElementById("followUpPilotResultCopy");
             await start(true, "Bu iki sonucun da mümkün olduğu somut bir durumda kararını vermeden önce neyi kontrol ederdin?");
             const repeated = await completePair();
             const beforeFirstEligible = { draws, storage: readPilot() };
@@ -3085,13 +3087,13 @@ async function runE2E() {
             await start(true);
             const model = await completePair();
             rating("unhelpful");
-            const resultHiddenDuringDialogue = !document.getElementById("followUpPilotResultDownload");
+            const resultHiddenDuringDialogue = !document.querySelector("#followUpPilotResultDownload, #followUpPilotResultCopy");
             await api.handleSubmitCustomAnswer("Dürüstlük temel bir haktır, bu yüzden gerçeği söylerim.", []);
             api.renderReasoningDrawer();
             const report = document.getElementById("followUpPilotReport");
             const href = report.querySelector("a[download]").getAttribute("href");
             const exported = JSON.parse(decodeURIComponent(href.split(",")[1]));
-            return { unchecked, consentReset, optedOut, optOutDownload, belowThreshold, zeroReport, repeated, beforeFirstEligible, standard,
+            return { unchecked, consentReset, optedOut, optOutDownload, optOutCopy, belowThreshold, zeroReport, zeroCopy, repeated, beforeFirstEligible, standard,
               ratedStandard, afterUndo, sameArm, replay, model, hiddenDuringDialogue, resultHiddenDuringDialogue,
               inResult: api.getState().view === "result", exported, draws, requests,
               ordinaryUnchanged: ordinaryBefore === readOrdinary() };
@@ -3102,6 +3104,10 @@ async function runE2E() {
         })()`);
         assert.equal(pilotFlow.inResult, true);
         assert.equal(pilotFlow.resultHiddenDuringDialogue, true);
+        await cdp.send("Browser.grantPermissions", {
+          origin: new URL(feedbackOrigin).origin,
+          permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"]
+        });
         for (const [label, width, height, mobile] of [
           ["masaüstü", 1280, 800, false], ["mobil", 390, 844, true]
         ]) {
@@ -3151,6 +3157,53 @@ async function runE2E() {
             })()`);
             assert.deepEqual(attachment, { name: link.name, contents: jsonText });
             console.log(`✔ E2E-52 (${label}): Sonuçtan gerçek JSON indirme ve dosyayı ek olarak seçme doğrulandı`);
+
+            const copy = await evalJs(`(async () => {
+              const button = document.getElementById("followUpPilotResultCopy");
+              const status = document.getElementById("followUpPilotCopyStatus");
+              const fallback = document.getElementById("followUpPilotCopyFallback");
+              const report = document.getElementById("followUpPilotReportText");
+              const rect = button.getBoundingClientRect();
+              button.click();
+              for (let i = 0; i < 60 && button.disabled; i++) {
+                await new Promise(resolve => setTimeout(resolve, 25));
+              }
+              return { text: await navigator.clipboard.readText(), status: status.textContent,
+                hidden: fallback.hidden, inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
+                sameReport: report.value === await navigator.clipboard.readText() };
+            })()`);
+            assert.equal(copy.text, jsonText);
+            assert.equal(copy.hidden, true);
+            assert.equal(copy.inViewport, true);
+            assert.equal(copy.sameReport, true);
+            assert.match(copy.status, /Rapor kopyalandı/);
+
+            const fallback = await evalJs(`(async () => {
+              const descriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+              Object.defineProperty(navigator, "clipboard", { configurable: true,
+                value: ${mobile} ? undefined : { writeText: () => Promise.reject(new DOMException("Blocked", "NotAllowedError")) } });
+              const button = document.getElementById("followUpPilotResultCopy");
+              const status = document.getElementById("followUpPilotCopyStatus");
+              const panel = document.getElementById("followUpPilotCopyFallback");
+              const report = document.getElementById("followUpPilotReportText");
+              try {
+                button.click();
+                for (let i = 0; i < 60 && button.disabled; i++) {
+                  await new Promise(resolve => setTimeout(resolve, 25));
+                }
+                return { shown: !panel.hidden, focused: document.activeElement === report, status: status.textContent,
+                  readOnly: report.readOnly, selected: report.value.slice(report.selectionStart, report.selectionEnd) };
+              } finally {
+                if (descriptor) Object.defineProperty(navigator, "clipboard", descriptor);
+                else delete navigator.clipboard;
+              }
+            })()`);
+            assert.equal(fallback.shown, true);
+            assert.equal(fallback.focused, true);
+            assert.equal(fallback.readOnly, true);
+            assert.equal(fallback.selected, jsonText);
+            assert.match(fallback.status, /Aşağıdaki raporu seçip kopyalayabilirsin/);
+            console.log(`✔ E2E-53 (${label}): Gerçek pano ve elle kopyalama, indirilen JSON ile aynı`);
           } finally {
             fs.rmSync(downloadDir, { recursive: true, force: true });
           }
@@ -3200,9 +3253,11 @@ async function runE2E() {
     assert.equal(pilotFlow.consentReset, true);
     assert.equal(pilotFlow.optedOut.arm, undefined);
     assert.equal(pilotFlow.optOutDownload, false);
+    assert.equal(pilotFlow.optOutCopy, false);
     assert.match(pilotFlow.optedOut.question, /somut bir durumda/);
     assert.equal(pilotFlow.belowThreshold, undefined);
     assert.equal(pilotFlow.zeroReport.model.exposed + pilotFlow.zeroReport.standard.exposed, 0);
+    assert.equal(pilotFlow.zeroCopy, true);
     assert.equal(pilotFlow.repeated.arm, undefined);
     assert.deepEqual(pilotFlow.beforeFirstEligible, { draws: 0, storage: null });
     assert.equal(pilotFlow.standard.arm, "standard");

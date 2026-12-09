@@ -4359,8 +4359,8 @@
     const followUpPilotMetrics = createFollowUpPilotMetrics(feedbackSessionStorage, FOLLOW_UP_MODEL.version);
     const followUpPilotReportFilename = "socratest-soru-pilotu.json";
 
-    function followUpPilotReportHref(report) {
-      return `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(report, null, 2))}`;
+    function followUpPilotReportHref(reportJson) {
+      return `data:application/json;charset=utf-8,${encodeURIComponent(reportJson)}`;
     }
 
     function changeFollowUpVote(node, nextRating) {
@@ -6050,7 +6050,7 @@
                 <h1 id="portraitMainTitle" class="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--ink);">
                   ${escapeHtml(portrait.portraitTitle)}
                 </h1>
-                ${state.followUpPilot ? renderFollowUpPilotResultDownload() : ""}
+                ${state.followUpPilot ? renderFollowUpPilotResultReport() : ""}
                 <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
                   ${escapeHtml(portrait.portraitSummary)}
                 </p>
@@ -6314,17 +6314,54 @@
       `;
     }
 
-    function renderFollowUpPilotResultDownload() {
+    function renderFollowUpPilotResultReport() {
+      const reportJson = JSON.stringify(followUpPilotMetrics.report(), null, 2);
       return `
         <div class="space-y-2">
-          <a id="followUpPilotResultDownload" href="${followUpPilotReportHref(followUpPilotMetrics.report())}"
-            download="${followUpPilotReportFilename}" aria-describedby="followUpPilotShareHelp"
-            class="btn-primary inline-block rounded-xl px-4 py-3 text-sm font-semibold">Pilot raporunu indir</a>
+          <div class="flex flex-wrap justify-center gap-2 sm:justify-start">
+            <a id="followUpPilotResultDownload" href="${followUpPilotReportHref(reportJson)}"
+              download="${followUpPilotReportFilename}" aria-describedby="followUpPilotShareHelp"
+              class="btn-primary inline-block rounded-xl px-4 py-3 text-sm font-semibold">Pilot raporunu indir</a>
+            <button id="followUpPilotResultCopy" type="button" aria-describedby="followUpPilotShareHelp"
+              class="btn-ghost rounded-xl px-4 py-3 text-sm font-semibold">Raporu kopyala</button>
+          </div>
           <p id="followUpPilotShareHelp" class="text-xs leading-relaxed" style="color: var(--ink-secondary);">
-            İnen JSON dosyasını pilot davetine özelden ekle. Telefonda dosyayı <strong>Dosyalar → İndirilenler</strong> bölümünde bulabilirsin.
+            İnen JSON dosyasını pilot davetine özelden ekle ya da raporu kopyalayıp özel mesajına yapıştır.
+            Telefonda dosyayı <strong>Dosyalar → İndirilenler</strong> bölümünde bulabilirsin.
           </p>
+          <p id="followUpPilotCopyStatus" role="status" class="text-xs text-left" style="color: var(--ink-secondary);"></p>
+          <div id="followUpPilotCopyFallback" hidden>
+            <label for="followUpPilotReportText" class="block text-xs mb-1">Pilot raporu (JSON)</label>
+            <textarea id="followUpPilotReportText" readonly rows="6" dir="ltr" aria-describedby="followUpPilotCopyStatus"
+              class="w-full rounded-xl border p-2 text-xs font-mono text-left"
+              style="background: var(--bg); border-color: var(--border); color: var(--ink);">${escapeHtml(reportJson)}</textarea>
+          </div>
         </div>
       `;
+    }
+
+    function bindFollowUpPilotResultCopy(container) {
+      const button = container.querySelector("#followUpPilotResultCopy");
+      if (!button) return;
+      const status = container.querySelector("#followUpPilotCopyStatus");
+      const fallback = container.querySelector("#followUpPilotCopyFallback");
+      const report = container.querySelector("#followUpPilotReportText");
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        status.textContent = "";
+        try {
+          await navigator.clipboard.writeText(report.value);
+          fallback.hidden = true;
+          status.textContent = "Rapor kopyalandı. Pilot davetine özel mesaj olarak yapıştırabilirsin.";
+        } catch {
+          fallback.hidden = false;
+          status.textContent = "Otomatik kopyalama kullanılamadı. Aşağıdaki raporu seçip kopyalayabilirsin.";
+          report.focus();
+          report.select();
+        } finally {
+          button.disabled = false;
+        }
+      });
     }
 
     function renderFollowUpPilotReport() {
@@ -6350,7 +6387,7 @@
           <p>${difference === null
             ? `İnsan incelemesi için her kolda en az ${pilotReport.minimumRatingsPerArm} oy gerekiyor.`
             : `İnsan incelemesine hazır. Yararlı oy / gösterim farkı (model − 08.4) ${difference} yüzde puan.`}</p>
-          <a href="${followUpPilotReportHref(pilotReport)}"
+          <a href="${followUpPilotReportHref(JSON.stringify(pilotReport, null, 2))}"
             download="${followUpPilotReportFilename}" class="btn-ghost inline-block rounded-full px-3 py-2">Pilot toplamlarını indir</a>
         </details>
       `;
@@ -7052,6 +7089,7 @@
         }
       } else if (state.view === "result") {
         main.innerHTML = renderResult();
+        bindFollowUpPilotResultCopy(main);
         if (!state.resultRevealDone) {
           runResultCountersAnimation();
         }
