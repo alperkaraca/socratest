@@ -84,3 +84,24 @@ cp .dev.vars.example .dev.vars
 # .dev.vars dosyasının içine kendi GEMINI_API_KEY değerinizi yazın
 npx wrangler pages dev .
 ```
+
+## 5. Takip sorusu adayını öğrenme kayıtlarıyla değerlendirme
+
+Sprint 11.3, Sprint 11.2'nin metinsiz ve açık onaylı D1 kayıtlarından bir aday eğitir. Aday, her strateji için bir yararlılık olasılığı tahmin eder. İşlem yereldir ve raporu standart çıktıya yazar.
+
+Karşılaştırma başlangıcını sonuçlara bakmadan önce belirle ve sonraki denemelerde aynı ayırma tarihini koru. Aşağıdaki örnek, Sprint 11.2 tablosu bulunan yerel D1'den okur. Dışa aktarımı ve raporu repo dışında sakla.
+
+```bash
+./node_modules/.bin/wrangler d1 execute SOCRATEST_DB --local --json \
+  --command 'SELECT event_id, consent_version, event_json, received_at FROM follow_up_learning_events' \
+  > ../follow-up-events.json
+
+node learning/train-follow-up-from-events.mjs ../follow-up-events.json 2026-12-09T00:00:00.000Z \
+  > ../follow-up-comparison.json
+```
+
+- Eğitim yalnızca ayırma tarihinden önce D1'e ulaşan geçerli olayları kullanır. Tam o anda ve sonrasında gelen olaylar karşılaştırmaya ayrılır. Aynı olayın birebir kopyası bir kez sayılır. Çelişen olay, metin alanı, geçersiz onay veya beklenmeyen sürüm ve seçim olasılığı işlemi durdurur.
+- Eğitim ve karşılaştırma verilerinin her birinde iki kol için de en az 50 oy gerekir. Oy vermeden gönderilen kayıtlar gösterim olarak raporlanır. Eğitim hedefi gönderilen olay başına yararlı oy gelmesidir. Oy vermeyenler ayrı sayılır ve bu hedefe yararlı oy eklemez.
+- Aday, eğitimde aynı özellik bileşiminde her iki kol da en az beş kez görüldüğünde ve 08.4'ün tahmini yararlılığı en az 3 yüzde puan öndeyse 08.4'ü seçer. Diğer durumlarda mevcut modelin seçimini korur.
+- Üç strateji aynı ayrılmış olaylarda değerlendirilir. Rapor, strateji seçimiyle pilotta gösterilen kol eşleştiğinde gözlenen yararlı oyu kayıtlı seçim olasılığına göre ağırlıklandırır. Bu veri, mevcut modelin eşiği geçtiği ve her iki sorunun da tekrar kontrolünü geçtiği durumları kapsar. Bu aralıkta mevcut model bağlamsal soruyu, 08.4 ise standart soruyu seçer.
+- Sonuç keşif amaçlıdır. Onay ve gönderim soru gösterildikten sonra gerçekleştiği için gönderilen olaylar tüm gösterimleri temsil etmeyebilir. Olay kimliği kişiyi tanımlamadığından, aynı kişinin birden fazla diyaloğunu ayırma tarihinin iki tarafında tanımak mümkün değildir. Rapor otomatik terfi kararı üretmez.
