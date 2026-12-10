@@ -2279,33 +2279,43 @@
       return null;
     }
 
-    function sendSadeBrainSignal({ moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null } = {}) {
-      if (!canReachBackend() || !moveType || !toneRegister) return;
+    async function sendSadeBrainSignal({ signalId = null, moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null } = {}) {
+      if (!canReachBackend()) return { ok: false, status: "local_only" };
+      if (!moveType || !toneRegister) return { ok: false, status: "invalid" };
+      const resolvedId = signalId || generateBrainUuidV4();
       try {
-        fetch(SADE_BRAIN_ENDPOINT, {
+        const r = await fetch(SADE_BRAIN_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           keepalive: true,
           body: JSON.stringify({
-            signalId: generateBrainUuidV4(),
+            signalId: resolvedId,
             moveType,
             toneRegister,
             sourceMode: sourceMode === "gemini" ? "gemini" : "local",
             guidedPreference: guidedPreference || null,
             feedback: feedback || null
           })
-        }).then(r => {
-          if (r && r.ok) {
-            if (state.sadeBrainStats) {
-              state.sadeBrainStats = {
-                ...state.sadeBrainStats,
-                totalSignals: (Number(state.sadeBrainStats.totalSignals) || 0) + 1
-              };
-            }
-            if (state.drawerOpen) renderReasoningDrawer();
+        });
+        if (r && r.ok) {
+          let code = r.status === 201 ? "recorded" : "updated";
+          try {
+            const payload = await r.json();
+            if (payload && typeof payload.code === "string") code = payload.code;
+          } catch (_) {}
+          if (code === "recorded" && state.sadeBrainStats) {
+            state.sadeBrainStats = {
+              ...state.sadeBrainStats,
+              totalSignals: (Number(state.sadeBrainStats.totalSignals) || 0) + 1
+            };
           }
-        }).catch(() => {});
-      } catch (_) {}
+          if (state.drawerOpen) renderReasoningDrawer();
+          return { ok: true, status: code === "updated" ? "updated" : "synced", signalId: resolvedId };
+        }
+        return { ok: false, status: "failed", signalId: resolvedId };
+      } catch (_) {
+        return { ok: false, status: "failed", signalId: resolvedId };
+      }
     }
 
     function recordSadeTurnExperience({ answerText = "", strategy = null, sourceMode = "local", moveBrief = null } = {}) {
@@ -2319,6 +2329,8 @@
               strategy: strategy || null,
               guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
               learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+              experienceStore: state.sadeExperience,
+              brainModel: SADE_BRAIN_MODEL,
               tensionsDetected: state.tensionsDetected,
               formalFindings: state.formalFindings
             })
@@ -2326,6 +2338,7 @@
         if (brief?.longRangeTension) {
           state.lastLongRangeTension = brief.longRangeTension;
         }
+        const signalId = generateBrainUuidV4();
         const moveType = brief?.moveType || "clarify_basis";
         const toneRegister = brief?.toneRegister || "balanced";
         const normalizedSource = sourceMode === "gemini" ? "gemini" : "local";
@@ -2337,12 +2350,13 @@
         }, typeof localStorage !== "undefined" ? localStorage : null);
         const guidedPreference = state.guidedDialogue ? state.guidedDialoguePreference : null;
         sendSadeBrainSignal({
+          signalId,
           moveType,
           toneRegister,
           sourceMode: normalizedSource,
           guidedPreference
         });
-        return { moveType, toneRegister, sourceMode: normalizedSource, guidedPreference };
+        return { signalId, moveType, toneRegister, sourceMode: normalizedSource, guidedPreference };
       } catch (_) {
         return null;
       }
@@ -2855,6 +2869,8 @@
           strategy: strategyForTurn?.selected || null,
           guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
           learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+          experienceStore: state.sadeExperience,
+          brainModel: SADE_BRAIN_MODEL,
           currentEffects: lastAnswer.effects || null,
           tensionsDetected: state.tensionsDetected,
           formalFindings: state.formalFindings
@@ -3692,6 +3708,8 @@
                 strategy: effectiveStrategy,
                 guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
                 learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+                experienceStore: state.sadeExperience,
+                brainModel: SADE_BRAIN_MODEL,
                 tensionsDetected: state.tensionsDetected,
                 formalFindings: state.formalFindings
               })
@@ -4760,12 +4778,18 @@
       if (nextRating && nextRating !== prevRating) {
         const mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null);
         if (mappedFeedback) {
-          const meta = node.sadeTurnMeta || {
-            moveType: node.adaptiveFollowUp?.moveType || "clarify_basis",
-            toneRegister: node.adaptiveFollowUp?.toneRegister || "balanced",
-            sourceMode: state.activeSource === "gemini" ? "gemini" : "local",
-            guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
-          };
+          if (!node.sadeTurnMeta) {
+            node.sadeTurnMeta = {
+              signalId: generateBrainUuidV4(),
+              moveType: node.adaptiveFollowUp?.moveType || "clarify_basis",
+              toneRegister: node.adaptiveFollowUp?.toneRegister || "balanced",
+              sourceMode: state.activeSource === "gemini" ? "gemini" : "local",
+              guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+            };
+          } else if (!node.sadeTurnMeta.signalId) {
+            node.sadeTurnMeta.signalId = generateBrainUuidV4();
+          }
+          const meta = node.sadeTurnMeta;
           state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
             moveType: meta.moveType,
             toneRegister: meta.toneRegister,
@@ -4773,7 +4797,8 @@
             preference: meta.guidedPreference,
             feedback: mappedFeedback
           }, typeof localStorage !== "undefined" ? localStorage : null);
-          sendSadeBrainSignal({
+          return sendSadeBrainSignal({
+            signalId: meta.signalId,
             moveType: meta.moveType,
             toneRegister: meta.toneRegister,
             sourceMode: meta.sourceMode,
@@ -4782,6 +4807,7 @@
           });
         }
       }
+      return Promise.resolve({ ok: false, status: "local_only" });
     }
 
     function handleStepBack() {
@@ -5596,7 +5622,7 @@
               <span>Kendi Konunu Yaz</span>
             </button>
           </div>
-          <p id="guidedStartHelp" class="text-xs mb-5" style="color: var(--ink-secondary);">3 soru · Yanıtların tarayıcıda işlenir.</p>
+          <p id="guidedStartHelp" class="text-xs mb-5" style="color: var(--ink-secondary);">${state.privacyMode !== "full_local" ? "3 soru · Hibrit mod: soru ve portre için yapay zekâ servisine iletilir (gizlilikten yerel moda geçebilirsin)." : "3 soru · Yerel mod: yanıtların yalnızca bu tarayıcıda işlenir."}</p>
           ${state.rememberedGuidedPreference ? renderGuidedPreferenceMemory() : ""}
 
           <!-- Manuel Diyalog Konusu / Soru Kutusu -->
@@ -5885,7 +5911,12 @@
       const consReport = computeConsistencyReport();
       const consistency = consReport.score;
       const activeModeCfg = getActiveModeConfig();
-      const totalDisplayStages = getDialogueMode() === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
+      const baseDisplayStages = getDialogueMode() === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
+      const isExtraDeepeningTurn = Boolean(state.adaptiveDeepeningUsed && state.stage > baseDisplayStages);
+      const totalDisplayStages = Math.max(baseDisplayStages, state.stage);
+      const stageCounterLabel = isExtraDeepeningTurn
+        ? "Ek Derinleşme Turu"
+        : `${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}`;
 
       const stepperHTML = activeModeCfg.stages.map((st, idx) => {
         const num = idx + 1;
@@ -5915,7 +5946,7 @@
             <div class="mb-6">
               <div class="flex items-center justify-between gap-2 mb-4">
                 <span class="text-xs font-medium" style="color: var(--ink-muted);">Hibrit motor hazırlanıyor...</span>
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">${stageCounterLabel}</span>
               </div>
               ${state.guidedDialogue ? "" : `<div class="flex items-center justify-between px-1">${stepperHTML}</div>`}
             </div>
@@ -6030,7 +6061,7 @@
                     <i data-lucide="arrow-right" class="w-3 h-3"></i>
                   </button>
                 ` : ''}
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}</span>
+                <span class="text-xs font-medium" style="color: var(--ink-muted);">${stageCounterLabel}</span>
               </div>
             </div>
 
@@ -7933,9 +7964,31 @@
           button.addEventListener("click", () => {
             if (state.isLoading || state.currentNode !== feedbackNode) return;
             const nextRating = button.dataset.followUpRating;
-            changeFollowUpVote(feedbackNode, nextRating);
+            const syncPromise = changeFollowUpVote(feedbackNode, nextRating);
             ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
-            document.getElementById("followUpFeedbackStatus").textContent = canReachBackend() ? "Geri bildirimin SADE'nin gelişimine (metinsiz) kaydedildi." : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+            const statusEl = document.getElementById("followUpFeedbackStatus");
+            if (statusEl) {
+              statusEl.textContent = canReachBackend()
+                ? "Cihazda kaydedildi · SADE havuzuna iletiliyor..."
+                : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+            }
+            if (syncPromise && typeof syncPromise.then === "function") {
+              syncPromise.then(res => {
+                if (state.currentNode !== feedbackNode) return;
+                const liveStatus = document.getElementById("followUpFeedbackStatus");
+                if (!liveStatus) return;
+                if (res?.status === "synced" || res?.status === "updated") {
+                  liveStatus.textContent = res.status === "updated"
+                    ? "Cihazda ve SADE havuzunda güncellendi (metinsiz)."
+                    : "Cihazda ve SADE havuzunda kaydedildi (metinsiz).";
+                } else if (res?.status === "failed") {
+                  liveStatus.textContent = "Cihazda kaydedildi · Sunucuya iletilemedi.";
+                } else {
+                  liveStatus.textContent = "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+                }
+                if (state.drawerOpen) renderReasoningDrawer();
+              });
+            }
             renderReasoningDrawer();
           });
         });

@@ -11,6 +11,7 @@
  */
 import { readExplicitReason } from "./answer-grounded-followup.js";
 import { detectLongRangeTension } from "./dialectical-tension.js";
+import { SADE_BRAIN_MODEL, scoreMoveWithBrain } from "./sade-brain-model.js";
 
 const STOP_WORDS = new Set([
   "ama", "ancak", "aslında", "ayrıca", "bazı", "belki", "ben", "bence", "beni", "benim",
@@ -119,7 +120,9 @@ export function buildSocraticMoveBrief({
   learnedHint = null,
   currentEffects = null,
   tensionsDetected = [],
-  formalFindings = []
+  formalFindings = [],
+  experienceStore = null,
+  brainModel = SADE_BRAIN_MODEL
 } = {}) {
   const cleanAnswer = String(answerText || "").normalize("NFC").trim();
   if (!cleanAnswer) return null;
@@ -147,11 +150,59 @@ export function buildSocraticMoveBrief({
     formalFindings
   });
 
-  const effectiveMoveType = (longRangeTension && (longRangeTension.severity === "high" || reasonType === "unmarked" || reasonType === "general"))
-    ? "boundary_confrontation"
-    : template.moveType;
+  const CANDIDATE_MOVES_BY_REASON = {
+    general: ["assumption_probe", "principle_conflict", "consequence_tradeoff", "evidence_test"],
+    mixed: ["mixed_priority", "principle_conflict", "consequence_tradeoff"],
+    unmarked: ["clarify_basis", "assumption_probe"],
+    consequence: ["consequence_tradeoff", "assumption_probe"],
+    evidence: ["evidence_test", "assumption_probe"],
+    principle: ["principle_conflict", "assumption_probe"]
+  };
 
-  const tensionParts = [template.logicalTension];
+  let effectiveMoveType = template.moveType;
+  let brainDecision = null;
+  if (longRangeTension && (longRangeTension.severity === "high" || reasonType === "unmarked" || reasonType === "general")) {
+    effectiveMoveType = "boundary_confrontation";
+    const score = scoreMoveWithBrain("boundary_confrontation", experienceStore, brainModel);
+    brainDecision = {
+      modelVersion: brainModel?.modelVersion || SADE_BRAIN_MODEL.modelVersion,
+      selectedMove: "boundary_confrontation",
+      selectedScore: score,
+      reason: "long_range_tension"
+    };
+  } else {
+    const eligible = CANDIDATE_MOVES_BY_REASON[reasonType] || [template.moveType];
+    const scored = eligible.map(move => ({
+      move,
+      score: scoreMoveWithBrain(move, experienceStore, brainModel)
+    }));
+    scored.sort((a, b) => b.score - a.score);
+    // Use global + local brain weights to select among eligible moves when a challenger clearly leads (>= 0.05)
+    // or for open/general answers where multiple Socratic angles are equally valid.
+    const defaultEntry = scored.find(s => s.move === template.moveType) || scored[0];
+    const topEntry = scored[0];
+    const allowBrainOverride = reasonType === "general" || reasonType === "mixed" || (topEntry.score - defaultEntry.score >= 0.12);
+    const chosen = allowBrainOverride ? topEntry : defaultEntry;
+    effectiveMoveType = chosen.move;
+    brainDecision = {
+      modelVersion: brainModel?.modelVersion || SADE_BRAIN_MODEL.modelVersion,
+      selectedMove: chosen.move,
+      selectedScore: chosen.score,
+      candidates: scored
+    };
+  }
+
+  const moveTemplatesByType = {
+    consequence_tradeoff: MOVE_BY_REASON.consequence,
+    evidence_test: MOVE_BY_REASON.evidence,
+    principle_conflict: MOVE_BY_REASON.principle,
+    mixed_priority: MOVE_BY_REASON.mixed,
+    assumption_probe: MOVE_BY_REASON.general,
+    clarify_basis: MOVE_BY_REASON.unmarked
+  };
+  const activeTemplate = moveTemplatesByType[effectiveMoveType] || template;
+
+  const tensionParts = [activeTemplate.logicalTension];
   if (longRangeTension) {
     tensionParts.push(
       `UZUN MENZİLLİ GERİLİM (${longRangeTension.earlierStage}. tur vs. ${longRangeTension.currentStage}. tur): ${longRangeTension.summaryTr} Kullanıcıya daha önce "${longRangeTension.earlierQuote}" çizgisini savunduğunu hatırlatıp şu anki yanıtıyla aradaki kesin sınırı sor.`
@@ -178,11 +229,12 @@ export function buildSocraticMoveBrief({
         }
       : null,
     longRangeTension,
+    brainDecision,
     topicFocus: String(customTopic || domain || "").trim().slice(0, 140),
     userQuote,
     anchorTerms,
     logicalTension: tensionParts.join(" "),
-    fallbackQuestion: strategy?.questionText || (longRangeTension ? longRangeTension.confrontationPromptTr : template.fallbackQuestion),
-    explanation: longRangeTension ? longRangeTension.explanationTr : template.explanation
+    fallbackQuestion: strategy?.questionText || (longRangeTension ? longRangeTension.confrontationPromptTr : activeTemplate.fallbackQuestion),
+    explanation: longRangeTension ? longRangeTension.explanationTr : activeTemplate.explanation
   };
 }

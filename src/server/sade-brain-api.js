@@ -112,23 +112,42 @@ export async function handleSadeBrainRequest(request, env) {
   }
 
   try {
-    const insert = await db.prepare(
-      `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(signal_id) DO NOTHING`
-    ).bind(
-      signal.signalId,
-      signal.moveType,
-      signal.toneRegister,
-      signal.sourceMode,
-      signal.guidedPreference,
-      signal.feedback
-    ).run();
+    const existing = await db.prepare(
+      `SELECT feedback, guided_preference FROM sade_brain_signals WHERE signal_id = ? LIMIT 1`
+    ).bind(signal.signalId).first();
 
-    if (insert?.meta?.changes === 1) {
-      return reply(201, { ok: true, code: "recorded" });
+    if (!existing) {
+      const insert = await db.prepare(
+        `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(signal_id) DO NOTHING`
+      ).bind(
+        signal.signalId,
+        signal.moveType,
+        signal.toneRegister,
+        signal.sourceMode,
+        signal.guidedPreference,
+        signal.feedback
+      ).run();
+      if (insert?.meta?.changes === 1) {
+        return reply(201, { ok: true, code: "recorded", signalId: signal.signalId });
+      }
+      return reply(200, { ok: true, code: "already_recorded", signalId: signal.signalId });
     }
-    return reply(200, { ok: true, code: "already_recorded" });
+
+    const nextFeedback = signal.feedback !== null ? signal.feedback : existing.feedback;
+    const nextPref = signal.guidedPreference !== null ? signal.guidedPreference : existing.guided_preference;
+    if (nextFeedback === existing.feedback && nextPref === existing.guided_preference) {
+      return reply(200, { ok: true, code: "already_recorded", signalId: signal.signalId });
+    }
+
+    await db.prepare(
+      `UPDATE sade_brain_signals
+       SET feedback = ?, guided_preference = ?
+       WHERE signal_id = ?`
+    ).bind(nextFeedback, nextPref, signal.signalId).run();
+
+    return reply(200, { ok: true, code: "updated", signalId: signal.signalId });
   } catch {
     return reply(503, { code: "unavailable" });
   }
