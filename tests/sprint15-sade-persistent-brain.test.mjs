@@ -152,3 +152,11 @@ test("S15-6: legacy 08.4 follow-up feedback card is dev-only and continuity memo
   assert.ok(s06.includes(".filter(item => item.score > 0)"));
   assert.ok(s06.includes(".sort((a, b) => (b.score - a.score) || (b.ts - a.ts))"));
 });
+
+test("S15-7: helpful/unhelpful follow-up votes feed SADE brain signals and dev mode shows training readiness badge", () => {
+  const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  assert.ok(html.includes('id="sadeBrainTrainBadge" data-dev-only="true"'));
+  assert.ok(html.includes("Yeni eğitim için ${pendingTrain} yeni sinyal birikti"));
+  assert.ok(html.includes('mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null)'));
+  assert.ok(html.includes("boundNode.sadeTurnMeta = turnMeta;"));
+});

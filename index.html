@@ -2324,13 +2324,17 @@
           sourceMode: normalizedSource,
           preference: state.guidedDialogue ? state.guidedDialoguePreference : null
         }, typeof localStorage !== "undefined" ? localStorage : null);
+        const guidedPreference = state.guidedDialogue ? state.guidedDialoguePreference : null;
         sendSadeBrainSignal({
           moveType,
           toneRegister,
           sourceMode: normalizedSource,
-          guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+          guidedPreference
         });
-      } catch (_) {}
+        return { moveType, toneRegister, sourceMode: normalizedSource, guidedPreference };
+      } catch (_) {
+        return null;
+      }
     }
 
     function cancelActiveSemanticRequest() {
@@ -2932,12 +2936,15 @@
         state.activeStrategyTurn = null;
       }
       if (lastAnswer) {
-        recordSadeTurnExperience({
+        const turnMeta = recordSadeTurnExperience({
           answerText: lastAnswer.rawText || lastAnswer.chosenLabel || "",
           strategy: strategyForTurn?.selected || null,
           sourceMode,
           moveBrief: improvisedMoveBrief
         });
+        if (turnMeta) {
+          boundNode.sadeTurnMeta = turnMeta;
+        }
       }
       observeFollowUpShadow(boundNode, eligiblePatternCandidates);
       return boundNode;
@@ -4722,10 +4729,36 @@
       if (node.followUpPilotArm) {
         followUpPilotMetrics.changeVote(node.followUpPilotArm, node.followUpRating, nextRating);
         if (node.followUpLearningEventId) followUpLearningEvents.changeVote(node.followUpLearningEventId, nextRating);
-      } else {
+      } else if (followUpFeedbackPath(node.adaptiveFollowUp)) {
         followUpFeedback.change(followUpFeedbackPath(node.adaptiveFollowUp), node.followUpRating, nextRating);
       }
+      const prevRating = node.followUpRating;
       node.followUpRating = nextRating;
+      if (nextRating && nextRating !== prevRating) {
+        const mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null);
+        if (mappedFeedback) {
+          const meta = node.sadeTurnMeta || {
+            moveType: node.adaptiveFollowUp?.moveType || "clarify_basis",
+            toneRegister: node.adaptiveFollowUp?.toneRegister || "balanced",
+            sourceMode: state.activeSource === "gemini" ? "gemini" : "local",
+            guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+          };
+          state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
+            moveType: meta.moveType,
+            toneRegister: meta.toneRegister,
+            sourceMode: meta.sourceMode,
+            preference: meta.guidedPreference,
+            feedback: mappedFeedback
+          }, typeof localStorage !== "undefined" ? localStorage : null);
+          sendSadeBrainSignal({
+            moveType: meta.moveType,
+            toneRegister: meta.toneRegister,
+            sourceMode: meta.sourceMode,
+            guidedPreference: meta.guidedPreference,
+            feedback: mappedFeedback
+          });
+        }
+      }
     }
 
     function handleStepBack() {
@@ -5562,17 +5595,23 @@
     }
 
     function renderFollowUpFeedback(node) {
-      if (!followUpFeedbackPath(node.adaptiveFollowUp)) return "";
+      if (!followUpFeedbackPath(node.adaptiveFollowUp) && !node.sadeTurnMeta) return "";
 
       const rating = node.followUpRating;
+      const savedText = canReachBackend()
+        ? "Geri bildirimin SADE'nin gelişimine (metinsiz) kaydedildi."
+        : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+      const idleText = canReachBackend()
+        ? "Metinsiz geri bildirimin SADE'nin sonraki soruları daha iyi seçmesine yardımcı olur."
+        : "Geri bildirimin yalnızca bu cihazda kalır.";
       return `
         <div class="mt-4 pt-3 border-t text-xs" style="border-color: var(--border); color: var(--ink-secondary);">
           <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Bu takip sorusu yararlı mıydı?">
-            <span>Bu takip sorusu yararlı mıydı?</span>
+            <span>Bu soru yararlı mıydı?</span>
             <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="helpful" aria-pressed="${rating === "helpful"}">Yararlı</button>
             <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="unhelpful" aria-pressed="${rating === "unhelpful"}">Yararlı değil</button>
           </div>
-          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${rating ? "Geri bildirimin bu sekmeye kaydedildi." : "Geri bildirimin bu sekmede kalır."}</p>
+          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${rating ? savedText : idleText}</p>
         </div>
       `;
     }
@@ -7347,6 +7386,18 @@
               <div class="font-semibold text-sm" style="color: var(--ink);">${sadeMaturity.globalSignals} sinyal</div>
             </div>
           </div>
+          ${state.devMode ? (() => {
+            const pendingTrain = Math.max(0, (sadeMaturity.globalSignals || 0) - (sadeMaturity.trainedSignals || 0));
+            const badgeText = pendingTrain >= 25
+              ? `Yeni eğitim için ${pendingTrain} yeni sinyal birikti — eğitime hazır (npm run brain:train)`
+              : (pendingTrain >= 5
+                ? `Yeni eğitim için ${pendingTrain} yeni sinyal birikti (eğitime hazır; önerilen: 25+)`
+                : `Eğitim alt sınırı için ${5 - pendingTrain} sinyal daha gerekiyor (${pendingTrain}/5 yeni sinyal)`);
+            const badgeTone = pendingTrain >= 5
+              ? "background: color-mix(in srgb, var(--olive) 18%, var(--surface)); color: var(--ink); border-color: var(--olive);"
+              : "background: var(--surface); color: var(--ink-secondary); border-color: var(--border);";
+            return `<div id="sadeBrainTrainBadge" data-dev-only="true" class="p-2 rounded-xl border text-[11px] font-medium" style="${badgeTone}">${escapeHtml(badgeText)}</div>`;
+          })() : ""}
           <p class="text-[11px]" style="color: var(--ink-muted);">Yalnızca metinsiz hamle ve ton örüntüleri saklanır; yazdığın cümleler bu havuza asla girmez.</p>
         </div>
         ${state.devMode ? `
@@ -7733,7 +7784,7 @@
             const nextRating = button.dataset.followUpRating;
             changeFollowUpVote(feedbackNode, nextRating);
             ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
-            document.getElementById("followUpFeedbackStatus").textContent = "Geri bildirimin bu sekmeye kaydedildi.";
+            document.getElementById("followUpFeedbackStatus").textContent = canReachBackend() ? "Geri bildirimin SADE'nin gelişimine (metinsiz) kaydedildi." : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
             renderReasoningDrawer();
           });
         });
