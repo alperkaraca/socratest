@@ -1,15 +1,18 @@
 /**
- * Socratest Sprint 14–17 — SADE Local Experience Store (Text-Free Growth Memory)
+ * Socratest Sprint 14–18 — SADE Local Experience Store (Text-Free Growth Memory)
  * SADE Yerel Deneyim Hafızası — Kullanıcının ham metnini kaydetmeden yalnızca soyut
- * hamle, konu bağlamı, ton ve yararlılık sinyallerini biriktirerek SADE'nin zamanla gelişmesini sağlar.
+ * hamle, konu bağlamı, ton ve yararlılık sinyallerini tekil olay (signalId) bazında
+ * takip ederek SADE'nin zamanla gelişmesini sağlar.
  *
  * Privacy invariant / Gizlilik değişmezi:
- * - Stores ONLY numeric counters and fixed enum keys (moveType, topicBucket, toneRegister, preference).
+ * - Stores ONLY numeric counters, fixed enum keys, and anonymous UUID signalIds.
  * - NEVER stores raw user answers, quotes, topics, or personally identifiable data.
  */
 
 export const SADE_EXPERIENCE_STORAGE_KEY = "socratest_sade_experience_v1";
 export const SADE_EXPERIENCE_VERSION = "sade-exp-v1";
+
+const MAX_EVENT_LEDGER_SIZE = 120;
 
 const VALID_MOVE_TYPES = new Set([
   "consequence_tradeoff",
@@ -33,6 +36,8 @@ const VALID_TOPIC_BUCKETS = new Set([
 
 const VALID_REGISTERS = new Set(["everyday", "balanced", "philosophical"]);
 const VALID_PREFERENCES = new Set(["example", "simple", "deep"]);
+const VALID_FEEDBACK = new Set(["helpful", "not_helpful"]);
+const SIGNAL_ID_RE = /^[0-9a-zA-Z_-]{8,64}$/;
 
 export function createEmptySadeExperienceStore() {
   return {
@@ -51,13 +56,20 @@ export function createEmptySadeExperienceStore() {
       deep: 0
     },
     moveStats: {},
-    topicMoveStats: {}
+    topicMoveStats: {},
+    eventLedger: {}
   };
 }
 
 function sanitizeCounter(val) {
   const n = Number(val);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+function sanitizeSignalId(val) {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  return SIGNAL_ID_RE.test(trimmed) ? trimmed : null;
 }
 
 export function normalizeSadeExperienceStore(raw) {
@@ -103,6 +115,20 @@ export function normalizeSadeExperienceStore(raw) {
       }
     }
   }
+
+  if (raw.eventLedger && typeof raw.eventLedger === "object") {
+    const entries = Object.entries(raw.eventLedger).slice(-MAX_EVENT_LEDGER_SIZE);
+    for (const [rawId, entry] of entries) {
+      const id = sanitizeSignalId(rawId);
+      if (!id || !entry || typeof entry !== "object") continue;
+      const moveType = VALID_MOVE_TYPES.has(entry.moveType) ? entry.moveType : null;
+      if (!moveType) continue;
+      const topicBucket = VALID_TOPIC_BUCKETS.has(entry.topicBucket) ? entry.topicBucket : null;
+      const feedback = VALID_FEEDBACK.has(entry.feedback) ? entry.feedback : null;
+      base.eventLedger[id] = { moveType, topicBucket, feedback };
+    }
+  }
+
   return base;
 }
 
@@ -131,16 +157,58 @@ export function saveSadeExperienceStore(store, storage = null) {
   return clean;
 }
 
+function adjustVoteCounter(bucketObj, feedback, delta) {
+  if (!bucketObj || !feedback) return;
+  if (feedback === "helpful") {
+    bucketObj.helpful = Math.max(0, sanitizeCounter(bucketObj.helpful) + delta);
+  } else if (feedback === "not_helpful") {
+    bucketObj.notHelpful = Math.max(0, sanitizeCounter(bucketObj.notHelpful) + delta);
+  }
+}
+
 /**
- * Records a single text-free learning signal into SADE's local experience store.
- * Metinsiz bir etkileşim sinyalini SADE'nin yerel deneyim deposuna kaydeder.
+ * Records or updates a single text-free learning signal into SADE's local experience store.
+ * When `signalId` is provided, repeated calls (vote, vote change, vote clear) update the
+ * existing event in place instead of inflating impression or interaction counts.
  */
 export function recordSadeMoveSignal(store, signal = {}, storage = null) {
   const next = normalizeSadeExperienceStore(store);
+  const signalId = sanitizeSignalId(signal.signalId);
   const moveType = VALID_MOVE_TYPES.has(signal.moveType) ? signal.moveType : null;
   const register = VALID_REGISTERS.has(signal.toneRegister) ? signal.toneRegister : null;
   const preference = VALID_PREFERENCES.has(signal.preference) ? signal.preference : null;
   const topicBucket = VALID_TOPIC_BUCKETS.has(signal.topicBucket) ? signal.topicBucket : null;
+  const hasExplicitFeedback = Object.prototype.hasOwnProperty.call(signal, "feedback");
+  const nextFeedback = VALID_FEEDBACK.has(signal.feedback) ? signal.feedback : null;
+
+  // Idempotent single-event update path when signalId already exists in eventLedger
+  if (signalId && next.eventLedger[signalId]) {
+    const prev = next.eventLedger[signalId];
+    const targetMove = prev.moveType || moveType;
+    const targetBucket = prev.topicBucket || topicBucket;
+    if (hasExplicitFeedback && targetMove && prev.feedback !== nextFeedback) {
+      if (!next.moveStats[targetMove]) {
+        next.moveStats[targetMove] = { shown: 1, helpful: 0, notHelpful: 0 };
+      }
+      adjustVoteCounter(next.moveStats[targetMove], prev.feedback, -1);
+      adjustVoteCounter(next.moveStats[targetMove], nextFeedback, +1);
+
+      if (targetBucket) {
+        if (!next.topicMoveStats[targetBucket]) next.topicMoveStats[targetBucket] = {};
+        if (!next.topicMoveStats[targetBucket][targetMove]) {
+          next.topicMoveStats[targetBucket][targetMove] = { shown: 1, helpful: 0, notHelpful: 0 };
+        }
+        adjustVoteCounter(next.topicMoveStats[targetBucket][targetMove], prev.feedback, -1);
+        adjustVoteCounter(next.topicMoveStats[targetBucket][targetMove], nextFeedback, +1);
+      }
+      next.eventLedger[signalId] = {
+        moveType: targetMove,
+        topicBucket: targetBucket,
+        feedback: nextFeedback
+      };
+    }
+    return saveSadeExperienceStore(next, storage);
+  }
 
   if (signal.countTurn !== false && (moveType || register)) {
     next.totalInteractions += 1;
@@ -166,11 +234,7 @@ export function recordSadeMoveSignal(store, signal = {}, storage = null) {
     if (signal.countTurn !== false) {
       next.moveStats[moveType].shown += 1;
     }
-    if (signal.feedback === "helpful") {
-      next.moveStats[moveType].helpful += 1;
-    } else if (signal.feedback === "not_helpful") {
-      next.moveStats[moveType].notHelpful += 1;
-    }
+    adjustVoteCounter(next.moveStats[moveType], nextFeedback, +1);
 
     if (topicBucket) {
       if (!next.topicMoveStats[topicBucket]) {
@@ -182,10 +246,20 @@ export function recordSadeMoveSignal(store, signal = {}, storage = null) {
       if (signal.countTurn !== false) {
         next.topicMoveStats[topicBucket][moveType].shown += 1;
       }
-      if (signal.feedback === "helpful") {
-        next.topicMoveStats[topicBucket][moveType].helpful += 1;
-      } else if (signal.feedback === "not_helpful") {
-        next.topicMoveStats[topicBucket][moveType].notHelpful += 1;
+      adjustVoteCounter(next.topicMoveStats[topicBucket][moveType], nextFeedback, +1);
+    }
+
+    if (signalId) {
+      next.eventLedger[signalId] = {
+        moveType,
+        topicBucket,
+        feedback: nextFeedback
+      };
+      const keys = Object.keys(next.eventLedger);
+      if (keys.length > MAX_EVENT_LEDGER_SIZE) {
+        for (const oldKey of keys.slice(0, keys.length - MAX_EVENT_LEDGER_SIZE)) {
+          delete next.eventLedger[oldKey];
+        }
       }
     }
   }

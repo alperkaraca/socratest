@@ -2312,7 +2312,7 @@
       return null;
     }
 
-    async function sendSadeBrainSignal({ signalId = null, moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null, topicBucket = "general" } = {}) {
+    async function sendSadeBrainSignal({ signalId = null, moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null, clearFeedback = false, topicBucket = "general" } = {}) {
       if (!canReachBackend()) return { ok: false, status: "local_only" };
       if (!moveType || !toneRegister) return { ok: false, status: "invalid" };
       const resolvedId = signalId || generateBrainUuidV4();
@@ -2327,7 +2327,8 @@
             toneRegister,
             sourceMode: sourceMode === "gemini" ? "gemini" : "local",
             guidedPreference: guidedPreference || null,
-            feedback: feedback || null,
+            feedback: clearFeedback ? null : (feedback || null),
+            ...(clearFeedback ? { clearFeedback: true } : {}),
             topicBucket: topicBucket || "general"
           })
         });
@@ -2382,6 +2383,7 @@
         });
         const normalizedSource = sourceMode === "gemini" ? "gemini" : "local";
         state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
+          signalId,
           moveType,
           toneRegister,
           sourceMode: normalizedSource,
@@ -3876,12 +3878,19 @@
       if ((!isConsequenceResponsibilityOnly && /\bsonuç(?:lar[ıi])?\b.*(?:meşru|önemli|belirler|haklı|yeter)/.test(lower)) || /fayda|yarar|zarar|acı|mutlu|huzur|çoğunluğun/.test(lower)) { effects.ethics -= 18; addAx("outcome_justifies_means"); }
       if (/(mutlak özgür|özgür irade|kendi seçimlerinin faili|tamamen özgür)/.test(lower)) { effects.agency += 20; addAx("radical_freedom"); }
       else if (/özgür|irade|özerk/.test(lower)) { effects.agency += 12; addAx("individual_autonomy"); }
-      if (/kader|neden|belirlen|koşul|zorunlu|geçmiş/.test(lower)) { effects.agency -= 18; addAx("causal_determinism"); }
-      if (/toplum|ortak|yasa|düzen|barış|insanlık/.test(lower)) { effects.society += 18; addAx("collective_priority"); }
-      if (/birey|kendi|özerk|itiraz|isyan|bağımsız/.test(lower)) { effects.society -= 16; addAx("individual_autonomy"); }
-      if (/hakikat|gerçek|öz|evrensel|amaç|doğa/.test(lower)) { effects.ontology += 16; effects.meaning += 14; addAx("intrinsic_purpose"); }
-      if (/yarat|inşa|uydur|göreli|yorum|etiket/.test(lower)) { effects.ontology -= 16; effects.meaning -= 16; addAx("constructed_meaning"); }
-      if (/kuşku|şüphe|bilmi|emin|sorgula|belirsiz/.test(lower)) { effects.epistemology += 8; addAx("skeptical_humility"); }
+      if (/(?<![a-zçğıöşü])(?:kader|determiniz|belirlen(?:im|miş|ir)|nedensel|geçmiş\s+neden|zorunlu\s+koşul)/u.test(lower)) { effects.agency -= 18; addAx("causal_determinism"); }
+      if (/(?<![a-zçğıöşü])(?:toplum|ortak|yasa|düzen|barış|insanlık)/u.test(lower)) { effects.society += 18; addAx("collective_priority"); }
+      if (/(?<![a-zçğıöşü])(?:birey|özerk|itiraz|isyan|bağımsız)/u.test(lower)) { effects.society -= 16; addAx("individual_autonomy"); }
+      if (/(?<![a-zçğıöşü])(?:hakikat|gerçek|evrensel|amaç|doğa|öz(?:ü|ün|de)?(?![a-zçğıöşü]))/u.test(lower)) { effects.ontology += 16; effects.meaning += 14; addAx("intrinsic_purpose"); }
+      if (/(?<![a-zçğıöşü])(?:yarat|inşa|uydur|göreli|yorum|etiket)/u.test(lower)) { effects.ontology -= 16; effects.meaning -= 16; addAx("constructed_meaning"); }
+      if (/(?<![a-zçğıöşü])(?:kuşku|şüphe|sorgula|belirsiz)/u.test(lower)) { effects.epistemology += 8; addAx("skeptical_humility"); }
+      const rankedAxes = Object.keys(effects)
+        .filter(k => effects[k] !== 0)
+        .sort((a, b) => Math.abs(effects[b]) - Math.abs(effects[a]));
+      if (rankedAxes.length > 3) {
+        const keep = new Set(rankedAxes.slice(0, 3));
+        Object.keys(effects).forEach(k => { if (!keep.has(k)) effects[k] = 0; });
+      }
       return { effects, axioms: axioms.slice(0, 2) };
     }
 
@@ -4818,9 +4827,10 @@
       }
       const prevRating = node.followUpRating;
       node.followUpRating = nextRating;
-      if (nextRating && nextRating !== prevRating) {
+      if (nextRating !== prevRating) {
+        const isClearing = nextRating === null;
         const mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null);
-        if (mappedFeedback) {
+        if (mappedFeedback || (isClearing && node.sadeTurnMeta?.signalId)) {
           if (!node.sadeTurnMeta) {
             node.sadeTurnMeta = {
               signalId: generateBrainUuidV4(),
@@ -4842,25 +4852,33 @@
             domain: state.domain || ""
           });
           state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
+            signalId: meta.signalId,
             moveType: meta.moveType,
             toneRegister: meta.toneRegister,
             sourceMode: meta.sourceMode,
             preference: meta.guidedPreference,
-            feedback: mappedFeedback,
+            feedback: isClearing ? null : mappedFeedback,
             topicBucket: voteTopicBucket
           }, typeof localStorage !== "undefined" ? localStorage : null);
+
+          node.followUpSyncStatus = canReachBackend() ? "pending" : "local_only";
           return sendSadeBrainSignal({
             signalId: meta.signalId,
             moveType: meta.moveType,
             toneRegister: meta.toneRegister,
             sourceMode: meta.sourceMode,
             guidedPreference: meta.guidedPreference,
-            feedback: mappedFeedback,
+            feedback: isClearing ? null : mappedFeedback,
+            clearFeedback: isClearing,
             topicBucket: voteTopicBucket
+          }).then(res => {
+            node.followUpSyncStatus = res?.status || (canReachBackend() ? "failed" : "local_only");
+            return res;
           });
         }
       }
-      return Promise.resolve({ ok: false, status: "local_only" });
+      if (!nextRating) node.followUpSyncStatus = "idle";
+      return Promise.resolve({ ok: false, status: node.followUpSyncStatus || "local_only" });
     }
 
     function handleStepBack() {
@@ -5805,12 +5823,26 @@
       if (!followUpFeedbackPath(node.adaptiveFollowUp) && !node.sadeTurnMeta) return "";
 
       const rating = node.followUpRating;
-      const savedText = canReachBackend()
-        ? "Geri bildirimin SADE'nin gelişimine (metinsiz) kaydedildi."
-        : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+      const syncStatus = node.followUpSyncStatus || (rating ? (canReachBackend() ? "synced" : "local_only") : "idle");
       const idleText = canReachBackend()
         ? "Metinsiz geri bildirimin SADE'nin sonraki soruları daha iyi seçmesine yardımcı olur."
         : "Geri bildirimin yalnızca bu cihazda kalır.";
+      let statusText = idleText;
+      if (syncStatus === "pending") {
+        statusText = "Cihazda kaydedildi · SADE havuzuna iletiliyor...";
+      } else if (syncStatus === "failed") {
+        statusText = "Cihazda kaydedildi · Sunucuya iletilemedi.";
+      } else if (syncStatus === "updated") {
+        statusText = rating
+          ? "Cihazda ve SADE havuzunda güncellendi (metinsiz)."
+          : "Oy geri alındı ve SADE havuzunda güncellendi.";
+      } else if (syncStatus === "synced") {
+        statusText = rating
+          ? "Cihazda ve SADE havuzunda kaydedildi (metinsiz)."
+          : idleText;
+      } else if (rating) {
+        statusText = "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+      }
       return `
         <div class="mt-4 pt-3 border-t text-xs" style="border-color: var(--border); color: var(--ink-secondary);">
           <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Bu takip sorusu yararlı mıydı?">
@@ -5818,7 +5850,7 @@
             <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="helpful" aria-pressed="${rating === "helpful"}">Yararlı</button>
             <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="unhelpful" aria-pressed="${rating === "unhelpful"}">Yararlı değil</button>
           </div>
-          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${rating ? savedText : idleText}</p>
+          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${statusText}</p>
         </div>
       `;
     }
@@ -8030,14 +8062,15 @@
         ratingButtons.forEach(button => {
           button.addEventListener("click", () => {
             if (state.isLoading || state.currentNode !== feedbackNode) return;
-            const nextRating = button.dataset.followUpRating;
+            const clickedRating = button.dataset.followUpRating;
+            const nextRating = feedbackNode.followUpRating === clickedRating ? null : clickedRating;
             const syncPromise = changeFollowUpVote(feedbackNode, nextRating);
-            ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+            ratingButtons.forEach(choice => choice.setAttribute("aria-pressed", String(nextRating !== null && choice === button)));
             const statusEl = document.getElementById("followUpFeedbackStatus");
             if (statusEl) {
               statusEl.textContent = canReachBackend()
                 ? "Cihazda kaydedildi · SADE havuzuna iletiliyor..."
-                : "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+                : (nextRating ? "Geri bildirimin yalnızca bu cihaza kaydedildi." : "Geri bildirimin yalnızca bu cihazda kalır.");
             }
             if (syncPromise && typeof syncPromise.then === "function") {
               syncPromise.then(res => {
@@ -8045,13 +8078,17 @@
                 const liveStatus = document.getElementById("followUpFeedbackStatus");
                 if (!liveStatus) return;
                 if (res?.status === "synced" || res?.status === "updated") {
-                  liveStatus.textContent = res.status === "updated"
-                    ? "Cihazda ve SADE havuzunda güncellendi (metinsiz)."
-                    : "Cihazda ve SADE havuzunda kaydedildi (metinsiz).";
+                  liveStatus.textContent = !feedbackNode.followUpRating
+                    ? "Oy geri alındı ve SADE havuzunda güncellendi."
+                    : (res.status === "updated"
+                      ? "Cihazda ve SADE havuzunda güncellendi (metinsiz)."
+                      : "Cihazda ve SADE havuzunda kaydedildi (metinsiz).");
                 } else if (res?.status === "failed") {
                   liveStatus.textContent = "Cihazda kaydedildi · Sunucuya iletilemedi.";
                 } else {
-                  liveStatus.textContent = "Geri bildirimin yalnızca bu cihaza kaydedildi.";
+                  liveStatus.textContent = feedbackNode.followUpRating
+                    ? "Geri bildirimin yalnızca bu cihaza kaydedildi."
+                    : "Geri bildirimin yalnızca bu cihazda kalır.";
                 }
                 if (state.drawerOpen) renderReasoningDrawer();
               });

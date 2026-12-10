@@ -12,8 +12,9 @@ import { readExplicitReason } from "./answer-grounded-followup.js";
 
 const ABSOLUTIST_OR_PRINCIPLE_RE = /(?:her zaman|asla|mutlaka|kesinlikle|her koşulda|istisnasız|hiçbir zaman|daima|koşulsuz|dokunulmaz|vazgeçilmez|evrensel|ilke|kural|hak|ödev|sorumluluk)/iu;
 const STRONG_ABSOLUTIST_RE = /(?:her zaman|asla|mutlaka|kesinlikle|her koşulda|istisnasız|hiçbir zaman|daima|koşulsuz)/iu;
-const EXCEPTION_OR_RELAXATION_RE = /(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir|şartıyla|koşulda|ama|ancak|fakat)/iu;
-const EXPLICIT_RELAXATION_RE = /(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir)/iu;
+const EXCEPTION_OR_RELAXATION_RE = /(?<![a-zçğıöşü])(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir|şartıyla|koşulda|ama|ancak|fakat)(?![a-zçğıöşü])/iu;
+const EXPLICIT_RELAXATION_RE = /(?<![a-zçğıöşü])(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir)/iu;
+const NEGATED_EXCEPTION_OR_REAFFIRMATION_RE = /(?:hiçbir\s+istisna|istisna\s+(?:tanımam|kabul\s+etmem|yok|olamaz|olmaz|tanınmaz)|istisnasız|aynı\s+ilkenin\s+(?:birbirini\s+tamamlayan|parça|uygulama)|ilkemi\s+değiştir(?:medim|miyorum))/iu;
 const OPERATIONAL_ELABORATION_RE = /(?:denetim|mekanizma|usul|prosedür|süreç|mahkeme|yargı|bağımsız|şeffaf|kim karar|nasıl değerlendir|ölçüt|denetlen|hata payı|itiraz yolu)/iu;
 
 const STOP_WORDS = new Set([
@@ -118,6 +119,10 @@ export function hasTopicalOverlap(textA, textB) {
     if (clustersB.has(c)) return true;
   }
   return false;
+}
+
+function isNegatedExceptionOrReaffirmation(text) {
+  return NEGATED_EXCEPTION_OR_REAFFIRMATION_RE.test(text);
 }
 
 function isOperationalElaborationOnly(text) {
@@ -230,8 +235,9 @@ export function detectLongRangeTension({
   const currentQuote = cleanSnippet(activeText, 110);
 
   // 1. Direct formal contradiction or recorded axiom tension — anchored to its REAL source turn
+  const FORMAL_CONTRADICTION_TYPES = new Set(["direct_contradiction", "contradicts", "formal_contradiction"]);
   const formalContradiction = Array.isArray(formalFindings)
-    ? formalFindings.find(f => f && (f.kind === "direct_contradiction" || f.type === "direct_contradiction"))
+    ? formalFindings.find(f => f && (FORMAL_CONTRADICTION_TYPES.has(f.kind) || FORMAL_CONTRADICTION_TYPES.has(f.type)))
     : null;
   const recordedTension = Array.isArray(tensionsDetected) && tensionsDetected.length > 0
     ? tensionsDetected[0]
@@ -258,8 +264,8 @@ export function detectLongRangeTension({
     }
   }
 
-  // 2. Absolutist / universal principle in an earlier turn vs. concrete exception now (with topic overlap & elaboration guard)
-  if (EXCEPTION_OR_RELAXATION_RE.test(activeText) && !isOperationalElaborationOnly(activeText)) {
+  // 2. Absolutist / universal principle in an earlier turn vs. concrete exception now (with topic overlap, negation & elaboration guard)
+  if (EXCEPTION_OR_RELAXATION_RE.test(activeText) && !isNegatedExceptionOrReaffirmation(activeText) && !isOperationalElaborationOnly(activeText)) {
     let bestEarlier = null;
     let bestStrong = false;
     for (let i = 0; i < earlierTurns.length; i += 1) {

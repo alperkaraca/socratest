@@ -61,7 +61,7 @@ const TOPIC_BUCKET_PATTERNS = Object.freeze([
   },
   {
     bucket: "justice",
-    re: /(?:adalet|eşitlik|hukuk|devlet|toplum|yasa|ceza|hakkaniyet|meşruiyet|otorite|demokrasi|vergi|mülkiyet|sosyal)/giu
+    re: /(?:adalet|adil|eşitlik|hukuk|devlet|toplum|yasa|ceza|hakkaniyet|meşruiyet|otorite|demokrasi|vergi|mülkiyet|sosyal|emek|notland[ıi]r|grup\s+çalışma|ekip\s+çalışma|ödül|katkı|liyakat|paylaş[ıi]m)/giu
   },
   {
     bucket: "epistemology",
@@ -109,32 +109,61 @@ export function inferTopicBucket({
 }
 
 /**
+ * Immutable canonical baseline priors for reproducible training from full D1 exports.
+ */
+export const BASE_SADE_BRAIN_MODEL = Object.freeze({
+  modelVersion: "sade-brain-v1.0.0",
+  trainedAt: "2026-12-10T00:00:00Z",
+  trainedSignals: 0,
+  moveWeights: Object.freeze({
+    consequence_tradeoff: 0.56,
+    evidence_test: 0.58,
+    principle_conflict: 0.57,
+    mixed_priority: 0.55,
+    assumption_probe: 0.62,
+    clarify_basis: 0.48,
+    boundary_confrontation: 0.64
+  }),
+  moveWeightsByTopic: Object.freeze({}),
+  registerPriors: Object.freeze({
+    everyday: 0.35,
+    balanced: 0.45,
+    philosophical: 0.20
+  }),
+  preferencePriors: Object.freeze({
+    example: 0.34,
+    simple: 0.33,
+    deep: 0.33
+  })
+});
+
+/**
  * Versioned SADE brain snapshot (updated via `npm run brain:train -- --write`).
  */
 export const SADE_BRAIN_MODEL = Object.freeze({
-  "modelVersion": "sade-brain-v1.1.0",
-  "trainedAt": "2026-12-10T17:14:52.202Z",
-  "trainedSignals": 31,
-  "moveWeights": {
-    "consequence_tradeoff": 0.5639,
-    "evidence_test": 0.58,
-    "principle_conflict": 0.57,
-    "mixed_priority": 0.55,
-    "assumption_probe": 0.89,
-    "clarify_basis": 0.48,
-    "boundary_confrontation": 0.64
-  },
-  "moveWeightsByTopic": {},
-  "registerPriors": {
-    "everyday": 0.2353,
-    "balanced": 0.6176,
-    "philosophical": 0.1471
-  },
-  "preferencePriors": {
-    "example": 0.3333,
-    "simple": 0.3333,
-    "deep": 0.3333
-  }
+  modelVersion: "sade-brain-v1.0.0",
+  trainedAt: "2026-12-10T00:00:00Z",
+  trainedSignals: 0,
+  moveWeights: Object.freeze({
+    consequence_tradeoff: 0.56,
+    evidence_test: 0.58,
+    principle_conflict: 0.57,
+    mixed_priority: 0.55,
+    assumption_probe: 0.62,
+    clarify_basis: 0.48,
+    boundary_confrontation: 0.64
+  }),
+  moveWeightsByTopic: Object.freeze({}),
+  registerPriors: Object.freeze({
+    everyday: 0.35,
+    balanced: 0.45,
+    philosophical: 0.20
+  }),
+  preferencePriors: Object.freeze({
+    example: 0.34,
+    simple: 0.33,
+    deep: 0.33
+  })
 });
 
 /**
@@ -150,7 +179,8 @@ export function validateSadeBrainSignal(raw) {
     "sourceMode",
     "guidedPreference",
     "feedback",
-    "topicBucket"
+    "topicBucket",
+    "clearFeedback"
   ]);
   for (const key of Object.keys(raw)) {
     if (!allowedKeys.has(key)) return null;
@@ -171,13 +201,17 @@ export function validateSadeBrainSignal(raw) {
   const topicBucket = raw.topicBucket == null ? "general" : raw.topicBucket;
   if (!VALID_TOPIC_BUCKETS.includes(topicBucket)) return null;
 
+  const clearFeedback = raw.clearFeedback === true;
+  if (raw.clearFeedback !== undefined && typeof raw.clearFeedback !== "boolean") return null;
+
   return {
     signalId,
     moveType: raw.moveType,
     toneRegister: raw.toneRegister,
     sourceMode: raw.sourceMode,
     guidedPreference,
-    feedback,
+    feedback: clearFeedback ? null : feedback,
+    clearFeedback,
     topicBucket
   };
 }

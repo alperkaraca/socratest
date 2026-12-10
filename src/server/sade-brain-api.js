@@ -1,7 +1,7 @@
 /**
- * Socratest Sprint 15–17 — /api/sade-brain D1 Handler
+ * Socratest Sprint 15–18 — /api/sade-brain D1 Handler
  * SADE Kalıcı Büyüme API'si — Metinsiz hamle, konu bağlamı ve ton sinyallerini
- * D1 veritabanına kaydeder ve küresel büyüme özetini döner.
+ * tek atomik D1 upsert işlemiyle kaydeder, oy değişimi ve oy geri almayı destekler.
  */
 import { SADE_BRAIN_MODEL, validateSadeBrainSignal } from "../strategy/sade-brain-model.js";
 
@@ -145,59 +145,71 @@ export async function handleSadeBrainRequest(request, env) {
   }
 
   try {
+    // Atomic single-statement upsert prevents race conditions between concurrent
+    // impression insert and vote update, and explicitly supports clearing a vote (clearFeedback: true).
     const existing = await db.prepare(
       `SELECT feedback, guided_preference FROM sade_brain_signals WHERE signal_id = ? LIMIT 1`
     ).bind(signal.signalId).first();
 
-    if (!existing) {
-      let insert;
-      try {
-        insert = await db.prepare(
-          `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback, topic_bucket)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(signal_id) DO NOTHING`
-        ).bind(
-          signal.signalId,
-          signal.moveType,
-          signal.toneRegister,
-          signal.sourceMode,
-          signal.guidedPreference,
-          signal.feedback,
-          signal.topicBucket || "general"
-        ).run();
-      } catch (err) {
-        if (!isMissingTopicColumnError(err)) throw err;
-        insert = await db.prepare(
-          `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
-           VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT(signal_id) DO NOTHING`
-        ).bind(
-          signal.signalId,
-          signal.moveType,
-          signal.toneRegister,
-          signal.sourceMode,
-          signal.guidedPreference,
-          signal.feedback
-        ).run();
-      }
-      if (insert?.meta?.changes === 1) {
-        return reply(201, { ok: true, code: "recorded", signalId: signal.signalId });
-      }
-      return reply(200, { ok: true, code: "already_recorded", signalId: signal.signalId });
+    const feedbackUpdateExpr = signal.clearFeedback
+      ? "NULL"
+      : "COALESCE(excluded.feedback, sade_brain_signals.feedback)";
+
+    const upsertWithTopicSql = `
+      INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback, topic_bucket)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(signal_id) DO UPDATE SET
+        feedback = ${feedbackUpdateExpr},
+        guided_preference = COALESCE(excluded.guided_preference, sade_brain_signals.guided_preference),
+        topic_bucket = CASE
+          WHEN sade_brain_signals.topic_bucket = 'general' AND excluded.topic_bucket != 'general'
+          THEN excluded.topic_bucket
+          ELSE sade_brain_signals.topic_bucket
+        END
+    `;
+
+    const upsertLegacySql = `
+      INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(signal_id) DO UPDATE SET
+        feedback = ${feedbackUpdateExpr},
+        guided_preference = COALESCE(excluded.guided_preference, sade_brain_signals.guided_preference)
+    `;
+
+    try {
+      await db.prepare(upsertWithTopicSql).bind(
+        signal.signalId,
+        signal.moveType,
+        signal.toneRegister,
+        signal.sourceMode,
+        signal.guidedPreference,
+        signal.clearFeedback ? null : signal.feedback,
+        signal.topicBucket || "general"
+      ).run();
+    } catch (err) {
+      if (!isMissingTopicColumnError(err)) throw err;
+      await db.prepare(upsertLegacySql).bind(
+        signal.signalId,
+        signal.moveType,
+        signal.toneRegister,
+        signal.sourceMode,
+        signal.guidedPreference,
+        signal.clearFeedback ? null : signal.feedback
+      ).run();
     }
 
-    const nextFeedback = signal.feedback !== null ? signal.feedback : existing.feedback;
+    if (!existing) {
+      return reply(201, { ok: true, code: "recorded", signalId: signal.signalId });
+    }
+
+    const nextFeedback = signal.clearFeedback
+      ? null
+      : (signal.feedback !== null ? signal.feedback : existing.feedback);
     const nextPref = signal.guidedPreference !== null ? signal.guidedPreference : existing.guided_preference;
+
     if (nextFeedback === existing.feedback && nextPref === existing.guided_preference) {
       return reply(200, { ok: true, code: "already_recorded", signalId: signal.signalId });
     }
-
-    await db.prepare(
-      `UPDATE sade_brain_signals
-       SET feedback = ?, guided_preference = ?
-       WHERE signal_id = ?`
-    ).bind(nextFeedback, nextPref, signal.signalId).run();
-
     return reply(200, { ok: true, code: "updated", signalId: signal.signalId });
   } catch {
     return reply(503, { code: "unavailable" });

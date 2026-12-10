@@ -39,7 +39,8 @@ const AXIS_META = [
 ];
 
 const JUSTIFICATION_RE = /(?:çünkü|zira|nedeniyle|sebebiyle|dolayı|bu\s+yüzden|dolayısıyla|gerekçe|temelinde)/i;
-const EXCEPTION_RE = /(?:ancak|fakat|ama|ne\s+var\s+ki|istisna|koşulda|durumda|eğer\s+.*?\s+ise)/i;
+const EXCEPTION_RE = /(?<![a-zçğıöşü])(?:ancak|fakat|ama|ne\s+var\s+ki|istisna|koşulda|durumda)(?![a-zçğıöşü])|(?<![a-zçğıöşü])eğer\s+.*?\s+ise(?![a-zçğıöşü])/iu;
+const NEGATED_EXCEPTION_OR_CONTINUITY_RE = /(?:hiçbir\s+istisna|istisna\s+(?:tanımam|kabul\s+etmem|yok|olamaz|olmaz|tanınmaz)|istisnasız|aynı\s+ilkenin\s+(?:birbirini\s+tamamlayan|parça|uygulama)|ilkemi\s+değiştir(?:medim|miyorum))/iu;
 const REVISION_RE = /(?:fikrimi\s+değiştirdim|yeniden\s+düşündüm|geri\s+alıyorum|düzeltiyorum|aslında\s+daha\s+çok|ilk\s+söylediğimden\s+farklı)/i;
 const DUAL_VALUE_RE = /(?:ikisi\s+de\s+önemli|her\s+ikisi\s+de|denge\w*|hem\s+.*?\s+hem\s+de|birlikte\s+değerlendir)/i;
 
@@ -197,7 +198,7 @@ export function buildPortraitEvidence(input = {}) {
     const arg = analyzeArgumentation({ text: rawUserText });
     const concepts = extractPhilosophicalConcepts(rawUserText);
     const hasJustification = JUSTIFICATION_RE.test(rawUserText);
-    const hasException = EXCEPTION_RE.test(rawUserText);
+    const hasException = (EXCEPTION_RE.test(rawUserText) && !NEGATED_EXCEPTION_OR_CONTINUITY_RE.test(rawUserText));
     if (REVISION_RE.test(rawUserText) || turn.wasRevised) hasRevisionBehavior = true;
     if (turn.respondedToCounterexample || hasException) hasCounterexampleConsideration = true;
     if (DUAL_VALUE_RE.test(rawUserText)) hasDualValueRecognition = true;
