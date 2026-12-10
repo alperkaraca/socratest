@@ -3,6 +3,8 @@ import { handleMemoryApiRequest } from "./src/server/memory-api.js";
 
 import { FOLLOW_UP_LEARNING_ENDPOINT } from "./src/strategy/follow-up-learning-events.js";
 import { handleFollowUpLearningUpload } from "./src/server/follow-up-learning-api.js";
+import { SADE_BRAIN_ENDPOINT } from "./src/strategy/sade-brain-model.js";
+import { handleSadeBrainRequest } from "./src/server/sade-brain-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -20,6 +22,9 @@ export default {
     }
     if (url.pathname === FOLLOW_UP_LEARNING_ENDPOINT) {
       return handleFollowUpLearningUpload(request, env);
+    }
+    if (url.pathname === SADE_BRAIN_ENDPOINT) {
+      return handleSadeBrainRequest(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });

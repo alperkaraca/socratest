@@ -45,7 +45,8 @@
     "eval:knowledge:retrieval": "node evaluation/scientific/knowledge-eval.mjs retrieval",
     "eval:epistemic": "node evaluation/scientific/knowledge-eval.mjs epistemic",
     "eval:affinity": "node evaluation/scientific/knowledge-eval.mjs affinity",
-    "eval:knowledge:dialogue": "node evaluation/scientific/knowledge-eval.mjs dialogue"
+    "eval:knowledge:dialogue": "node evaluation/scientific/knowledge-eval.mjs dialogue",
+    "brain:train": "node learning/train-sade-brain.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

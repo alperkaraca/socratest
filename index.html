@@ -686,6 +686,10 @@
       recordSadeMoveSignal,
       recommendSadeMoveFromExperience,
       getSadeExperienceSummary,
+      SADE_BRAIN_ENDPOINT,
+      SADE_BRAIN_MODEL,
+      scoreMoveWithBrain,
+      getSadeBrainMaturity,
       buildGuidedFollowUp,
       nextGuidedOpening,
       GUIDED_FOLLOW_UP_PREFERENCES,
@@ -2221,6 +2225,7 @@
       hybridPortrait: null,
       isSynthesizingPortrait: false,
       sadeExperience: loadSadeExperienceStore(typeof localStorage !== "undefined" ? localStorage : null),
+      sadeBrainStats: null,
       arenaCritiques: null,
       isLoadingArena: false,
       historyRangeDays: 30,
@@ -2240,6 +2245,58 @@
         Boolean(window.location.origin) &&
         window.location.origin !== "null"
       );
+    }
+
+    function generateBrainUuidV4() {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.floor(Math.random() * 16);
+        const v = c === "x" ? r : ((r & 0x3) | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    async function fetchSadeBrainStats() {
+      if (!canReachBackend()) return null;
+      try {
+        const res = await fetch(SADE_BRAIN_ENDPOINT, { method: "GET" });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.ok) {
+          state.sadeBrainStats = data;
+          renderReasoningDrawer();
+          return data;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function sendSadeBrainSignal({ moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null } = {}) {
+      if (!canReachBackend() || !moveType || !toneRegister) return;
+      try {
+        fetch(SADE_BRAIN_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            signalId: generateBrainUuidV4(),
+            moveType,
+            toneRegister,
+            sourceMode: sourceMode === "gemini" ? "gemini" : "local",
+            guidedPreference: guidedPreference || null,
+            feedback: feedback || null
+          })
+        }).then(r => {
+          if (r && r.ok && state.sadeBrainStats) {
+            state.sadeBrainStats = {
+              ...state.sadeBrainStats,
+              totalSignals: (Number(state.sadeBrainStats.totalSignals) || 0) + 1
+            };
+          }
+        }).catch(() => {});
+      } catch (_) {}
     }
 
     function cancelActiveSemanticRequest() {
@@ -2756,6 +2813,12 @@
             sourceMode: "gemini",
             preference: state.guidedDialogue ? state.guidedDialoguePreference : null
           }, typeof localStorage !== "undefined" ? localStorage : null);
+          sendSadeBrainSignal({
+            moveType: moveBrief.moveType,
+            toneRegister: moveBrief.toneRegister,
+            sourceMode: "gemini",
+            guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+          });
         }
         const hybridExplanation = moveBrief?.anchorTerms?.length
           ? `SADE yanıtındaki “${moveBrief.anchorTerms.slice(0, 3).join(", ")}” odağını seçti; bu soruyu sana özel doğaçladım.`
@@ -7220,7 +7283,29 @@
         </li>
       `).join("");
 
+      const sadeMaturity = getSadeBrainMaturity(state.sadeExperience, state.sadeBrainStats, SADE_BRAIN_MODEL);
       container.innerHTML = `
+        <div id="sadeBrainMaturityCard" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: color-mix(in srgb, var(--gold-soft) 22%, var(--bg)); border-color: var(--border-strong);">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="font-semibold uppercase tracking-wider text-[10px]" style="color: var(--gold);">SADE'nin Gelişim Alanı</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--surface); color: var(--ink);">${escapeHtml(sadeMaturity.modelVersion)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span style="color: var(--ink-secondary);">Olgunluk Düzeyi:</span>
+            <strong style="color: var(--ink);">${escapeHtml(sadeMaturity.stageLabelTr)}</strong>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px]">
+            <div class="p-2 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <div style="color: var(--ink-muted);">Bu Cihazdaki Deneyim</div>
+              <div class="font-semibold text-sm" style="color: var(--ink);">${sadeMaturity.localInteractions} hamle</div>
+            </div>
+            <div class="p-2 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+              <div style="color: var(--ink-muted);">Kalıcı Havuz (D1)</div>
+              <div class="font-semibold text-sm" style="color: var(--ink);">${sadeMaturity.globalSignals} sinyal</div>
+            </div>
+          </div>
+          <p class="text-[11px]" style="color: var(--ink-muted);">Yalnızca metinsiz hamle ve ton örüntüleri saklanır; yazdığın cümleler bu havuza asla girmez.</p>
+        </div>
         <details id="followUpQualitySummary" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
           <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi</summary>
           <ul class="space-y-1">${feedbackRows}</ul>
@@ -7875,6 +7960,7 @@
     }
 
     function openReasoningDrawer() {
+      if (!state.sadeBrainStats) fetchSadeBrainStats();
       renderReasoningDrawer();
       const drawer = document.getElementById("reasoningDrawer");
       if (drawer) drawer.classList.remove("hidden");

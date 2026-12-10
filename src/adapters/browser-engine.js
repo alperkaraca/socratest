@@ -587,5 +587,14 @@ export {
   recommendSadeMoveFromExperience,
   getSadeExperienceSummary
 } from "../strategy/sade-experience-store.js";
+export {
+  SADE_BRAIN_ENDPOINT,
+  SADE_BRAIN_MODEL,
+  VALID_BRAIN_MOVE_TYPES,
+  VALID_BRAIN_REGISTERS,
+  validateSadeBrainSignal,
+  scoreMoveWithBrain,
+  getSadeBrainMaturity
+} from "../strategy/sade-brain-model.js";
 
 export { createSprint07KnowledgeController } from "./sprint07-ui-controller.js";
