@@ -5599,6 +5599,13 @@
             state.arenaCritiques = data.critiques;
             state.isLoadingArena = false;
             render();
+            if (state.scrollToArenaOnReady) {
+              state.scrollToArenaOnReady = false;
+              setTimeout(() => {
+                const sec = document.getElementById("philosopherArenaSection");
+                if (sec && typeof sec.scrollIntoView === "function") sec.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 60);
+            }
             return;
           }
         }
@@ -5608,6 +5615,13 @@
       state.arenaCritiques = buildLocalArenaCritiques(archetype, panel);
       state.isLoadingArena = false;
       render();
+      if (state.scrollToArenaOnReady) {
+        state.scrollToArenaOnReady = false;
+        setTimeout(() => {
+          const sec = document.getElementById("philosopherArenaSection");
+          if (sec && typeof sec.scrollIntoView === "function") sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      }
     }
 
     function getArenaDuelKey(critique, idx) {
@@ -7358,65 +7372,8 @@
           ${sprint06ContinuityHTML}
           ${renderDialogueReasoningProfile()}
 
-          <!-- 7. Ayrıntılı Düşünce Analizi (Collapsed by Default, §20) -->
-          <div class="marble-card rounded-3xl overflow-hidden" id="detailedAnalysisContainer">
-            <button id="toggleDetailedAnalysisBtn" type="button" aria-expanded="${state.detailedAnalysisExpanded ? 'true' : 'false'}" class="w-full px-6 py-5 flex items-center justify-between gap-4 text-left transition-colors hover:opacity-90">
-              <div>
-                <h2 class="font-serif-display text-xl sm:text-2xl font-bold" style="color: var(--ink);">Ayrıntılı Düşünce Analizi</h2>
-                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Felsefi eksenler, düşünce haritası ve akıl yürütme ayrıntıları.</p>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-semibold border shrink-0" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-secondary);">
-                ${state.detailedAnalysisExpanded ? 'Gizle' : 'İncele'}
-              </span>
-            </button>
-
-            <div id="detailedAnalysisBody" class="${state.detailedAnalysisExpanded ? '' : 'hidden'} px-5 sm:px-6 pb-6 pt-2 space-y-5 border-t" style="border-color: var(--border);">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3">
-                <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
-                  <div class="flex items-center justify-between mb-2">
-                    <h3 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h3>
-                    <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
-                  </div>
-                  ${radarSVG}
-                  <div class="space-y-3 mt-3">
-                    ${honestSpectrumBars}
-                  </div>
-                  ${portrait.axisCoverage && portrait.axisCoverage.unexploredNoticeTr ? `<p class="text-[11px] mt-3 italic" style="color: var(--ink-muted);">${escapeHtml(portrait.axisCoverage.unexploredNoticeTr)}</p>` : ''}
-                </div>
-
-                <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
-                  <div>
-                    <div class="flex items-center justify-between mb-3">
-                      <h3 class="font-serif-display text-xl font-bold">Eksen Eğilimleri (Sistem Yorumu) &amp; Sezgisel Tutarlılık</h3>
-                      <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
-                      <div>
-                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Sezgisel Tutarlılık</div>
-                        <div id="consistencyCounterValue" data-target="${consistency}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--olive);">%${state.resultRevealDone ? consistency : 0}</div>
-                        <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${portrait.axisCoverage ? portrait.axisCoverage.exploredCount : 0}/6 eksen</div>
-                      </div>
-                      <div>
-                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Kayıtlı Aksiyom</div>
-                        <div id="axiomCounterValue" data-target="${state.axioms.length}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--ink);">${state.resultRevealDone ? state.axioms.length : 0}</div>
-                        <div class="text-[10px]" style="color: var(--ink-muted);">Doğrulanmış çelişki: ${consReport.formalContradictionCount}</div>
-                      </div>
-                    </div>
-                    <div class="space-y-2 mb-4">
-                      ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
-                    </div>
-                    <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
-                      <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
-                      ${elenchusNote}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              ${argumentMapHTML}
-
               <!-- Filozoflar Arenası -->
-              <div id="philosopherArenaSection" class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+              <div id="philosopherArenaSection" class="marble-card rounded-3xl p-6 sm:p-7 scroll-mt-24">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 class="font-serif-display text-xl font-bold flex items-center gap-2">
@@ -7577,6 +7534,64 @@
                   </div>
                 `}
               </div>
+
+
+          <!-- 7. Ayrıntılı Düşünce Analizi (Collapsed by Default, §20) -->
+          <div class="marble-card rounded-3xl overflow-hidden" id="detailedAnalysisContainer">
+            <button id="toggleDetailedAnalysisBtn" type="button" aria-expanded="${state.detailedAnalysisExpanded ? 'true' : 'false'}" class="w-full px-6 py-5 flex items-center justify-between gap-4 text-left transition-colors hover:opacity-90">
+              <div>
+                <h2 class="font-serif-display text-xl sm:text-2xl font-bold" style="color: var(--ink);">Ayrıntılı Düşünce Analizi</h2>
+                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Felsefi eksenler, düşünce haritası ve akıl yürütme ayrıntıları.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold border shrink-0" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-secondary);">
+                ${state.detailedAnalysisExpanded ? 'Gizle' : 'İncele'}
+              </span>
+            </button>
+
+            <div id="detailedAnalysisBody" class="${state.detailedAnalysisExpanded ? '' : 'hidden'} px-5 sm:px-6 pb-6 pt-2 space-y-5 border-t" style="border-color: var(--border);">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3">
+                <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h3>
+                    <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
+                  </div>
+                  ${radarSVG}
+                  <div class="space-y-3 mt-3">
+                    ${honestSpectrumBars}
+                  </div>
+                  ${portrait.axisCoverage && portrait.axisCoverage.unexploredNoticeTr ? `<p class="text-[11px] mt-3 italic" style="color: var(--ink-muted);">${escapeHtml(portrait.axisCoverage.unexploredNoticeTr)}</p>` : ''}
+                </div>
+
+                <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
+                  <div>
+                    <div class="flex items-center justify-between mb-3">
+                      <h3 class="font-serif-display text-xl font-bold">Eksen Eğilimleri (Sistem Yorumu) &amp; Sezgisel Tutarlılık</h3>
+                      <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
+                      <div>
+                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Sezgisel Tutarlılık</div>
+                        <div id="consistencyCounterValue" data-target="${consistency}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--olive);">%${state.resultRevealDone ? consistency : 0}</div>
+                        <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${portrait.axisCoverage ? portrait.axisCoverage.exploredCount : 0}/6 eksen</div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Kayıtlı Aksiyom</div>
+                        <div id="axiomCounterValue" data-target="${state.axioms.length}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--ink);">${state.resultRevealDone ? state.axioms.length : 0}</div>
+                        <div class="text-[10px]" style="color: var(--ink-muted);">Doğrulanmış çelişki: ${consReport.formalContradictionCount}</div>
+                      </div>
+                    </div>
+                    <div class="space-y-2 mb-4">
+                      ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
+                    </div>
+                    <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
+                      <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
+                      ${elenchusNote}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              ${argumentMapHTML}
 
               <!-- Birincil Felsefi Kaynaklar -->
               <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
@@ -8687,21 +8702,22 @@
         }
         const sendArenaDuelBtn = document.getElementById("sendArenaDuelBtn");
         if (sendArenaDuelBtn) sendArenaDuelBtn.addEventListener("click", () => submitArenaDuelArgument());
+        const scrollToArenaSection = () => {
+          setTimeout(() => {
+            const sec = document.getElementById("philosopherArenaSection");
+            if (sec && typeof sec.scrollIntoView === "function") {
+              sec.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }, 50);
+        };
         const jumpToArenaBtn = document.getElementById("jumpToArenaBtn");
         if (jumpToArenaBtn) {
           jumpToArenaBtn.addEventListener("click", () => {
-            state.detailedAnalysisExpanded = true;
+            state.scrollToArenaOnReady = true;
             if (!state.arenaCritiques && !state.isLoadingArena) {
               runPhilosopherArena(false);
-            } else {
-              render();
             }
-            setTimeout(() => {
-              const sec = document.getElementById("philosopherArenaSection");
-              if (sec && typeof sec.scrollIntoView === "function") {
-                sec.scrollIntoView({ behavior: "smooth", block: "start" });
-              }
-            }, 60);
+            scrollToArenaSection();
           });
         }
         const keepHistToggle = document.getElementById("arenaDuelKeepHistoryToggle");
