@@ -312,6 +312,37 @@
       color: var(--ink);
       box-shadow: inset 0 0 0 1px var(--gold);
     }
+
+    .socratest-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-elevated);
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .socratest-checkbox:checked {
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+    .socratest-checkbox:checked::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid #1C1814;
+      border-bottom: 2px solid #1C1814;
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
+    }
+    .socratest-checkbox:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-hidden">
@@ -3838,8 +3869,8 @@
       const axioms = [];
       const addAx = (k) => { if (!axioms.includes(k)) axioms.push(k); };
 
-      if (/ak[ıi]l|mant[ıi]k|kan[ıi]t|tutar|düşün/.test(lower)) { effects.epistemology += 18; addAx("mind_over_senses"); }
-      if (/deney|gözlem|somut|hisset|pratik|yaşa/.test(lower)) { effects.epistemology -= 16; addAx("senses_anchor_truth"); }
+      if (/\bsaf ak[ıi]l\b|\bak[ıi]lc[ıi]|mant[ıi]k(?:sal|l[ıi])?|kan[ıi]t(?:la)?|tutarl[ıi]l[ıi]k|uslamlama|tümdengelim/.test(lower)) { effects.epistemology += 18; addAx("mind_over_senses"); }
+      if (/deney|gözlem|somut|hisset|pratik|duyular/.test(lower)) { effects.epistemology -= 16; addAx("senses_anchor_truth"); }
       if (/ilke|ödev|vicdan|dürüst|adalet|onur|ahlak/.test(lower)) { effects.ethics += 20; addAx("universal_moral_law"); }
       const isConsequenceResponsibilityOnly = /sonuc(?:u|una|unu|lar[ıi]na|lar[ıi]n[ıi])\s+katlan/.test(lower);
       if ((!isConsequenceResponsibilityOnly && /\bsonuç(?:lar[ıi])?\b.*(?:meşru|önemli|belirler|haklı|yeter)/.test(lower)) || /fayda|yarar|zarar|acı|mutlu|huzur|çoğunluğun/.test(lower)) { effects.ethics -= 18; addAx("outcome_justifies_means"); }
@@ -3946,8 +3977,10 @@
         if (sessionEpoch !== state.sessionEpoch || state.view !== "dialogue") return;
         state.isLoading = false;
         if (aiNode) {
-          const analysis = aiNode.answerAnalysis && aiNode.answerAnalysis.axioms && aiNode.answerAnalysis.axioms.length
-            ? aiNode.answerAnalysis
+          const hasAiEffects = Boolean(aiNode.answerAnalysis && aiNode.answerAnalysis.effects && Object.values(aiNode.answerAnalysis.effects).some(v => Number(v) !== 0));
+          const hasAiAxioms = Boolean(aiNode.answerAnalysis && Array.isArray(aiNode.answerAnalysis.axioms) && aiNode.answerAnalysis.axioms.length > 0);
+          const analysis = (hasAiAxioms || hasAiEffects)
+            ? { effects: aiNode.answerAnalysis.effects || {}, axioms: Array.isArray(aiNode.answerAnalysis.axioms) ? aiNode.answerAnalysis.axioms : [] }
             : localAnalysis;
           applyChoiceEffects(analysis, customSourceMeta);
           const aiFallacy = (aiNode.answerAnalysis && aiNode.answerAnalysis.fallacyCheck && aiNode.answerAnalysis.fallacyCheck.detected)
@@ -5456,31 +5489,33 @@
     }
 
     function buildLocalArenaCritiques(archetype) {
+      const topicLabel = (state.customTopic || state.activeDomainLabel || "bu mesele").trim();
+      const shortTopic = topicLabel.length > 68 ? `${topicLabel.slice(0, 65)}...` : topicLabel;
       const topAxiom = state.axioms.length ? (AXIOM_LABELS[state.axioms[0]] || state.axioms[0]) : archetype.motto;
       return [
         {
-          name: "Socrates",
+          name: "Sokrates",
           tradition: "Antik Atina · Sokratik Yöntem",
           stance: "Sorgulayan Diyalektik",
-          response: `“${topAxiom}” çizginde tutarlı bir omurga kurmuşsun. Ancak bu ilkeyi hiç çıkarının olmadığı değil, en sevdiğin şeyi kaybetme pahasına sınadığında da aynı kesinlikle savunabilir misin?`
+          response: `“${shortTopic}” üzerine “${topAxiom}” çizgisinde belirgin bir omurga kurmuşsun. Ancak bu ölçütü hiç bedel ödemediğin değil, en değer verdiğin şeyi riske attığın bir örnekte de aynı kesinlikle savunabilir misin?`
         },
         {
           name: "Aristoteles",
           tradition: "Antik Yunan · Erdem Etiği",
           stance: "Altın Orta (Phronesis)",
-          response: `Soyut ilkeler önemli olsa da bilgelik iki aşırı uç arasındaki ölçülü dengeyi somut yaşamda kurabilmektir. Ortaya koyduğun ${archetype.name.toLowerCase()} duruşun günlük alışkanlıklara nasıl dönüşeceğini de sormalısın.`
+          response: `“${shortTopic}” gibi somut meselelerde bilgelik, iki aşırı uç arasındaki ölçülü dengeyi pratikte kurabilmektir. Savunduğun bu çizginin günlük alışkanlıklara ve somut kararlara nasıl yansıyacağını da tartmalısın.`
         },
         {
           name: "Immanuel Kant",
           tradition: "Aydınlanma · Ödev Etiği",
           stance: "Evrensel Yasa Sınavı",
-          response: `Diyalogdaki temel seçiminin herkes için bağlayıcı bir evrensel yasaya dönüşmesini gerçekten isteyebilir misin? Eğer istisna arıyorsan, dayandığın şey ahlaki ilke değil yalnızca geçici bir eğilimdir.`
+          response: `“${shortTopic}” konusunda benimsediğin ölçütün herkes için bağlayıcı bir evrensel yasaya dönüşmesini gerçekten isteyebilir misin? Eğer özel koşullar için istisna açıyorsan, o istisnanın sınırını ilke mi yoksa eğilim mi belirliyor?`
         },
         {
           name: "Friedrich Nietzsche",
           tradition: "19. Yüzyıl · Perspektivizm",
           stance: "Değerlerin Sınanması",
-          response: `Kendine kurduğun bu düşünsel çerçeve gerçekten senin yaratıcı iradenden mi doğdu, yoksa toplumun sana miras bıraktığı güvenli kalıpları mı yeniden cilalıyorsun? Gerçek özgürlük, en çok güvendiğin aksiyomu bile çekiçle yoklamaktır.`
+          response: `“${shortTopic}” karşısında kurduğun bu duruş gerçekten kendi değer yargından mı doğdu, yoksa toplumun sana miras bıraktığı güvenli kalıpları mı yeniden cilalıyorsun? Gerçek özgürlük, en çok güvendiğin ölçütü bile çekiçle yoklamaktır.`
         }
       ];
     }
@@ -6793,7 +6828,7 @@
               <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Bu Diyalogdan Doğan Yeni Sorular</h2>
             </div>
             <label class="inline-flex items-center gap-2 text-xs cursor-pointer select-none px-3 py-1.5 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-              <input id="contextTransferOptInCheckbox" type="checkbox" ${state.contextTransferOptIn ? 'checked' : ''} class="accent-amber-700" />
+              <input id="contextTransferOptInCheckbox" type="checkbox" ${state.contextTransferOptIn ? 'checked' : ''} class="socratest-checkbox" />
               <span>Önceki diyalogdaki ilgili düşüncelerimi de kullan.</span>
             </label>
           </div>
@@ -6941,7 +6976,7 @@
 
           <!-- 3. İlkeler, Gerilimler ve Açık Meseleler (Only when evidence exists) -->
           ${(portrait.reasoningPrinciples.length || portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length) ? `
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div id="principlesAndTensionsGrid" class="grid grid-cols-1 ${(portrait.reasoningPrinciples.length && (portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length)) ? 'md:grid-cols-2' : ''} gap-5">
               ${portrait.reasoningPrinciples.length ? `
                 <div class="marble-card rounded-3xl p-5 sm:p-6 space-y-3">
                   <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Düşüncelerini Hangi İlkeler Yönlendiriyor?</div>

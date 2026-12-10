@@ -184,7 +184,7 @@ function buildSystemInstruction() {
     "KESİN TÜRKÇE İMLA KURALI: Tüm metinlerde Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ ve doğru kullan. Asla 'dusunce', 'gercek', 'yasamis', 'ozgurluk' gibi Türkçe harfsiz (ASCII) yazım yapma. Japonca, Çince, Korece veya Kiril harfleri kullanma. Filozofun adını her zaman 'Socrates' olarak yaz.",
     "Her aşamada kullanıcının önceki yanıtından (seçtiği şık veya kendi yazdığı serbest metin) mantıksal çıkarım yap, varsayımlarını nazikçe ama keskin biçimde sorgula.",
     "Eğer kullanıcı 'kullaniciKonusuVeyaSorusu' gönderdiyse, tüm 5 aşamalı diyaloğu doğrudan kullanıcının bu konusu veya sorusu etrafında şekillendir; 1. aşamada reflection alanında kullanıcının sorusunu kısa ve akılcı bir Sokratik açılışla karşıla ve onu derinleştiren ilk sorgu sorusu ile 3 şık sun.",
-    "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap; answerAnalysis alanında 6 eksenli etkisini (-25..25), 1-2 aksiyomunu ve varsa belirgin bir mantık safsatası veya bilişsel önyargıyı (fallacyCheck) yargılamadan, Sokratik nezaketle belirle.",
+    "Eğer kullanıcı 'serbestYanit' gönderdiyse, reflection alanında doğrudan onun kendi sözlerine atıf yap; answerAnalysis alanında YALNIZCA yanıtın doğrudan temas ettiği 1-3 eksene etki puanı (-25..25) ver, ilgisiz eksenleri kesinlikle 0 bırak; axioms listesine yalnızca metinde açıkça dayanağı olan en fazla 1-2 aksiyom ekle (uygun aksiyom yoksa boş liste [] döndür) ve varsa belirgin bir mantık safsatası veya bilişsel önyargıyı (fallacyCheck) yargılamadan, Sokratik nezaketle belirle.",
     "Eğer 'diyalogModu' değeri 'devils_advocate' ise, 2. aşamadan itibaren kullanıcının savunduğu teze karşı mümkün olan en güçlü, akılcı karşıt argümanı (Şeytanın Avukatı) kurarak savunmasını sına.",
     "ÖNEMLİ ÇEŞİTLİLİK KURALI: Sana verilen 'tekrarEdilmeyecekTemalar' listesindeki hiçbir konuyu, metaforu veya düşünce deneyini tekrar etme. Her oturumda taze, özgün felsefi senaryolar kur.",
     "Şıkların hiçbiri bariz biçimde 'doğru' ya da 'kötü' görünmemeli; her şık savunulabilir, tutarlı bir felsefi duruşu temsil etmeli.",
@@ -593,6 +593,52 @@ function sanitizeAxioms(rawAxioms) {
   return rawAxioms.filter(a => ALLOWED_AXIOMS.includes(a)).slice(0, 2);
 }
 
+const ANSWER_ANALYSIS_NOISE_FLOOR = 6;
+const ANSWER_ANALYSIS_MAX_AXES = 3;
+
+export function sanitizeAnswerAnalysisEffects(rawEffects) {
+  const base = sanitizeEffects(rawEffects);
+  const filtered = {};
+  AXES_KEYS.forEach(k => {
+    filtered[k] = Math.abs(base[k]) >= ANSWER_ANALYSIS_NOISE_FLOOR ? base[k] : 0;
+  });
+  const ranked = AXES_KEYS
+    .filter(k => filtered[k] !== 0)
+    .sort((a, b) => Math.abs(filtered[b]) - Math.abs(filtered[a]));
+  if (ranked.length > ANSWER_ANALYSIS_MAX_AXES) {
+    const keep = new Set(ranked.slice(0, ANSWER_ANALYSIS_MAX_AXES));
+    AXES_KEYS.forEach(k => {
+      if (!keep.has(k)) filtered[k] = 0;
+    });
+  }
+  return filtered;
+}
+
+const AXIOM_AXIS_GUARDS = {
+  mind_over_senses: (e) => e.epistemology > 0,
+  senses_anchor_truth: (e) => e.epistemology < 0,
+  universal_moral_law: (e) => e.ethics > 0,
+  outcome_justifies_means: (e) => e.ethics < 0,
+  radical_freedom: (e) => e.agency > 0,
+  causal_determinism: (e) => e.agency < 0,
+  collective_priority: (e) => e.society > 0,
+  individual_autonomy: (e) => e.society < 0 || e.agency > 0,
+  intrinsic_purpose: (e) => e.ontology > 0 || e.meaning > 0,
+  constructed_meaning: (e) => e.ontology < 0 || e.meaning < 0,
+  virtue_is_knowledge: (e) => e.ethics > 0 && e.epistemology > 0,
+  skeptical_humility: (e) => e.epistemology !== 0,
+  truth_above_comfort: (e) => e.epistemology > 0 || e.meaning > 0
+};
+
+export function sanitizeAnswerAnalysisAxioms(rawAxioms, cleanEffects) {
+  const allowed = sanitizeAxioms(rawAxioms);
+  if (!cleanEffects || typeof cleanEffects !== "object") return allowed;
+  return allowed.filter(ax => {
+    const guard = AXIOM_AXIS_GUARDS[ax];
+    return typeof guard === "function" ? guard(cleanEffects) : true;
+  }).slice(0, 2);
+}
+
 const FOREIGN_SCRIPT_RE = /[\u3000-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0E00-\u0E7F]/;
 const TURKISH_DIACRITICS_RE = /[çğıİöşüÇĞÖŞÜ]/;
 
@@ -640,9 +686,10 @@ function sanitizeNode(raw, stage, hasCustomTopic = false, dialogueMode = "classi
         explanation: String(rawFc.explanation || "").trim().slice(0, 220)
       }
     : null;
+  const cleanAnswerEffects = raw.answerAnalysis ? sanitizeAnswerAnalysisEffects(raw.answerAnalysis.effects) : null;
   const answerAnalysis = raw.answerAnalysis ? {
-    effects: sanitizeEffects(raw.answerAnalysis.effects),
-    axioms: sanitizeAxioms(raw.answerAnalysis.axioms),
+    effects: cleanAnswerEffects,
+    axioms: sanitizeAnswerAnalysisAxioms(raw.answerAnalysis.axioms, cleanAnswerEffects),
     fallacyCheck
   } : null;
 
@@ -1122,9 +1169,9 @@ export async function onRequestPost(context) {
 
     const arenaSystem = [
       "Sen Socratest uygulamasının Filozoflar Arenası moderatörüsün.",
-      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozof adını 'Socrates' olarak yaz.",
-      "GÖREV: Kullanıcının diyalogda ulaştığı teze ve aksiyomlara, 4 büyük filozofun (Socrates, Aristoteles, Immanuel Kant, Friedrich Nietzsche) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.",
-      "Her filozofun yanıtı 2 kısa, keskin ve özgün cümle olsun; biri takdir/kesişim, diğeri o filozofun perspektifinden zihin açıcı bir itiraz veya meydan okuma içersin."
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozof adını Türkçe 'Sokrates' olarak yaz.",
+      "GÖREV: Kullanıcının diyalogda ulaştığı somut teze, konuya ve yanıtlarına, 4 büyük filozofun (Sokrates, Aristoteles, Immanuel Kant, Friedrich Nietzsche) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.",
+      "Her filozofun yanıtı 2 kısa, keskin ve özgün cümle olsun; diyalogOzeti içindeki somut konuya ve kullanıcının ifadelerine doğrudan temas etsin, genel ders kitabı kalıplarından kaçınsın."
     ].join("\n");
 
     const arenaSchema = {

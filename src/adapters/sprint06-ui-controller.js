@@ -469,6 +469,10 @@ export function createSprint06MemoryController({
               `).join("")}
             </div>
           </div>
+        ` : activeRelatedMemories.length > 0 ? `
+          <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
+            Bu spesifik soru yolculuğunda yeni bir başlık açıyor; ancak önceki diyaloglarından ilgili düşüncelerin aşağıda bağlantılı olarak görünüyor.
+          </p>
         ` : `
           <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
             Bu konu felsefi yolculuğunda yeni bir başlangıç noktası. Benzer temalarda yeni diyaloglar tamamladıkça düşüncelerinin zaman içindeki bağlantıları burada görünür olacak.
