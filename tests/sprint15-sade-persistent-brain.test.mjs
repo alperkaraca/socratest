@@ -133,3 +133,13 @@ test("S15-4: worker.js routes /api/sade-brain and index.html renders SADE maturi
   assert.ok(html.includes("SADE'nin Gelişim Alanı"));
   assert.ok(html.includes("sendSadeBrainSignal"));
 });
+
+test("S15-5: index.html records SADE experience on every turn (including priority/local/choice turns) and finishDialogue", () => {
+  const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  assert.ok(html.includes("function recordSadeTurnExperience("));
+  assert.ok(html.includes("state._sadeFinalSignalDialogueId !== state.dialogueId"));
+  // Ensure recording is no longer trapped only inside hasImprovisedHybridTurn
+  const idxObserve = html.indexOf("observeFollowUpShadow(boundNode, eligiblePatternCandidates);");
+  const idxRecord = html.lastIndexOf("recordSadeTurnExperience({", idxObserve);
+  assert.ok(idxRecord > 0 && idxObserve - idxRecord < 400);
+});

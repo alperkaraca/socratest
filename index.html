@@ -2289,13 +2289,47 @@
             feedback: feedback || null
           })
         }).then(r => {
-          if (r && r.ok && state.sadeBrainStats) {
-            state.sadeBrainStats = {
-              ...state.sadeBrainStats,
-              totalSignals: (Number(state.sadeBrainStats.totalSignals) || 0) + 1
-            };
+          if (r && r.ok) {
+            if (state.sadeBrainStats) {
+              state.sadeBrainStats = {
+                ...state.sadeBrainStats,
+                totalSignals: (Number(state.sadeBrainStats.totalSignals) || 0) + 1
+              };
+            }
+            if (state.drawerOpen) renderReasoningDrawer();
           }
         }).catch(() => {});
+      } catch (_) {}
+    }
+
+    function recordSadeTurnExperience({ answerText = "", strategy = null, sourceMode = "local", moveBrief = null } = {}) {
+      try {
+        const brief = moveBrief || (String(answerText || "").trim()
+          ? buildSocraticMoveBrief({
+              answerText: String(answerText),
+              transcript: state.transcript,
+              domain: state.domain || "",
+              customTopic: state.customTopic || "",
+              strategy: strategy || null,
+              guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+              learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
+            })
+          : null);
+        const moveType = brief?.moveType || "clarify_basis";
+        const toneRegister = brief?.toneRegister || "balanced";
+        const normalizedSource = sourceMode === "gemini" ? "gemini" : "local";
+        state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
+          moveType,
+          toneRegister,
+          sourceMode: normalizedSource,
+          preference: state.guidedDialogue ? state.guidedDialoguePreference : null
+        }, typeof localStorage !== "undefined" ? localStorage : null);
+        sendSadeBrainSignal({
+          moveType,
+          toneRegister,
+          sourceMode: normalizedSource,
+          guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+        });
       } catch (_) {}
     }
 
@@ -2796,6 +2830,7 @@
         && pickNonRepeatingQuestion([rawNode.question], askedQuestions) === rawNode.question
         && (state.guidedDialogue || (Array.isArray(rawNode.options) && rawNode.options.length >= 2))
         && !requiresWrittenExample(rawNode.question);
+      let improvisedMoveBrief = null;
       if (hasImprovisedHybridTurn) {
         const moveBrief = buildSocraticMoveBrief({
           answerText: lastAnswer.rawText,
@@ -2806,20 +2841,7 @@
           guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
           learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
         });
-        if (moveBrief) {
-          state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
-            moveType: moveBrief.moveType,
-            toneRegister: moveBrief.toneRegister,
-            sourceMode: "gemini",
-            preference: state.guidedDialogue ? state.guidedDialoguePreference : null
-          }, typeof localStorage !== "undefined" ? localStorage : null);
-          sendSadeBrainSignal({
-            moveType: moveBrief.moveType,
-            toneRegister: moveBrief.toneRegister,
-            sourceMode: "gemini",
-            guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
-          });
-        }
+        improvisedMoveBrief = moveBrief;
         const hybridExplanation = moveBrief?.anchorTerms?.length
           ? `SADE yanıtındaki “${moveBrief.anchorTerms.slice(0, 3).join(", ")}” odağını seçti; bu soruyu sana özel doğaçladım.`
           : (moveBrief?.explanation || "Yanıtındaki temel düşünceyi doğrudan sınamak için bu soruyu sana özel oluşturdum.");
@@ -2908,6 +2930,14 @@
         state.deliveredTurnLog.push(deliveryRecord);
       } else {
         state.activeStrategyTurn = null;
+      }
+      if (lastAnswer) {
+        recordSadeTurnExperience({
+          answerText: lastAnswer.rawText || lastAnswer.chosenLabel || "",
+          strategy: strategyForTurn?.selected || null,
+          sourceMode,
+          moveBrief: improvisedMoveBrief
+        });
       }
       observeFollowUpShadow(boundNode, eligiblePatternCandidates);
       return boundNode;
@@ -4970,6 +5000,19 @@
     }
 
     function finishDialogue() {
+      if (state.dialogueId && state._sadeFinalSignalDialogueId !== state.dialogueId) {
+        state._sadeFinalSignalDialogueId = state.dialogueId;
+        const finalAnswer = Array.isArray(state.transcript) && state.transcript.length
+          ? state.transcript[state.transcript.length - 1]
+          : null;
+        if (finalAnswer) {
+          recordSadeTurnExperience({
+            answerText: finalAnswer.rawText || finalAnswer.chosenLabel || "",
+            strategy: state.activeStrategyTurn || null,
+            sourceMode: state.activeSource === "gemini" ? "gemini" : "local"
+          });
+        }
+      }
       const archetype = computeArchetype();
       const consistency = computeConsistencyScore();
       const portraitRes = buildCurrentPortraitResult();
@@ -7960,7 +8003,7 @@
     }
 
     function openReasoningDrawer() {
-      if (!state.sadeBrainStats) fetchSadeBrainStats();
+      fetchSadeBrainStats();
       renderReasoningDrawer();
       const drawer = document.getElementById("reasoningDrawer");
       if (drawer) drawer.classList.remove("hidden");
