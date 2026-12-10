@@ -394,9 +394,51 @@ export function buildUserPrompt(payload) {
     7: "AŞAMA 7 (SON MAİOTİK SENTEZ): Devil's Advocate diyaloğunu taçlandıracak final sorusunu sor. Kullanıcının tüm karşıt tez sınavlarından geçerek ulaştığı konuma göre 4 farklı özlü felsefi ilke (şık) sun."
   };
   const baseGuide = stageGuides[stage] || "AŞAMA " + stage + " (DERİN AÇIK DİYALOG): Kullanıcının son yanıtındaki en kritik varsayımı seç, güçlü bir karşıt örnek veya düşünce deneyiyle derinleştir ve 3 savunulabilir felsefi şık üret.";
-  const activeGuide = sadeStrategy
-    ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
-    : baseGuide;
+  const STRICT_SADE_STRATEGIES = new Set([
+    "contradiction_probe",
+    "contradiction_clarification",
+    "elenchus_conflict",
+    "user_correction",
+    "repair_misinterpretation",
+    "continuity_with_tradition_bridge"
+  ]);
+
+  let sadeMoveBrief = null;
+  if (payload.sadeMoveBrief && typeof payload.sadeMoveBrief === "object") {
+    const rawBrief = payload.sadeMoveBrief;
+    const rawQuote = typeof rawBrief.userQuote === "string" ? rawBrief.userQuote.trim().slice(0, 180) : "";
+    const rawTension = typeof rawBrief.logicalTension === "string" ? rawBrief.logicalTension.trim().slice(0, 260) : "";
+    const briefMemDerived = looksMemoryDerived(rawQuote) || looksMemoryDerived(rawTension);
+    if (!briefMemDerived || memoryLlmAuthorized) {
+      const reg = ["everyday", "balanced", "philosophical"].includes(rawBrief.toneRegister) ? rawBrief.toneRegister : "balanced";
+      const anchors = Array.isArray(rawBrief.anchorTerms)
+        ? rawBrief.anchorTerms.map(t => String(t || "").trim().slice(0, 32)).filter(Boolean).slice(0, 5)
+        : [];
+      sadeMoveBrief = {
+        moveType: String(rawBrief.moveType || "assumption_probe").slice(0, 48),
+        reasonType: String(rawBrief.reasonType || "general").slice(0, 32),
+        toneRegister: reg,
+        userQuote: rawQuote,
+        anchorTerms: anchors,
+        logicalTension: rawTension
+      };
+    }
+  }
+
+  const TONE_GUIDES = {
+    everyday: "ÜSLUP (GÜNDELİK VE SICAK): Felsefi jargon ve ağır akademik terimler kullanma. Günlük hayattan duru, anlaşılır, samimi ama düşündürücü bir Sokrates diliyle konuş; şıklar da kısa ve sade olsun.",
+    balanced: "ÜSLUP (DENGELİ): Kullanıcının gündelik örneğini doğal bir köprüyle genel bir ilkeye bağla; ne aşırı akademik ne de yüzeysel ol.",
+    philosophical: "ÜSLUP (DERİN VE KAVRAMSAL): Kavram ayrımlarına, sınır durumlara ve keskin felsefi itirazlara girebilirsin; yine de ders vermeden, merakla sor."
+  };
+
+  const isStrictStrategy = Boolean(sadeStrategy && STRICT_SADE_STRATEGIES.has(sadeStrategy.strategyType));
+  const activeGuide = isStrictStrategy
+    ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için zorunlu ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
+    : sadeMoveBrief
+      ? `${baseGuide} SADE-GÜDÜMLÜ DOĞAÇLAMA SOKRATES KURALI: Kullanıcı kendi cümleleriyle serbest yanıt verdi. ${TONE_GUIDES[sadeMoveBrief.toneRegister]} Sabit şablon tekrar etme. reflection alanında kullanıcının kendi örneğine/kavramlarına (${sadeMoveBrief.anchorTerms.join(", ") || sadeMoveBrief.userQuote}) tek kısa cümleyle doğrudan değin. question alanında SADE hamle hedefine ("${sadeMoveBrief.logicalTension}") sadık kalarak kullanıcının az önce yazdığıyla birebir bağlantılı, özgün tek bir Sokratik soru doğaçla. options alanında tam da bu doğaçlama soruya özel, birbirinden gerçekten farklı felsefi duruşlar sunan özgün şıklar doğaçla.`
+      : sadeStrategy
+        ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
+        : baseGuide;
 
   return JSON.stringify({
     gorev: activeGuide,
@@ -410,6 +452,7 @@ export function buildUserPrompt(payload) {
     tespitEdilenCeliskiler: tensions,
     bicimselMantıkBulguları: formalFindings,
     sadeSeciliStrateji: sadeStrategy,
+    sadeHamleBrifingi: sadeMoveBrief,
     yetkiliHafizaBaglami: boundedMemoryContext && boundedMemoryContext.items.length > 0 ? boundedMemoryContext : null,
     diyalogGecmisi: transcript.map(t => ({
       asama: t.stage,

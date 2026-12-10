@@ -681,6 +681,7 @@
       followUpLearningFeatures,
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
+      buildSocraticMoveBrief,
       buildGuidedFollowUp,
       nextGuidedOpening,
       GUIDED_FOLLOW_UP_PREFERENCES,
@@ -786,18 +787,18 @@
     }));
 
     const PHILOSOPHICAL_CORPUS = [
-      { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge", "skeptical_humility"], axis: "epistemology", dir: 1, note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi.", url: "https://classics.mit.edu/Plato/apology.html", sourceLabel: "MIT Classics (Tam Metin)" },
-      { id: "aristotle_nicomachean", author: "Aristoteles", work: "Nikomakhos'a Etik", era: "MÖ 340", axioms: ["virtue_is_knowledge", "intrinsic_purpose"], axis: "ethics", dir: 1, note: "Pratik bilgelik (phronesis), altın orta ve karakter erdemi üzerine temel metin.", url: "https://www.gutenberg.org/ebooks/8438", sourceLabel: "Project Gutenberg (Tam Metin)" },
-      { id: "epictetus_enchiridion", author: "Epiktetos", work: "Enkheiridion (El Kitabı)", era: "MS 125", axioms: ["radical_freedom", "causal_determinism"], axis: "agency", dir: 1, note: "Kontrolümüzdeki alan ile dışsal zorunluluklar arasındaki Stoacı ayrım.", url: "https://classics.mit.edu/Epictetus/epicench.html", sourceLabel: "MIT Classics (Tam Metin)" },
-      { id: "kant_groundwork", author: "Immanuel Kant", work: "Ahlak Metafiziğinin Temellendirilmesi", era: "1785", axioms: ["universal_moral_law", "mind_over_senses"], axis: "ethics", dir: 1, note: "Koşulsuz buyruk ve eylemin değerini sonuçtan bağımsız niyette arayan ödev etiği.", url: "https://plato.stanford.edu/entries/kant-moral/", sourceLabel: "Stanford Encyclopedia (SEP)" },
-      { id: "mill_liberty", author: "John Stuart Mill", work: "Özgürlük Üzerine", era: "1859", axioms: ["outcome_justifies_means", "individual_autonomy"], axis: "society", dir: -1, note: "Zarar ilkesi, bireysel özerklik ve sonuççu ahlakın özgürlükçü savunusu.", url: "https://www.gutenberg.org/ebooks/34901", sourceLabel: "Project Gutenberg (Tam Metin)" },
-      { id: "hume_enquiry", author: "David Hume", work: "İnsan Anlığı Üzerine Bir Soruşturma", era: "1748", axioms: ["senses_anchor_truth", "skeptical_humility"], axis: "epistemology", dir: -1, note: "Nedensellik kuşkusu ve bilginin duyusal deneyimle sınırlandırılması.", url: "https://www.gutenberg.org/ebooks/9662", sourceLabel: "Project Gutenberg (Tam Metin)" },
-      { id: "nietzsche_beyond", author: "Friedrich Nietzsche", work: "İyinin ve Kötünün Ötesinde", era: "1886", axioms: ["constructed_meaning", "individual_autonomy"], axis: "meaning", dir: -1, note: "Verili ahlak sistemlerinin eleştirisi ve bireyin kendi değerlerini yaratması.", url: "https://www.gutenberg.org/ebooks/4363", sourceLabel: "Project Gutenberg (Tam Metin)" },
-      { id: "sartre_existentialism", author: "Jean-Paul Sartre", work: "Varoluşçuluk Bir Hümanizmdir", era: "1946", axioms: ["radical_freedom", "constructed_meaning"], axis: "agency", dir: 1, note: "Varoluşun özden önce gelmesi ve mutlak seçim sorumluluğu.", url: "https://www.marxists.org/reference/archive/sartre/works/exist/sartre.htm", sourceLabel: "Tam Metin Arşivi" },
-      { id: "arendt_human_condition", author: "Hannah Arendt", work: "İnsanlık Durumu", era: "1958", axioms: ["collective_priority", "truth_above_comfort"], axis: "society", dir: 1, note: "Kamusal alan, eylem etiği ve çoğulcu toplum içinde düşünme sorumluluğu.", url: "https://plato.stanford.edu/entries/arendt/", sourceLabel: "Stanford Encyclopedia (SEP)" },
-      { id: "rawls_justice", author: "John Rawls", work: "Bir Adalet Kuramı", era: "1971", axioms: ["universal_moral_law", "collective_priority"], axis: "society", dir: 1, note: "Bilgisizlik peçesi düşünce deneyiyle hakkaniyet olarak adalet ilkeleri.", url: "https://plato.stanford.edu/entries/rawls/", sourceLabel: "Stanford Encyclopedia (SEP)" },
-      { id: "nussbaum_fragility", author: "Martha Nussbaum", work: "İyiliğin Kırılganlığı", era: "1986", axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"], axis: "ethics", dir: -1, note: "Ahlaki şans, insani kırılganlık ve akıl ile duyguların etik birlikteliği.", url: "https://www.cambridge.org/core/books/fragility-of-goodness/B212012979833A828690B9CA907A87BF", sourceLabel: "Cambridge University Press" },
-      { id: "han_burnout", author: "Byung-Chul Han", work: "Yorgunluk Toplumu", era: "2010", axioms: ["constructed_meaning", "causal_determinism"], axis: "meaning", dir: -1, note: "Modern performans toplumunda özgürlük yanılsaması ve öz-sömürü eleştirisi.", url: "https://www.sup.org/books/theory-and-philosophy/burnout-society/excerpt/chapter-1", sourceLabel: "Stanford Univ. Press (1. Bölüm)" }
+      { id: "plato_apology", author: "Platon", work: "Sokrates'in Savunması (Apologia)", era: "MÖ 399", axioms: ["truth_above_comfort", "virtue_is_knowledge"], axis: "epistemology", dir: 1, keywords: ["sorgulama", "bilgelik", "hakikat", "erdem", "cehalet", "savunma", "sokrates"], note: "Sorgulanmamış yaşamın değeri ve bilgelik olarak erdemin temellendirilmesi.", url: "https://classics.mit.edu/Plato/apology.html", sourceLabel: "MIT Classics (Tam Metin)" },
+      { id: "aristotle_nicomachean", author: "Aristoteles", work: "Nikomakhos'a Etik", era: "MÖ 340", axioms: ["virtue_is_knowledge", "intrinsic_purpose"], axis: "ethics", dir: 1, keywords: ["erdem", "karakter", "alışkanlık", "ölçülü", "dostluk", "arkadaş", "mutluluk", "emek"], note: "Pratik bilgelik (phronesis), altın orta ve karakter erdemi üzerine temel metin.", url: "https://www.gutenberg.org/ebooks/8438", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "epictetus_enchiridion", author: "Epiktetos", work: "Enkheiridion (El Kitabı)", era: "MS 125", axioms: ["radical_freedom", "causal_determinism"], axis: "agency", dir: 1, keywords: ["kontrol", "irade", "stoacı", "kader", "huzur", "sabır", "zorunluluk"], note: "Kontrolümüzdeki alan ile dışsal zorunluluklar arasındaki Stoacı ayrım.", url: "https://classics.mit.edu/Epictetus/epicench.html", sourceLabel: "MIT Classics (Tam Metin)" },
+      { id: "kant_groundwork", author: "Immanuel Kant", work: "Ahlak Metafiziğinin Temellendirilmesi", era: "1785", axioms: ["universal_moral_law", "mind_over_senses"], axis: "ethics", dir: 1, keywords: ["dürüst", "yalan", "gerçeği", "ödev", "ilke", "kural", "evrensel", "niyet", "onur", "sır"], note: "Koşulsuz buyruk ve eylemin değerini sonuçtan bağımsız niyette arayan ödev etiği.", url: "https://plato.stanford.edu/entries/kant-moral/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "mill_liberty", author: "John Stuart Mill", work: "Özgürlük Üzerine", era: "1859", axioms: ["outcome_justifies_means", "individual_autonomy"], axis: "society", dir: -1, keywords: ["özgürlük", "zarar", "komşu", "gürültü", "müzik", "birey", "özerklik", "fayda", "sonuç", "sansür"], note: "Zarar ilkesi, bireysel özerklik ve sonuççu ahlakın özgürlükçü savunusu.", url: "https://www.gutenberg.org/ebooks/34901", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "hume_enquiry", author: "David Hume", work: "İnsan Anlığı Üzerine Bir Soruşturma", era: "1748", axioms: ["senses_anchor_truth", "skeptical_humility"], axis: "epistemology", dir: -1, keywords: ["kanıt", "gözlem", "deneyim", "kuşku", "nedensellik", "bilim", "veri", "ölçüm", "bilgi"], note: "Nedensellik kuşkusu ve bilginin duyusal deneyimle sınırlandırılması.", url: "https://www.gutenberg.org/ebooks/9662", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "nietzsche_beyond", author: "Friedrich Nietzsche", work: "İyinin ve Kötünün Ötesinde", era: "1886", axioms: ["constructed_meaning", "individual_autonomy"], axis: "meaning", dir: -1, keywords: ["değer", "güç", "sürü", "yarat", "gelenek", "ahlak", "perspektif", "bireysel"], note: "Verili ahlak sistemlerinin eleştirisi ve bireyin kendi değerlerini yaratması.", url: "https://www.gutenberg.org/ebooks/4363", sourceLabel: "Project Gutenberg (Tam Metin)" },
+      { id: "sartre_existentialism", author: "Jean-Paul Sartre", work: "Varoluşçuluk Bir Hümanizmdir", era: "1946", axioms: ["radical_freedom", "constructed_meaning"], axis: "agency", dir: 1, keywords: ["varoluş", "anlam", "seçim", "sorumluluk", "özgür", "yazgı", "sartre", "kimlik"], note: "Varoluşun özden önce gelmesi ve mutlak seçim sorumluluğu.", url: "https://www.marxists.org/reference/archive/sartre/works/exist/sartre.htm", sourceLabel: "Tam Metin Arşivi" },
+      { id: "arendt_human_condition", author: "Hannah Arendt", work: "İnsanlık Durumu", era: "1958", axioms: ["collective_priority", "truth_above_comfort"], axis: "society", dir: 1, keywords: ["toplum", "kamusal", "ortak", "yaşam", "siyaset", "eylem", "otomasyon", "iş", "çalışma"], note: "Kamusal alan, eylem etiği ve çoğulcu toplum içinde düşünme sorumluluğu.", url: "https://plato.stanford.edu/entries/arendt/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "rawls_justice", author: "John Rawls", work: "Bir Adalet Kuramı", era: "1971", axioms: ["universal_moral_law", "collective_priority"], axis: "society", dir: 1, keywords: ["adalet", "eşit", "hakkaniyet", "emek", "not", "grup", "dağıtım", "hak", "işe alım", "ayrımcılık"], note: "Bilgisizlik peçesi düşünce deneyiyle hakkaniyet olarak adalet ilkeleri.", url: "https://plato.stanford.edu/entries/rawls/", sourceLabel: "Stanford Encyclopedia (SEP)" },
+      { id: "nussbaum_fragility", author: "Martha Nussbaum", work: "İyiliğin Kırılganlığı", era: "1986", axioms: ["comfort_over_harsh_truth", "intrinsic_purpose"], axis: "ethics", dir: -1, keywords: ["üzme", "duygu", "empati", "kırılgan", "şans", "arkadaş", "merhamet", "güven", "incit"], note: "Ahlaki şans, insani kırılganlık ve akıl ile duyguların etik birlikteliği.", url: "https://www.cambridge.org/core/books/fragility-of-goodness/B212012979833A828690B9CA907A87BF", sourceLabel: "Cambridge University Press" },
+      { id: "han_burnout", author: "Byung-Chul Han", work: "Yorgunluk Toplumu", era: "2010", axioms: ["constructed_meaning", "causal_determinism"], axis: "meaning", dir: -1, keywords: ["yapay zekâ", "yapay zeka", "algoritma", "teknoloji", "performans", "dijital", "tükenmiş", "hız", "verimlilik", "özgeçmiş"], note: "Modern performans toplumunda özgürlük yanılsaması ve öz-sömürü eleştirisi.", url: "https://www.sup.org/books/theory-and-philosophy/burnout-society/excerpt/chapter-1", sourceLabel: "Stanford Univ. Press (1. Bölüm)" }
     ];
 
     const AXIOM_LABELS = {
@@ -2721,7 +2722,38 @@
         : null;
       const adaptiveFollowUp = pilotSelection?.candidate
         ?? adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
-      if (adaptiveFollowUp) {
+      const hasImprovisedHybridTurn = sourceMode === "gemini"
+        && !state.followUpPilot
+        && !state.guidedDialogue
+        && !pilotSelection
+        && !hasPriority
+        && lastAnswer?.isCustom
+        && typeof rawNode?.question === "string"
+        && rawNode.question.trim().length > 10
+        && pickNonRepeatingQuestion([rawNode.question], askedQuestions) === rawNode.question
+        && Array.isArray(rawNode.options)
+        && rawNode.options.length >= 2
+        && !requiresWrittenExample(rawNode.question);
+      if (hasImprovisedHybridTurn) {
+        const moveBrief = buildSocraticMoveBrief({
+          answerText: lastAnswer.rawText,
+          transcript: state.transcript,
+          domain: state.domain || "",
+          customTopic: state.customTopic || "",
+          strategy: strategyForTurn?.selected || null
+        });
+        boundNode = {
+          ...boundNode,
+          tag: rawNode.tag || buildAlignedStageTagForStrategy(nextStage),
+          reflection: rawNode.reflection || boundNode.reflection || "",
+          question: rawNode.question,
+          context: rawNode.context || boundNode.context || null,
+          options: rawNode.options,
+          adaptiveFollowUp: adaptiveFollowUp
+            ? { ...adaptiveFollowUp, question: rawNode.question, improvised: true }
+            : (moveBrief ? { kind: "reason", quote: moveBrief.userQuote, question: rawNode.question, explanation: moveBrief.explanation, improvised: true } : null)
+        };
+      } else if (adaptiveFollowUp) {
         const preference = state.guidedDialoguePreference;
         const preferredVariant = adaptiveFollowUp.variants?.[preference];
         const applyPreference = preferredVariant
@@ -3512,6 +3544,15 @@
             b: AXIOM_LABELS[t.b] || t.b
           })),
           formalFindings: state.formalFindings.slice(-3),
+          sadeMoveBrief: (customAnswer && !state.followUpPilot && !state.guidedDialogue)
+            ? buildSocraticMoveBrief({
+                answerText: customAnswer,
+                transcript: state.transcript,
+                domain: domainLabel || "",
+                customTopic: state.customTopic || "",
+                strategy: effectiveStrategy
+              })
+            : null,
           sadeStrategy: effectiveStrategy ? {
             questionId: effectiveStrategy.questionId,
             strategyType: effectiveStrategy.strategyType,
@@ -4964,14 +5005,37 @@
     }
 
     function getRelevantCorpusWorks() {
+      const contextText = [
+        state.customTopic || "",
+        state.domain || "",
+        state.currentDilemma?.domain || "",
+        state.currentDilemma?.question || "",
+        ...state.transcript.map(t => `${t.question || ""} ${t.rawText || t.chosenLabel || ""}`)
+      ].join(" ").normalize("NFC").toLocaleLowerCase("tr-TR");
+      const tieSeed = state.customTopic || state.currentDilemma?.id || state.domain || state.transcript[0]?.question || "socratest";
+      const stableHash = (str) => {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      };
       const scored = PHILOSOPHICAL_CORPUS.map(item => {
         let score = 0;
         item.axioms.forEach(ax => { if (state.axioms.includes(ax)) score += 3; });
         const vec = state.vectors[item.axis] || 0;
         if (vec * item.dir > 10) score += 2;
-        return { ...item, score };
+        if (Array.isArray(item.keywords) && contextText.trim()) {
+          let kwHits = 0;
+          for (const kw of item.keywords) {
+            if (contextText.includes(kw)) kwHits++;
+          }
+          score += Math.min(kwHits * 2, 6);
+        }
+        return { ...item, score, tie: stableHash(`${tieSeed}:${item.id}`) };
       });
-      scored.sort((a, b) => b.score - a.score);
+      scored.sort((a, b) => (b.score - a.score) || (a.tie - b.tie));
       return scored.slice(0, 3);
     }
 

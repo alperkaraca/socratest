@@ -572,4 +572,10 @@ export {
   PhilosophicalOntology
 } from "../knowledge/index.js";
 
+export {
+  buildSocraticMoveBrief,
+  inferDialogueRegister,
+  extractAnchorTerms
+} from "../strategy/socratic-move-brief.js";
+
 export { createSprint07KnowledgeController } from "./sprint07-ui-controller.js";
