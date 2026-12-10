@@ -160,3 +160,11 @@ test("S15-7: helpful/unhelpful follow-up votes feed SADE brain signals and dev m
   assert.ok(html.includes('mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null)'));
   assert.ok(html.includes("boundNode.sadeTurnMeta = turnMeta;"));
 });
+
+test("S15-8: Felsefi Hafızam mode titles render readable Turkish labels instead of [object Object]", () => {
+  const s06 = readFileSync(path.join(repoRoot, "src/adapters/sprint06-ui-controller.js"), "utf8");
+  assert.ok(s06.includes('CONSENT_MODE_LABELS_TR.off?.title || "Hafıza Kapalı"'));
+  assert.ok(s06.includes('CONSENT_MODE_LABELS_TR.local_only?.title || "Yalnızca Bu Cihazda"'));
+  assert.ok(s06.includes('CONSENT_MODE_LABELS_TR.account_cloud?.title || "Hesabımda Felsefi Hafıza"'));
+  assert.ok(s06.includes("CONSENT_MODE_LABELS_TR[mode]?.title || mode"));
+});

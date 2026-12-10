@@ -688,11 +688,11 @@ export function createSprint06MemoryController({
     const importableCount = legacyPreview?.importableCount || (legacyPreview?.candidates?.length || 0);
 
     const modeOptions = [
-      { key: MEMORY_CONSENT_MODES.OFF, title: CONSENT_MODE_LABELS_TR.off, desc: "Hiçbir yeni diyalog hafızaya kaydedilmez; çapraz diyalog hatırlama kapalıdır." },
-      { key: MEMORY_CONSENT_MODES.LOCAL_ONLY, title: CONSENT_MODE_LABELS_TR.local_only, desc: "Yalnızca bu tarayıcıda yerel saklanır; sunucuya gönderilmez." },
+      { key: MEMORY_CONSENT_MODES.OFF, title: CONSENT_MODE_LABELS_TR.off?.title || "Hafıza Kapalı", desc: "Hiçbir yeni diyalog hafızaya kaydedilmez; çapraz diyalog hatırlama kapalıdır." },
+      { key: MEMORY_CONSENT_MODES.LOCAL_ONLY, title: CONSENT_MODE_LABELS_TR.local_only?.title || "Yalnızca Bu Cihazda", desc: "Yalnızca bu tarayıcıda yerel saklanır; sunucuya gönderilmez." },
       {
         key: MEMORY_CONSENT_MODES.ACCOUNT_CLOUD,
-        title: CONSENT_MODE_LABELS_TR.account_cloud,
+        title: CONSENT_MODE_LABELS_TR.account_cloud?.title || "Hesabımda Felsefi Hafıza",
         desc: lastCloudReadiness.ready
           ? "Kimliği doğrulanmış hesabınla cihazlar arası senkronizasyon."
           : "Bulut senkronizasyonu için D1 veritabanı ve hesap doğrulama kurulumu bekleniyor (şu an yerel mod aktiftir)."
@@ -937,7 +937,7 @@ export function createSprint06MemoryController({
         invalidatePendingContext("memory_mode_changed");
         syncCloudIfAuthenticated(c => c.updateSettings(patch));
         renderMemoryModalBody();
-        onShowToast(`Hafıza modu güncellendi: ${CONSENT_MODE_LABELS_TR[mode] || mode}`);
+        onShowToast(`Hafıza modu güncellendi: ${CONSENT_MODE_LABELS_TR[mode]?.title || mode}`);
         return;
       }
       const memActionBtn = e.target.closest("[data-s06-mem-action]");
