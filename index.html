@@ -714,6 +714,11 @@
       createFollowUpCandidateSelector,
       buildSocraticMoveBrief,
       selectDynamicArenaPanel,
+      ARENA_DUEL_MAX_ROUNDS,
+      createArenaDuelSession,
+      evaluateUserDuelMove,
+      buildLocalDuelReply,
+      appendArenaDuelRound,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
@@ -2268,6 +2273,10 @@
       sadeBrainStats: null,
       arenaCritiques: null,
       arenaSeenIds: [],
+      activeArenaDuel: null,
+      isLoadingArenaDuel: false,
+      arenaDuelDraft: "",
+      arenaDuelHistory: {},
       isLoadingArena: false,
       historyRangeDays: 30,
       resultRevealDone: false,
@@ -4203,6 +4212,10 @@
       state.isSynthesizingPortrait = false;
       state.arenaCritiques = null;
       state.arenaSeenIds = [];
+      state.activeArenaDuel = null;
+      state.isLoadingArenaDuel = false;
+      state.arenaDuelDraft = "";
+      state.arenaDuelHistory = {};
       state.isLoadingArena = false;
       clearResultRevealTimers();
       state.resultRevealDone = false;
@@ -5600,6 +5613,146 @@
       state.arenaCritiques = buildLocalArenaCritiques(archetype, panel);
       state.isLoadingArena = false;
       render();
+    }
+
+    function getArenaDuelKey(critique, idx) {
+      return String(critique?.id || critique?.name || `arena_${idx}`);
+    }
+
+    function openArenaDuel(critiqueIdx) {
+      if (!Array.isArray(state.arenaCritiques) || !state.arenaCritiques[critiqueIdx]) return;
+      const c = state.arenaCritiques[critiqueIdx];
+      const key = getArenaDuelKey(c, critiqueIdx);
+      const existing = state.arenaDuelHistory && state.arenaDuelHistory[key];
+      if (existing) {
+        state.activeArenaDuel = existing;
+      } else {
+        const archetype = computeArchetype();
+        const session = createArenaDuelSession({
+          philosopher: {
+            id: c.id || key,
+            name: c.name,
+            tradition: c.tradition,
+            stance: c.stance
+          },
+          openingCritique: c.response,
+          topic: state.customTopic || state.activeDomainLabel || "Felsefi sorgulama",
+          userThesis: archetype.name,
+          axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
+          maxRounds: ARENA_DUEL_MAX_ROUNDS
+        });
+        state.activeArenaDuel = session;
+        if (!state.arenaDuelHistory) state.arenaDuelHistory = {};
+        state.arenaDuelHistory[key] = session;
+      }
+      state.arenaDuelDraft = "";
+      render();
+      setTimeout(() => {
+        const panelEl = document.getElementById("arenaDuelPanel");
+        if (panelEl && typeof panelEl.scrollIntoView === "function") {
+          panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        const inputEl = document.getElementById("arenaDuelInput");
+        if (inputEl) inputEl.focus();
+      }, 60);
+    }
+
+    function closeArenaDuel() {
+      if (state.activeArenaDuel) {
+        const key = getArenaDuelKey(state.activeArenaDuel.philosopher, 0);
+        if (!state.arenaDuelHistory) state.arenaDuelHistory = {};
+        state.arenaDuelHistory[key] = state.activeArenaDuel;
+      }
+      state.activeArenaDuel = null;
+      state.isLoadingArenaDuel = false;
+      state.arenaDuelDraft = "";
+      render();
+    }
+
+    async function submitArenaDuelArgument() {
+      const duel = state.activeArenaDuel;
+      if (!duel || duel.status !== "active" || state.isLoadingArenaDuel) return;
+      const inputEl = document.getElementById("arenaDuelInput");
+      const rawText = String((inputEl ? inputEl.value : state.arenaDuelDraft) || "").trim();
+      if (rawText.length < 4) {
+        showToast("Karşı argümanını en az birkaç kelimeyle yaz.");
+        return;
+      }
+      const key = getArenaDuelKey(duel.philosopher, 0);
+      const localAnalysis = evaluateUserDuelMove(rawText, {
+        openingCritique: duel.openingCritique,
+        topic: duel.topic,
+        lastPhilosopherReply: duel.rounds.length ? duel.rounds[duel.rounds.length - 1].philosopherReply : duel.openingCritique
+      });
+
+      const applyReply = (replyObj) => {
+        const updated = appendArenaDuelRound(duel, {
+          userArgument: rawText,
+          philosopherReply: replyObj.philosopherReply,
+          philosopherConceded: Boolean(replyObj.philosopherConceded),
+          sadeNote: replyObj.refereeNote || replyObj.sadeNote || localAnalysis.sadeNote,
+          source: replyObj.source || "local"
+        });
+        state.activeArenaDuel = updated;
+        if (!state.arenaDuelHistory) state.arenaDuelHistory = {};
+        state.arenaDuelHistory[key] = updated;
+        state.arenaDuelDraft = "";
+        state.isLoadingArenaDuel = false;
+        render();
+      };
+
+      if (!canReachBackend()) {
+        const localRes = buildLocalDuelReply(duel, rawText);
+        applyReply(localRes);
+        return;
+      }
+
+      state.arenaDuelDraft = rawText;
+      state.isLoadingArenaDuel = true;
+      render();
+
+      const history = [];
+      for (const r of duel.rounds) {
+        history.push({ role: "user", text: r.userArgument });
+        history.push({ role: "philosopher", text: r.philosopherReply });
+      }
+
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 14000);
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "arena_duel",
+            ...(await getTurnstileTokenPayload()),
+            philosopher: duel.philosopher,
+            topic: duel.topic,
+            openingCritique: duel.openingCritique,
+            axioms: duel.axioms,
+            history,
+            userArgument: rawText,
+            round: duel.rounds.length + 1,
+            maxRounds: duel.maxRounds,
+            sadeNote: localAnalysis.sadeNote
+          })
+        });
+        clearTimeout(tid);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rateLimit) state.rateLimitInfo = data.rateLimit;
+          if (data && data.ok && data.reply && data.reply.philosopherReply) {
+            applyReply({ ...data.reply, source: "gemini" });
+            return;
+          }
+        }
+      } catch (_) {
+        clearTimeout(tid);
+      }
+
+      const localFallback = buildLocalDuelReply(duel, rawText);
+      applyReply(localFallback);
     }
 
     function updateAxiomBadge() {
@@ -7159,17 +7312,110 @@
                   <div class="py-6 text-center text-xs" style="color: var(--ink-muted);">Dört filozof tezini kendi sisteminden değerlendiriyor...</div>
                 ` : state.arenaCritiques ? `
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    ${state.arenaCritiques.map(c => `
-                      <div class="p-4 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                          <span class="font-serif-display text-lg font-bold" style="color: var(--ink);">${escapeHtml(c.name)}</span>
-                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${escapeHtml(c.stance)}</span>
+                    ${state.arenaCritiques.map((c, idx) => {
+                      const dKey = getArenaDuelKey(c, idx);
+                      const savedDuel = state.arenaDuelHistory && state.arenaDuelHistory[dKey];
+                      const isActive = state.activeArenaDuel && getArenaDuelKey(state.activeArenaDuel.philosopher, idx) === dKey;
+                      const btnLabel = savedDuel && savedDuel.status === "finished"
+                        ? `${savedDuel.verdict?.badgeTr || "Düello tamamlandı"} · İncele`
+                        : (isActive ? "Düello açık" : "Bu yoruma cevap ver →");
+                      return `
+                      <div class="p-4 rounded-2xl border flex flex-col justify-between gap-3" style="background: var(--surface); border-color: ${isActive ? 'var(--terracotta)' : 'var(--border)'};">
+                        <div>
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-serif-display text-lg font-bold" style="color: var(--ink);">${escapeHtml(c.name)}</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">${escapeHtml(c.stance)}</span>
+                          </div>
+                          <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${escapeHtml(c.tradition)}</div>
+                          <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(c.response)}</p>
                         </div>
-                        <div class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--ink-muted);">${escapeHtml(c.tradition)}</div>
-                        <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(c.response)}</p>
+                        <div class="pt-2 border-t flex items-center justify-between gap-2" style="border-color: var(--border);">
+                          <button type="button" class="arena-duel-btn text-xs font-semibold transition-opacity hover:opacity-80 text-left" data-arena-idx="${idx}" style="color: ${savedDuel?.verdict?.outcome === 'mat' ? 'var(--sage)' : 'var(--terracotta)'};">
+                            ${escapeHtml(btnLabel)}
+                          </button>
+                          ${savedDuel && savedDuel.rounds.length ? `<span class="text-[10px]" style="color: var(--ink-muted);">${savedDuel.rounds.length}/${savedDuel.maxRounds} tur</span>` : ''}
+                        </div>
                       </div>
-                    `).join("")}
+                      `;
+                    }).join("")}
                   </div>
+                  ${state.activeArenaDuel ? (() => {
+                    const duel = state.activeArenaDuel;
+                    const modeLabel = canReachBackend() ? "Hibrit · Gemini + SADE Hakem" : "Tam Yerel · SADE Hakem";
+                    const currentTurn = Math.min(duel.rounds.length + 1, duel.maxRounds);
+                    return `
+                    <div id="arenaDuelPanel" class="mt-4 p-4 sm:p-5 rounded-2xl border space-y-4" style="background: var(--surface); border-color: var(--terracotta);">
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--border);">
+                        <div>
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background: var(--terracotta-soft); color: var(--terracotta);">Filozoflar Düellosu</span>
+                            <span class="text-[10px]" style="color: var(--ink-muted);">${escapeHtml(modeLabel)}</span>
+                            <span class="text-[10px] font-semibold" style="color: var(--gold);">Tur ${duel.status === "finished" ? duel.rounds.length : currentTurn} / ${duel.maxRounds}</span>
+                          </div>
+                          <h4 class="font-serif-display text-lg font-bold mt-1" style="color: var(--ink);">${escapeHtml(duel.philosopher.name)} ile Karşılaşma</h4>
+                        </div>
+                        <button id="closeArenaDuelBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs self-start sm:self-center">Düelloyu Kapat</button>
+                      </div>
+
+                      <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
+                          <div class="text-[10px] font-semibold uppercase tracking-wider mb-1" style="color: var(--gold);">${escapeHtml(duel.philosopher.name)} · Açılış İtirazı</div>
+                          <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(duel.openingCritique)}</p>
+                        </div>
+
+                        ${duel.rounds.map(r => `
+                          <div class="space-y-2">
+                            <div class="p-3.5 rounded-xl border ml-4 sm:ml-8" style="background: var(--bg-soft, var(--bg)); border-color: var(--border-strong);">
+                              <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--terracotta);">Senin Karşı Argümanın · Tur ${r.round}</span>
+                                ${r.moveLabels && r.moveLabels.length ? `<span class="text-[10px]" style="color: var(--sage);">${escapeHtml(r.moveLabels.slice(0, 2).join(" · "))}</span>` : ''}
+                              </div>
+                              <p class="text-xs leading-relaxed" style="color: var(--ink);">${escapeHtml(r.userArgument)}</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl border mr-4 sm:mr-8" style="background: var(--bg); border-color: ${r.philosopherConceded ? 'var(--sage)' : 'var(--border)'};">
+                              <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--gold);">${escapeHtml(duel.philosopher.name)}</span>
+                                ${r.philosopherConceded ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background: var(--sage-soft); color: var(--sage);">Geri Adım / Hak Verdi</span>` : ''}
+                              </div>
+                              <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(r.philosopherReply)}</p>
+                              ${r.sadeNote ? `<p class="text-[11px] mt-2 pt-2 border-t" style="border-color: var(--border); color: var(--ink-muted);">${escapeHtml(r.sadeNote)}</p>` : ''}
+                            </div>
+                          </div>
+                        `).join("")}
+                      </div>
+
+                      ${duel.status === "active" ? `
+                        <div class="space-y-2 pt-2 border-t" style="border-color: var(--border);">
+                          <textarea id="arenaDuelInput" rows="3" class="w-full p-3 rounded-xl border text-xs leading-relaxed focus:outline-none" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink);" placeholder="${escapeHtml(duel.philosopher.name)}'in bu yorumuna karşı argümanını yaz... (Örn: Somut bir karşı-örnek ver, kavramsal sınır çiz veya iç çelişkisini göster.)" ${state.isLoadingArenaDuel ? 'disabled' : ''}>${escapeHtml(state.arenaDuelDraft || "")}</textarea>
+                          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="text-[11px]" style="color: var(--ink-muted);">İpucu: Karşı-örnek, kavramsal ayrım veya iç çelişki hamleleri filozofu köşeye sıkıştırır.</span>
+                            <button id="sendArenaDuelBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold shrink-0 self-end sm:self-center" ${state.isLoadingArenaDuel ? 'disabled' : ''}>
+                              ${state.isLoadingArenaDuel ? `${escapeHtml(duel.philosopher.name)} yanıtlıyor...` : 'Karşı Argümanı Gönder'}
+                            </button>
+                          </div>
+                        </div>
+                      ` : (duel.verdict ? `
+                        <div class="p-4 rounded-xl border space-y-2" style="background: var(--bg); border-color: ${duel.verdict.outcome === 'mat' ? 'var(--sage)' : 'var(--gold)'};">
+                          <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: ${duel.verdict.outcome === 'mat' ? 'var(--sage-soft)' : 'var(--gold-soft)'}; color: ${duel.verdict.outcome === 'mat' ? 'var(--sage)' : 'var(--gold)'};">
+                              SADE Hakem Kararı: ${escapeHtml(duel.verdict.badgeTr)}
+                            </span>
+                            <span class="text-[11px] font-semibold" style="color: var(--ink-muted);">Diyalektik Baskı: ${duel.verdict.userPressureScore}/100</span>
+                          </div>
+                          <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(duel.verdict.summaryTr)}</p>
+                          ${duel.verdict.movesUsed && duel.verdict.movesUsed.length ? `
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                              ${duel.verdict.movesUsed.map(m => `<span class="text-[10px] px-2 py-0.5 rounded-full border" style="border-color: var(--border-strong); color: var(--ink-muted);">${escapeHtml(m)}</span>`).join("")}
+                            </div>
+                          ` : ''}
+                          <div class="pt-2">
+                            <button id="pickAnotherDuelBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Başka Bir Filozofla Düello Yap</button>
+                          </div>
+                        </div>
+                      ` : '')}
+                    </div>
+                    `;
+                  })() : ''}
                 ` : `
                   <div class="p-4 rounded-2xl border border-dashed text-xs text-center" style="border-color: var(--border-strong); color: var(--ink-muted);">
                     “Arenayı Başlat” dediğinde dört farklı felsefi ekol senin diyalog sonucuna kendi perspektifinden yorum üretir.
@@ -8262,6 +8508,30 @@
         if (arenaBtn) arenaBtn.addEventListener("click", () => runPhilosopherArena(false));
         const rotateArenaBtn = document.getElementById("rotateArenaBtn");
         if (rotateArenaBtn) rotateArenaBtn.addEventListener("click", () => runPhilosopherArena(true));
+        if (typeof document.querySelectorAll === "function") document.querySelectorAll(".arena-duel-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-arena-idx"));
+            if (!Number.isNaN(idx)) openArenaDuel(idx);
+          });
+        });
+        const closeArenaDuelBtn = document.getElementById("closeArenaDuelBtn");
+        if (closeArenaDuelBtn) closeArenaDuelBtn.addEventListener("click", () => closeArenaDuel());
+        const pickAnotherDuelBtn = document.getElementById("pickAnotherDuelBtn");
+        if (pickAnotherDuelBtn) pickAnotherDuelBtn.addEventListener("click", () => closeArenaDuel());
+        const arenaDuelInput = document.getElementById("arenaDuelInput");
+        if (arenaDuelInput) {
+          arenaDuelInput.addEventListener("input", (e) => {
+            state.arenaDuelDraft = e.target.value;
+          });
+          arenaDuelInput.addEventListener("keydown", (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault();
+              submitArenaDuelArgument();
+            }
+          });
+        }
+        const sendArenaDuelBtn = document.getElementById("sendArenaDuelBtn");
+        if (sendArenaDuelBtn) sendArenaDuelBtn.addEventListener("click", () => submitArenaDuelArgument());
         const copyBtn = document.getElementById("copyResultBtn");
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
         const homeBtn = document.getElementById("backHomeBtn");

@@ -648,7 +648,7 @@ function isMissingTurkishChars(combinedText) {
 }
 
 // Sprint 19: Catch common LLM Turkish typography glitches (e.g. "tamaml ile", "imkânslz", digit-in-word)
-const MALFORMED_TR_TOKEN_RE = /(?<![a-zçğıöşü])(?:tamaml\b|tamam1\b|imk[aâ]ns[l1]z|[a-zçğıöşü]{3,}ml\s+ile\b|[a-zçğıöşü]{2,}[01][a-zçğıöşü]{1,})/i;
+const MALFORMED_TR_TOKEN_RE = /(?<![a-zçğıöşü])(?:tamaml\b|tamam1\b|imk[aâ]ns[l1]z|[a-zçğıöşü]{3,}ml\s+ile\b|[a-zçğıöşü]{2,}[01][a-zçğıöşü]{1,}|[a-zçğıöşü]{3,}[ae]ğ[ae]m[ae]y[ae]c[ae][ğgk]|[a-zçğıöşü]{3,}en[ae]ğ[ae]m)/i;
 
 export function hasTurkishTypoDefect(text) {
   if (typeof text !== "string" || !text.trim()) return false;
@@ -976,7 +976,7 @@ export async function onRequestPost(context) {
 
     const portraitSystem = [
       "Sen Socratest uygulamasının SADE kanıt motoruyla ortak çalışan Sokratik sentez yazarısın.",
-      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan; asla Türkçe harfsiz (ASCII) yazma. Yabancı alfabe (Japonca, Çince, Korece, Kiril, Arapça) kullanma.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan; asla Türkçe harfsiz (ASCII) yazma. Yabancı alfabe (Japonca, Çince, Korece, Kiril, Arapça) kullanma. Bozuk fiil eki veya harf kayması (ör. 'indirgenağamayacağını', 'tamaml ile') üretme.",
       "GÖREV: Kullanıcının bu diyalogda gerçekten yazdığı cümlelere ve SADE'nin doğruladığı kanıtlara dayanarak, şablonsuz ve yalnızca bu sohbete özel bir Felsefi Portre sentezi yaz.",
       "KESİN SINIRLAR:",
       "1. Asla genel klişe başlıklar ('İlkesel Fakat Esnek Düşünür' gibi) veya 'Bu diyalogda sergilediğin yaklaşım, ... kavramlarını merkeze alan bilinçli bir sorgulama çizgisi gösteriyor' gibi şablon cümleler kullanma.",
@@ -1050,7 +1050,8 @@ export async function onRequestPost(context) {
       const invalid = !clean.portraitTitle || clean.portraitSummary.length < 25 || !clean.closingQuestion
         || FOREIGN_SCRIPT_RE.test(allText)
         || isMissingTurkishChars(allText)
-        || FORBIDDEN_PORTRAIT_RE.test(allText);
+        || FORBIDDEN_PORTRAIT_RE.test(allText)
+        || hasTurkishTypoDefect(allText);
       return { ok: true, portrait: clean, invalid };
     }
 
@@ -1270,6 +1271,109 @@ export async function onRequestPost(context) {
       return jsonResponse({ ok: false, fallback: true, error: "Filozoflar Arenası yanıt veremedi." }, 500, rlHeaders);
     }
   }
+
+  if (payload.mode === "arena_duel") {
+    const phil = payload.philosopher && typeof payload.philosopher === "object" ? payload.philosopher : {};
+    const philName = String(phil.name || "Sokrates").trim().slice(0, 60);
+    const philTradition = String(phil.tradition || "Felsefi Gelenek").trim().slice(0, 80);
+    const philStance = String(phil.stance || "Eleştirel Sorgulama").trim().slice(0, 80);
+    const topic = typeof payload.topic === "string" ? payload.topic.trim().slice(0, 200) : "Genel felsefi sorgulama";
+    const openingCritique = typeof payload.openingCritique === "string" ? payload.openingCritique.trim().slice(0, 500) : "";
+    const userArgument = typeof payload.userArgument === "string" ? payload.userArgument.trim().slice(0, 600) : "";
+    const round = Math.max(1, Math.min(5, Number(payload.round) || 1));
+    const maxRounds = Math.max(1, Math.min(5, Number(payload.maxRounds) || 3));
+    const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 8) : [];
+    const history = Array.isArray(payload.history)
+      ? payload.history.slice(-6).map(h => ({
+          rol: h?.role === "user" ? "kullanici" : philName,
+          metin: String(h?.text || "").trim().slice(0, 420)
+        })).filter(h => h.metin)
+      : [];
+
+    if (!userArgument || userArgument.length < 3) {
+      return jsonResponse({ ok: false, fallback: true, error: "Düello için geçerli bir karşı argüman gerekli." }, 400, rlHeaders);
+    }
+
+    const duelPrompt = JSON.stringify({
+      filozof: { ad: philName, gelenek: philTradition, odak: philStance },
+      konu: topic,
+      tur: `${round}/${maxRounds}`,
+      filozofunAcilisItirazi: openingCritique,
+      kullaniciAksiyomlari: axioms,
+      oncekiTurlar: history,
+      kullanicininSonKarsiArgumani: userArgument,
+      sadeHamleNotu: typeof payload.sadeNote === "string" ? payload.sadeNote.trim().slice(0, 220) : ""
+    }, null, 2);
+
+    const duelSystem = [
+      `Sen Socratest uygulamasının Filozoflar Arenası Düellosu içinde doğrudan ${philName} (${philTradition}) personasıyla konuşan filozofsun.`,
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Yabancı alfabe (Japonca, Çince, Korece, Kiril) kullanma. Bozuk fiil eki veya harf kayması (ör. 'indirgenağamayacağını', 'tamaml ile') üretme.",
+      `GÖREV: Kullanıcının son karşı argümanına (${philName} olarak, 'sen' diliyle) doğrudan yanıt ver. Kullanıcının kurduğu somut örneği, kavramsal ayrımı veya iç çelişki itirazını görmezden gelme.`,
+      "ADİL DİYALEKTİK KURALI: Eğer kullanıcı senin ekolünün gerçek bir kör noktasını, güçlü bir karşı-örneğini veya keskin bir iç gerilimini gerçekten yakaladıysa philosopherConceded değerini true yap ve felsefi bir vakarla o noktada hak ver. Aksi halde philosopherConceded değerini false tut ve kendi felsefi geleneğinden 2-3 cümlelik keskin, somut bir karşı hamle/soru üret.",
+      "refereeNote alanında SADE hakemi gibi tarafsız 1 kısa cümleyle kullanıcının bu turdaki hamlesini değerlendir."
+    ].join("\n");
+
+    const duelSchema = {
+      type: "OBJECT",
+      properties: {
+        philosopherReply: { type: "STRING", description: "Filozofun 2-3 cümlelik doğrudan 'sen' diliyle yanıtı." },
+        philosopherConceded: { type: "BOOLEAN", description: "Kullanıcı güçlü bir mantıksal/felsefi hamleyle filozofu geri adım atmaya zorladıysa true." },
+        refereeNote: { type: "STRING", description: "SADE hakeminin bu tura dair 1 kısa tarafsız gözlemi." }
+      },
+      required: ["philosopherReply", "philosopherConceded", "refereeNote"]
+    };
+
+    async function callDuelOnce(temp) {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: duelSystem }] },
+          contents: [{ role: "user", parts: [{ text: duelPrompt }] }],
+          generationConfig: {
+            temperature: temp,
+            topP: 0.9,
+            responseMimeType: "application/json",
+            responseSchema: duelSchema
+          }
+        })
+      });
+      if (!res.ok) return { ok: false };
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) return { ok: false };
+      const parsed = JSON.parse(text);
+      const reply = {
+        philosopherReply: String(parsed?.philosopherReply || "").trim().slice(0, 520),
+        philosopherConceded: Boolean(parsed?.philosopherConceded),
+        refereeNote: String(parsed?.refereeNote || "").trim().slice(0, 220)
+      };
+      const combined = `${reply.philosopherReply} ${reply.refereeNote}`;
+      const defect = reply.philosopherReply.length < 20
+        || FOREIGN_SCRIPT_RE.test(combined)
+        || isMissingTurkishChars(combined)
+        || hasTurkishTypoDefect(combined);
+      return { ok: true, reply, defect };
+    }
+
+    try {
+      let dr = await callDuelOnce(0.68);
+      if (dr.ok && dr.defect) dr = await callDuelOnce(0.42);
+      if (!dr.ok || dr.defect) {
+        return jsonResponse({ ok: false, fallback: true, error: "Düello yanıtı doğrulamadan geçemedi." }, 502, rlHeaders);
+      }
+      return jsonResponse({
+        ok: true,
+        source: "gemini",
+        model,
+        rateLimit: { limit: rl.limit, remaining: rl.remaining },
+        reply: dr.reply
+      }, 200, rlHeaders);
+    } catch (_) {
+      return jsonResponse({ ok: false, fallback: true, error: "Filozoflar Arenası düellosu yanıt veremedi." }, 500, rlHeaders);
+    }
+  }
+
 
   const dialogueMode = normalizeDialogueMode(payload.dialogueMode);
   const stage = clamp(payload.stage || 1, 1, getMaxStages(dialogueMode));

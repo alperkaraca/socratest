@@ -48,3 +48,12 @@ export {
   translateInternalFindingToPlainTurkish,
   formatPortraitPlainText
 } from "./experience-formatting.js";
+
+export {
+  ARENA_DUEL_MAX_ROUNDS,
+  createArenaDuelSession,
+  evaluateUserDuelMove,
+  buildLocalDuelReply,
+  computeArenaDuelVerdict,
+  appendArenaDuelRound
+} from "./arena-duel.js";
