@@ -8690,9 +8690,18 @@
         const jumpToArenaBtn = document.getElementById("jumpToArenaBtn");
         if (jumpToArenaBtn) {
           jumpToArenaBtn.addEventListener("click", () => {
-            if (!state.arenaCritiques && !state.isLoadingArena) runPhilosopherArena(false);
-            const sec = document.getElementById("philosopherArenaSection");
-            if (sec && typeof sec.scrollIntoView === "function") sec.scrollIntoView({ behavior: "smooth", block: "start" });
+            state.detailedAnalysisExpanded = true;
+            if (!state.arenaCritiques && !state.isLoadingArena) {
+              runPhilosopherArena(false);
+            } else {
+              render();
+            }
+            setTimeout(() => {
+              const sec = document.getElementById("philosopherArenaSection");
+              if (sec && typeof sec.scrollIntoView === "function") {
+                sec.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }, 60);
           });
         }
         const keepHistToggle = document.getElementById("arenaDuelKeepHistoryToggle");
