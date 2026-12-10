@@ -111,7 +111,8 @@ test("S15-3: trainSadeBrainFromRows updates versioned weights when enough signal
     { move_type: "assumption_probe", tone_register: "balanced", source_mode: "gemini", guided_preference: "deep", feedback: "helpful" }
   ];
 
-  const trained = trainSadeBrainFromRows(rows, SADE_BRAIN_MODEL, "2026-12-10T10:00:00Z");
+  const baseModel = { ...SADE_BRAIN_MODEL, modelVersion: "sade-brain-v1.0.0", trainedSignals: 0 };
+  const trained = trainSadeBrainFromRows(rows, baseModel, "2026-12-10T10:00:00Z");
   assert.equal(trained.updated, true);
   assert.equal(trained.model.modelVersion, "sade-brain-v1.0.1");
   assert.equal(trained.model.trainedSignals, 6);

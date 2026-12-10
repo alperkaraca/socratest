@@ -596,6 +596,9 @@ export {
   SADE_BRAIN_MODEL,
   VALID_BRAIN_MOVE_TYPES,
   VALID_BRAIN_REGISTERS,
+  VALID_TOPIC_BUCKETS,
+  TOPIC_BUCKET_LABELS_TR,
+  inferTopicBucket,
   validateSadeBrainSignal,
   scoreMoveWithBrain,
   getSadeBrainMaturity

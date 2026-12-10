@@ -11,7 +11,7 @@
  */
 import { readExplicitReason } from "./answer-grounded-followup.js";
 import { detectLongRangeTension } from "./dialectical-tension.js";
-import { SADE_BRAIN_MODEL, scoreMoveWithBrain } from "./sade-brain-model.js";
+import { SADE_BRAIN_MODEL, scoreMoveWithBrain, inferTopicBucket } from "./sade-brain-model.js";
 
 const STOP_WORDS = new Set([
   "ama", "ancak", "aslında", "ayrıca", "bazı", "belki", "ben", "bence", "beni", "benim",
@@ -159,13 +159,22 @@ export function buildSocraticMoveBrief({
     principle: ["principle_conflict", "assumption_probe"]
   };
 
+  const topicBucket = inferTopicBucket({
+    topic: customTopic,
+    domain,
+    answerText: cleanAnswer,
+    anchorTerms
+  });
+
   let effectiveMoveType = template.moveType;
   let brainDecision = null;
   if (longRangeTension && (longRangeTension.severity === "high" || reasonType === "unmarked" || reasonType === "general")) {
     effectiveMoveType = "boundary_confrontation";
-    const score = scoreMoveWithBrain("boundary_confrontation", experienceStore, brainModel);
+    const score = scoreMoveWithBrain("boundary_confrontation", experienceStore, brainModel, topicBucket);
     brainDecision = {
       modelVersion: brainModel?.modelVersion || SADE_BRAIN_MODEL.modelVersion,
+      topicBucket,
+      contextualWeightUsed: typeof brainModel?.moveWeightsByTopic?.[topicBucket]?.boundary_confrontation === "number",
       selectedMove: "boundary_confrontation",
       selectedScore: score,
       reason: "long_range_tension"
@@ -174,18 +183,18 @@ export function buildSocraticMoveBrief({
     const eligible = CANDIDATE_MOVES_BY_REASON[reasonType] || [template.moveType];
     const scored = eligible.map(move => ({
       move,
-      score: scoreMoveWithBrain(move, experienceStore, brainModel)
+      score: scoreMoveWithBrain(move, experienceStore, brainModel, topicBucket)
     }));
     scored.sort((a, b) => b.score - a.score);
-    // Use global + local brain weights to select among eligible moves when a challenger clearly leads (>= 0.05)
-    // or for open/general answers where multiple Socratic angles are equally valid.
     const defaultEntry = scored.find(s => s.move === template.moveType) || scored[0];
     const topEntry = scored[0];
-    const allowBrainOverride = reasonType === "general" || reasonType === "mixed" || (topEntry.score - defaultEntry.score >= 0.12);
+    const allowBrainOverride = reasonType === "general" || reasonType === "mixed";
     const chosen = allowBrainOverride ? topEntry : defaultEntry;
     effectiveMoveType = chosen.move;
     brainDecision = {
       modelVersion: brainModel?.modelVersion || SADE_BRAIN_MODEL.modelVersion,
+      topicBucket,
+      contextualWeightUsed: typeof brainModel?.moveWeightsByTopic?.[topicBucket]?.[chosen.move] === "number",
       selectedMove: chosen.move,
       selectedScore: chosen.score,
       candidates: scored
@@ -230,6 +239,7 @@ export function buildSocraticMoveBrief({
       : null,
     longRangeTension,
     brainDecision,
+    topicBucket,
     topicFocus: String(customTopic || domain || "").trim().slice(0, 140),
     userQuote,
     anchorTerms,

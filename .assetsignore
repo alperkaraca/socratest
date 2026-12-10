@@ -31,3 +31,7 @@ README.md
 *.md
 *.py
 *.mjs
+
+# Local D1 signal exports
+sade-signals*.json
+*.signals.json

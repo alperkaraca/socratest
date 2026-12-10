@@ -401,6 +401,7 @@ export function createSprint07KnowledgeController(options = {}) {
           <button type="button" class="s07-open-concepts px-3 py-1.5 rounded-lg border text-xs" style="border-color: var(--gold-dim); color: var(--gold);">Felsefi Kavram Keşfi</button>
         </div>
         <p class="text-xs opacity-75">${escHtml(affV2.epistemicDisclosureTr)}</p>
+        <p id="s07ComparisonMethodNote" class="text-[11px] leading-relaxed opacity-80">Fark notu: Bu bölüm yanıtlarındaki kavram ve tezleri doğrudan tarihsel kaynak metinleriyle eşleştirir; aşağıdaki <strong>Düşünsel Yakınlıkların</strong> bölümü ise 6 eksenli genel profiline baktığı için iki listede farklı filozoflar öne çıkabilir.</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">${cardsHtml}</div>
         ${conceptButtons ? `<div class="pt-2 border-t flex items-center gap-2 flex-wrap" style="border-color: var(--border);"><span class="text-xs opacity-70">İlgili Kavramlar:</span> ${conceptButtons}</div>` : ""}
       </section>

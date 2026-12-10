@@ -1,10 +1,10 @@
 /**
- * Socratest Sprint 14 — SADE Local Experience Store (Text-Free Growth Memory)
+ * Socratest Sprint 14–17 — SADE Local Experience Store (Text-Free Growth Memory)
  * SADE Yerel Deneyim Hafızası — Kullanıcının ham metnini kaydetmeden yalnızca soyut
- * hamle, ton ve yararlılık sinyallerini biriktirerek SADE'nin zamanla gelişmesini sağlar.
+ * hamle, konu bağlamı, ton ve yararlılık sinyallerini biriktirerek SADE'nin zamanla gelişmesini sağlar.
  *
  * Privacy invariant / Gizlilik değişmezi:
- * - Stores ONLY numeric counters and fixed enum keys (moveType, toneRegister, preference).
+ * - Stores ONLY numeric counters and fixed enum keys (moveType, topicBucket, toneRegister, preference).
  * - NEVER stores raw user answers, quotes, topics, or personally identifiable data.
  */
 
@@ -17,7 +17,18 @@ const VALID_MOVE_TYPES = new Set([
   "principle_conflict",
   "mixed_priority",
   "assumption_probe",
-  "clarify_basis"
+  "clarify_basis",
+  "boundary_confrontation"
+]);
+
+const VALID_TOPIC_BUCKETS = new Set([
+  "ethics",
+  "freedom",
+  "justice",
+  "ai_will",
+  "epistemology",
+  "meaning",
+  "general"
 ]);
 
 const VALID_REGISTERS = new Set(["everyday", "balanced", "philosophical"]);
@@ -39,7 +50,8 @@ export function createEmptySadeExperienceStore() {
       simple: 0,
       deep: 0
     },
-    moveStats: {}
+    moveStats: {},
+    topicMoveStats: {}
   };
 }
 
@@ -71,6 +83,24 @@ export function normalizeSadeExperienceStore(raw) {
         helpful: sanitizeCounter(entry.helpful),
         notHelpful: sanitizeCounter(entry.notHelpful)
       };
+    }
+  }
+
+  if (raw.topicMoveStats && typeof raw.topicMoveStats === "object") {
+    for (const [bucket, moves] of Object.entries(raw.topicMoveStats)) {
+      if (!VALID_TOPIC_BUCKETS.has(bucket) || !moves || typeof moves !== "object") continue;
+      const cleanMoves = {};
+      for (const [moveKey, entry] of Object.entries(moves)) {
+        if (!VALID_MOVE_TYPES.has(moveKey) || !entry || typeof entry !== "object") continue;
+        cleanMoves[moveKey] = {
+          shown: sanitizeCounter(entry.shown),
+          helpful: sanitizeCounter(entry.helpful),
+          notHelpful: sanitizeCounter(entry.notHelpful)
+        };
+      }
+      if (Object.keys(cleanMoves).length > 0) {
+        base.topicMoveStats[bucket] = cleanMoves;
+      }
     }
   }
   return base;
@@ -110,6 +140,7 @@ export function recordSadeMoveSignal(store, signal = {}, storage = null) {
   const moveType = VALID_MOVE_TYPES.has(signal.moveType) ? signal.moveType : null;
   const register = VALID_REGISTERS.has(signal.toneRegister) ? signal.toneRegister : null;
   const preference = VALID_PREFERENCES.has(signal.preference) ? signal.preference : null;
+  const topicBucket = VALID_TOPIC_BUCKETS.has(signal.topicBucket) ? signal.topicBucket : null;
 
   if (signal.countTurn !== false && (moveType || register)) {
     next.totalInteractions += 1;
@@ -139,6 +170,23 @@ export function recordSadeMoveSignal(store, signal = {}, storage = null) {
       next.moveStats[moveType].helpful += 1;
     } else if (signal.feedback === "not_helpful") {
       next.moveStats[moveType].notHelpful += 1;
+    }
+
+    if (topicBucket) {
+      if (!next.topicMoveStats[topicBucket]) {
+        next.topicMoveStats[topicBucket] = {};
+      }
+      if (!next.topicMoveStats[topicBucket][moveType]) {
+        next.topicMoveStats[topicBucket][moveType] = { shown: 0, helpful: 0, notHelpful: 0 };
+      }
+      if (signal.countTurn !== false) {
+        next.topicMoveStats[topicBucket][moveType].shown += 1;
+      }
+      if (signal.feedback === "helpful") {
+        next.topicMoveStats[topicBucket][moveType].helpful += 1;
+      } else if (signal.feedback === "not_helpful") {
+        next.topicMoveStats[topicBucket][moveType].notHelpful += 1;
+      }
     }
   }
 

@@ -690,6 +690,8 @@
       getSadeExperienceSummary,
       SADE_BRAIN_ENDPOINT,
       SADE_BRAIN_MODEL,
+      TOPIC_BUCKET_LABELS_TR,
+      inferTopicBucket,
       scoreMoveWithBrain,
       getSadeBrainMaturity,
       buildGuidedFollowUp,
@@ -2279,7 +2281,7 @@
       return null;
     }
 
-    async function sendSadeBrainSignal({ signalId = null, moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null } = {}) {
+    async function sendSadeBrainSignal({ signalId = null, moveType, toneRegister, sourceMode, guidedPreference = null, feedback = null, topicBucket = "general" } = {}) {
       if (!canReachBackend()) return { ok: false, status: "local_only" };
       if (!moveType || !toneRegister) return { ok: false, status: "invalid" };
       const resolvedId = signalId || generateBrainUuidV4();
@@ -2294,7 +2296,8 @@
             toneRegister,
             sourceMode: sourceMode === "gemini" ? "gemini" : "local",
             guidedPreference: guidedPreference || null,
-            feedback: feedback || null
+            feedback: feedback || null,
+            topicBucket: topicBucket || "general"
           })
         });
         if (r && r.ok) {
@@ -2341,12 +2344,18 @@
         const signalId = generateBrainUuidV4();
         const moveType = brief?.moveType || "clarify_basis";
         const toneRegister = brief?.toneRegister || "balanced";
+        const topicBucket = brief?.topicBucket || inferTopicBucket({
+          topic: state.customTopic || state.currentNode?.topic || "",
+          domain: state.domain || "",
+          answerText: String(answerText || "")
+        });
         const normalizedSource = sourceMode === "gemini" ? "gemini" : "local";
         state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
           moveType,
           toneRegister,
           sourceMode: normalizedSource,
-          preference: state.guidedDialogue ? state.guidedDialoguePreference : null
+          preference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+          topicBucket
         }, typeof localStorage !== "undefined" ? localStorage : null);
         const guidedPreference = state.guidedDialogue ? state.guidedDialoguePreference : null;
         sendSadeBrainSignal({
@@ -2354,9 +2363,10 @@
           moveType,
           toneRegister,
           sourceMode: normalizedSource,
-          guidedPreference
+          guidedPreference,
+          topicBucket
         });
-        return { signalId, moveType, toneRegister, sourceMode: normalizedSource, guidedPreference };
+        return { signalId, moveType, toneRegister, sourceMode: normalizedSource, guidedPreference, topicBucket };
       } catch (_) {
         return null;
       }
@@ -4784,18 +4794,27 @@
               moveType: node.adaptiveFollowUp?.moveType || "clarify_basis",
               toneRegister: node.adaptiveFollowUp?.toneRegister || "balanced",
               sourceMode: state.activeSource === "gemini" ? "gemini" : "local",
-              guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null
+              guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+              topicBucket: inferTopicBucket({
+                topic: state.customTopic || state.currentNode?.topic || "",
+                domain: state.domain || ""
+              })
             };
           } else if (!node.sadeTurnMeta.signalId) {
             node.sadeTurnMeta.signalId = generateBrainUuidV4();
           }
           const meta = node.sadeTurnMeta;
+          const voteTopicBucket = meta.topicBucket || inferTopicBucket({
+            topic: state.customTopic || state.currentNode?.topic || "",
+            domain: state.domain || ""
+          });
           state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
             moveType: meta.moveType,
             toneRegister: meta.toneRegister,
             sourceMode: meta.sourceMode,
             preference: meta.guidedPreference,
-            feedback: mappedFeedback
+            feedback: mappedFeedback,
+            topicBucket: voteTopicBucket
           }, typeof localStorage !== "undefined" ? localStorage : null);
           return sendSadeBrainSignal({
             signalId: meta.signalId,
@@ -4803,7 +4822,8 @@
             toneRegister: meta.toneRegister,
             sourceMode: meta.sourceMode,
             guidedPreference: meta.guidedPreference,
-            feedback: mappedFeedback
+            feedback: mappedFeedback,
+            topicBucket: voteTopicBucket
           });
         }
       }
@@ -6726,6 +6746,7 @@
               <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Düşünsel Yakınlıkların</div>
               <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Hangi Filozoflarla Ortak Bir Zemin Paylaşıyorsun?</h2>
               <p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-muted);">Bu yakınlıklar bir kimlik etiketi veya kesin olasılık ölçümü değil; yalnızca bu diyalogda ifade ettiğin kavramlara dayalı düşünsel benzeşimlerdir.</p>
+              <p id="affinityComparisonMethodNote" class="text-[11px] mt-1 leading-relaxed" style="color: var(--ink-muted);">Fark notu: Bu kartlar 6 eksenli genel düşünsel profiline dayanır; yukarıdaki <strong>Kaynak Destekli Felsefi Karşılaştırma</strong> ise doğrudan metin ve kavram eşleşmesi yaptığı için farklı filozoflar gösterebilir.</p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, portrait.philosophicalAffinities.length)} gap-4">
               ${portrait.philosophicalAffinities.map(aff => {
@@ -6893,11 +6914,6 @@
             </div>
           ` : ""}
 
-          ${journeyHTML}
-          ${sprint06ContinuityHTML}
-          ${renderDialogueReasoningProfile()}
-          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML(portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({ statementId: `tr_${idx + 1}`, text: t.rawText || t.chosenLabel || "", confirmed: true, status: "confirmed", attribution: "user" })))}
-
           <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
           <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">
             <div>
@@ -6961,14 +6977,18 @@
             </div>
           ` : ''}
 
-          <!-- 4. Düşünsel Yakınlıkların (Illustrated Affinity Cards) -->
+          <!-- 4. Sokrates'in Sana Bıraktığı Son Soru (Primary Open Question & Next Action) -->
+          ${finalQuestionHTML}
+
+          <!-- 5. Filozoflarla Karşılaştırma: Kaynaklı Karşılaştırma & Düşünsel Yakınlıklar -->
+          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML(portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({ statementId: `tr_${idx + 1}`, text: t.rawText || t.chosenLabel || "", confirmed: true, status: "confirmed", attribution: "user" })))}
           ${affinityCardsHTML}
 
-          <!-- 5. Keşfedilmeyi Bekleyen Düşüncelerin (Exploration Engine) -->
+          <!-- 6. Keşfedilmeyi Bekleyen Düşüncelerin, Yolculuk ve Akıl Yürütme Profili -->
           ${explorationHTML}
-
-          <!-- 6. Sokrates'in Sana Bıraktığı Son Soru -->
-          ${finalQuestionHTML}
+          ${journeyHTML}
+          ${sprint06ContinuityHTML}
+          ${renderDialogueReasoningProfile()}
 
           <!-- 7. Ayrıntılı Düşünce Analizi (Collapsed by Default, §20) -->
           <div class="marble-card rounded-3xl overflow-hidden" id="detailedAnalysisContainer">
@@ -7548,6 +7568,18 @@
             <span style="color: var(--ink-secondary);">Olgunluk Düzeyi:</span>
             <strong style="color: var(--ink);">${escapeHtml(sadeMaturity.stageLabelTr)}</strong>
           </div>
+          ${(() => {
+            const activeBucket = state.currentNode?.sadeTurnMeta?.topicBucket || inferTopicBucket({
+              topic: state.customTopic || state.currentNode?.topic || "",
+              domain: state.domain || ""
+            });
+            const activeBucketLabel = TOPIC_BUCKET_LABELS_TR[activeBucket] || TOPIC_BUCKET_LABELS_TR.general;
+            const topTopicLabel = sadeMaturity.topTopic ? (TOPIC_BUCKET_LABELS_TR[sadeMaturity.topTopic] || sadeMaturity.topTopic) : null;
+            return `<div id="sadeBrainTopicContext" class="flex items-center justify-between gap-2 text-[11px]">
+              <span style="color: var(--ink-secondary);">Konu Bağlamı:</span>
+              <strong style="color: var(--ink);">${escapeHtml(activeBucketLabel)}${topTopicLabel ? ` · Havuz lideri: ${escapeHtml(topTopicLabel)}` : ""}</strong>
+            </div>`;
+          })()}
           <div class="grid grid-cols-2 gap-2 pt-0.5 text-[11px]">
             <div class="p-2 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
               <div style="color: var(--ink-muted);">Bu Cihazdaki Deneyim</div>

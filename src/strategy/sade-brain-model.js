@@ -1,7 +1,7 @@
 /**
- * Socratest Sprint 15 — SADE Versioned Local Brain Model
+ * Socratest Sprint 15–17 — SADE Versioned Local Brain Model
  * SADE Versiyonlu Yerel Beyin Modeli — D1 deneyim havuzundan eğitilip Git reposunda
- * kalıcı olarak korunan ağırlık, ton ve hamle öncelikleri.
+ * kalıcı olarak korunan ağırlık, konu bağlamı, ton ve hamle öncelikleri.
  *
  * Architectural invariant / Mimari değişmez:
  * - Pure, deterministic, browser/Node agnostic (ZERO browser storage or UI coupling).
@@ -30,34 +30,111 @@ export const VALID_BRAIN_SOURCE_MODES = Object.freeze(["gemini", "local"]);
 export const VALID_BRAIN_PREFERENCES = Object.freeze(["example", "simple", "deep"]);
 export const VALID_BRAIN_FEEDBACK = Object.freeze(["helpful", "not_helpful"]);
 
+export const VALID_TOPIC_BUCKETS = Object.freeze([
+  "ethics",
+  "freedom",
+  "justice",
+  "ai_will",
+  "epistemology",
+  "meaning",
+  "general"
+]);
+
+export const TOPIC_BUCKET_LABELS_TR = Object.freeze({
+  ethics: "Etik ve Ahlak",
+  freedom: "Özgürlük ve İfade",
+  justice: "Adalet ve Toplum",
+  ai_will: "Yapay Zekâ ve İrade",
+  epistemology: "Bilgi ve Hakikat",
+  meaning: "Anlam ve Varoluş",
+  general: "Genel Felsefe"
+});
+
+const TOPIC_BUCKET_PATTERNS = Object.freeze([
+  {
+    bucket: "ai_will",
+    re: /(?:yapay\s*zek[aâ]|algoritma|otonom|bilin[çc]|zihin|özgür\s*irade|determiniz|belirlenim|makine|robot|simülasyon|sim[uü]lasyon|dijital)/giu
+  },
+  {
+    bucket: "freedom",
+    re: /(?:özgürlük|ifade\s*özgürlüğü|sansür|yasak|mahremiyet|özerklik|otonomi|birey|müdahale|sınırlandır|konuşma\s*hakkı)/giu
+  },
+  {
+    bucket: "justice",
+    re: /(?:adalet|eşitlik|hukuk|devlet|toplum|yasa|ceza|hakkaniyet|meşruiyet|otorite|demokrasi|vergi|mülkiyet|sosyal)/giu
+  },
+  {
+    bucket: "epistemology",
+    re: /(?:bilgi|hakikat|gerçeklik|doğruluk|kanıt|deneyim|gözlem|bilim|şüphe|inanç|nesnel|öznel|göreceli|kesinlik|epistem)/giu
+  },
+  {
+    bucket: "meaning",
+    re: /(?:anlam|varoluş|ölüm|ölümsüzlük|mutluluk|iyi\s*yaşam|amaç|zaman|sanat|güzellik|estetik|kimlik|benlik|kendilik)/giu
+  },
+  {
+    bucket: "ethics",
+    re: /(?:etik|ahlak|vicdan|ödev|fayda|zarar|yalan|dürüstlük|sorumluluk|erdem|kötülük|iyilik|fedak[aâ]rlık|suç|merhamet)/giu
+  }
+]);
+
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Deterministically maps a dialogue's topic, domain, and concepts into a fixed
+ * privacy-safe philosophical bucket (ZERO raw user text is ever persisted).
+ */
+export function inferTopicBucket({
+  topic = "",
+  domain = "",
+  answerText = "",
+  anchorTerms = []
+} = {}) {
+  const titleText = `${String(topic || "")} ${String(domain || "")}`.normalize("NFC").toLocaleLowerCase("tr-TR");
+  const bodyText = `${Array.isArray(anchorTerms) ? anchorTerms.join(" ") : ""} ${String(answerText || "")}`.normalize("NFC").toLocaleLowerCase("tr-TR");
+
+  let bestBucket = "general";
+  let bestScore = 0;
+
+  for (const { bucket, re } of TOPIC_BUCKET_PATTERNS) {
+    const titleMatches = (titleText.match(re) || []).length;
+    const bodyMatches = (bodyText.match(re) || []).length;
+    const score = titleMatches * 2 + bodyMatches;
+    if (score > bestScore) {
+      bestScore = score;
+      bestBucket = bucket;
+    }
+  }
+
+  return bestScore > 0 ? bestBucket : "general";
+}
 
 /**
  * Versioned SADE brain snapshot (updated via `npm run brain:train -- --write`).
  */
 export const SADE_BRAIN_MODEL = Object.freeze({
-  modelVersion: "sade-brain-v1.0.0",
-  trainedAt: "2026-12-10T00:00:00Z",
-  trainedSignals: 0,
-  moveWeights: Object.freeze({
-    consequence_tradeoff: 0.56,
-    evidence_test: 0.58,
-    principle_conflict: 0.57,
-    mixed_priority: 0.55,
-    assumption_probe: 0.62,
-    clarify_basis: 0.48,
-    boundary_confrontation: 0.64
-  }),
-  registerPriors: Object.freeze({
-    everyday: 0.35,
-    balanced: 0.45,
-    philosophical: 0.20
-  }),
-  preferencePriors: Object.freeze({
-    example: 0.34,
-    simple: 0.33,
-    deep: 0.33
-  })
+  "modelVersion": "sade-brain-v1.1.0",
+  "trainedAt": "2026-12-10T17:14:52.202Z",
+  "trainedSignals": 31,
+  "moveWeights": {
+    "consequence_tradeoff": 0.5639,
+    "evidence_test": 0.58,
+    "principle_conflict": 0.57,
+    "mixed_priority": 0.55,
+    "assumption_probe": 0.89,
+    "clarify_basis": 0.48,
+    "boundary_confrontation": 0.64
+  },
+  "moveWeightsByTopic": {},
+  "registerPriors": {
+    "everyday": 0.2353,
+    "balanced": 0.6176,
+    "philosophical": 0.1471
+  },
+  "preferencePriors": {
+    "example": 0.3333,
+    "simple": 0.3333,
+    "deep": 0.3333
+  }
 });
 
 /**
@@ -72,7 +149,8 @@ export function validateSadeBrainSignal(raw) {
     "toneRegister",
     "sourceMode",
     "guidedPreference",
-    "feedback"
+    "feedback",
+    "topicBucket"
   ]);
   for (const key of Object.keys(raw)) {
     if (!allowedKeys.has(key)) return null;
@@ -90,30 +168,44 @@ export function validateSadeBrainSignal(raw) {
   const feedback = raw.feedback == null ? null : raw.feedback;
   if (feedback !== null && !VALID_BRAIN_FEEDBACK.includes(feedback)) return null;
 
+  const topicBucket = raw.topicBucket == null ? "general" : raw.topicBucket;
+  if (!VALID_TOPIC_BUCKETS.includes(topicBucket)) return null;
+
   return {
     signalId,
     moveType: raw.moveType,
     toneRegister: raw.toneRegister,
     sourceMode: raw.sourceMode,
     guidedPreference,
-    feedback
+    feedback,
+    topicBucket
   };
 }
 
 /**
- * Blends the global versioned SADE brain weights with the user's local experience counters.
+ * Blends the global versioned SADE brain weights (including contextual topic weights
+ * when trained) with the user's local experience counters.
  */
-export function scoreMoveWithBrain(moveType, localStore = null, model = SADE_BRAIN_MODEL) {
+export function scoreMoveWithBrain(moveType, localStore = null, model = SADE_BRAIN_MODEL, topicBucket = null) {
+  const cleanBucket = VALID_TOPIC_BUCKETS.includes(topicBucket) ? topicBucket : null;
   const globalWeight = typeof model?.moveWeights?.[moveType] === "number"
     ? model.moveWeights[moveType]
     : 0.5;
-  const localEntry = localStore?.moveStats?.[moveType];
+  const contextualWeight = (cleanBucket && typeof model?.moveWeightsByTopic?.[cleanBucket]?.[moveType] === "number")
+    ? model.moveWeightsByTopic[cleanBucket][moveType]
+    : null;
+  const baseWeight = contextualWeight !== null ? contextualWeight : globalWeight;
+
+  const localTopicEntry = cleanBucket ? localStore?.topicMoveStats?.[cleanBucket]?.[moveType] : null;
+  const localGlobalEntry = localStore?.moveStats?.[moveType];
+  const localEntry = (localTopicEntry && localTopicEntry.shown >= 2) ? localTopicEntry : localGlobalEntry;
+
   if (!localEntry || !localEntry.shown) {
-    return Number(globalWeight.toFixed(4));
+    return Number(baseWeight.toFixed(4));
   }
   const localScore = (localEntry.helpful + 1) / (localEntry.helpful + localEntry.notHelpful + 2);
   const localConfidence = Math.min(0.45, localEntry.shown / (localEntry.shown + 6));
-  const blended = (1 - localConfidence) * globalWeight + localConfidence * localScore;
+  const blended = (1 - localConfidence) * baseWeight + localConfidence * localScore;
   return Number(blended.toFixed(4));
 }
 
@@ -147,6 +239,8 @@ export function getSadeBrainMaturity(localStore = null, globalStats = null, mode
     combinedExperience,
     stageKey,
     stageLabelTr,
-    topMove: globalStats?.topMove || null
+    topMove: globalStats?.topMove || null,
+    topTopic: globalStats?.topTopic || null,
+    contextualTopicCount: Object.keys(model?.moveWeightsByTopic || {}).length
   };
 }

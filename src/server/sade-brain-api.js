@@ -1,7 +1,7 @@
 /**
- * Socratest Sprint 15 — /api/sade-brain D1 Handler
- * SADE Kalıcı Büyüme API'si — Metinsiz hamle/ton sinyallerini D1 veritabanına kaydeder
- * ve küresel büyüme özetini döner.
+ * Socratest Sprint 15–17 — /api/sade-brain D1 Handler
+ * SADE Kalıcı Büyüme API'si — Metinsiz hamle, konu bağlamı ve ton sinyallerini
+ * D1 veritabanına kaydeder ve küresel büyüme özetini döner.
  */
 import { SADE_BRAIN_MODEL, validateSadeBrainSignal } from "../strategy/sade-brain-model.js";
 
@@ -38,6 +38,11 @@ async function readSignalJson(request) {
   }
 }
 
+function isMissingTopicColumnError(err) {
+  const msg = String(err?.message || err || "").toLowerCase();
+  return msg.includes("topic_bucket") || msg.includes("no such column") || msg.includes("has no column");
+}
+
 export async function handleSadeBrainRequest(request, env) {
   const db = env?.SOCRATEST_DB;
 
@@ -51,6 +56,8 @@ export async function handleSadeBrainRequest(request, env) {
         hybridSignals: 0,
         localSignals: 0,
         topMove: null,
+        topTopic: null,
+        topicBreakdown: [],
         dbConnected: false
       });
     }
@@ -69,6 +76,28 @@ export async function handleSadeBrainRequest(request, env) {
       ]);
       const row = totalsRes?.results?.[0] || {};
       const top = topMoveRes?.results?.[0] || null;
+
+      let topicBreakdown = [];
+      let topTopic = null;
+      try {
+        const topicRes = await db.prepare(
+          `SELECT topic_bucket, COUNT(*) AS cnt
+           FROM sade_brain_signals
+           GROUP BY topic_bucket
+           ORDER BY cnt DESC, topic_bucket ASC
+           LIMIT 7`
+        ).all();
+        topicBreakdown = (topicRes?.results || []).map(r => ({
+          topicBucket: r.topic_bucket || "general",
+          count: Number(r.cnt) || 0
+        }));
+        const nonGeneral = topicBreakdown.find(t => t.topicBucket !== "general" && t.count > 0);
+        topTopic = nonGeneral?.topicBucket || topicBreakdown[0]?.topicBucket || null;
+      } catch {
+        topicBreakdown = [];
+        topTopic = null;
+      }
+
       return reply(200, {
         ok: true,
         modelVersion: SADE_BRAIN_MODEL.modelVersion,
@@ -77,6 +106,8 @@ export async function handleSadeBrainRequest(request, env) {
         hybridSignals: Number(row.hybrid_count) || 0,
         localSignals: Number(row.local_count) || 0,
         topMove: top?.move_type || null,
+        topTopic,
+        topicBreakdown,
         dbConnected: true
       });
     } catch {
@@ -88,6 +119,8 @@ export async function handleSadeBrainRequest(request, env) {
         hybridSignals: 0,
         localSignals: 0,
         topMove: null,
+        topTopic: null,
+        topicBreakdown: [],
         dbConnected: false
       });
     }
@@ -117,18 +150,36 @@ export async function handleSadeBrainRequest(request, env) {
     ).bind(signal.signalId).first();
 
     if (!existing) {
-      const insert = await db.prepare(
-        `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(signal_id) DO NOTHING`
-      ).bind(
-        signal.signalId,
-        signal.moveType,
-        signal.toneRegister,
-        signal.sourceMode,
-        signal.guidedPreference,
-        signal.feedback
-      ).run();
+      let insert;
+      try {
+        insert = await db.prepare(
+          `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback, topic_bucket)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(signal_id) DO NOTHING`
+        ).bind(
+          signal.signalId,
+          signal.moveType,
+          signal.toneRegister,
+          signal.sourceMode,
+          signal.guidedPreference,
+          signal.feedback,
+          signal.topicBucket || "general"
+        ).run();
+      } catch (err) {
+        if (!isMissingTopicColumnError(err)) throw err;
+        insert = await db.prepare(
+          `INSERT INTO sade_brain_signals (signal_id, move_type, tone_register, source_mode, guided_preference, feedback)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(signal_id) DO NOTHING`
+        ).bind(
+          signal.signalId,
+          signal.moveType,
+          signal.toneRegister,
+          signal.sourceMode,
+          signal.guidedPreference,
+          signal.feedback
+        ).run();
+      }
       if (insert?.meta?.changes === 1) {
         return reply(201, { ok: true, code: "recorded", signalId: signal.signalId });
       }
