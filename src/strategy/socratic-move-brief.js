@@ -1,11 +1,13 @@
 /**
  * Socratic Move Brief / Sokratik Hamle Brifingi
  * EN: Extracts a structured, privacy-safe coaching brief (move type, concrete anchor terms,
- *     fluid tone register, logical tension, and deterministic fallback) from a custom answer
- *     so the hybrid Socrates layer can improvise relevant questions and options.
+ *     fluid tone register, guided style preference, learned SADE hint, logical tension,
+ *     and deterministic fallback) from a custom answer so the hybrid Socrates layer can
+ *     improvise relevant questions and options.
  * TR: Kullanıcının serbest yanıtından yapısal bir Sokratik hamle brifingi (hamle türü,
- *     somut kanca kavramlar, akışkan konuşma tonu, mantıksal gerginlik ve yerel yedek soru)
- *     çıkarır; böylece hibrit Sokrates cevaba özel soru ve şıklar doğaçlayabilir.
+ *     somut kanca kavramlar, akışkan konuşma tonu, rehberli stil tercihi, SADE deneyim
+ *     ipucu, mantıksal gerginlik ve yerel yedek soru) çıkarır; böylece hibrit Sokrates
+ *     cevaba özel soru ve şıklar doğaçlayabilir.
  */
 import { readExplicitReason } from "./answer-grounded-followup.js";
 
@@ -23,6 +25,12 @@ const STOP_WORDS = new Set([
 ]);
 
 const PHILOSOPHICAL_TERMS = /(?:epistem|ontoloj|etik|ahlak|normatif|deontoloj|faydacı|utilitar|determiniz|irade|özgürlük|özerklik|aksiyom|önerme|tümdengelim|tümevarım|diyalektik|varoluş|özne|nesnel|öznel|evrensel|göreceli|hakikat|meşruiyet|adalet|ilke|kavram|varsayım|çelişki|paradoks|safsata|kategorik)/giu;
+
+const GUIDED_PREFERENCE_NOTES = {
+  example: "Kullanıcı somut örnek istedi; sorunun içine kısa ve gündelik bir 'Diyelim ki...' varsayımsal senaryosu yerleştir.",
+  simple: "Kullanıcı daha yalın soru istedi; tek, çok kısa, gündelik ve felsefi jargonsuz bir soru sor.",
+  deep: "Kullanıcı derinleştirmek istiyor; savunduğu fikrin örtük varsayımını, kör noktasını veya bozulacağı sınır koşulunu keskin bir soruyla sına."
+};
 
 const MOVE_BY_REASON = {
   consequence: {
@@ -100,28 +108,58 @@ export function inferDialogueRegister(transcript = [], currentAnswer = "") {
   return "balanced";
 }
 
-export function buildSocraticMoveBrief({ answerText = "", transcript = [], domain = "", customTopic = "", strategy = null } = {}) {
+export function buildSocraticMoveBrief({
+  answerText = "",
+  transcript = [],
+  domain = "",
+  customTopic = "",
+  strategy = null,
+  guidedPreference = null,
+  learnedHint = null
+} = {}) {
   const cleanAnswer = String(answerText || "").normalize("NFC").trim();
   if (!cleanAnswer) return null;
 
   const reason = readExplicitReason(cleanAnswer);
-  const reasonType = !reason
-    ? "unmarked"
-    : (reason.types.length > 1 ? "mixed" : reason.types[0] || "general");
-  const template = MOVE_BY_REASON[reasonType] || MOVE_BY_REASON.unmarked;
-
-  const userQuote = (reason?.quote || cleanAnswer).slice(0, 180);
   const anchorTerms = extractAnchorTerms(reason?.quote || cleanAnswer, 5);
+  const wordCount = (cleanAnswer.match(/\p{L}+/gu) || []).length;
+
+  // Even without an explicit "çünkü", a substantive multi-concept answer deserves an assumption probe
+  // rather than a generic "why?" template.
+  let reasonType = !reason
+    ? (wordCount >= 6 && anchorTerms.length >= 3 ? "general" : "unmarked")
+    : (reason.types.length > 1 ? "mixed" : reason.types[0] || "general");
+
+  const template = MOVE_BY_REASON[reasonType] || MOVE_BY_REASON.unmarked;
+  const userQuote = (reason?.quote || cleanAnswer).slice(0, 180);
   const toneRegister = inferDialogueRegister(transcript, cleanAnswer);
+  const cleanPref = (guidedPreference && GUIDED_PREFERENCE_NOTES[guidedPreference]) ? guidedPreference : null;
+
+  const tensionParts = [template.logicalTension];
+  if (anchorTerms.length > 0 && !reason) {
+    tensionParts.push(`Kullanıcı özellikle şu kavramları öne çıkardı: ${anchorTerms.slice(0, 4).join(", ")}. Genel bir "neden?" sorusu yerine doğrudan bu fikrin örtük varsayımını veya kırılma noktasını sorgula.`);
+  }
+  if (cleanPref) {
+    tensionParts.push(GUIDED_PREFERENCE_NOTES[cleanPref]);
+  }
 
   return {
     moveType: template.moveType,
     reasonType,
     toneRegister,
+    guidedPreference: cleanPref,
+    learnedHint: learnedHint && typeof learnedHint === "object"
+      ? {
+          totalInteractions: Number(learnedHint.totalInteractions) || 0,
+          dominantRegister: learnedHint.dominantRegister || null,
+          preferredStyle: learnedHint.preferredStyle || null,
+          topPerformingMove: learnedHint.topPerformingMove || null
+        }
+      : null,
     topicFocus: String(customTopic || domain || "").trim().slice(0, 140),
     userQuote,
     anchorTerms,
-    logicalTension: template.logicalTension,
+    logicalTension: tensionParts.join(" "),
     fallbackQuestion: strategy?.questionText || template.fallbackQuestion,
     explanation: template.explanation
   };

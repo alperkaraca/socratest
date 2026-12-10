@@ -577,5 +577,15 @@ export {
   inferDialogueRegister,
   extractAnchorTerms
 } from "../strategy/socratic-move-brief.js";
+export {
+  SADE_EXPERIENCE_STORAGE_KEY,
+  SADE_EXPERIENCE_VERSION,
+  createEmptySadeExperienceStore,
+  loadSadeExperienceStore,
+  saveSadeExperienceStore,
+  recordSadeMoveSignal,
+  recommendSadeMoveFromExperience,
+  getSadeExperienceSummary
+} from "../strategy/sade-experience-store.js";
 
 export { createSprint07KnowledgeController } from "./sprint07-ui-controller.js";

@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadSocratestBrowserEngine } from "../evaluation/load-engine.mjs";
 import {
   buildSocraticMoveBrief,
   inferDialogueRegister,
   extractAnchorTerms
 } from "../src/strategy/socratic-move-brief.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, "..");
 
 test("S13-1: buildSocraticMoveBrief extracts anchor terms, register, and move type cleanly", () => {
   const everyday = buildSocraticMoveBrief({
@@ -25,8 +30,8 @@ test("S13-1: buildSocraticMoveBrief extracts anchor terms, register, and move ty
   assert.equal(inferDialogueRegister([], "Evet bence doğru olur."), "everyday");
 });
 
-test("S13-2: getRelevantCorpusWorks adapts to dialogue topic instead of always putting Apologia first", async () => {
-  const eng = await loadSocratestBrowserEngine();
+test("S13-2: getRelevantCorpusWorks adapts to dialogue topic instead of always putting Apologia first", () => {
+  const { exports: eng } = loadSocratestBrowserEngine(repoRoot);
   const st = eng.state;
 
   // Case A: AI / algorithm topic
@@ -65,6 +70,6 @@ test("S13-3: functions/api/socratest.js unlocks improvisational Socrates for sad
 test("S13-4: index.html preserves improvised hybrid question and options on custom answers while keeping local fallback", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.includes("const hasImprovisedHybridTurn = sourceMode === \"gemini\""), "Must detect improvised hybrid turns");
-  assert.ok(html.includes("sadeMoveBrief: (customAnswer && !state.followUpPilot && !state.guidedDialogue)"), "Must send sadeMoveBrief only outside pilot/guided modes");
+  assert.ok(html.includes("sadeMoveBrief: (customAnswer && !state.followUpPilot)"), "Must send sadeMoveBrief outside pilot mode");
   assert.ok(html.includes("improvised: true"), "Must tag improvised hybrid adaptiveFollowUp metadata");
 });

@@ -420,7 +420,12 @@ export function buildUserPrompt(payload) {
         toneRegister: reg,
         userQuote: rawQuote,
         anchorTerms: anchors,
-        logicalTension: rawTension
+        logicalTension: rawTension,
+        guidedPreference: ["example", "simple", "deep"].includes(rawBrief.guidedPreference) ? rawBrief.guidedPreference : null,
+        learnedHint: rawBrief.learnedHint && typeof rawBrief.learnedHint === "object" ? {
+          totalInteractions: Number(rawBrief.learnedHint.totalInteractions) || 0,
+          topPerformingMove: typeof rawBrief.learnedHint.topPerformingMove === "string" ? rawBrief.learnedHint.topPerformingMove.slice(0, 40) : null
+        } : null
       };
     }
   }
@@ -862,6 +867,135 @@ export async function onRequestPost(context) {
       }, 200, rlHeaders);
     } catch (err) {
       return jsonResponse({ ok: false, fallback: true, error: "Filozof eşleştirme çağrısı başarısız." }, 500, rlHeaders);
+    }
+  }
+
+  // Special mode: Sprint 14 Hybrid Philosophical Portrait Synthesis (SADE evidence + Gemini unique narrative)
+  if (payload.mode === "portrait_synthesis") {
+    const topic = String(payload.topic || "Felsefi Sorgulama").trim().slice(0, 140);
+    const dialogueMode = String(payload.dialogueMode || "quick").trim().slice(0, 32);
+    const toneRegister = ["everyday", "balanced", "philosophical"].includes(payload.toneRegister)
+      ? payload.toneRegister
+      : "balanced";
+    const confirmedStatements = Array.isArray(payload.confirmedStatements)
+      ? payload.confirmedStatements.slice(0, 8).map(s => String(s || "").trim().slice(0, 240)).filter(Boolean)
+      : [];
+    const concepts = Array.isArray(payload.concepts)
+      ? payload.concepts.slice(0, 6).map(c => String(c || "").trim().slice(0, 60)).filter(Boolean)
+      : [];
+    const tensions = Array.isArray(payload.tensions)
+      ? payload.tensions.slice(0, 4).map(t => String(t || "").trim().slice(0, 140)).filter(Boolean)
+      : [];
+    const transcript = Array.isArray(payload.transcript)
+      ? payload.transcript.slice(-7).map(t => ({
+          soru: String(t?.question || "").trim().slice(0, 200),
+          yanit: String(t?.rawText || t?.chosenLabel || "").trim().slice(0, 260)
+        })).filter(t => t.yanit)
+      : [];
+
+    if (!transcript.length && !confirmedStatements.length) {
+      return jsonResponse({ ok: false, fallback: true, error: "Portre sentezi için doğrulanmış diyalog yanıtı bulunamadı." }, 400, rlHeaders);
+    }
+
+    const FORBIDDEN_PORTRAIT_RE = /(?:zeka puan|iq\b|kişilik bozuk|psikolojik teşhis|narsis|depresif|şizofren|üstün zek|düşük zek|ahlaken zayıf|ahlaksız)/iu;
+
+    const portraitSystem = [
+      "Sen Socratest uygulamasının SADE kanıt motoruyla ortak çalışan Sokratik sentez yazarısın.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan; asla Türkçe harfsiz (ASCII) yazma. Yabancı alfabe (Japonca, Çince, Korece, Kiril, Arapça) kullanma.",
+      "GÖREV: Kullanıcının bu diyalogda gerçekten yazdığı cümlelere ve SADE'nin doğruladığı kanıtlara dayanarak, şablonsuz ve yalnızca bu sohbete özel bir Felsefi Portre sentezi yaz.",
+      "KESİN SINIRLAR:",
+      "1. Asla genel klişe başlıklar ('İlkesel Fakat Esnek Düşünür' gibi) veya 'Bu diyalogda sergilediğin yaklaşım, ... kavramlarını merkeze alan bilinçli bir sorgulama çizgisi gösteriyor' gibi şablon cümleler kullanma.",
+      "2. Kullanıcının kendi kullandığı somut kavramlara ve akıl yürütme çizgisine doğrudan 'sen' diliyle değin.",
+      "3. Asla psikolojik teşhis, zekâ/IQ puanı, ahlaki yargılama veya kesin kişilik etiketi yapıştırma. Yalnızca bu diyalogdaki düşünsel çizgiyi yansıt.",
+      "4. Üçüncü kişilere atfedilen sözleri kullanıcının kendi görüşü gibi yazma.",
+      toneRegister === "everyday"
+        ? "TON: Sıcak, yalın ve gündelik Türkçe kullan; akademik felsefe jargonu yığma."
+        : toneRegister === "philosophical"
+          ? "TON: Kavramsal derinliği olan, rafine ama berrak bir felsefi Türkçe kullan."
+          : "TON: Düşündürücü, akıcı ve herkesin rahatça okuyacağı dengeli bir Türkçe kullan."
+    ].join("\n");
+
+    const portraitPrompt = JSON.stringify({
+      konu: topic,
+      mod: dialogueMode,
+      dogrulanmisIfadeler: confirmedStatements,
+      oneCikanKavramlar: concepts,
+      tespitEdilenGerilimler: tensions,
+      diyalogAkisi: transcript
+    }, null, 2);
+
+    const portraitSchema = {
+      type: "OBJECT",
+      properties: {
+        portraitTitle: { type: "STRING" },
+        portraitSummary: { type: "STRING" },
+        maieuticSynthesis: { type: "STRING" },
+        closingQuestion: { type: "STRING" }
+      },
+      required: ["portraitTitle", "portraitSummary", "maieuticSynthesis", "closingQuestion"]
+    };
+
+    const fetchFn = typeof context._fetch === "function" ? context._fetch : fetch;
+
+    async function callPortraitOnce(temp) {
+      const resp = await fetchFn(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: portraitSystem }] },
+          contents: [{ role: "user", parts: [{ text: portraitPrompt }] }],
+          generationConfig: {
+            temperature: temp,
+            topP: 0.9,
+            maxOutputTokens: 700,
+            responseMimeType: "application/json",
+            responseSchema: portraitSchema
+          }
+        })
+      });
+      if (!resp.ok) return { ok: false, status: resp.status };
+      const data = await resp.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) return { ok: false, status: 502 };
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (_) {
+        const s = rawText.indexOf("{"), e = rawText.lastIndexOf("}");
+        if (s !== -1 && e > s) parsed = JSON.parse(rawText.slice(s, e + 1));
+      }
+      if (!parsed || typeof parsed !== "object") return { ok: false, status: 502 };
+      const clean = {
+        portraitTitle: String(parsed.portraitTitle || "").trim().slice(0, 110),
+        portraitSummary: String(parsed.portraitSummary || "").trim().slice(0, 520),
+        maieuticSynthesis: String(parsed.maieuticSynthesis || "").trim().slice(0, 560),
+        closingQuestion: String(parsed.closingQuestion || "").trim().slice(0, 260)
+      };
+      const allText = `${clean.portraitTitle} ${clean.portraitSummary} ${clean.maieuticSynthesis} ${clean.closingQuestion}`;
+      const invalid = !clean.portraitTitle || clean.portraitSummary.length < 25 || !clean.closingQuestion
+        || FOREIGN_SCRIPT_RE.test(allText)
+        || isMissingTurkishChars(allText)
+        || FORBIDDEN_PORTRAIT_RE.test(allText);
+      return { ok: true, portrait: clean, invalid };
+    }
+
+    try {
+      let attempt = await callPortraitOnce(0.7);
+      if (attempt.ok && attempt.invalid) {
+        attempt = await callPortraitOnce(0.35);
+      }
+      if (!attempt.ok || attempt.invalid) {
+        return jsonResponse({ ok: false, fallback: true, error: "Hibrit portre sentezi güvenlik veya dil doğrulamasından geçemedi." }, 502, rlHeaders);
+      }
+      return jsonResponse({
+        ok: true,
+        source: "gemini",
+        model,
+        rateLimit: { limit: rl.limit, remaining: rl.remaining },
+        portrait: attempt.portrait
+      }, 200, rlHeaders);
+    } catch (_) {
+      return jsonResponse({ ok: false, fallback: true, error: "Portre sentezi çağrısı başarısız." }, 500, rlHeaders);
     }
   }
 

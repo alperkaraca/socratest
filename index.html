@@ -682,6 +682,10 @@
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
       buildSocraticMoveBrief,
+      loadSadeExperienceStore,
+      recordSadeMoveSignal,
+      recommendSadeMoveFromExperience,
+      getSadeExperienceSummary,
       buildGuidedFollowUp,
       nextGuidedOpening,
       GUIDED_FOLLOW_UP_PREFERENCES,
@@ -2214,6 +2218,9 @@
       philosopherInsightCache: {},
       aiMatchedPhilosophers: null,
       isMatchingPhilosophers: false,
+      hybridPortrait: null,
+      isSynthesizingPortrait: false,
+      sadeExperience: loadSadeExperienceStore(typeof localStorage !== "undefined" ? localStorage : null),
       arenaCritiques: null,
       isLoadingArena: false,
       historyRangeDays: 30,
@@ -2225,7 +2232,7 @@
     };
 
     function canReachBackend() {
-      if (state.privacyMode === "full_local" || (state.guidedDialogue && state.view !== "welcome")) return false;
+      if (state.privacyMode === "full_local") return false;
       if (typeof window !== "undefined" && window.__socratestMockBackend) return state.engineMode === "hybrid";
       return (
         state.engineMode === "hybrid" &&
@@ -2625,7 +2632,7 @@
             memoryController: s06Memory,
             currentTopic: state.customTopic || state.activeDomainLabel || "",
             currentDialogueId: state.dialogueId || "",
-            isFullLocalMode: state.guidedDialogue || state.privacyMode === "full_local",
+            isFullLocalMode: state.privacyMode === "full_local",
             previouslyAskedQuestions: getAskedDialogueQuestions(),
             recentScopeQuestions: state.recentKnowledgeScopeQuestions
           });
@@ -2724,15 +2731,13 @@
         ?? adaptiveCandidates.find(candidate => candidate.question === adaptiveQuestion);
       const hasImprovisedHybridTurn = sourceMode === "gemini"
         && !state.followUpPilot
-        && !state.guidedDialogue
         && !pilotSelection
         && !hasPriority
         && lastAnswer?.isCustom
         && typeof rawNode?.question === "string"
         && rawNode.question.trim().length > 10
         && pickNonRepeatingQuestion([rawNode.question], askedQuestions) === rawNode.question
-        && Array.isArray(rawNode.options)
-        && rawNode.options.length >= 2
+        && (state.guidedDialogue || (Array.isArray(rawNode.options) && rawNode.options.length >= 2))
         && !requiresWrittenExample(rawNode.question);
       if (hasImprovisedHybridTurn) {
         const moveBrief = buildSocraticMoveBrief({
@@ -2740,18 +2745,35 @@
           transcript: state.transcript,
           domain: state.domain || "",
           customTopic: state.customTopic || "",
-          strategy: strategyForTurn?.selected || null
+          strategy: strategyForTurn?.selected || null,
+          guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+          learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
         });
+        if (moveBrief) {
+          state.sadeExperience = recordSadeMoveSignal(state.sadeExperience, {
+            moveType: moveBrief.moveType,
+            toneRegister: moveBrief.toneRegister,
+            sourceMode: "gemini",
+            preference: state.guidedDialogue ? state.guidedDialoguePreference : null
+          }, typeof localStorage !== "undefined" ? localStorage : null);
+        }
+        const hybridExplanation = moveBrief?.anchorTerms?.length
+          ? `SADE yanıtındaki “${moveBrief.anchorTerms.slice(0, 3).join(", ")}” odağını seçti; bu soruyu sana özel doğaçladım.`
+          : (moveBrief?.explanation || "Yanıtındaki temel düşünceyi doğrudan sınamak için bu soruyu sana özel oluşturdum.");
         boundNode = {
           ...boundNode,
           tag: rawNode.tag || buildAlignedStageTagForStrategy(nextStage),
           reflection: rawNode.reflection || boundNode.reflection || "",
           question: rawNode.question,
           context: rawNode.context || boundNode.context || null,
-          options: rawNode.options,
+          options: state.guidedDialogue ? [] : rawNode.options,
+          ...(state.guidedDialogue && adaptiveFollowUp ? {
+            guidedBase: adaptiveFollowUp,
+            guidedPreference: state.guidedDialoguePreference || null
+          } : {}),
           adaptiveFollowUp: adaptiveFollowUp
-            ? { ...adaptiveFollowUp, question: rawNode.question, improvised: true }
-            : (moveBrief ? { kind: "reason", quote: moveBrief.userQuote, question: rawNode.question, explanation: moveBrief.explanation, improvised: true } : null)
+            ? { ...adaptiveFollowUp, question: rawNode.question, explanation: hybridExplanation, improvised: true, moveType: moveBrief?.moveType || null, toneRegister: moveBrief?.toneRegister || null }
+            : (moveBrief ? { kind: "reason", quote: moveBrief.userQuote, question: rawNode.question, explanation: hybridExplanation, improvised: true, moveType: moveBrief.moveType, toneRegister: moveBrief.toneRegister } : null)
         };
       } else if (adaptiveFollowUp) {
         const preference = state.guidedDialoguePreference;
@@ -3544,13 +3566,15 @@
             b: AXIOM_LABELS[t.b] || t.b
           })),
           formalFindings: state.formalFindings.slice(-3),
-          sadeMoveBrief: (customAnswer && !state.followUpPilot && !state.guidedDialogue)
+          sadeMoveBrief: (customAnswer && !state.followUpPilot)
             ? buildSocraticMoveBrief({
                 answerText: customAnswer,
                 transcript: state.transcript,
                 domain: domainLabel || "",
                 customTopic: state.customTopic || "",
-                strategy: effectiveStrategy
+                strategy: effectiveStrategy,
+                guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+                learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
               })
             : null,
           sadeStrategy: effectiveStrategy ? {
@@ -3980,6 +4004,8 @@
       state.philosopherInsightCache = {};
       state.aiMatchedPhilosophers = null;
       state.isMatchingPhilosophers = false;
+      state.hybridPortrait = null;
+      state.isSynthesizingPortrait = false;
       state.arenaCritiques = null;
       state.isLoadingArena = false;
       clearResultRevealTimers();
@@ -4957,7 +4983,9 @@
         }, 1750);
       }
       if (canReachBackend()) {
+        state.isSynthesizingPortrait = true;
         fetchAIMatchedPhilosophers(archetype);
+        fetchHybridPortraitSynthesis(portraitRes);
       }
     }
 
@@ -5000,6 +5028,83 @@
         if (state.view === "result" && state.philosopherRevealDone) {
           revealPhilosophersInPlace();
           renderReasoningDrawer();
+        }
+      }
+    }
+
+    function applyHybridPortraitToDom() {
+      const hp = state.hybridPortrait;
+      if (!hp || state.view !== "result") return;
+      const titleEl = document.getElementById("portraitMainTitle");
+      const summaryEl = document.getElementById("portraitMainSummary");
+      const narrativeEl = document.getElementById("maieuticNarrativeText");
+      const finalQEl = document.getElementById("socratesFinalQuestionText");
+      const badgeEl = document.getElementById("portraitSourceBadge");
+      if (titleEl && hp.portraitTitle) titleEl.textContent = hp.portraitTitle;
+      if (summaryEl && hp.portraitSummary) summaryEl.textContent = hp.portraitSummary;
+      if (narrativeEl && hp.maieuticSynthesis) narrativeEl.textContent = hp.maieuticSynthesis;
+      if (finalQEl && hp.closingQuestion) finalQEl.textContent = `“${hp.closingQuestion}”`;
+      if (badgeEl) badgeEl.textContent = "SADE kanıtları · Gemini özgün sentezi";
+    }
+
+    async function fetchHybridPortraitSynthesis(portraitRes) {
+      if (!canReachBackend()) return;
+      const activeDialogueId = state.dialogueId;
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 14000);
+      try {
+        const evidence = portraitRes?.evidence || {};
+        const confirmedStatements = (evidence.confirmedUserStatements || [])
+          .map(s => s.effectiveText || s.text || "")
+          .filter(Boolean)
+          .slice(0, 8);
+        const concepts = (evidence.concepts || evidence.observedConcepts || [])
+          .map(c => c.labelTr || c.key || "")
+          .filter(Boolean)
+          .slice(0, 6);
+        const tensions = (portraitRes?.portrait?.tensions || state.tensionsDetected || [])
+          .map(t => t.titleTr || t.title || "")
+          .filter(Boolean)
+          .slice(0, 4);
+        const lastCustom = [...(state.transcript || [])].reverse().find(t => t?.isCustom)?.rawText || "";
+        const toneBrief = buildSocraticMoveBrief({ answerText: lastCustom, transcript: state.transcript });
+
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "portrait_synthesis",
+            ...(await getTurnstileTokenPayload()),
+            topic: portraitRes?.portrait?.topic || state.customTopic || state.activeDomainLabel || "Felsefi Sorgulama",
+            dialogueMode: state.guidedDialogue ? "guided" : (state.dialogueMode || "classic"),
+            toneRegister: toneBrief?.toneRegister || "balanced",
+            confirmedStatements,
+            concepts,
+            tensions,
+            transcript: (state.transcript || []).slice(-7).map(t => ({
+              question: t.question || "",
+              rawText: t.rawText || "",
+              chosenLabel: t.chosenLabel || ""
+            }))
+          })
+        });
+        clearTimeout(tid);
+        if (res.ok && state.view === "result" && state.dialogueId === activeDialogueId) {
+          const data = await res.json();
+          if (data && data.rateLimit) state.rateLimitInfo = data.rateLimit;
+          if (data && data.ok && data.portrait && data.portrait.portraitTitle) {
+            state.hybridPortrait = data.portrait;
+            applyHybridPortraitToDom();
+          }
+        }
+      } catch (_) {
+        clearTimeout(tid);
+      } finally {
+        state.isSynthesizingPortrait = false;
+        const badgeEl = document.getElementById("portraitSourceBadge");
+        if (badgeEl && !state.hybridPortrait && state.view === "result") {
+          badgeEl.textContent = "SADE yerel kanıt sentezi";
         }
       }
     }
@@ -6390,8 +6495,8 @@
       const finalQuestionHTML = portrait.finalQuestion ? `
         <div class="marble-card rounded-3xl p-6 sm:p-8 text-center space-y-4" id="socratesFinalQuestionSection" style="background: color-mix(in srgb, var(--gold-soft) 35%, var(--surface));">
           <div class="text-[11px] uppercase tracking-[0.2em] font-semibold" style="color: var(--gold);">${escapeHtml(portrait.finalQuestion.headingTr)}</div>
-          <blockquote class="font-serif-display italic text-xl sm:text-2xl leading-relaxed max-w-2xl mx-auto" style="color: var(--ink);">
-            “${escapeHtml(portrait.finalQuestion.questionText)}”
+          <blockquote id="socratesFinalQuestionText" class="font-serif-display italic text-xl sm:text-2xl leading-relaxed max-w-2xl mx-auto" style="color: var(--ink);">
+            “${escapeHtml(state.hybridPortrait?.closingQuestion || portrait.finalQuestion.questionText)}”
           </blockquote>
           <p class="text-[11px] max-w-xl mx-auto" style="color: var(--ink-muted);">${escapeHtml(portrait.finalQuestion.disclaimerTr)}</p>
           <div class="pt-1">
@@ -6452,11 +6557,14 @@
                   <span>${escapeHtml(portrait.topic)}</span>
                 </div>
                 <h1 id="portraitMainTitle" class="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--ink);">
-                  ${escapeHtml(portrait.portraitTitle)}
+                  ${escapeHtml(state.hybridPortrait?.portraitTitle || portrait.portraitTitle)}
                 </h1>
+                <div class="inline-flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--ink-muted);">
+                  <span id="portraitSourceBadge">${state.hybridPortrait ? "SADE kanıtları · Gemini özgün sentezi" : (state.isSynthesizingPortrait ? "SADE kanıtları · Özgün sentez hazırlanıyor..." : "SADE yerel kanıt sentezi")}</span>
+                </div>
                 ${state.followUpPilot ? renderFollowUpPilotResultReport() : ""}
-                <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
-                  ${escapeHtml(portrait.portraitSummary)}
+                <p id="portraitMainSummary" class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
+                  ${escapeHtml(state.hybridPortrait?.portraitSummary || portrait.portraitSummary)}
                 </p>
                 ${portrait.uncertaintyWarnings && portrait.uncertaintyWarnings.length ? `
                   <div class="p-3 rounded-2xl border text-xs leading-relaxed text-left" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-muted);">
@@ -6479,7 +6587,7 @@
               <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Diyalogda Kendin Hakkında Ne Keşfettin?</div>
               <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Düşüncelerinin Diyalog Boyunca Gelişimi</h2>
             </div>
-            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(portrait.maieuticNarrativeTr)}</p>
+            <p id="maieuticNarrativeText" class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(state.hybridPortrait?.maieuticSynthesis || portrait.maieuticNarrativeTr)}</p>
 
             ${portrait.philosophicalStrengths && portrait.philosophicalStrengths.length ? `
               <div class="pt-2 space-y-2">
