@@ -647,6 +647,14 @@ function isMissingTurkishChars(combinedText) {
   return !TURKISH_DIACRITICS_RE.test(combinedText);
 }
 
+// Sprint 19: Catch common LLM Turkish typography glitches (e.g. "tamaml ile", "imkânslz", digit-in-word)
+const MALFORMED_TR_TOKEN_RE = /(?<![a-zçğıöşü])(?:tamaml\b|tamam1\b|imk[aâ]ns[l1]z|[a-zçğıöşü]{3,}ml\s+ile\b|[a-zçğıöşü]{2,}[01][a-zçğıöşü]{1,})/i;
+
+export function hasTurkishTypoDefect(text) {
+  if (typeof text !== "string" || !text.trim()) return false;
+  return MALFORMED_TR_TOKEN_RE.test(text);
+}
+
 function nodeHasTextDefect(node) {
   if (!node) return true;
   const texts = [node.themeKey, node.tag, node.reflection, node.question, node.context];
@@ -654,7 +662,7 @@ function nodeHasTextDefect(node) {
     node.options.forEach(o => { texts.push(o.label, o.sub); });
   }
   const validTexts = texts.filter(t => typeof t === "string" && t.length > 0);
-  if (validTexts.some(t => FOREIGN_SCRIPT_RE.test(t))) return true;
+  if (validTexts.some(t => FOREIGN_SCRIPT_RE.test(t) || hasTurkishTypoDefect(t))) return true;
   if (isMissingTurkishChars(validTexts.join(" "))) return true;
   return false;
 }
@@ -1159,18 +1167,34 @@ export async function onRequestPost(context) {
     const axioms = Array.isArray(payload.axioms) ? payload.axioms.slice(0, 8) : [];
     const transcript = Array.isArray(payload.transcript) ? payload.transcript.slice(-6) : [];
     const customTopic = typeof payload.customTopic === "string" ? payload.customTopic.trim().slice(0, 200) : "";
+    const defaultPanel = [
+      { id: "socrates", name: "Sokrates", tradition: "Antik Atina · Sokratik Yöntem", stance: "Sorgulayan Diyalektik" },
+      { id: "aristotle", name: "Aristoteles", tradition: "Antik Yunan · Erdem Etiği", stance: "Altın Orta (Phronesis)" },
+      { id: "kant", name: "Immanuel Kant", tradition: "18. yy · Ödev Etiği", stance: "Evrensel Yasa Sınavı" },
+      { id: "nietzsche", name: "Friedrich Nietzsche", tradition: "19. yy · Perspektivizm", stance: "Değerlerin Sınanması" }
+    ];
+    const requestedPanel = Array.isArray(payload.panelPhilosophers) && payload.panelPhilosophers.length === 4
+      ? payload.panelPhilosophers.map((p, idx) => ({
+          id: typeof p?.id === "string" ? p.id.trim().slice(0, 40) : defaultPanel[idx].id,
+          name: typeof p?.name === "string" && p.name.trim() ? p.name.trim().slice(0, 60) : defaultPanel[idx].name,
+          tradition: typeof p?.tradition === "string" && p.tradition.trim() ? p.tradition.trim().slice(0, 60) : defaultPanel[idx].tradition,
+          stance: typeof p?.stance === "string" && p.stance.trim() ? p.stance.trim().slice(0, 80) : defaultPanel[idx].stance
+        }))
+      : defaultPanel;
+    const panelNamesList = requestedPanel.map(p => p.name).join(", ");
 
     const arenaPrompt = JSON.stringify({
       konu: customTopic || "Genel felsefi sorgulama",
       kullaniciEkolu: archetypeName,
       kabulEdilenAksiyomlar: axioms,
+      arenaFilozoflari: requestedPanel.map(p => ({ ad: p.name, gelenek: p.tradition, odak: p.stance })),
       diyalogOzeti: transcript.map(t => ({ soru: t.question, yanit: t.chosenLabel }))
     }, null, 2);
 
     const arenaSystem = [
       "Sen Socratest uygulamasının Filozoflar Arenası moderatörüsün.",
-      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Filozof adını Türkçe 'Sokrates' olarak yaz.",
-      "GÖREV: Kullanıcının diyalogda ulaştığı somut teze, konuya ve yanıtlarına, 4 büyük filozofun (Sokrates, Aristoteles, Immanuel Kant, Friedrich Nietzsche) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.",
+      "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Bozuk hece veya harf kayması (ör. 'tamaml ile') üretme. Filozof adını Türkçe 'Sokrates' olarak yaz.",
+      `GÖREV: Kullanıcının diyalogda ulaştığı somut teze, konuya ve yanıtlarına, tam olarak şu 4 filozofun (${panelNamesList}) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.`,
       "Her filozofun yanıtı 2 kısa, keskin ve özgün cümle olsun; diyalogOzeti içindeki somut konuya ve kullanıcının ifadelerine doğrudan temas etsin, genel ders kitabı kalıplarından kaçınsın."
     ].join("\n");
 
@@ -1217,14 +1241,15 @@ export async function onRequestPost(context) {
       if (!text) return { ok: false };
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed.critiques) || parsed.critiques.length < 4) return { ok: false };
-      const clean = parsed.critiques.slice(0, 4).map(c => ({
-        name: String(c.name || "").trim().slice(0, 60),
-        tradition: String(c.tradition || "").trim().slice(0, 60),
-        stance: String(c.stance || "").trim().slice(0, 80),
+      const clean = parsed.critiques.slice(0, 4).map((c, idx) => ({
+        id: requestedPanel[idx]?.id || `arena_${idx + 1}`,
+        name: String(c.name || requestedPanel[idx]?.name || "").trim().slice(0, 60),
+        tradition: String(c.tradition || requestedPanel[idx]?.tradition || "").trim().slice(0, 60),
+        stance: String(c.stance || requestedPanel[idx]?.stance || "").trim().slice(0, 80),
         response: String(c.response || "").trim().slice(0, 420)
       })).filter(c => c.name && c.response);
       const combined = clean.map(c => c.name + " " + c.stance + " " + c.response).join(" ");
-      const defect = clean.length < 4 || FOREIGN_SCRIPT_RE.test(combined) || isMissingTurkishChars(combined);
+      const defect = clean.length < 4 || FOREIGN_SCRIPT_RE.test(combined) || isMissingTurkishChars(combined) || hasTurkishTypoDefect(combined);
       return { ok: true, critiques: clean, defect };
     }
 

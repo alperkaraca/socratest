@@ -437,6 +437,7 @@ export {
   buildMaieuticSynthesis,
   CURATED_PHILOSOPHERS,
   analyzePhilosophicalAffinities,
+  selectDynamicArenaPanel,
   buildExplorationQuestions,
   buildSocratesFinalQuestion,
   prepareDialogueContinuation,

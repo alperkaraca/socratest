@@ -713,6 +713,7 @@
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
       buildSocraticMoveBrief,
+      selectDynamicArenaPanel,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
@@ -2266,6 +2267,7 @@
       sadeExperience: loadSadeExperienceStore(typeof localStorage !== "undefined" ? localStorage : null),
       sadeBrainStats: null,
       arenaCritiques: null,
+      arenaSeenIds: [],
       isLoadingArena: false,
       historyRangeDays: 30,
       resultRevealDone: false,
@@ -4200,6 +4202,7 @@
       state.hybridPortrait = null;
       state.isSynthesizingPortrait = false;
       state.arenaCritiques = null;
+      state.arenaSeenIds = [];
       state.isLoadingArena = false;
       clearResultRevealTimers();
       state.resultRevealDone = false;
@@ -5506,43 +5509,58 @@
       return scored.slice(0, 3);
     }
 
-    function buildLocalArenaCritiques(archetype) {
+    function resolveCurrentArenaPanel(rotate = false) {
+      const topicLabel = (state.customTopic || state.activeDomainLabel || "").trim();
+      const transcriptConcepts = [];
+      const excludeIds = rotate ? (state.arenaSeenIds || []) : [];
+      return selectDynamicArenaPanel({
+        topic: topicLabel,
+        concepts: transcriptConcepts,
+        vectors: state.vectors || {},
+        excludeIds
+      });
+    }
+
+    function buildLocalArenaCritiques(archetype, customPanel = null) {
       const topicLabel = (state.customTopic || state.activeDomainLabel || "bu mesele").trim();
       const shortTopic = topicLabel.length > 68 ? `${topicLabel.slice(0, 65)}...` : topicLabel;
       const topAxiom = state.axioms.length ? (AXIOM_LABELS[state.axioms[0]] || state.axioms[0]) : archetype.motto;
-      return [
-        {
-          name: "Sokrates",
-          tradition: "Antik Atina · Sokratik Yöntem",
-          stance: "Sorgulayan Diyalektik",
-          response: `“${shortTopic}” üzerine “${topAxiom}” çizgisinde belirgin bir omurga kurmuşsun. Ancak bu ölçütü hiç bedel ödemediğin değil, en değer verdiğin şeyi riske attığın bir örnekte de aynı kesinlikle savunabilir misin?`
-        },
-        {
-          name: "Aristoteles",
-          tradition: "Antik Yunan · Erdem Etiği",
-          stance: "Altın Orta (Phronesis)",
-          response: `“${shortTopic}” gibi somut meselelerde bilgelik, iki aşırı uç arasındaki ölçülü dengeyi pratikte kurabilmektir. Savunduğun bu çizginin günlük alışkanlıklara ve somut kararlara nasıl yansıyacağını da tartmalısın.`
-        },
-        {
-          name: "Immanuel Kant",
-          tradition: "Aydınlanma · Ödev Etiği",
-          stance: "Evrensel Yasa Sınavı",
-          response: `“${shortTopic}” konusunda benimsediğin ölçütün herkes için bağlayıcı bir evrensel yasaya dönüşmesini gerçekten isteyebilir misin? Eğer özel koşullar için istisna açıyorsan, o istisnanın sınırını ilke mi yoksa eğilim mi belirliyor?`
-        },
-        {
-          name: "Friedrich Nietzsche",
-          tradition: "19. Yüzyıl · Perspektivizm",
-          stance: "Değerlerin Sınanması",
-          response: `“${shortTopic}” karşısında kurduğun bu duruş gerçekten kendi değer yargından mı doğdu, yoksa toplumun sana miras bıraktığı güvenli kalıpları mı yeniden cilalıyorsun? Gerçek özgürlük, en çok güvendiğin ölçütü bile çekiçle yoklamaktır.`
+      const panel = Array.isArray(customPanel) && customPanel.length === 4
+        ? customPanel
+        : resolveCurrentArenaPanel(false);
+      return panel.map((p, idx) => {
+        if (idx === 0 || p.id === "socrates") {
+          return {
+            id: "socrates",
+            name: "Sokrates",
+            tradition: p.tradition || "Antik Atina · Sokratik Yöntem",
+            stance: p.stance || "Sorgulayan Diyalektik",
+            response: `“${shortTopic}” üzerine “${topAxiom}” çizgisinde belirgin bir omurga kurmuşsun. Ancak bu ölçütü hiç bedel ödemediğin değil, en değer verdiğin şeyi riske attığın bir örnekte de aynı kesinlikle savunabilir misin?`
+          };
         }
-      ];
+        const tpl = p.challengeTemplateTr
+          || `“{topic}” üzerine kurduğun bu ölçüt kendi içinde tutarlı görünüyor; fakat farklı bir felsefi gelenekten baktığında en kırılgan noktası neresi?`;
+        return {
+          id: p.id,
+          name: p.name,
+          tradition: p.tradition,
+          stance: p.stance,
+          response: tpl.replace(/\{topic\}/g, shortTopic)
+        };
+      });
     }
 
-    async function runPhilosopherArena() {
+    async function runPhilosopherArena(rotate = false) {
       if (state.isLoadingArena) return;
       const archetype = computeArchetype();
+      const panel = resolveCurrentArenaPanel(Boolean(rotate));
+      const nextSeen = Array.from(new Set([
+        ...(rotate ? (state.arenaSeenIds || []) : []),
+        ...panel.filter(p => p.id !== "socrates").map(p => p.id)
+      ]));
+      state.arenaSeenIds = nextSeen.length >= 24 ? panel.filter(p => p.id !== "socrates").map(p => p.id) : nextSeen;
       if (!canReachBackend()) {
-        state.arenaCritiques = buildLocalArenaCritiques(archetype);
+        state.arenaCritiques = buildLocalArenaCritiques(archetype, panel);
         render();
         return;
       }
@@ -5561,6 +5579,7 @@
             archetypeName: archetype.name,
             customTopic: state.customTopic || state.activeDomainLabel,
             axioms: state.axioms.map(a => AXIOM_LABELS[a] || a),
+            panelPhilosophers: panel.map(p => ({ id: p.id, name: p.name, tradition: p.tradition, stance: p.stance })),
             transcript: state.transcript
           })
         });
@@ -5578,7 +5597,7 @@
       } catch (e) {
         clearTimeout(tid);
       }
-      state.arenaCritiques = buildLocalArenaCritiques(archetype);
+      state.arenaCritiques = buildLocalArenaCritiques(archetype, panel);
       state.isLoadingArena = false;
       render();
     }
@@ -7129,7 +7148,12 @@
                       <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                       <span>Arenayı Başlat</span>
                     </button>
-                  ` : ''}
+                  ` : (state.arenaCritiques && !state.isLoadingArena ? `
+                    <button id="rotateArenaBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-medium flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                      <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                      <span>Farklı Filozoflar Çağır</span>
+                    </button>
+                  ` : '')}
                 </div>
                 ${state.isLoadingArena ? `
                   <div class="py-6 text-center text-xs" style="color: var(--ink-muted);">Dört filozof tezini kendi sisteminden değerlendiriyor...</div>
@@ -8235,7 +8259,9 @@
         const deepeningBtn = document.getElementById("adaptiveDeepeningBtn");
         if (deepeningBtn) deepeningBtn.addEventListener("click", triggerAdaptiveDeepening);
         const arenaBtn = document.getElementById("launchArenaBtn");
-        if (arenaBtn) arenaBtn.addEventListener("click", runPhilosopherArena);
+        if (arenaBtn) arenaBtn.addEventListener("click", () => runPhilosopherArena(false));
+        const rotateArenaBtn = document.getElementById("rotateArenaBtn");
+        if (rotateArenaBtn) rotateArenaBtn.addEventListener("click", () => runPhilosopherArena(true));
         const copyBtn = document.getElementById("copyResultBtn");
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
         const homeBtn = document.getElementById("backHomeBtn");

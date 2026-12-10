@@ -339,12 +339,20 @@ export function buildMaieuticSynthesis(evidence) {
   }));
 
   // Reasoning principles & value priorities grounded in observed concepts + statements
+  const principleTemplates = [
+    (label) => `Bu oturumda ${label} kavramı, değerlendirmelerinin ana ekseni olarak öne çıktı.`,
+    (label) => `Yanıtların ilerledikçe ${label} meselesi, ölçütlerini belirleyen ikinci temel dayanak hâline geldi.`,
+    (label) => `Düşünce çizgini kurarken ${label} boyutunu da tartışmanın merkezinde tuttun.`,
+    (label) => `Farklı açılardan baktığında ${label} vurgusu, yaklaşımını tamamlayan bir başka temel unsur oldu.`
+  ];
   const reasoningPrinciples = (evidence.concepts || []).slice(0, 4).map((c, idx) => {
     const matchingStmt = (evidence.confirmedUserStatements || []).find(s => (s.concepts || []).includes(c.key))
       || evidence.confirmedUserStatements[0];
+    const conceptLower = c.labelTr.toLocaleLowerCase("tr-TR");
+    const renderPrinciple = principleTemplates[idx % principleTemplates.length];
     return {
       claimId: `prin_${c.key}_${idx + 1}`,
-      textTr: `Bu diyalogda ${c.labelTr.toLocaleLowerCase("tr-TR")} kavramı düşüncelerini şekillendiren temel eksenlerden biri olarak öne çıktı.`,
+      textTr: renderPrinciple(conceptLower),
       epistemicCategory: "inferred_tendency",
       supportingStatementIds: matchingStmt ? [matchingStmt.statementId] : [],
       supportingQuote: matchingStmt?.originalText || null,

@@ -17,7 +17,8 @@ export {
 export {
   CURATED_PHILOSOPHERS,
   analyzePhilosophicalAffinities,
-  assessPhilosopherStance
+  assessPhilosopherStance,
+  selectDynamicArenaPanel
 } from "./philosophical-affinities.js";
 
 export {
