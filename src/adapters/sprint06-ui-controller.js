@@ -405,9 +405,40 @@ export function createSprint06MemoryController({
         || String(d.topic || "").toLocaleLowerCase("tr-TR").includes(String(currentTopic || "").toLocaleLowerCase("tr-TR"));
     }).slice(0, 3);
 
+    const relatedDialogueIds = new Set(relatedDialogues.map(d => d.dialogueId));
+    const normalizedCurrentConcepts = new Set(
+      (currentConcepts || []).map(c => String(c || "").toLocaleLowerCase("tr-TR")).filter(Boolean)
+    );
+    const topicTokens = String(currentTopic || "")
+      .toLocaleLowerCase("tr-TR")
+      .split(/[^a-zçğıöşü0-9]+/i)
+      .filter(tok => tok.length >= 4 && !["felsefi", "diyalog", "konusu", "üzerine", "hakkında"].includes(tok));
+    const seenMemoryTexts = new Set();
     const activeRelatedMemories = (snap.memories || [])
       .filter(m => m.originatingDialogueId !== currentDialogueId && (m.status === "active_confirmed" || m.status === "tentative"))
-      .slice(0, 2);
+      .map(m => {
+        let score = 0;
+        if (relatedDialogueIds.has(m.originatingDialogueId)) score += 3;
+        const memConcepts = (m.concepts || []).map(c => String(c || "").toLocaleLowerCase("tr-TR"));
+        for (const c of memConcepts) {
+          if (normalizedCurrentConcepts.has(c)) score += 2;
+        }
+        const displayLower = getMemoryDisplayText(m).toLocaleLowerCase("tr-TR");
+        for (const tok of topicTokens) {
+          if (displayLower.includes(tok)) score += 1;
+        }
+        const ts = Date.parse(m.updatedAt || m.createdAt || "") || 0;
+        return { m, score, ts, displayLower };
+      })
+      .filter(item => item.score > 0)
+      .sort((a, b) => (b.score - a.score) || (b.ts - a.ts))
+      .filter(item => {
+        if (!item.displayLower || seenMemoryTexts.has(item.displayLower)) return false;
+        seenMemoryTexts.add(item.displayLower);
+        return true;
+      })
+      .slice(0, 2)
+      .map(item => item.m);
 
     const journey = repo.getJourney();
     const nextPrompt = journey.openQuestions?.[0]?.questionText

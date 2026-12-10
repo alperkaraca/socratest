@@ -7349,8 +7349,9 @@
           </div>
           <p class="text-[11px]" style="color: var(--ink-muted);">Yalnızca metinsiz hamle ve ton örüntüleri saklanır; yazdığın cümleler bu havuza asla girmez.</p>
         </div>
-        <details id="followUpQualitySummary" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
-          <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi</summary>
+        ${state.devMode ? `
+        <details id="followUpQualitySummary" data-dev-only="true" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
+          <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi (Geliştirici A/B)</summary>
           <ul class="space-y-1">${feedbackRows}</ul>
           <p>Yalnızca bu sekmedeki gönüllü değerlendirmeler sayılır.</p>
           <p class="font-medium" id="followUpQualityStatus">${escapeHtml(feedbackStatus)}</p>
@@ -7360,6 +7361,7 @@
               class="btn-ghost inline-block rounded-full px-3 py-2">Toplamları indir</a>
           ` : ""}
         </details>
+        ` : ""}
         ${renderFollowUpPilotReport()}
         ${renderFollowUpShadowPanel()}
         ${devPanelHTML}

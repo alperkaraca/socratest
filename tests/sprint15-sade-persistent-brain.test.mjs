@@ -143,3 +143,12 @@ test("S15-5: index.html records SADE experience on every turn (including priorit
   const idxRecord = html.lastIndexOf("recordSadeTurnExperience({", idxObserve);
   assert.ok(idxRecord > 0 && idxObserve - idxRecord < 400);
 });
+
+test("S15-6: legacy 08.4 follow-up feedback card is dev-only and continuity memories filter by topic & recency", () => {
+  const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const s06 = readFileSync(path.join(repoRoot, "src/adapters/sprint06-ui-controller.js"), "utf8");
+  assert.ok(html.includes('id="followUpQualitySummary" data-dev-only="true"'));
+  assert.ok(s06.includes("const relatedDialogueIds = new Set(relatedDialogues.map(d => d.dialogueId));"));
+  assert.ok(s06.includes(".filter(item => item.score > 0)"));
+  assert.ok(s06.includes(".sort((a, b) => (b.score - a.score) || (b.ts - a.ts))"));
+});
