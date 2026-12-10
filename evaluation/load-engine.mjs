@@ -108,7 +108,7 @@ export function loadSocratestBrowserEngine(repoRoot) {
       buildOmegaPropositionDraft, splitIntoClaims, buildOmegaClaimDrafts,
       updateConfirmedPropositionScope, removeConfirmedProposition, evaluateConfirmedPropositions,
       getMaxStages, getStageMeta, startDialogueFlow, handleSelectOption, handleSubmitCustomAnswer,
-      handleStepBack, finishDialogue, saveArchiveToStorage, loadStorage,
+      handleStepBack, finishDialogue, triggerAdaptiveDeepening, saveArchiveToStorage, loadStorage,
       renderWelcome, renderDialogue, renderResult, renderReasoningDrawer, renderHistoryModal
     };`,
     sandbox

@@ -16,7 +16,8 @@ export const VALID_BRAIN_MOVE_TYPES = Object.freeze([
   "principle_conflict",
   "mixed_priority",
   "assumption_probe",
-  "clarify_basis"
+  "clarify_basis",
+  "boundary_confrontation"
 ]);
 
 export const VALID_BRAIN_REGISTERS = Object.freeze([
@@ -44,7 +45,8 @@ export const SADE_BRAIN_MODEL = Object.freeze({
     principle_conflict: 0.57,
     mixed_priority: 0.55,
     assumption_probe: 0.62,
-    clarify_basis: 0.48
+    clarify_basis: 0.48,
+    boundary_confrontation: 0.64
   }),
   registerPriors: Object.freeze({
     everyday: 0.35,

@@ -414,6 +414,25 @@ export function buildUserPrompt(payload) {
       const anchors = Array.isArray(rawBrief.anchorTerms)
         ? rawBrief.anchorTerms.map(t => String(t || "").trim().slice(0, 32)).filter(Boolean).slice(0, 5)
         : [];
+      let sanitizedTension = null;
+      if (rawBrief.longRangeTension && typeof rawBrief.longRangeTension === "object") {
+        const lt = rawBrief.longRangeTension;
+        const eq = typeof lt.earlierQuote === "string" ? lt.earlierQuote.trim().slice(0, 120) : "";
+        const cq = typeof lt.currentQuote === "string" ? lt.currentQuote.trim().slice(0, 120) : "";
+        const st = typeof lt.summaryTr === "string" ? lt.summaryTr.trim().slice(0, 220) : "";
+        if (!(looksMemoryDerived(eq) || looksMemoryDerived(cq) || looksMemoryDerived(st)) || memoryLlmAuthorized) {
+          sanitizedTension = {
+            kind: ["formal_tension", "principle_exception", "axis_reversal", "basis_shift"].includes(lt.kind) ? lt.kind : "principle_exception",
+            severity: lt.severity === "high" ? "high" : "medium",
+            earlierStage: Math.max(1, Math.min(10, Number(lt.earlierStage) || 1)),
+            currentStage: Math.max(2, Math.min(12, Number(lt.currentStage) || 2)),
+            earlierQuote: eq,
+            currentQuote: cq,
+            axisOrBasis: typeof lt.axisOrBasis === "string" ? lt.axisOrBasis.trim().slice(0, 64) : "",
+            summaryTr: st
+          };
+        }
+      }
       sadeMoveBrief = {
         moveType: String(rawBrief.moveType || "assumption_probe").slice(0, 48),
         reasonType: String(rawBrief.reasonType || "general").slice(0, 32),
@@ -421,6 +440,7 @@ export function buildUserPrompt(payload) {
         userQuote: rawQuote,
         anchorTerms: anchors,
         logicalTension: rawTension,
+        longRangeTension: sanitizedTension,
         guidedPreference: ["example", "simple", "deep"].includes(rawBrief.guidedPreference) ? rawBrief.guidedPreference : null,
         learnedHint: rawBrief.learnedHint && typeof rawBrief.learnedHint === "object" ? {
           totalInteractions: Number(rawBrief.learnedHint.totalInteractions) || 0,
@@ -440,7 +460,7 @@ export function buildUserPrompt(payload) {
   const activeGuide = isStrictStrategy
     ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için zorunlu ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
     : sadeMoveBrief
-      ? `${baseGuide} SADE-GÜDÜMLÜ DOĞAÇLAMA SOKRATES KURALI: Kullanıcı kendi cümleleriyle serbest yanıt verdi. ${TONE_GUIDES[sadeMoveBrief.toneRegister]} Sabit şablon tekrar etme. reflection alanında kullanıcının kendi örneğine/kavramlarına (${sadeMoveBrief.anchorTerms.join(", ") || sadeMoveBrief.userQuote}) tek kısa cümleyle doğrudan değin. question alanında SADE hamle hedefine ("${sadeMoveBrief.logicalTension}") sadık kalarak kullanıcının az önce yazdığıyla birebir bağlantılı, özgün tek bir Sokratik soru doğaçla. options alanında tam da bu doğaçlama soruya özel, birbirinden gerçekten farklı felsefi duruşlar sunan özgün şıklar doğaçla.`
+      ? `${baseGuide} SADE-GÜDÜMLÜ DOĞAÇLAMA SOKRATES KURALI: Kullanıcı kendi cümleleriyle serbest yanıt verdi. ${TONE_GUIDES[sadeMoveBrief.toneRegister]} Sabit şablon tekrar etme. reflection alanında kullanıcının kendi örneğine/kavramlarına (${sadeMoveBrief.anchorTerms.join(", ") || sadeMoveBrief.userQuote}) tek kısa cümleyle doğrudan değin.${sadeMoveBrief.longRangeTension ? ` UZUN MENZİLLİ DİYALEKTİK GERİLİM (${sadeMoveBrief.longRangeTension.earlierStage}. tur vs. ${sadeMoveBrief.longRangeTension.currentStage}. tur): Kullanıcı daha önce "${sadeMoveBrief.longRangeTension.earlierQuote}" çizgisini savundu, şimdi "${sadeMoveBrief.longRangeTension.currentQuote}" diyor (${sadeMoveBrief.longRangeTension.axisOrBasis}). Soruda bu iki tur arasındaki gerilimi yargılamadan, samimi bir merakla yüzleştirip kesin sınırı nerede çizdiğini sor.` : ""} question alanında SADE hamle hedefine ("${sadeMoveBrief.logicalTension}") sadık kalarak kullanıcının az önce yazdığıyla birebir bağlantılı, özgün tek bir Sokratik soru doğaçla. options alanında tam da bu doğaçlama soruya özel, birbirinden gerçekten farklı felsefi duruşlar sunan özgün şıklar doğaçla.`
       : sadeStrategy
         ? `${baseGuide} KRİTİK SADE STRATEJİ KURALI: Deterministik SADE strateji motoru bu tur için ana soruyu seçti (${sadeStrategy.strategyType}): "${sadeStrategy.questionText}". question alanına bu seçilmiş soruyu AYNEN ve değiştirmeden yaz; reflection alanını bu soruya yumuşak geçiş yapacak biçimde üret ve options şıklarını doğrudan bu soruya verilebilecek savunulabilir felsefi yanıtlar olarak oluştur.`
         : baseGuide;

@@ -10,6 +10,7 @@
  *     cevaba özel soru ve şıklar doğaçlayabilir.
  */
 import { readExplicitReason } from "./answer-grounded-followup.js";
+import { detectLongRangeTension } from "./dialectical-tension.js";
 
 const STOP_WORDS = new Set([
   "ama", "ancak", "aslında", "ayrıca", "bazı", "belki", "ben", "bence", "beni", "benim",
@@ -115,7 +116,10 @@ export function buildSocraticMoveBrief({
   customTopic = "",
   strategy = null,
   guidedPreference = null,
-  learnedHint = null
+  learnedHint = null,
+  currentEffects = null,
+  tensionsDetected = [],
+  formalFindings = []
 } = {}) {
   const cleanAnswer = String(answerText || "").normalize("NFC").trim();
   if (!cleanAnswer) return null;
@@ -135,7 +139,24 @@ export function buildSocraticMoveBrief({
   const toneRegister = inferDialogueRegister(transcript, cleanAnswer);
   const cleanPref = (guidedPreference && GUIDED_PREFERENCE_NOTES[guidedPreference]) ? guidedPreference : null;
 
+  const longRangeTension = detectLongRangeTension({
+    transcript,
+    currentAnswer: cleanAnswer,
+    currentEffects,
+    tensionsDetected,
+    formalFindings
+  });
+
+  const effectiveMoveType = (longRangeTension && (longRangeTension.severity === "high" || reasonType === "unmarked" || reasonType === "general"))
+    ? "boundary_confrontation"
+    : template.moveType;
+
   const tensionParts = [template.logicalTension];
+  if (longRangeTension) {
+    tensionParts.push(
+      `UZUN MENZİLLİ GERİLİM (${longRangeTension.earlierStage}. tur vs. ${longRangeTension.currentStage}. tur): ${longRangeTension.summaryTr} Kullanıcıya daha önce "${longRangeTension.earlierQuote}" çizgisini savunduğunu hatırlatıp şu anki yanıtıyla aradaki kesin sınırı sor.`
+    );
+  }
   if (anchorTerms.length > 0 && !reason) {
     tensionParts.push(`Kullanıcı özellikle şu kavramları öne çıkardı: ${anchorTerms.slice(0, 4).join(", ")}. Genel bir "neden?" sorusu yerine doğrudan bu fikrin örtük varsayımını veya kırılma noktasını sorgula.`);
   }
@@ -144,7 +165,7 @@ export function buildSocraticMoveBrief({
   }
 
   return {
-    moveType: template.moveType,
+    moveType: effectiveMoveType,
     reasonType,
     toneRegister,
     guidedPreference: cleanPref,
@@ -156,11 +177,12 @@ export function buildSocraticMoveBrief({
           topPerformingMove: learnedHint.topPerformingMove || null
         }
       : null,
+    longRangeTension,
     topicFocus: String(customTopic || domain || "").trim().slice(0, 140),
     userQuote,
     anchorTerms,
     logicalTension: tensionParts.join(" "),
-    fallbackQuestion: strategy?.questionText || template.fallbackQuestion,
-    explanation: template.explanation
+    fallbackQuestion: strategy?.questionText || (longRangeTension ? longRangeTension.confrontationPromptTr : template.fallbackQuestion),
+    explanation: longRangeTension ? longRangeTension.explanationTr : template.explanation
   };
 }

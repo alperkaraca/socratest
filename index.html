@@ -682,6 +682,8 @@
       FOLLOW_UP_MODEL,
       createFollowUpCandidateSelector,
       buildSocraticMoveBrief,
+      detectLongRangeTension,
+      evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
       recordSadeMoveSignal,
       recommendSadeMoveFromExperience,
@@ -2188,6 +2190,10 @@
       formalFindings: [],
       lastFollowUpHint: null,
       elenchusTriggered: null,
+      adaptiveDeepeningUsed: false,
+      adaptiveBonusStages: 0,
+      lastLongRangeTension: null,
+      adaptiveDeepeningOffer: null,
       transcript: [],
       selectedMapNodeIdx: 0,
       dialogueId: "dlg_" + Date.now().toString(36),
@@ -2312,9 +2318,14 @@
               customTopic: state.customTopic || "",
               strategy: strategy || null,
               guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
-              learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
+              learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+              tensionsDetected: state.tensionsDetected,
+              formalFindings: state.formalFindings
             })
           : null);
+        if (brief?.longRangeTension) {
+          state.lastLongRangeTension = brief.longRangeTension;
+        }
         const moveType = brief?.moveType || "clarify_basis";
         const toneRegister = brief?.toneRegister || "balanced";
         const normalizedSource = sourceMode === "gemini" ? "gemini" : "local";
@@ -2584,7 +2595,7 @@
     }
 
     function getMaxStages() {
-      return coreGetMaxStages(getDialogueMode());
+      return coreGetMaxStages(getDialogueMode()) + (Number(state.adaptiveBonusStages) || 0);
     }
 
     function getStageMeta(stageNum) {
@@ -2843,9 +2854,15 @@
           customTopic: state.customTopic || "",
           strategy: strategyForTurn?.selected || null,
           guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
-          learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
+          learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+          currentEffects: lastAnswer.effects || null,
+          tensionsDetected: state.tensionsDetected,
+          formalFindings: state.formalFindings
         });
         improvisedMoveBrief = moveBrief;
+        if (moveBrief?.longRangeTension) {
+          state.lastLongRangeTension = moveBrief.longRangeTension;
+        }
         const hybridExplanation = moveBrief?.anchorTerms?.length
           ? `SADE yanıtındaki “${moveBrief.anchorTerms.slice(0, 3).join(", ")}” odağını seçti; bu soruyu sana özel doğaçladım.`
           : (moveBrief?.explanation || "Yanıtındaki temel düşünceyi doğrudan sınamak için bu soruyu sana özel oluşturdum.");
@@ -3674,7 +3691,9 @@
                 customTopic: state.customTopic || "",
                 strategy: effectiveStrategy,
                 guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
-                learnedHint: recommendSadeMoveFromExperience(state.sadeExperience)
+                learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+                tensionsDetected: state.tensionsDetected,
+                formalFindings: state.formalFindings
               })
             : null,
           sadeStrategy: effectiveStrategy ? {
@@ -4099,6 +4118,10 @@
       state.lastFollowUpHint = null;
       state.activeStrategyTurn = null;
       state.elenchusTriggered = null;
+      state.adaptiveDeepeningUsed = false;
+      state.adaptiveBonusStages = 0;
+      state.lastLongRangeTension = null;
+      state.adaptiveDeepeningOffer = null;
       state.transcript = [];
       state.selectedMapNodeIdx = 0;
       state.philosopherInsightCache = {};
@@ -4793,6 +4816,10 @@
       }
       state.activeStrategyTurn = prev.activeStrategyTurn ? JSON.parse(JSON.stringify(prev.activeStrategyTurn)) : null;
       state.elenchusTriggered = prev.elenchusTriggered;
+      if (typeof prev.adaptiveDeepeningUsed === "boolean") state.adaptiveDeepeningUsed = prev.adaptiveDeepeningUsed;
+      if (typeof prev.adaptiveBonusStages === "number") state.adaptiveBonusStages = prev.adaptiveBonusStages;
+      state.lastLongRangeTension = prev.lastLongRangeTension || null;
+      state.adaptiveDeepeningOffer = null;
       state.transcript = prev.transcript;
       updateAxiomBadge();
       render();
@@ -5032,7 +5059,106 @@
       showToast("Düzeltmen kaydedildi ve felsefi portren güncellendi.");
     }
 
+    async function triggerAdaptiveDeepening() {
+      if (state.isLoading || state.adaptiveDeepeningUsed || !state.adaptiveDeepeningOffer?.shouldOffer) {
+        return false;
+      }
+      const offer = state.adaptiveDeepeningOffer;
+      const tension = offer.tension;
+      if (!tension) return false;
+      clearResultRevealTimers();
+      state.adaptiveDeepeningUsed = true;
+      state.adaptiveBonusStages = 1;
+      state._sadeFinalSignalDialogueId = null;
+      state.adaptiveDeepeningOffer = null;
+      state.lastLongRangeTension = tension;
+      const nextStage = state.transcript.length + 1;
+      state.stage = nextStage;
+      state.view = "dialogue";
+
+      const fallbackNode = {
+        tag: "DERİNLEŞME TURU · SINIR SINAMASI",
+        reflection: tension.summaryTr,
+        question: tension.confrontationPromptTr,
+        context: `${tension.earlierStage}. turdaki duruşun ile ${tension.currentStage}. turdaki yanıtın arasındaki sınırı netleştirmek için SADE tarafından açılan ek tur.`,
+        options: state.guidedDialogue ? [] : [
+          {
+            label: "Önceki ilkem geçerliliğini korur; son yanıtım yalnızca dar bir istisnaydı",
+            sub: "Genel kuralı koruyup istisnanın sınırını daraltıyorum.",
+            effects: { ethics: 8, epistemology: 6 },
+            axioms: []
+          },
+          {
+            label: "Somut koşullar ve insan etkisi, soyut ilkeden daha belirleyicidir",
+            sub: "İlkeyi mutlak görmek yerine duruma göre esnetiyorum.",
+            effects: { ethics: -8, society: 6 },
+            axioms: []
+          },
+          {
+            label: "İkisi arasında henüz tam çizemediğim bir gerilim var; ölçütü yeniden kurmalıyım",
+            sub: "Kendi yaklaşımımdaki sınır belirsizliğini kabul ediyorum.",
+            effects: { epistemology: 10 },
+            axioms: []
+          }
+        ],
+        adaptiveFollowUp: {
+          kind: "boundary_confrontation",
+          quote: tension.currentQuote,
+          question: tension.confrontationPromptTr,
+          explanation: tension.explanationTr,
+          improvised: false,
+          moveType: "boundary_confrontation",
+          toneRegister: "balanced"
+        }
+      };
+
+      const lastTurn = state.transcript[state.transcript.length - 1];
+      const lastAnswerText = lastTurn?.rawText || lastTurn?.chosenLabel || "";
+      if (canReachBackend() && typeof fetchHybridStep === "function") {
+        state.isLoading = true;
+        render();
+        try {
+          const strategyForTurn = resolveLiveStrategyForNextTurn(lastAnswerText);
+          const hybridNode = await fetchHybridStep(nextStage, lastAnswerText, null, strategyForTurn?.selected || null);
+          state.isLoading = false;
+          if (hybridNode && typeof hybridNode.question === "string" && hybridNode.question.trim().length > 10) {
+            state.currentNode = {
+              ...fallbackNode,
+              reflection: hybridNode.reflection || fallbackNode.reflection,
+              question: hybridNode.question,
+              options: state.guidedDialogue ? [] : (Array.isArray(hybridNode.options) && hybridNode.options.length >= 2 ? hybridNode.options : fallbackNode.options),
+              adaptiveFollowUp: {
+                ...fallbackNode.adaptiveFollowUp,
+                question: hybridNode.question,
+                improvised: true
+              }
+            };
+            state.activeSource = "gemini";
+            render();
+            if (state.drawerOpen) renderReasoningDrawer();
+            return true;
+          }
+        } catch (_) {
+          state.isLoading = false;
+        }
+      }
+
+      state.currentNode = fallbackNode;
+      render();
+      if (state.drawerOpen) renderReasoningDrawer();
+      return true;
+    }
+
     function finishDialogue() {
+      state.adaptiveDeepeningOffer = evaluateAdaptiveDeepening({
+        transcript: state.transcript,
+        tensionsDetected: state.tensionsDetected,
+        formalFindings: state.formalFindings,
+        adaptiveDeepeningUsed: state.adaptiveDeepeningUsed
+      });
+      if (state.adaptiveDeepeningOffer?.tension) {
+        state.lastLongRangeTension = state.adaptiveDeepeningOffer.tension;
+      }
       if (state.dialogueId && state._sadeFinalSignalDialogueId !== state.dialogueId) {
         state._sadeFinalSignalDialogueId = state.dialogueId;
         const finalAnswer = Array.isArray(state.transcript) && state.transcript.length
@@ -6721,6 +6847,21 @@
             </div>
           </div>
 
+          ${state.adaptiveDeepeningOffer?.shouldOffer ? `
+            <div id="adaptiveDeepeningCard" class="marble-card rounded-3xl p-5 sm:p-6 border space-y-3" style="background: color-mix(in srgb, var(--gold-soft) 24%, var(--surface)); border-color: var(--gold);">
+              <div class="flex items-start justify-between gap-4 flex-wrap">
+                <div class="space-y-1.5 flex-1 min-w-[220px]">
+                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">SADE · ADAPTİF DERİNLEŞME (+1 TUR)</div>
+                  <h3 class="font-serif-display text-lg sm:text-xl font-bold" style="color: var(--ink);">${escapeHtml(state.adaptiveDeepeningOffer.invitationTitleTr)}</h3>
+                  <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(state.adaptiveDeepeningOffer.invitationBodyTr)}</p>
+                </div>
+                <button type="button" id="adaptiveDeepeningBtn" class="btn-primary rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold shrink-0 self-center">
+                  ${escapeHtml(state.adaptiveDeepeningOffer.buttonLabelTr)}
+                </button>
+              </div>
+            </div>
+          ` : ""}
+
           ${journeyHTML}
           ${sprint06ContinuityHTML}
           ${renderDialogueReasoningProfile()}
@@ -7400,6 +7541,16 @@
           })() : ""}
           <p class="text-[11px]" style="color: var(--ink-muted);">Yalnızca metinsiz hamle ve ton örüntüleri saklanır; yazdığın cümleler bu havuza asla girmez.</p>
         </div>
+        ${state.lastLongRangeTension ? `
+        <div id="longRangeTensionCard" class="p-3.5 rounded-2xl border text-xs space-y-1.5" style="background: color-mix(in srgb, var(--terracotta-soft) 18%, var(--bg)); border-color: color-mix(in srgb, var(--terracotta) 45%, var(--border));">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="font-semibold uppercase tracking-wider text-[10px]" style="color: var(--terracotta);">Uzun Menzilli Gerilim</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--surface); color: var(--ink);">${state.lastLongRangeTension.earlierStage}. tur ↔ ${state.lastLongRangeTension.currentStage}. tur</span>
+          </div>
+          <div class="font-semibold text-xs" style="color: var(--ink);">${escapeHtml(state.lastLongRangeTension.axisOrBasis || "Sınır Gerilimi")}</div>
+          <p class="text-[11px] leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(state.lastLongRangeTension.summaryTr || "")}</p>
+        </div>
+        ` : ""}
         ${state.devMode ? `
         <details id="followUpQualitySummary" data-dev-only="true" class="p-3.5 rounded-2xl border text-xs space-y-2" style="background: var(--bg); border-color: var(--border);">
           <summary class="cursor-pointer font-semibold">Takip sorusu geri bildirimi (Geliştirici A/B)</summary>
@@ -7924,6 +8075,8 @@
             }
           });
         });
+        const deepeningBtn = document.getElementById("adaptiveDeepeningBtn");
+        if (deepeningBtn) deepeningBtn.addEventListener("click", triggerAdaptiveDeepening);
         const arenaBtn = document.getElementById("launchArenaBtn");
         if (arenaBtn) arenaBtn.addEventListener("click", runPhilosopherArena);
         const copyBtn = document.getElementById("copyResultBtn");
@@ -9279,6 +9432,7 @@
         saveArchiveToStorage,
         renderReasoningDrawer,
         finishDialogue,
+        triggerAdaptiveDeepening,
         handleCustomAnswerIntent
       };
       function sciBadge(status) {

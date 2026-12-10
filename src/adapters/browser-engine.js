@@ -578,6 +578,10 @@ export {
   extractAnchorTerms
 } from "../strategy/socratic-move-brief.js";
 export {
+  detectLongRangeTension,
+  evaluateAdaptiveDeepening
+} from "../strategy/dialectical-tension.js";
+export {
   SADE_EXPERIENCE_STORAGE_KEY,
   SADE_EXPERIENCE_VERSION,
   createEmptySadeExperienceStore,
