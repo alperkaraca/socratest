@@ -111,13 +111,13 @@ test("S20-3: Yerel Filozoflar Arenası Düellosu tam akışta çalışır ve gü
 
   assert.equal(session.status, "finished", "Düello tamamlanmış olmalı");
   assert.ok(session.verdict, "SADE hakem kararı üretilmeli");
-  assert.equal(session.verdict.outcome, "mat", `Güçlü argümanlar 'mat' üretmeli, gelen: ${session.verdict.outcome}`);
-  assert.equal(session.verdict.badgeTr, "Felsefi Mat");
+  assert.equal(session.verdict.outcome, "kismi_uzlasi", `Güçlü argümanlar dar kapsamlı kısmi kabul üretmeli, gelen: ${session.verdict.outcome}`);
+  assert.equal(session.verdict.badgeTr, "Dar İddiada Kısmi Kabul");
   assert.ok(session.verdict.movesUsed.length >= 2);
   assert.ok(session.verdict.summaryTr.includes("Friedrich Nietzsche"));
 
   const recomputed = computeArenaDuelVerdict(session);
-  assert.equal(recomputed.outcome, "mat");
+  assert.equal(recomputed.outcome, "kismi_uzlasi");
 });
 
 test("S20-4: API arena_duel modunu Türkçe yazım koruması ve adil geri adım şemasıyla destekler", () => {

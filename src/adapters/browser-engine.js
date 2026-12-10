@@ -438,7 +438,11 @@ export {
   CURATED_PHILOSOPHERS,
   analyzePhilosophicalAffinities,
   selectDynamicArenaPanel,
+  resolvePhilosopherById,
   ARENA_DUEL_MAX_ROUNDS,
+  ARENA_DUEL_REFEREE_VERSION,
+  USER_MOVE_TYPES,
+  SADE_MOVE_TYPES,
   createArenaDuelSession,
   evaluateUserDuelMove,
   buildLocalDuelReply,
@@ -612,3 +616,16 @@ export {
 } from "../strategy/sade-brain-model.js";
 
 export { createSprint07KnowledgeController } from "./sprint07-ui-controller.js";
+
+export { analyzeLocalCustomAnswer } from "../strategy/custom-answer-analysis.js";
+
+export {
+  ARENA_DUEL_LEARNING_ENDPOINT,
+  ARENA_DUEL_LEARNING_SCHEMA_VERSION,
+  ARENA_DUEL_TEXT_CONSENT_VERSION,
+  CONSENT_SCOPES,
+  ARENA_DUEL_TEXT_LIMITS,
+  buildArenaDuelLearningEvent,
+  validateArenaDuelLearningUpload,
+  validateArenaDuelFeedbackPatch
+} from "../strategy/arena-duel-learning-events.js";

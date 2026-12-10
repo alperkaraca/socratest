@@ -648,7 +648,7 @@ function isMissingTurkishChars(combinedText) {
 }
 
 // Sprint 19: Catch common LLM Turkish typography glitches (e.g. "tamaml ile", "imkânslz", digit-in-word)
-const MALFORMED_TR_TOKEN_RE = /(?<![a-zçğıöşü])(?:tamaml\b|tamam1\b|imk[aâ]ns[l1]z|[a-zçğıöşü]{3,}ml\s+ile\b|[a-zçğıöşü]{2,}[01][a-zçğıöşü]{1,}|[a-zçğıöşü]{3,}[ae]ğ[ae]m[ae]y[ae]c[ae][ğgk]|[a-zçğıöşü]{3,}en[ae]ğ[ae]m)/i;
+const MALFORMED_TR_TOKEN_RE = /(?<![a-zçğıöşü])(?:tamaml(?![a-zçğıöşü])|tamam1(?![a-zçğıöşü])|gerğek|imk[aâ]ns[l1]z|[a-zçğıöşü]{3,}ml\s+ile(?![a-zçğıöşü])|[a-zçğıöşü]{2,}[01][a-zçğıöşü]{1,}|[a-zçğıöşü]{3,}[ae]ğ[ae]m[ae]y[ae]c[ae][ğgk]|[a-zçğıöşü]{3,}en[ae]ğ[ae]m)/i;
 
 export function hasTurkishTypoDefect(text) {
   if (typeof text !== "string" || !text.trim()) return false;
@@ -1196,6 +1196,7 @@ export async function onRequestPost(context) {
       "Sen Socratest uygulamasının Filozoflar Arenası moderatörüsün.",
       "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Japonca, Çince, Korece veya Kiril karakter kullanma. Bozuk hece veya harf kayması (ör. 'tamaml ile') üretme. Filozof adını Türkçe 'Sokrates' olarak yaz.",
       `GÖREV: Kullanıcının diyalogda ulaştığı somut teze, konuya ve yanıtlarına, tam olarak şu 4 filozofun (${panelNamesList}) kendi felsefi sistemlerinden doğrudan 'sen' diliyle yanıt vermesini sağla.`,
+      "ADİL TEMSİL KURALI: Her filozof önce kullanıcının gerçekten savunduğu görüşü doğru temsil etmeli; kullanıcının söylemediği daha güçlü veya aşırı bir iddia ona yüklenmemeli (ör. hukuki hakkı savunan kullanıcıya aile bağlarını önemsemediği atfedilmemeli). İtiraz belirli bir varsayıma veya sınıra yönelmeli.",
       "Her filozofun yanıtı 2 kısa, keskin ve özgün cümle olsun; diyalogOzeti içindeki somut konuya ve kullanıcının ifadelerine doğrudan temas etsin, genel ders kitabı kalıplarından kaçınsın."
     ].join("\n");
 
@@ -1309,7 +1310,7 @@ export async function onRequestPost(context) {
       `Sen Socratest uygulamasının Filozoflar Arenası Düellosu içinde doğrudan ${philName} (${philTradition}) personasıyla konuşan filozofsun.`,
       "KESİN TÜRKÇE İMLA KURALI: Türkçe harfleri (ç, ğ, ı, İ, ö, ş, ü, Ç, Ğ, Ö, Ş, Ü) EKSİKSİZ kullan. Yabancı alfabe (Japonca, Çince, Korece, Kiril) kullanma. Bozuk fiil eki veya harf kayması (ör. 'indirgenağamayacağını', 'tamaml ile') üretme.",
       `GÖREV: Kullanıcının son karşı argümanına (${philName} olarak, 'sen' diliyle) doğrudan yanıt ver. Kullanıcının kurduğu somut örneği, kavramsal ayrımı veya iç çelişki itirazını görmezden gelme.`,
-      "ADİL DİYALEKTİK KURALI: Eğer kullanıcı senin ekolünün gerçek bir kör noktasını, güçlü bir karşı-örneğini veya keskin bir iç gerilimini gerçekten yakaladıysa philosopherConceded değerini true yap ve felsefi bir vakarla o noktada hak ver. Aksi halde philosopherConceded değerini false tut ve kendi felsefi geleneğinden 2-3 cümlelik keskin, somut bir karşı hamle/soru üret.",
+      "ADİL DİYALEKTİK VE TEMSİL KURALI: Kullanıcı 'Ben bunu söylemedim' diyerek bir yanlış atfı düzeltirse bunu açıkça kabul et ve itirazını kullanıcının gerçek konumuna daralt. Kullanıcı görüşünü gerekçeyle güncellerse bunu olumlu bir ilerleme olarak tanı. Eğer kullanıcı yalnızca belirli bir dar noktada (ör. asgari hak güvencesi veya somut sınır) güçlü bir ayrım/karşı-örnek sunduysa philosopherConceded değerini true yap, concededScope alanında yalnızca kabul edilen dar noktayı yaz ve bütün felsefi geleneğinin çürütüldüğünü iddia etme. Kullanıcının yanıtı konuyla ilgisiz veya anlamsızsa philosopherConceded değerini kesinlikle false tut ve yanıtın açılış itirazıyla bağ kurmadığını belirt.",
       "refereeNote alanında SADE hakemi gibi tarafsız 1 kısa cümleyle kullanıcının bu turdaki hamlesini değerlendir."
     ].join("\n");
 
@@ -1318,9 +1319,11 @@ export async function onRequestPost(context) {
       properties: {
         philosopherReply: { type: "STRING", description: "Filozofun 2-3 cümlelik doğrudan 'sen' diliyle yanıtı." },
         philosopherConceded: { type: "BOOLEAN", description: "Kullanıcı güçlü bir mantıksal/felsefi hamleyle filozofu geri adım atmaya zorladıysa true." },
+        concededScope: { type: "STRING", description: "philosopherConceded true ise yalnızca kabul edilen dar nokta; false ise boş dize." },
+        sadeMoveType: { type: "STRING", description: "ask_evidence, define_concept, probe_assumption, edge_case, connect_prior_view veya none" },
         refereeNote: { type: "STRING", description: "SADE hakeminin bu tura dair 1 kısa tarafsız gözlemi." }
       },
-      required: ["philosopherReply", "philosopherConceded", "refereeNote"]
+      required: ["philosopherReply", "philosopherConceded", "concededScope", "sadeMoveType", "refereeNote"]
     };
 
     async function callDuelOnce(temp) {
@@ -1346,7 +1349,10 @@ export async function onRequestPost(context) {
       const reply = {
         philosopherReply: String(parsed?.philosopherReply || "").trim().slice(0, 520),
         philosopherConceded: Boolean(parsed?.philosopherConceded),
-        refereeNote: String(parsed?.refereeNote || "").trim().slice(0, 220)
+        concededScope: String(parsed?.concededScope || "").trim().slice(0, 180),
+        sadeMoveType: ["ask_evidence", "define_concept", "probe_assumption", "edge_case", "connect_prior_view", "none"].includes(parsed?.sadeMoveType) ? parsed.sadeMoveType : "probe_assumption",
+        refereeNote: String(parsed?.refereeNote || "").trim().slice(0, 220),
+        promptVersion: "arena-duel-prompt-v2.1"
       };
       const combined = `${reply.philosopherReply} ${reply.refereeNote}`;
       const defect = reply.philosopherReply.length < 20

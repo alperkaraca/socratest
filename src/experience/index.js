@@ -18,7 +18,8 @@ export {
   CURATED_PHILOSOPHERS,
   analyzePhilosophicalAffinities,
   assessPhilosopherStance,
-  selectDynamicArenaPanel
+  selectDynamicArenaPanel,
+  resolvePhilosopherById
 } from "./philosophical-affinities.js";
 
 export {
@@ -51,6 +52,9 @@ export {
 
 export {
   ARENA_DUEL_MAX_ROUNDS,
+  ARENA_DUEL_REFEREE_VERSION,
+  USER_MOVE_TYPES,
+  SADE_MOVE_TYPES,
   createArenaDuelSession,
   evaluateUserDuelMove,
   buildLocalDuelReply,

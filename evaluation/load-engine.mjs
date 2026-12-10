@@ -8,7 +8,7 @@ import * as browserAdapter from "../src/adapters/browser-engine.js";
  * Node vm context wired to the REAL src/adapters/browser-engine.js (and src/core/*)
  * so tests and evaluation execute the exact production module graph.
  */
-export function loadSocratestBrowserEngine(repoRoot) {
+export function loadSocratestBrowserEngine(repoRoot, options = {}) {
   const htmlPath = path.join(repoRoot, "index.html");
   const html = fs.readFileSync(htmlPath, "utf8");
   const scripts = [...html.matchAll(/<script(?:\s+type="module")?>([\s\S]*?)<\/script>/g)];
@@ -53,7 +53,14 @@ export function loadSocratestBrowserEngine(repoRoot) {
     focus() {}
   });
 
+  const elementsById = new Map();
+  const getOrCreateEl = (id) => {
+    if (!elementsById.has(id)) elementsById.set(id, noopEl());
+    return elementsById.get(id);
+  };
+
   const sandbox = {
+    ...(typeof options.fetch === "function" ? { fetch: options.fetch } : {}),
     __browserAdapter: browserAdapter,
     console,
     Math,
@@ -85,7 +92,7 @@ export function loadSocratestBrowserEngine(repoRoot) {
     },
     document: {
       documentElement: { classList: { add() {}, remove() {}, toggle() {} } },
-      getElementById: () => noopEl(),
+      getElementById: (id) => getOrCreateEl(id),
       addEventListener() {},
       activeElement: null,
       createElement: () => ({ ...noopEl(), style: {}, select() {} }),
@@ -99,7 +106,7 @@ export function loadSocratestBrowserEngine(repoRoot) {
   vm.runInContext(
     `${mainScript}
     globalThis.__socratestExports = {
-      sade, syncSadeState, escapeHtml, safeUrl, handleCustomAnswerIntent, submitCustomWithoutFormal, confirmOmegaDraftAndSubmit, cancelOmegaDraft, openOmegaDraftPreview, enrichOmegaDraftWithGemini, setPrivacyMode, canReachBackend, fetchAIMatchedPhilosophers, runPhilosopherArena, probeBackendSecurityConfig, getTurnstileTokenPayload, acquireFreshTurnstileToken, ensureTurnstileWidget, requestHybridNode,
+      sade, syncSadeState, escapeHtml, safeUrl, handleCustomAnswerIntent, submitCustomWithoutFormal, confirmOmegaDraftAndSubmit, cancelOmegaDraft, openOmegaDraftPreview, enrichOmegaDraftWithGemini, setPrivacyMode, canReachBackend, fetchAIMatchedPhilosophers, runPhilosopherArena, openPhilosopherModal, openArenaDuel, closeArenaDuel, submitArenaDuelArgument, setArenaDuelTextConsent, sendArenaDuelFeedback, probeBackendSecurityConfig, getTurnstileTokenPayload, acquireFreshTurnstileToken, ensureTurnstileWidget, requestHybridNode,
       AXES, AXIOM_LABELS, CONTRADICTION_RULES, TAXONOMY_META, DIALOGUE_MODES,
       OPENING_DILEMMAS, PHILOSOPHERS_POOL, PHILOSOPHICAL_CORPUS, ARCHETYPES, state,
       createEmptyPoleWeights, getAxisProfile, detectLocalFallacy, analyzeLocalCustomAnswer,

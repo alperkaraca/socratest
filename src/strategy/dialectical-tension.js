@@ -14,7 +14,7 @@ const ABSOLUTIST_OR_PRINCIPLE_RE = /(?:her zaman|asla|mutlaka|kesinlikle|her ko�
 const STRONG_ABSOLUTIST_RE = /(?:her zaman|asla|mutlaka|kesinlikle|her koşulda|istisnasız|hiçbir zaman|daima|koşulsuz)/iu;
 const EXCEPTION_OR_RELAXATION_RE = /(?<![a-zçğıöşü])(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir|şartıyla|koşulda|ama|ancak|fakat)(?![a-zçğıöşü])/iu;
 const EXPLICIT_RELAXATION_RE = /(?<![a-zçğıöşü])(?:istisna|esnet|duruma göre|bazen|hariç|dışında|boz|çiğne|vazgeç|terk et|geçersiz|askıya|sınırla|sınır kon|değişir)/iu;
-const NEGATED_EXCEPTION_OR_REAFFIRMATION_RE = /(?:hiçbir\s+istisna|istisna\s+(?:tanımam|kabul\s+etmem|yok|olamaz|olmaz|tanınmaz)|istisnasız|aynı\s+ilkenin\s+(?:birbirini\s+tamamlayan|parça|uygulama)|ilkemi\s+değiştir(?:medim|miyorum))/iu;
+const NEGATED_EXCEPTION_OR_REAFFIRMATION_RE = /(?:hiçbir\s+istisna|istisna\s+(?:tanımam|tanımıyorum|tanımıyor|kabul\s+etmem|kabul\s+etmiyorum|vermem|vermiyorum|yok|olamaz|olmaz|tanınmaz)|istisnasız|aynı\s+ilkenin\s+(?:birbirini\s+tamamlayan|parça|uygulama)|ilkemi\s+değiştir(?:medim|miyorum))/iu;
 const OPERATIONAL_ELABORATION_RE = /(?:denetim|mekanizma|usul|prosedür|süreç|mahkeme|yargı|bağımsız|şeffaf|kim karar|nasıl değerlendir|ölçüt|denetlen|hata payı|itiraz yolu)/iu;
 
 const STOP_WORDS = new Set([

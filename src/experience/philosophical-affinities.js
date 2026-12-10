@@ -664,3 +664,53 @@ export function selectDynamicArenaPanel({
     }))
   ];
 }
+
+/**
+ * Single-source canonical philosopher resolver (Sprint 21 — A3).
+ * Resolves strictly by philosopherId across CURATED_PHILOSOPHERS and optional legacy pools.
+ * Never silently falls back to an unrelated philosopher when an id is missing.
+ */
+export function resolvePhilosopherById(philosopherId, extraPools = []) {
+  const id = String(philosopherId || "").trim();
+  if (!id) return null;
+
+  const curated = CURATED_PHILOSOPHERS.find(p => p.id === id);
+  const flatExtras = [];
+  for (const pool of (Array.isArray(extraPools) ? extraPools : [])) {
+    if (Array.isArray(pool)) flatExtras.push(...pool);
+    else if (pool && typeof pool === "object") flatExtras.push(pool);
+  }
+  const extraMatch = flatExtras.find(p => p && (p.id === id || p.philosopherId === id)) || null;
+
+  if (curated) {
+    return {
+      id: curated.id,
+      name: curated.name,
+      era: curated.tradition || extraMatch?.era || "",
+      tradition: curated.tradition || extraMatch?.era || "",
+      region: curated.region || "",
+      stance: curated.arenaStanceTr || extraMatch?.stance || "",
+      bio: extraMatch?.bio || curated.viewTr || "",
+      viewTr: curated.viewTr || extraMatch?.bio || "",
+      recommendedConceptTr: curated.recommendedConceptTr || "",
+      vector: extraMatch?.vector || null
+    };
+  }
+
+  if (extraMatch) {
+    return {
+      id: extraMatch.id || extraMatch.philosopherId || id,
+      name: extraMatch.name || id,
+      era: extraMatch.era || extraMatch.tradition || "",
+      tradition: extraMatch.tradition || extraMatch.era || "",
+      region: extraMatch.region || "",
+      stance: extraMatch.stance || "",
+      bio: extraMatch.bio || extraMatch.viewTr || "",
+      viewTr: extraMatch.viewTr || extraMatch.bio || "",
+      recommendedConceptTr: extraMatch.recommendedConceptTr || "",
+      vector: extraMatch.vector || null
+    };
+  }
+
+  return null;
+}
