@@ -11,6 +11,8 @@
  * thought, and adds `selectDynamicArenaPanel` for topic-grounded Filozoflar Arenası selection.
  */
 
+export const PHILOSOPHER_PERSONA_CATALOG_VERSION = "persona-catalog-v1.0";
+
 export const CURATED_PHILOSOPHERS = Object.freeze([
   {
     id: "kant",
@@ -693,6 +695,7 @@ export function resolvePhilosopherById(philosopherId, extraPools = []) {
       bio: extraMatch?.bio || curated.viewTr || "",
       viewTr: curated.viewTr || extraMatch?.bio || "",
       recommendedConceptTr: curated.recommendedConceptTr || "",
+      personaVersion: PHILOSOPHER_PERSONA_CATALOG_VERSION,
       vector: extraMatch?.vector || null
     };
   }

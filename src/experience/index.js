@@ -15,6 +15,7 @@ export {
 } from "./maieutic-synthesis.js";
 
 export {
+  PHILOSOPHER_PERSONA_CATALOG_VERSION,
   CURATED_PHILOSOPHERS,
   analyzePhilosophicalAffinities,
   assessPhilosopherStance,

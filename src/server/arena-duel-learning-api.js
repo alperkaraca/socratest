@@ -1,16 +1,27 @@
 // =============================================================================
-// SOCRATEST — ARENA DUEL LEARNING API (Sprint 21 → 21.3)
-// Consent-gated, idempotent turn recording, non-inflating feedback updates,
-// and tombstone-enforced consent-withdrawal deletion. Strictly separate from
-// textless sade_brain_signals.
+// SOCRATEST — ARENA DUEL LEARNING API (Sprint 21 → 21.3 → 22.1)
+// Consent-gated, idempotent turn recording, explainable feedback updates,
+// tombstone-enforced deletion, and cryptographic per-duel ownership auth.
+// Strictly separate from textless sade_brain_signals.
+// Never logs raw user feedback text or access tokens.
 // =============================================================================
 
 import {
+  ARENA_DUEL_FEEDBACK_SCHEMA_VERSION,
+  ARENA_DUEL_TOKEN_HEADER,
+  EXPLAINABLE_FEEDBACK_TYPES,
   validateArenaDuelLearningUpload,
   validateArenaDuelFeedbackPatch
 } from "../strategy/arena-duel-learning-events.js";
+import {
+  sha256Hex,
+  generateOpaqueToken,
+  parseCookieHeader,
+  SESSION_COOKIE_NAME
+} from "./auth.js";
 
-const MAX_UPLOAD_BYTES = 16384;
+const MAX_UPLOAD_BYTES = 20480;
+const TOKEN_FORMAT_RE = /^[a-f0-9]{32,128}$/i;
 
 function reply(status, body, headers = {}) {
   return Response.json(body, {
@@ -25,6 +36,53 @@ function duelRevocationKey(duelId) {
 
 function eventRevocationKey(eventId) {
   return `event:${String(eventId || "").trim()}`;
+}
+
+function timingSafeEqualHex(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length || a.length === 0) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function resolveCallerOwnerHash(request, db) {
+  // 1. Authenticated session cookie (if signed-in cloud account exists)
+  try {
+    const cookies = parseCookieHeader(request.headers.get("Cookie") || "");
+    const sessionToken = cookies[SESSION_COOKIE_NAME];
+    if (sessionToken && db) {
+      const tokenHash = await sha256Hex(sessionToken);
+      const sessionRow = await db
+        .prepare("SELECT account_id FROM auth_sessions WHERE session_token_hash = ? AND revoked_at IS NULL AND expires_at > ? LIMIT 1")
+        .bind(tokenHash, new Date().toISOString())
+        .first();
+      if (sessionRow?.account_id) {
+        return {
+          kind: "account",
+          ownerHash: await sha256Hex(`account_v1:${sessionRow.account_id}`),
+          mintedToken: null
+        };
+      }
+    }
+  } catch {
+    // auth_sessions table may not exist in minimal/local D1; fall through to capability token
+  }
+
+  // 2. Scoped anonymous capability token from request header (never query string!)
+  const presented = String(request.headers.get(ARENA_DUEL_TOKEN_HEADER) || "").trim();
+  if (presented && TOKEN_FORMAT_RE.test(presented)) {
+    return {
+      kind: "token",
+      ownerHash: await sha256Hex(`arena_duel_v1:${presented}`),
+      mintedToken: null
+    };
+  }
+
+  return { kind: "none", ownerHash: null, mintedToken: null };
 }
 
 async function readJsonBounded(request) {
@@ -68,19 +126,51 @@ export async function handleArenaDuelLearningRequest(request, env) {
     if (!event) return reply(400, { ok: false, code: "invalid_or_unconsented_upload" });
 
     const now = new Date().toISOString();
-    const eventJson = JSON.stringify(event);
     const duelKey = duelRevocationKey(event.duelId);
     const eventKey = eventRevocationKey(event.eventId);
 
     try {
+      const caller = await resolveCallerOwnerHash(request, db);
+
+      // Check whether this duel already has an owner in D1 so another caller cannot hijack it
+      const existingDuelOwner = await db
+        .prepare("SELECT owner_token_hash FROM arena_duel_learning_events WHERE duel_id = ? AND owner_token_hash IS NOT NULL LIMIT 1")
+        .bind(event.duelId)
+        .first();
+
+      let ownerHash = caller.ownerHash;
+      let mintedAccessToken = null;
+
+      if (existingDuelOwner?.owner_token_hash) {
+        if (!ownerHash || !timingSafeEqualHex(ownerHash, existingDuelOwner.owner_token_hash)) {
+          return reply(403, { ok: false, code: "unauthorized_owner" });
+        }
+      } else if (!ownerHash) {
+        // First write for an anonymous duel: mint a 256-bit cryptographically random capability token
+        mintedAccessToken = generateOpaqueToken(32);
+        ownerHash = await sha256Hex(`arena_duel_v1:${mintedAccessToken}`);
+      }
+
+      if (event.feedback && (event.userFeedback || event.feedback.reason)) {
+        event.feedback.createdAt = event.feedback.createdAt || now;
+        event.feedback.updatedAt = now;
+      }
+
+      const eventJson = JSON.stringify(event);
+      const feedbackId = event.feedback?.feedbackId || null;
+      const feedbackReason = event.feedback?.reason || null;
+      const feedbackUpdatedAt = event.userFeedback || feedbackReason ? now : null;
+
       const [insert, revokedCheck, lookup] = await db.batch([
         db.prepare(`INSERT INTO arena_duel_learning_events (
           event_id, duel_id, turn_id, parent_turn_id,
           consent_scope, consent_version, philosopher_id,
+          philosopher_persona_version,
           user_move_type, sade_move_type, response_source,
-          review_status, user_feedback, event_json, created_at, updated_at
+          review_status, user_feedback, feedback_id, feedback_reason,
+          feedback_updated_at, owner_token_hash, event_json, created_at, updated_at
         )
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unreviewed', ?, ?, ?, ?
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unreviewed', ?, ?, ?, ?, ?, ?, ?, ?
         WHERE NOT EXISTS (
           SELECT 1 FROM arena_duel_revocations WHERE target_key IN (?, ?)
         )
@@ -92,10 +182,15 @@ export async function handleArenaDuelLearningRequest(request, env) {
           event.consent.scope,
           event.consent.version,
           event.philosopherId,
+          event.philosopherPersonaVersion,
           event.userMoveType,
           event.sadeMoveType,
           event.provenance.responseSource,
           event.userFeedback,
+          feedbackId,
+          feedbackReason,
+          feedbackUpdatedAt,
+          ownerHash,
           eventJson,
           now,
           now,
@@ -104,7 +199,7 @@ export async function handleArenaDuelLearningRequest(request, env) {
         ),
         db.prepare("SELECT target_key FROM arena_duel_revocations WHERE target_key IN (?, ?) LIMIT 1")
           .bind(duelKey, eventKey),
-        db.prepare("SELECT event_json FROM arena_duel_learning_events WHERE event_id = ?")
+        db.prepare("SELECT event_json, owner_token_hash FROM arena_duel_learning_events WHERE event_id = ?")
           .bind(event.eventId)
       ]);
 
@@ -117,11 +212,36 @@ export async function handleArenaDuelLearningRequest(request, env) {
         });
       }
       if (insert?.meta?.changes === 1) {
-        return reply(201, { ok: true, code: "recorded", eventId: event.eventId });
+        return reply(201, {
+          ok: true,
+          code: "recorded",
+          eventId: event.eventId,
+          ...(mintedAccessToken ? { accessToken: mintedAccessToken } : {})
+        });
       }
-      if (lookup?.results?.[0]?.event_json === eventJson) {
+
+      const existingRow = lookup?.results?.[0];
+      if (existingRow?.owner_token_hash && !timingSafeEqualHex(ownerHash, existingRow.owner_token_hash)) {
+        return reply(403, { ok: false, code: "unauthorized_owner" });
+      }
+      if (existingRow?.event_json === eventJson) {
         return reply(200, { ok: true, code: "already_recorded", eventId: event.eventId });
       }
+      // Compare semantic equivalence ignoring server-stamped feedback timestamps
+      try {
+        const prev = JSON.parse(existingRow?.event_json || "null");
+        if (
+          prev &&
+          prev.eventId === event.eventId &&
+          prev.observation?.userArgument === event.observation.userArgument &&
+          prev.observation?.philosopherReply === event.observation.philosopherReply &&
+          prev.userFeedback === event.userFeedback &&
+          (prev.feedback?.reason || null) === (event.feedback?.reason || null)
+        ) {
+          return reply(200, { ok: true, code: "already_recorded", eventId: event.eventId });
+        }
+      } catch {}
+
       return reply(409, { ok: false, code: "different_snapshot_already_recorded", eventId: event.eventId });
     } catch {
       return reply(503, { ok: false, code: "unavailable" });
@@ -136,6 +256,8 @@ export async function handleArenaDuelLearningRequest(request, env) {
     if (!patch) return reply(400, { ok: false, code: "invalid_feedback_patch" });
 
     try {
+      const caller = await resolveCallerOwnerHash(request, db);
+
       const eventKey = eventRevocationKey(patch.eventId);
       const revokedEvent = await db
         .prepare("SELECT target_key FROM arena_duel_revocations WHERE target_key = ? LIMIT 1")
@@ -146,11 +268,16 @@ export async function handleArenaDuelLearningRequest(request, env) {
       }
 
       const existing = await db
-        .prepare("SELECT duel_id, event_json FROM arena_duel_learning_events WHERE event_id = ?")
+        .prepare("SELECT duel_id, owner_token_hash, feedback_reason, event_json FROM arena_duel_learning_events WHERE event_id = ?")
         .bind(patch.eventId)
         .first();
       if (!existing?.event_json) {
         return reply(404, { ok: false, code: "event_not_found" });
+      }
+
+      // Fail-closed ownership verification (Section 6.4 / K13)
+      if (!existing.owner_token_hash || !caller.ownerHash || !timingSafeEqualHex(caller.ownerHash, existing.owner_token_hash)) {
+        return reply(403, { ok: false, code: "unauthorized_owner" });
       }
 
       if (existing.duel_id) {
@@ -164,19 +291,63 @@ export async function handleArenaDuelLearningRequest(request, env) {
       }
 
       const parsed = JSON.parse(existing.event_json);
+      const now = new Date().toISOString();
+      const prevFeedback = parsed.feedback || {};
+
+      // Determine effective reason:
+      // - If userFeedback is "helpful" or null -> ALWAYS clear reason to null
+      // - If patch explicitly included feedbackReason -> use sanitized patch.feedbackReason
+      // - Otherwise preserve existing reason only while still in unhelpful/misrepresented
+      const allowReason = EXPLAINABLE_FEEDBACK_TYPES.includes(patch.userFeedback);
+      const nextReason = !allowReason
+        ? null
+        : (patch.hasReasonField ? patch.feedbackReason : (prevFeedback.reason ?? existing.feedback_reason ?? null));
+
+      const nextReviewStatus = patch.userFeedback === "misrepresented" ? "disputed" : "unreviewed";
       parsed.userFeedback = patch.userFeedback;
-      // "misrepresented" marks the record for review, never auto-promotes to verified label.
+      parsed.feedback = {
+        schemaVersion: ARENA_DUEL_FEEDBACK_SCHEMA_VERSION,
+        feedbackId: prevFeedback.feedbackId || patch.feedbackId,
+        type: patch.userFeedback,
+        reason: nextReason,
+        createdAt: prevFeedback.createdAt || now,
+        updatedAt: now,
+        reviewStatus: patch.userFeedback === "misrepresented" ? "pending_review" : "unreviewed",
+        isHumanReviewed: false
+      };
+
+      // "misrepresented" marks the record for review, NEVER auto-promotes to verified label (K14).
       if (patch.userFeedback === "misrepresented") {
         parsed.review = { ...(parsed.review || {}), status: "disputed", reviewedRelevanceLabel: null };
       } else if (parsed.review?.status === "disputed") {
         parsed.review = { ...(parsed.review || {}), status: "unreviewed", reviewedRelevanceLabel: null };
       }
-      const nextReviewStatus = patch.userFeedback === "misrepresented" ? "disputed" : "unreviewed";
-      const now = new Date().toISOString();
+
       await db.prepare(
-        "UPDATE arena_duel_learning_events SET user_feedback = ?, review_status = ?, event_json = ?, updated_at = ? WHERE event_id = ?"
-      ).bind(patch.userFeedback, nextReviewStatus, JSON.stringify(parsed), now, patch.eventId).run();
-      return reply(200, { ok: true, code: "feedback_updated", eventId: patch.eventId, userFeedback: patch.userFeedback });
+        `UPDATE arena_duel_learning_events
+         SET user_feedback = ?, feedback_id = ?, feedback_reason = ?, feedback_updated_at = ?,
+             review_status = ?, event_json = ?, updated_at = ?
+         WHERE event_id = ?`
+      ).bind(
+        patch.userFeedback,
+        parsed.feedback.feedbackId,
+        nextReason,
+        now,
+        nextReviewStatus,
+        JSON.stringify(parsed),
+        now,
+        patch.eventId
+      ).run();
+
+      return reply(200, {
+        ok: true,
+        code: "feedback_updated",
+        eventId: patch.eventId,
+        feedbackId: parsed.feedback.feedbackId,
+        userFeedback: patch.userFeedback,
+        hasReason: Boolean(nextReason),
+        updatedAt: now
+      });
     } catch {
       return reply(503, { ok: false, code: "unavailable" });
     }
@@ -194,6 +365,23 @@ export async function handleArenaDuelLearningRequest(request, env) {
     const now = new Date().toISOString();
 
     try {
+      const caller = await resolveCallerOwnerHash(request, db);
+
+      // Verify ownership before deleting or writing a revocation tombstone (K13).
+      const ownerRow = eventId
+        ? await db.prepare("SELECT owner_token_hash FROM arena_duel_learning_events WHERE event_id = ? LIMIT 1").bind(eventId).first()
+        : await db.prepare("SELECT owner_token_hash FROM arena_duel_learning_events WHERE duel_id = ? LIMIT 1").bind(duelId).first();
+
+      if (ownerRow) {
+        if (!ownerRow.owner_token_hash || !caller.ownerHash || !timingSafeEqualHex(caller.ownerHash, ownerRow.owner_token_hash)) {
+          return reply(403, { ok: false, code: "unauthorized_owner" });
+        }
+      } else if (!caller.ownerHash) {
+        // Require a valid caller token or session even for preemptive tombstones so strangers
+        // cannot preemptively poison another user's duelId without a valid scoped token.
+        return reply(403, { ok: false, code: "unauthorized_owner" });
+      }
+
       const [_tombstone, delRes] = await db.batch([
         db.prepare(
           `INSERT INTO arena_duel_revocations (target_key, target_type, revoked_at)

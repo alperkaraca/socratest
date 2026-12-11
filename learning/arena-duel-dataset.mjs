@@ -211,6 +211,7 @@ export function exportConsentEligibleDuelRecords(records, {
       turnId: raw.turnId,
       topic: raw.topic || "",
       philosopherId: raw.philosopherId || "unknown",
+      philosopherPersonaVersion: raw.philosopherPersonaVersion || raw.provenance?.personaVersion || null,
       sourceKind: raw.sourceKind || (reviewStatus === "reviewed" ? "human_reviewed" : "automatic"),
       errorProbeTag: raw.errorProbeTag || null,
       responseSource: raw.provenance?.responseSource || "local",
@@ -223,7 +224,14 @@ export function exportConsentEligibleDuelRecords(records, {
         philosopherReply: raw.observation.philosopherReply || "",
         truncatedFields: raw.observation.truncatedFields || []
       },
-      // Keep misrepresentation feedback as a review signal, never auto ground truth.
+      // Keep misrepresentation feedback & rationale as review candidates, never auto ground truth.
+      feedback: raw.feedback ? {
+        feedbackId: raw.feedback.feedbackId || null,
+        type: raw.feedback.type ?? raw.userFeedback ?? null,
+        reason: raw.feedback.reason || null,
+        reviewStatus: raw.feedback.reviewStatus || "unreviewed",
+        isHumanReviewed: false
+      } : null,
       reviewSignal: raw.userFeedback === "misrepresented" ? "user_flagged_misrepresentation" : null,
       reviewStatus,
       goldRelevanceLabel: reviewedLabel,

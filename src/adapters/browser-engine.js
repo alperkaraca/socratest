@@ -622,9 +622,14 @@ export { analyzeLocalCustomAnswer } from "../strategy/custom-answer-analysis.js"
 export {
   ARENA_DUEL_LEARNING_ENDPOINT,
   ARENA_DUEL_LEARNING_SCHEMA_VERSION,
+  ARENA_DUEL_FEEDBACK_SCHEMA_VERSION,
   ARENA_DUEL_TEXT_CONSENT_VERSION,
+  ARENA_DUEL_FEEDBACK_REASON_MAX_LENGTH,
+  ARENA_DUEL_TOKEN_HEADER,
+  EXPLAINABLE_FEEDBACK_TYPES,
   CONSENT_SCOPES,
   ARENA_DUEL_TEXT_LIMITS,
+  sanitizeFeedbackReason,
   buildArenaDuelLearningEvent,
   validateArenaDuelLearningUpload,
   validateArenaDuelFeedbackPatch

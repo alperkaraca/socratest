@@ -490,7 +490,8 @@ export function createArenaDuelSession({
     id: String(philosopher?.id || "socrates"),
     name: String(philosopher?.name || "Sokrates"),
     tradition: String(philosopher?.tradition || "Felsefi Gelenek"),
-    stance: String(philosopher?.stance || "Eleştirel Sorgulama")
+    stance: String(philosopher?.stance || "Eleştirel Sorgulama"),
+    personaVersion: String(philosopher?.personaVersion || "persona-catalog-v1.0")
   };
   const resolvedDuelId = String(duelId || "").trim()
     || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `duel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
@@ -731,7 +732,13 @@ export function appendArenaDuelRound(session, {
     source: source === "gemini" ? "gemini" : "local",
     modelVersion: modelVersion || null,
     promptVersion: promptVersion || null,
-    userFeedback: null
+    userFeedback: null,
+    feedbackId: `fb_${resolvedTurnId}`,
+    feedbackReason: null,
+    feedbackDraftReason: "",
+    feedbackCreatedAt: null,
+    feedbackUpdatedAt: null,
+    feedbackStatus: null
   };
 
   const nextRounds = [...priorRounds, nextRound];

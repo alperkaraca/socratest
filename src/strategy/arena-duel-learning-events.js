@@ -1,5 +1,6 @@
 // =============================================================================
-// SOCRATEST — ARENA DUEL LEARNING EVENTS & CONSENT CONTRACT (Sprint 21 — B2–B5)
+// SOCRATEST — ARENA DUEL LEARNING EVENTS & EXPLAINABLE FEEDBACK CONTRACT
+// Sprint 21 → Sprint 22.1 (Reflective Intelligence — Explainable Feedback)
 // Strictly separated from textless sade_brain_signals. Pure, zero DOM/fetch.
 // =============================================================================
 
@@ -8,10 +9,14 @@ import {
   USER_MOVE_TYPES,
   SADE_MOVE_TYPES
 } from "../experience/arena-duel.js";
+import { PHILOSOPHER_PERSONA_CATALOG_VERSION } from "../experience/philosophical-affinities.js";
 
 export const ARENA_DUEL_LEARNING_ENDPOINT = "/api/arena-duel-learning";
 export const ARENA_DUEL_LEARNING_SCHEMA_VERSION = "arena-duel-event-v1";
+export const ARENA_DUEL_FEEDBACK_SCHEMA_VERSION = "arena-duel-feedback-v1";
 export const ARENA_DUEL_TEXT_CONSENT_VERSION = 1;
+export const ARENA_DUEL_FEEDBACK_REASON_MAX_LENGTH = 500;
+export const ARENA_DUEL_TOKEN_HEADER = "X-Arena-Duel-Token";
 
 export const CONSENT_SCOPES = Object.freeze({
   PERSONAL_HISTORY: "personal_history",
@@ -24,9 +29,11 @@ export const ARENA_DUEL_TEXT_LIMITS = Object.freeze({
   openingCritique: 500,
   userArgument: 600,
   philosopherReply: 520,
-  contextTurn: 420
+  contextTurn: 420,
+  feedbackReason: ARENA_DUEL_FEEDBACK_REASON_MAX_LENGTH
 });
 
+export const EXPLAINABLE_FEEDBACK_TYPES = Object.freeze(["unhelpful", "misrepresented"]);
 const VALID_FEEDBACK = [null, "helpful", "unhelpful", "misrepresented"];
 const VALID_RELEVANCE = ["ilgili", "ilgisiz", "yetersiz"];
 const VALID_SOURCES = ["gemini", "local"];
@@ -42,13 +49,35 @@ function boundedText(value, limit, fieldName, truncatedFields) {
 }
 
 /**
+ * Sanitizes optional user feedback rationale text while preserving UTF-8 Turkish
+ * characters and line breaks (`\n`). Never treats text as executable instructions.
+ */
+export function sanitizeFeedbackReason(rawValue, { strict = false } = {}) {
+  if (rawValue === null || rawValue === undefined) return null;
+  if (typeof rawValue !== "string") return strict ? undefined : null;
+  // Normalize CRLF -> LF, strip NUL and non-newline ASCII control chars
+  const normalized = rawValue
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .trim();
+  if (!normalized) return null;
+  if (normalized.length > ARENA_DUEL_FEEDBACK_REASON_MAX_LENGTH) {
+    if (strict) return undefined;
+    return normalized.slice(0, ARENA_DUEL_FEEDBACK_REASON_MAX_LENGTH);
+  }
+  return normalized;
+}
+
+/**
  * Builds a structured, schema-aligned Arena Duel turn event for consent-gated sharing.
  * Explicitly separates:
  * - observation (userArgument, philosopherReply, context)
  * - userMoveType vs sadeMoveType
+ * - philosopherId + philosopherPersonaVersion (Persona Integrity)
  * - automaticEvaluation (never treated as human-reviewed ground truth)
- * - userFeedback (separate from logical validity)
- * - review (always initialized to unreviewed on client)
+ * - userFeedback + optional explainable feedback object (only sent for unhelpful/misrepresented)
+ * - review (always initialized to unreviewed / pending_review on client)
  */
 export function buildArenaDuelLearningEvent({
   eventId,
@@ -73,6 +102,13 @@ export function buildArenaDuelLearningEvent({
   const resolvedEventId = String(eventId || roundRecord.turnId || "").trim();
   if (!SAFE_ID_RE.test(resolvedEventId)) return null;
 
+  const userFeedback = VALID_FEEDBACK.includes(roundRecord.userFeedback) ? roundRecord.userFeedback : null;
+  const allowReason = EXPLAINABLE_FEEDBACK_TYPES.includes(userFeedback);
+  const feedbackReason = allowReason ? sanitizeFeedbackReason(roundRecord.feedbackReason) : null;
+  const feedbackId = SAFE_ID_RE.test(String(roundRecord.feedbackId || ""))
+    ? String(roundRecord.feedbackId).trim()
+    : `fb_${resolvedEventId}`.slice(0, 80);
+
   return {
     schemaVersion: ARENA_DUEL_LEARNING_SCHEMA_VERSION,
     eventId: resolvedEventId,
@@ -82,6 +118,9 @@ export function buildArenaDuelLearningEvent({
     round: Number(roundRecord.round) || 1,
     topic: boundedText(duelSession.topic, ARENA_DUEL_TEXT_LIMITS.topic, "topic", truncatedFields),
     philosopherId: String(duelSession.philosopher?.id || "socrates").trim().slice(0, 60),
+    philosopherPersonaVersion: String(
+      duelSession.philosopher?.personaVersion || PHILOSOPHER_PERSONA_CATALOG_VERSION
+    ).trim().slice(0, 60),
     consent: {
       scope: CONSENT_SCOPES.DUEL_TEXT_CONTRIBUTION,
       version: Number(consentVersion) || ARENA_DUEL_TEXT_CONSENT_VERSION
@@ -100,6 +139,7 @@ export function buildArenaDuelLearningEvent({
       modelVersion: roundRecord.modelVersion ? String(roundRecord.modelVersion).slice(0, 80) : null,
       promptVersion: roundRecord.promptVersion ? String(roundRecord.promptVersion).slice(0, 80) : null,
       refereeVersion: ARENA_DUEL_REFEREE_VERSION,
+      personaVersion: String(duelSession.philosopher?.personaVersion || PHILOSOPHER_PERSONA_CATALOG_VERSION).trim().slice(0, 60),
       schemaVersion: ARENA_DUEL_LEARNING_SCHEMA_VERSION
     },
     automaticEvaluation: {
@@ -111,7 +151,17 @@ export function buildArenaDuelLearningEvent({
       evaluatorComponent: "sade_arena_duel_referee",
       evaluatorVersion: ARENA_DUEL_REFEREE_VERSION
     },
-    userFeedback: VALID_FEEDBACK.includes(roundRecord.userFeedback) ? roundRecord.userFeedback : null,
+    userFeedback,
+    feedback: {
+      schemaVersion: ARENA_DUEL_FEEDBACK_SCHEMA_VERSION,
+      feedbackId,
+      type: userFeedback,
+      reason: feedbackReason,
+      createdAt: roundRecord.feedbackCreatedAt || null,
+      updatedAt: roundRecord.feedbackUpdatedAt || null,
+      reviewStatus: userFeedback === "misrepresented" ? "pending_review" : "unreviewed",
+      isHumanReviewed: false
+    },
     review: {
       status: "unreviewed",
       reviewedRelevanceLabel: null,
@@ -156,6 +206,18 @@ export function validateArenaDuelLearningUpload(payload) {
   if (!autoEval || typeof autoEval !== "object" || !VALID_RELEVANCE.includes(autoEval.relevanceLabel)) return null;
 
   const userFeedback = VALID_FEEDBACK.includes(payload.userFeedback) ? payload.userFeedback : null;
+  const rawReason = payload.feedback?.reason ?? payload.feedbackReason ?? null;
+  const sanitizedReason = sanitizeFeedbackReason(rawReason, { strict: true });
+  if (sanitizedReason === undefined) return null;
+  // Never store explanation text for "helpful" or cleared feedback
+  const effectiveReason = EXPLAINABLE_FEEDBACK_TYPES.includes(userFeedback) ? sanitizedReason : null;
+
+  const rawFeedbackId = String(payload.feedback?.feedbackId || payload.feedbackId || "").trim();
+  const feedbackId = SAFE_ID_RE.test(rawFeedbackId) ? rawFeedbackId : `fb_${eventId}`.slice(0, 80);
+
+  const philosopherPersonaVersion = String(
+    payload.philosopherPersonaVersion || payload.provenance?.personaVersion || PHILOSOPHER_PERSONA_CATALOG_VERSION
+  ).trim().slice(0, 60);
 
   return {
     schemaVersion: ARENA_DUEL_LEARNING_SCHEMA_VERSION,
@@ -166,6 +228,7 @@ export function validateArenaDuelLearningUpload(payload) {
     round: Math.max(1, Math.min(5, Number(payload.round) || 1)),
     topic: String(payload.topic || "").trim().slice(0, ARENA_DUEL_TEXT_LIMITS.topic),
     philosopherId,
+    philosopherPersonaVersion,
     consent: {
       scope: CONSENT_SCOPES.DUEL_TEXT_CONTRIBUTION,
       version: ARENA_DUEL_TEXT_CONSENT_VERSION
@@ -192,6 +255,7 @@ export function validateArenaDuelLearningUpload(payload) {
       modelVersion: payload.provenance?.modelVersion ? String(payload.provenance.modelVersion).slice(0, 80) : null,
       promptVersion: payload.provenance?.promptVersion ? String(payload.provenance.promptVersion).slice(0, 80) : null,
       refereeVersion: String(payload.provenance?.refereeVersion || ARENA_DUEL_REFEREE_VERSION).slice(0, 80),
+      personaVersion: philosopherPersonaVersion,
       schemaVersion: ARENA_DUEL_LEARNING_SCHEMA_VERSION
     },
     automaticEvaluation: {
@@ -204,7 +268,17 @@ export function validateArenaDuelLearningUpload(payload) {
       evaluatorVersion: String(autoEval.evaluatorVersion || ARENA_DUEL_REFEREE_VERSION).slice(0, 80)
     },
     userFeedback,
-    // Server ALWAYS enforces unreviewed status on client uploads (K11).
+    feedback: {
+      schemaVersion: ARENA_DUEL_FEEDBACK_SCHEMA_VERSION,
+      feedbackId,
+      type: userFeedback,
+      reason: effectiveReason,
+      createdAt: null,
+      updatedAt: null,
+      reviewStatus: userFeedback === "misrepresented" ? "pending_review" : "unreviewed",
+      isHumanReviewed: false
+    },
+    // Server ALWAYS enforces unreviewed status on client uploads (K11 / K14).
     review: {
       status: "unreviewed",
       reviewedRelevanceLabel: null,
@@ -218,5 +292,25 @@ export function validateArenaDuelFeedbackPatch(payload) {
   const eventId = String(payload.eventId || "").trim();
   if (!SAFE_ID_RE.test(eventId)) return null;
   if (!VALID_FEEDBACK.includes(payload.userFeedback)) return null;
-  return { eventId, userFeedback: payload.userFeedback };
+
+  const hasReasonField = Object.prototype.hasOwnProperty.call(payload, "feedbackReason");
+  let feedbackReason = null;
+  if (hasReasonField) {
+    const sanitized = sanitizeFeedbackReason(payload.feedbackReason, { strict: true });
+    if (sanitized === undefined) return null;
+    feedbackReason = EXPLAINABLE_FEEDBACK_TYPES.includes(payload.userFeedback) ? sanitized : null;
+  } else if (!EXPLAINABLE_FEEDBACK_TYPES.includes(payload.userFeedback)) {
+    feedbackReason = null;
+  }
+
+  const rawFeedbackId = String(payload.feedbackId || "").trim();
+  const feedbackId = SAFE_ID_RE.test(rawFeedbackId) ? rawFeedbackId : `fb_${eventId}`.slice(0, 80);
+
+  return {
+    eventId,
+    feedbackId,
+    userFeedback: payload.userFeedback,
+    hasReasonField,
+    feedbackReason
+  };
 }

@@ -1,3 +1,5 @@
+import { webcrypto } from "node:crypto";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -49,8 +51,8 @@ function createMockDuelDbWithRevocations() {
           }
           if (trimmed.startsWith("INSERT INTO arena_duel_learning_events")) {
             const eventId = args[0];
-            const duelKey = args[14];
-            const eventKey = args[15];
+            const duelKey = args[19];
+            const eventKey = args[20];
             if ((duelKey && revocations.has(duelKey)) || (eventKey && revocations.has(eventKey))) {
               return { meta: { changes: 0 } };
             }
@@ -63,20 +65,28 @@ function createMockDuelDbWithRevocations() {
               consent_scope: args[4],
               consent_version: args[5],
               philosopher_id: args[6],
-              user_move_type: args[7],
-              sade_move_type: args[8],
-              response_source: args[9],
+              philosopher_persona_version: args[7],
+              user_move_type: args[8],
+              sade_move_type: args[9],
+              response_source: args[10],
               review_status: "unreviewed",
-              user_feedback: args[10],
-              event_json: args[11]
+              user_feedback: args[11],
+              feedback_id: args[12],
+              feedback_reason: args[13],
+              feedback_updated_at: args[14],
+              owner_token_hash: args[15],
+              event_json: args[16]
             });
             return { meta: { changes: 1 } };
           }
           if (trimmed.startsWith("UPDATE arena_duel_learning_events")) {
-            const [fb, status, json, _updatedAt, eventId] = args;
+            const [fb, fbId, fbReason, fbUpdatedAt, status, json, _updatedAt, eventId] = args;
             const r = rows.get(eventId);
             if (!r) return { meta: { changes: 0 } };
             r.user_feedback = fb;
+            r.feedback_id = fbId;
+            r.feedback_reason = fbReason;
+            r.feedback_updated_at = fbUpdatedAt;
             r.review_status = status;
             r.event_json = json;
             return { meta: { changes: 1 } };
@@ -96,6 +106,14 @@ function createMockDuelDbWithRevocations() {
         async first() {
           if (trimmed.includes("FROM arena_duel_revocations")) {
             for (const k of args) if (revocations.has(k)) return revocations.get(k);
+            return null;
+          }
+          if (trimmed.includes("WHERE duel_id = ?")) {
+            for (const v of rows.values()) {
+              if (v.duel_id === args[0] && (!trimmed.includes("owner_token_hash IS NOT NULL") || v.owner_token_hash)) {
+                return v;
+              }
+            }
             return null;
           }
           if (trimmed.includes("WHERE event_id = ?")) return rows.get(args[0]) || null;
@@ -157,7 +175,7 @@ test("P1-1: Gecikmiş POST, silinmiş düello kaydını sunucuda asla yeniden di
   const delRes = await handleArenaDuelLearningRequest(
     new Request("https://socratest.example/api/arena-duel-learning?duelId=duel_race_delete", {
       method: "DELETE",
-      headers: { Origin: "https://socratest.example" }
+      headers: { Origin: "https://socratest.example", "X-Arena-Duel-Token": "a".repeat(64) }
     }),
     env
   );
@@ -249,7 +267,7 @@ test("P1-3: İlk yükleme bitmeden verilen 'Yararlı' oyu sırada tutulur ve kay
         const res = await handleArenaDuelLearningRequest(
           new Request(reqUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json", Origin: "https://socratest.example" },
+            headers: { "Content-Type": "application/json", Origin: "https://socratest.example", ...(opts.headers || {}) },
             body: opts.body
           }),
           env
@@ -262,7 +280,7 @@ test("P1-3: İlk yükleme bitmeden verilen 'Yararlı' oyu sırada tutulur ve kay
         return handleArenaDuelLearningRequest(
           new Request(reqUrl, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json", Origin: "https://socratest.example" },
+            headers: { "Content-Type": "application/json", Origin: "https://socratest.example", ...(opts.headers || {}) },
             body: opts.body
           }),
           env
