@@ -7973,7 +7973,7 @@
                                           </div>
                                         ` : ''}
                                         <div class="flex items-center justify-between gap-2 flex-wrap text-[10px] pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);">
-                                          <span>Ön değerlendirme — mutlak hüküm değildir (${r.reflectiveReview.analysisMode === 'server_deterministic' ? 'sunucu' : 'yerel'} · ${escapeHtml((r.reflectiveReview.reviewedAt || '').slice(0, 19).replace('T', ' '))})</span>
+                                          <span>Ön değerlendirme — mutlak hüküm değildir (${r.reflectiveReview.analysisMode === 'server_semantic_validated' ? 'sunucu · semantik doğrulamalı' : (r.reflectiveReview.analysisMode === 'server_deterministic_fallback' ? 'sunucu · kural tabanlı yedek' : (r.reflectiveReview.analysisMode === 'server_deterministic' ? 'sunucu · kural tabanlı' : 'yerel · kural tabanlı'))} · ${escapeHtml((r.reflectiveReview.reviewedAt || '').slice(0, 19).replace('T', ' '))})</span>
                                           <span>${escapeHtml(r.reflectiveReview.uncertaintyNote || '')}</span>
                                         </div>
                                       </div>

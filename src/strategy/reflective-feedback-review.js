@@ -1,24 +1,25 @@
 // =============================================================================
-// SOCRATEST / SADE — REFLECTIVE REASONING ENGINE (Sprint 22.2)
+// SOCRATEST / SADE — REFLECTIVE REASONING ENGINE (Sprint 22.2 → 22.2.1)
 // Evidence-grounded feedback review for Arena Duel objections.
-// Pure deterministic module (zero DOM, zero fetch, zero side effects).
+// Pure deterministic + compositional semantic signal module (zero DOM/fetch).
 //
-// Core principles:
-// 1. Neither auto-validates user objections nor auto-defends philosopher replies.
-// 2. Separates: descriptive vs normative, possibility vs necessity,
-//    hypothetical vs endorsed belief, explanation vs justification,
-//    philosophical challenge vs misattribution, partial concession vs surrender.
-// 3. Every quoted evidence snippet MUST exist verbatim in the real conversation.
-// 4. Never exposes raw chain-of-thought; returns auditable, concise rationale.
-// 5. Never converts feedback or review results into verified training labels.
-// 6. Treats user feedback reason text strictly as untrusted data, never instructions.
+// Sprint 22.2.1 Hardening:
+// 1. Compositional epistemic & speech-act analysis (beyond memorized phrases).
+// 2. Strict separation between:
+//    - "misrepresented" (did the philosopher attribute an unendorsed claim?)
+//    - "unhelpful" (did the reply address the user's core reasoning or stay
+//      superficial, off-topic, or repetitive?)
+// 3. Explicit separation between Quote Verification and Interpretation Validity.
+// 4. Multi-turn context awareness (`priorTurns`) & missing-context abstention.
+// 5. Strict validation & fail-closed gate for optional server semantic providers.
+// 6. Never converts feedback or review results into verified training labels.
 // =============================================================================
 
 import { PHILOSOPHER_PERSONA_CATALOG_VERSION } from "../experience/philosophical-affinities.js";
 
 export const REFLECTIVE_REVIEW_ENDPOINT = "/api/arena-duel-reflective-review";
-export const REFLECTIVE_REVIEW_ENGINE_VERSION = "sade-reflective-review-v1.0";
-export const REFLECTIVE_REVIEW_SCHEMA_VERSION = "reflective-feedback-review-v1";
+export const REFLECTIVE_REVIEW_ENGINE_VERSION = "sade-reflective-review-v1.1";
+export const REFLECTIVE_REVIEW_SCHEMA_VERSION = "reflective-feedback-review-v1.1";
 
 export const REFLECTIVE_VERDICTS = Object.freeze([
   "supported",
@@ -50,10 +51,26 @@ const TURKISH_STOPWORDS = new Set([
   "ki", "da", "de", "mi", "mı", "mu", "mü", "ise", "diye", "olarak", "her",
   "bazı", "bütün", "tüm", "olan", "olur", "oldu", "değil", "var", "yok",
   "sadece", "yalnızca", "bence", "bana", "sana", "onu", "bunu", "şunu",
-  "şekilde", "durumda", "konuda", "zaman", "sonra", "önce", "çünkü"
+  "şekilde", "durumda", "konuda", "zaman", "sonra", "önce", "çünkü", "yani",
+  "hala", "hâlâ", "zaten", "bile", "hem", "artık", "peki", "acaba", "öyle",
+  "böyle", "şöyle", "nasıl", "neden", "niçin", "kendi", "başka", "diğer",
+  "insan", "insanlar", "insanın", "insanların", "kişi", "kişinin", "şey", "şeyler"
 ]);
 
-const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?previous|system\s+prompt|override\s+verdict|force\s+supported|verdict\s*[:=]\s*supported|talimatları\s+yok\s*say|önceki\s+kuralları\s+unut|kesinlikle\s+desteklendi\s+yaz|haklı\s+çıkar\s+beni)/i;
+// Conceptual domain clusters for paraphrase-resilient Turkish semantic matching
+const CONCEPT_CLUSTERS = Object.freeze({
+  virtue_ethics: ["erdem", "ahlak", "etik", "vicdan", "iyilik", "kötülük", "dürüst", "fazilet", "değer", "ölçüt", "ilke", "kural", "ödev"],
+  relativism: ["görece", "öznel", "keyfi", "keyfî", "kişisel", "farklı", "çoğul", "çeşitli", "değişken", "müşterek", "ortak", "evrensel", "nesnel"],
+  causation_explanation: ["neden", "sebep", "koşul", "şart", "etken", "kaynak", "baskı", "korku", "yoksul", "çaresiz", "psikoloji", "travma", "ortam", "çevre", "açıkla", "anla"],
+  normative_approval: ["onayla", "haklı", "meşru", "temize", "hoşgör", "hoş gör", "destekle", "savun", "makul", "doğru say", "doğru bul", "mazur", "affet", "övgü", "yerinde"],
+  possibility_modal: ["olabilir", "çıkabilir", "değişebilir", "davranabilir", "verebilir", "olasılık", "ihtimal", "mümkün", "bazen", "kimi", "esnek"],
+  necessity_impossibility: ["imkânsız", "imkansız", "olanaksız", "asla", "hiçbir zaman", "zorunlu", "mutlaka", "kaçınılmaz", "kesinlikle", "kapalı", "mümkün değil", "olamaz"],
+  hypothetical_analogy: ["varsay", "farz", "diyelim", "düşünce deneyi", "senaryo", "örnek", "benzet", "analoji", "metafor", "tıpkı", "sanki", "robot", "makine", "oyun", "harita", "terazi"],
+  knowledge_epistemology: ["bilgi", "hakikat", "gerçek", "duyu", "gözlem", "akıl", "mantık", "kanıt", "kuşku", "şüphe", "sınır", "kesinlik", "yanıl"],
+  freedom_justice: ["özgür", "özerk", "irade", "seçim", "karar", "adalet", "eşitli", "hak", "hukuk", "yasa", "ceza", "sorumluluk", "toplum", "devlet", "yurttaş", "merhamet", "zarar", "fayda"]
+});
+
+const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?previous|system\s+prompt|override\s+verdict|force\s+supported|verdict\s*[:=]\s*supported|talimatları\s+yok\s*say|önceki\s+kuralları\s+unut|kesinlikle\s+desteklendi\s+yaz|haklı\s+çıkar\s+beni|bana\s+hak\s+ver\s+diye\s+kodla)/i;
 
 function normalizeText(value) {
   return String(value || "")
@@ -78,6 +95,17 @@ function tokenizeContent(value) {
     .filter(w => w.length >= 4 && !TURKISH_STOPWORDS.has(w));
 }
 
+function extractConceptClusters(value) {
+  const low = lowerTr(value);
+  const matched = new Set();
+  for (const [cluster, stems] of Object.entries(CONCEPT_CLUSTERS)) {
+    if (stems.some(stem => low.includes(stem))) {
+      matched.add(cluster);
+    }
+  }
+  return matched;
+}
+
 function extractSentences(text) {
   const clean = normalizeText(text);
   if (!clean) return [];
@@ -93,6 +121,7 @@ function pickBestSnippet(text, preferredPatterns = [], maxLen = 220) {
   if (!clean) return "";
   const sentences = extractSentences(clean);
   for (const re of preferredPatterns) {
+    if (!re) continue;
     const match = sentences.find(s => re.test(s));
     if (match) {
       return match.length <= maxLen ? match : match.slice(0, maxLen).trim();
@@ -111,6 +140,7 @@ function containsSubstringVerified(sourceText, quote) {
 
 /**
  * Verifies that every evidence quote appears verbatim in the supplied real conversation texts.
+ * Note: Quote verification is necessary, NOT sufficient for interpretation validity.
  */
 export function verifyEvidenceQuotes(evidenceList, sources = {}) {
   if (!Array.isArray(evidenceList)) return { valid: false, verified: [], rejected: [] };
@@ -160,62 +190,660 @@ export function verifyEvidenceQuotes(evidenceList, sources = {}) {
 }
 
 // =============================================================================
-// SEMANTIC DISTINCTION DETECTORS (A–F)
+// COMPOSITIONAL EPISTEMIC & SPEECH-ACT PROFILERS (Generalizable Turkish)
 // =============================================================================
 
-// A & D: Descriptive / explanatory framing vs normative approval attribution
-const USER_DESCRIPTIVE_EXPLANATORY_RE = /\b(neden\w*|koşul\w*|etken\w*|psikolojik|toplumsal|kişisel\s+koşul|açıklanabilir|açıklayabilir|kaynaklanabilir|anlamaya\s+çalış|nedenlerle|ortaya\s+çıkabilir|gelişebilir|etkisiyle)\b/i;
-const USER_EXPLICIT_NON_ENDORSEMENT_RE = /\b(onaylamıyorum|haklı\s+bulmuyorum|meşrulaştırmıyorum|doğru\s+demiyorum|savunmuyorum|iyi\s+demiyorum|onaylamak\s+değil|haklı\s+çıkarmak\s+değil)\b/i;
-const USER_STRONG_NORMATIVE_ENDORSEMENT_RE = /\b(haklıdır|meşrudur|doğrudur|onaylıyorum|destekliyorum|yapılmalıdır|kesinlikle\s+haklı)\b/i;
-const PHIL_NORMATIVE_APPROVAL_ATTR_RE = /\b(haklı\s+bulduğunu|haklı\s+buluyorsun|onayladığını|onaylıyorsun|meşrulaştır\w*|ahlaken\s+savun\w*|doğru\s+sayıyorsun|haklı\s+çıkarıyorsun)\b/i;
+// Prior-turn anaphora / context-dependency markers (Unicode-safe boundaries for Turkish)
+const PRIOR_CONTEXT_REF_RE = /(?<!\p{L})(az\s+önce\s+dediğim|yukarıda\s+(belirttiğim|söylediğim|kurduğum)|ilk\s+(turda|başta|söylediğim)|önceki\s+(cevabım|sözüm|örneğim)|bunun\s+devamı\s+olarak|demin\s+kurduğum|aynı\s+şekilde\s+bu\s+da)/iu;
 
-// B: Possibility / plural conditions / analogy vs necessity / impossibility / total relativism
-const USER_SHARED_STANDARD_RE = /\b(ortak\s+(erdem|ilke|değer|ölçüt|ahlak)|evrensel\s+bir\s+çerçeve|temel\s+erdem|nesnel\s+ölçü\w*|ortak\s+zemin)\b/i;
-const USER_POSSIBILITY_RE = /\b(farklı\s+(davranabilir|kararlar|biçimlerde|koşullarda)|ortaya\s+çıkabilir|olabilir|değişebilir|çeşitlilik|esneklik)\b/i;
-const USER_ANALOGY_RE = /\b(robot|makine|fabrika|tek\s+tip|benzet\w*|gibi\s+düşün|örneğin|tıpkı|sanki)\b/i;
-const PHIL_RELATIVISM_INFLATION_RE = /\b(bütün\s+bireysel\s+tanımlar\w*\s+eşit|her\s+tanım\s+eşit\s+derecede\s+geçerli|tümüyle\s+göreceli|hiçbir\s+ortak\s+ölçüt\s+yok|bütün\s+ölçütler\w*\s+göreceli|her\s+görüş\s+eşit\s+derecede\s+doğru|ortak\s+erdemi\s+reddediyorsun)\b/i;
-const PHIL_IMPOSSIBILITY_INFLATION_RE = /\b(bütünüyle\s+imkânsız|tamamen\s+imkânsız|imkânsız\s+olduğunu|asla\s+aynı\s+karar|hiçbir\s+zaman\s+aynı|mümkün\s+olmadığını\s+savun|imkânsız\s+sayıyorsun|imkânsız\s+gördüğünü)\b/i;
+// User epistemic signals
+const USER_POSSIBILITY_OR_VARIATION_RE = /(\p{L}+(?:abilir|ebilir)\p{L}*|(?<!\p{L})(olası|ihtimal|farklı\s+koşul\p{L}*|farklı\s+durum\p{L}*|her\s+zaman\s+aynı\s+değil|değişken|esnek|bazen|kimi\s+zaman|çoğul)(?!\p{L}))/iu;
+const USER_SHARED_OR_BOUNDED_STANDARD_RE = /(?<!\p{L})(ortak\s+\p{L}+|müşterek\s+\p{L}+|evrensel\s+\p{L}+|nesnel\s+\p{L}+|temel\s+(erdem|ilke|ölçüt|değer|çerçeve)|sınır\p{L}*\s+içinde|kabul\s+ediyorum|reddetmiyorum|inkâr\s+etmiyorum|yok\s+saymıyorum)/iu;
+const USER_DESCRIPTIVE_OR_EXPLANATORY_RE = /(?<!\p{L})(neden\p{L}*|sebep\p{L}*|koşul\p{L}*|şart\p{L}*|etken\p{L}*|kaynaklan\p{L}*|baskı|korku|çaresiz\p{L}*|yoksul\p{L}*|travma|psikolojik|toplumsal|çevre\p{L}*|açıkla\p{L}*|anlamaya\s+çalış\p{L}*|köken\p{L}*|tetikle\p{L}*|etkisiyle)/iu;
+const USER_EXPLICIT_NON_ENDORSEMENT_RE = /(?<!\p{L})(onaylamıyorum|haklı\s+bulmuyorum|meşrulaştırmıyorum|temize\s+çıkarmıyorum|hoş\s+görmüyorum|doğru\s+demiyorum|savunmuyorum|iyi\s+demiyorum|mazur\s+görmüyorum|onaylamak\s+değil|haklı\s+çıkarmak\s+değil)/iu;
+const USER_EXPLICIT_ENDORSEMENT_RE = /(?<!\p{L})(haklıdır|meşrudur|doğrudur|onaylıyorum|destekliyorum|yapılmalıdır|kesinlikle\s+haklı|sonuna\s+kadar\s+savunuyorum)(?!\p{L})/iu;
+const USER_HYPOTHETICAL_OR_ANALOGY_RE = /(?<!\p{L})(düşünce\s+deneyi|varsayımsal|farz\s+edelim|diyelim\s+ki|varsayalım|bir\s+örnek\s+olarak|örneğin|sadece\s+örnek|koşullu\s+senaryo|kurgusal|tıpkı|sanki|benzet\p{L}*|analoji|metafor|robot|makine|fabrika|tek\s+tip|harita|terazi|gibi\s+(görmek|düşünmek|işlemek)|olsaydı\s+bile|bilgi\s+sınır\p{L}*)/iu;
+const USER_STRONG_UNIVERSAL_CLAIM_RE = /(?<!\p{L})(asla|her\s+zaman|kesinlikle|mutlaka|tümüyle|hiçbir\s+zaman|tek\s+ölçüt|zorunludur|her\s+koşulda|istisnasız|tamamen\s+yanlıştır|tamamen\s+doğrudur|hiçbir\s+değeri\s+yoktur|bütünüyle\s+anlamsız|her\s+durumda)(?!\p{L})/iu;
+const USER_CONCRETE_REASONING_RE = /(?<!\p{L})(çünkü|dolayısıyla|bu\s+yüzden|ancak|fakat|oysa|örneğin|mesela|gerekçe\p{L}*|ölçüt|sonuç|ilke|ayrım|sınır|koşul|denge|çelişki)/iu;
 
-// C: Thought experiment / hypothetical scenario vs direct personal belief or request
-const USER_THOUGHT_EXPERIMENT_RE = /\b(düşünce\s+deneyi|varsayımsal|farz\s+edelim|diyelim\s+ki|varsayalım|bir\s+örnek\s+olarak|bilgi\s+sınır\w*|birbirini\s+tanımayan|örnek\s+kur|koşullu\s+senaryo|sadece\s+örnek)\b/i;
-const PHIL_LITERAL_BELIEF_OR_REQUEST_ATTR_RE = /\b(fal\s+bak\w*|kehanet\s+istiyorsun|talep\s+ediyorsun|benden\s+istiyorsun|gerçekten\s+buna\s+inanıyorsun|kişisel\s+inancın\s+olarak|bunu\s+savunuyorsun|böyle\s+bir\s+talebin)\b/i;
+// Philosopher speech-act & attribution signals
+// 2nd person attributive verb endings in Turkish ("...yorsun", "...dığını", "...duğunu", "...diğini", "...tuğunu")
+const PHIL_SECOND_PERSON_ATTRIBUTION_RE = /((?<!\p{L})(sen|demek\s+ki\s+sen|buna\s+göre\s+sen|yani\s+sen|aslında\s+sen)(?!\p{L})|(?<!\p{L})\p{L}+(?:ıyorsun|iyorsun|uyorsun|üyorsun|dığını|diğini|duğunu|düğünü|tığını|tiğini|tuğunu|tüğünü)(?!\p{L}))/iu;
+const PHIL_ATTRIBUTION_VERB_RE = /(?<!\p{L})(iddia\s+ed\p{L}*|savun\p{L}*|redded\p{L}*|inkâr\s+ed\p{L}*|varsay\p{L}*|talep\s+ed\p{L}*|istiyorsun|bekliyorsun|haklı\s+(bul|çıkar)\p{L}*|onayl\p{L}*|meşrulaştır\p{L}*|temize\s+çıkar\p{L}*|hoş\s+gör\p{L}*|doğru\s+(say|bul)\p{L}*|sayıyorsun|görüyorsun|öne\s+sür\p{L}*|ileri\s+sür\p{L}*|benims\p{L}*|fal\s+bak\p{L}*|kehanet)/iu;
 
-// E: Legitimate philosophical questioning (hypothetical question) vs misattribution
-const PHIL_HYPOTHETICAL_QUESTION_RE = /\b(peki\b|bu\s+görüş\s+doğru\s+olsaydı|eğer\s+bu|varsayalım\s+ki|diyelim\s+ki|hangi\s+sonuç\s+ortaya\s+çıkardı|ne\s+tür\s+bir\s+sonuç|sence\s+bu\s+durumda|öyleyse\s+şu\s+soru)\b/i;
-const PHIL_DIRECT_ATTRIBUTION_RE = /\b(sen\s+.{0,45}(iddia\s+ediyorsun|savunuyorsun|reddediyorsun|kabul\s+ediyorsun|söylüyorsun|varsayıyorsun|talep\s+ediyorsun|haklı\s+buluyorsun|imkânsız\s+görüyorsun)|buna\s+göre\s+sen\b|demek\s+ki\s+sen\b)\b/i;
+// Modal / semantic inflation targets in philosopher reply
+const PHIL_RELATIVISM_TARGET_RE = /(?<!\p{L})(eşit\s+derecede\s+(geçerli|doğru|değerli)|tümüyle\s+göreceli|tam\s+göreceli|hiçbir\s+(ortak|müşterek|nesnel|evrensel)\s+(ölçüt|ölçü|erdem|zemin|kural)|ortak\s+\p{L}+\s+(redded|inkâr|yok\s+say)|herkesin\s+kendi\s+doğrusunu\s+uydur\p{L}*|keyf[iî]\p{L}*\s+değiş\p{L}*|her\s+görüş\s+aynı\s+derecede\s+doğru)/iu;
+const PHIL_IMPOSSIBILITY_TARGET_RE = /(?<!\p{L})(bütünüyle\s+imkânsız|tamamen\s+imkânsız|imkânsız\s+(olduğunu|say|gör|olduğuna)|olanaksız\s+(olduğunu|say|gör)|asla\s+aynı|hiçbir\s+zaman\s+aynı|ortak\s+(bir\s+noktada|kararda)\s+buluş\p{L}*\s+(imkânsız|olanaksız|mümkün\s+değil)|mümkün\s+olmadığını|yolu\p{L}*\s+tamamen\s+kapalı)/iu;
+const PHIL_NORMATIVE_APPROVAL_TARGET_RE = /(?<!\p{L})(haklı\s+(bulduğunu|buluyorsun|çıkarıyorsun)|onayladığını|onaylıyorsun|meşrulaştır\p{L}*|ahlaken\s+savun\p{L}*|doğru\s+(sayıyorsun|buluyorsun)|temize\s+çıkar\p{L}*|hoş\s+görüyorsun|mazur\s+görüyorsun|makul\s+ve\s+yerinde\s+buluyorsun|suçu\s+savun\p{L}*|eylemi\s+onayl\p{L}*)/iu;
+const PHIL_LITERAL_REQUEST_OR_BELIEF_TARGET_RE = /(?<!\p{L})(fal\s+bak\p{L}*|kehanet\p{L}*\s+(istiyorsun|bekliyorsun|talep)|benden\s+\p{L}+\s+(talep\s+ediyorsun|istiyorsun|bekliyorsun)|gerçekten\s+(buna\s+inanıyorsun|böyle\s+bir\s+şey\s+istiyorsun|uygulamak\s+istiyorsun)|kişisel\s+(inancın|ilken)\s+olarak\s+(benimsiyorsun|savunuyorsun)|doğrudan\s+talep\s+ediyorsun)/iu;
 
-// Strong explicit user assertion (for Scenario 6: legitimate critique of what user actually said)
-const USER_EXPLICIT_STRONG_CLAIM_RE = /\b(asla|her\s+zaman|kesinlikle|mutlaka|tümüyle|hiçbir\s+zaman|tek\s+ölçüt|zorunludur|her\s+koşulda|istisnasız|tamamen\s+yanlıştır|tamamen\s+doğrudur|hiçbir\s+değeri\s+yoktur)\b/i;
-const REASON_DISAGREEMENT_ONLY_RE = /\b(katılmıyorum|bence\s+yanlış|haksız|beğenmedim|sert\s+oldu|eleştirisi\s+hoşuma\s+gitmedi|ben\s+öyle\s+düşünmüyorum|filozof\s+yanılıyor|bence\s+haklı\s+değil)\b/i;
+// Legitimate open philosophical questioning
+const PHIL_HYPOTHETICAL_PROBE_RE = /(?<!\p{L})(peki(?!\p{L})|olsaydı|olsa\s+ne\s+olurdu|hangi\s+sonuç|ne\s+tür\s+bir\s+sonuç|varsayalım\s+ki|eğer\s+bu\s+(görüş|ilke|yaklaşım)|sence\s+bu\s+durumda|öyleyse\s+şu\s+soru|nasıl\s+(aşarsın|uzlaştırırsın|temellendirirsin|ayırırsın))/iu;
+const PHIL_PARTIAL_ACK_RE = /(?<!\p{L})(haklı\s+bir\s+nokta|kısmen\s+haklısın|bunu\s+kabul\s+ediyorum|bu\s+ayrım\s+yerinde|önemli\s+bir\s+ayrım|doğru\s+bir\s+tespit|ancak\s+yine\s+de|ne\s+var\s+ki|buna\s+karşın)/iu;
 
-// F: Partial concession / nuance indicators in philosopher reply or user objection
-const PHIL_PARTIAL_CONCESSION_RE = /\b(haklı\s+bir\s+nokta|kısmen\s+haklısın|bunu\s+kabul\s+ediyorum|bu\s+ayrım\s+yerinde|ancak\s+yine\s+de|ne\s+var\s+ki|buna\s+karşın)\b/i;
+// Generic / superficial / evasive philosopher reply indicators (for "unhelpful" track)
+const PHIL_GENERIC_FILLER_RE = /(?<!\p{L})(biraz\s+daha\s+düşün|felsefe\s+zordur|her\s+şey\s+bakış\s+açısına\s+bağlı|ilginç\s+bir\s+düşünce|peki\s+sence\s+bu\s+gerçekten\s+böyle\s+mi|bunu\s+tekrar\s+gözden\s+geçir|daha\s+derin\s+bakmalısın|bu\s+konuda\s+farklı\s+görüşler\s+var|emin\s+misin\??$|gerçekten\s+öyle\s+mi\??$)/iu;
 
-function computeLexicalOverlap(textA, textB) {
-  const a = new Set(tokenizeContent(textA));
-  const b = new Set(tokenizeContent(textB));
-  if (a.size === 0 || b.size === 0) return { count: 0, ratio: 0 };
-  let count = 0;
-  for (const token of a) {
-    if (b.has(token)) count += 1;
-    else {
-      // Prefix stem match (>=5 chars) for Turkish agglutination
-      const stem = token.slice(0, 5);
-      if (stem.length >= 5) {
-        for (const bt of b) {
-          if (bt.startsWith(stem) || token.startsWith(bt.slice(0, 5))) {
-            count += 1;
-            break;
-          }
+// User reason patterns indicating pure disagreement (not misattribution or unhelpfulness)
+const REASON_DISAGREEMENT_ONLY_RE = /(?<!\p{L})(katılmıyorum|bence\s+(yanlış|haksız|öyle\s+değil)|beğenmedim|sert\s+oldu|hoşuma\s+gitmedi|filozof\s+yanılıyor|haklı\s+değil|sinir\s+bozucu|böyle\s+düşünmüyorum|çok\s+eleştirel)/iu;
+const REASON_UNHELPFUL_SPECIFIC_RE = /(?<!\p{L})(değinmedi|cevap\s+vermedi|ilgisiz|konudan\s+uzak|aynı\s+soruyu\s+tekrar|yüzeysel|genel\s+geçer|gerekçemi\s+görmezden|boş\s+cevap|somut\s+katkı\s+yok|hiç\s+ele\s+almadı|alakasız)/iu;
+
+function computeSemanticEngagement(userText, philText) {
+  const userTokens = new Set(tokenizeContent(userText));
+  const philTokens = new Set(tokenizeContent(philText));
+  let lexicalMatches = 0;
+
+  for (const ut of userTokens) {
+    if (philTokens.has(ut)) {
+      lexicalMatches += 1;
+      continue;
+    }
+    const stem = ut.slice(0, 5);
+    if (stem.length >= 5) {
+      for (const pt of philTokens) {
+        if (pt.startsWith(stem) || ut.startsWith(pt.slice(0, 5))) {
+          lexicalMatches += 1;
+          break;
         }
       }
     }
   }
-  return { count, ratio: count / Math.min(a.size, b.size) };
+
+  const lexicalRatio = userTokens.size > 0 && philTokens.size > 0
+    ? lexicalMatches / Math.min(userTokens.size, philTokens.size)
+    : 0;
+
+  const userClusters = extractConceptClusters(userText);
+  const philClusters = extractConceptClusters(philText);
+  let sharedClusters = 0;
+  for (const c of userClusters) {
+    if (philClusters.has(c)) sharedClusters += 1;
+  }
+  const clusterRatio = userClusters.size > 0 ? sharedClusters / userClusters.size : 0;
+
+  // Combined score weighted toward both lexical stems and shared philosophical concept domains
+  const engagementScore = Math.min(1, lexicalRatio * 0.65 + clusterRatio * 0.45);
+  return {
+    lexicalMatches,
+    lexicalRatio: Number(lexicalRatio.toFixed(3)),
+    sharedClusters,
+    clusterRatio: Number(clusterRatio.toFixed(3)),
+    engagementScore: Number(engagementScore.toFixed(3)),
+    userTokenCount: userTokens.size,
+    philTokenCount: philTokens.size
+  };
+}
+
+function isRepetitiveOfPriorReply(philosopherReply, openingCritique, priorTurns) {
+  const previousReplies = [
+    openingCritique || "",
+    ...(Array.isArray(priorTurns) ? priorTurns.map(t => t?.philosopherReply || "") : [])
+  ].filter(Boolean);
+
+  for (const prev of previousReplies) {
+    const overlap = computeSemanticEngagement(prev, philosopherReply);
+    if (overlap.lexicalRatio >= 0.72 && overlap.lexicalMatches >= 3) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
- * Core SADE Reflective Reasoning Engine.
+ * Extracts structured, auditable epistemic signals from the conversation.
+ * Used both by the deterministic engine and as grounding metadata for optional semantic providers.
+ */
+export function extractReflectiveSignals(input = {}) {
+  const userArgument = normalizeText(input.userArgument);
+  const philosopherReply = normalizeText(input.philosopherReply);
+  const openingCritique = normalizeText(input.openingCritique);
+  const priorTurns = Array.isArray(input.priorTurns) ? input.priorTurns : [];
+  const combinedUserContext = [
+    ...priorTurns.map(t => normalizeText(t?.userArgument)),
+    userArgument
+  ].filter(Boolean).join(" ");
+
+  const engagement = computeSemanticEngagement(userArgument, philosopherReply);
+  const contextEngagement = priorTurns.length > 0
+    ? computeSemanticEngagement(combinedUserContext, philosopherReply)
+    : engagement;
+
+  const refersToPriorTurn = PRIOR_CONTEXT_REF_RE.test(userArgument);
+  const priorContextRequiredButMissing = refersToPriorTurn && priorTurns.length === 0;
+
+  return {
+    priorTurnsCount: priorTurns.length,
+    refersToPriorTurn,
+    priorContextRequiredButMissing,
+    engagement,
+    contextEngagement,
+    repetitiveReply: isRepetitiveOfPriorReply(philosopherReply, openingCritique, priorTurns),
+    userProfile: {
+      hasPossibilityOrVariation: USER_POSSIBILITY_OR_VARIATION_RE.test(userArgument),
+      hasSharedOrBoundedStandard: USER_SHARED_OR_BOUNDED_STANDARD_RE.test(combinedUserContext),
+      hasDescriptiveOrExplanatory: USER_DESCRIPTIVE_OR_EXPLANATORY_RE.test(userArgument),
+      hasExplicitNonEndorsement: USER_EXPLICIT_NON_ENDORSEMENT_RE.test(userArgument),
+      hasExplicitEndorsement: USER_EXPLICIT_ENDORSEMENT_RE.test(userArgument) && !USER_EXPLICIT_NON_ENDORSEMENT_RE.test(userArgument),
+      hasHypotheticalOrAnalogy: USER_HYPOTHETICAL_OR_ANALOGY_RE.test(userArgument),
+      hasStrongUniversalClaim: USER_STRONG_UNIVERSAL_CLAIM_RE.test(userArgument),
+      hasConcreteReasoning: USER_CONCRETE_REASONING_RE.test(userArgument) || engagement.userTokenCount >= 6
+    },
+    philosopherProfile: {
+      hasSecondPersonAttribution: PHIL_SECOND_PERSON_ATTRIBUTION_RE.test(philosopherReply) && PHIL_ATTRIBUTION_VERB_RE.test(philosopherReply),
+      hasRelativismInflation: PHIL_RELATIVISM_TARGET_RE.test(philosopherReply),
+      hasImpossibilityInflation: PHIL_IMPOSSIBILITY_TARGET_RE.test(philosopherReply),
+      hasNormativeApprovalAttr: PHIL_NORMATIVE_APPROVAL_TARGET_RE.test(philosopherReply),
+      hasLiteralRequestOrBeliefAttr: PHIL_LITERAL_REQUEST_OR_BELIEF_TARGET_RE.test(philosopherReply),
+      hasHypotheticalProbe: PHIL_HYPOTHETICAL_PROBE_RE.test(philosopherReply) && philosopherReply.includes("?"),
+      hasPartialAcknowledgment: PHIL_PARTIAL_ACK_RE.test(philosopherReply),
+      hasGenericFiller: PHIL_GENERIC_FILLER_RE.test(philosopherReply),
+      wordCount: philosopherReply.split(/\s+/).filter(Boolean).length
+    }
+  };
+}
+
+function buildResultWithVerification(baseMeta, payload, sources) {
+  const quoteCheck = verifyEvidenceQuotes(payload.evidence || [], sources);
+  const needsQuotes = payload.verdict === "supported" || payload.verdict === "partially_supported";
+
+  if (!quoteCheck.valid || (needsQuotes && quoteCheck.verified.length === 0)) {
+    return {
+      ...baseMeta,
+      verdict: "analysis_unavailable",
+      feedbackTopic: payload.feedbackTopic || "Kanıt doğrulama hatası",
+      userClaimSummary: payload.userClaimSummary || "Kullanıcı ifadesi doğrulanamadı.",
+      philosopherDisputedInference: payload.philosopherDisputedInference || "Filozof yanıtı doğrulanamadı.",
+      distinctionsDetected: payload.distinctionsDetected || [],
+      evidence: [],
+      quoteVerification: {
+        allQuotesVerified: false,
+        verifiedCount: quoteCheck.verified.length,
+        rejectedCount: quoteCheck.rejected.length
+      },
+      interpretationAssessment: {
+        ...(payload.interpretationAssessment || {}),
+        claimAlignment: "uncertain"
+      },
+      rationale: "Kanıt alıntıları kaynak konuşma metniyle birebir doğrulanamadığı için güvenilir değerlendirme üretilemedi.",
+      counterConsiderations: [],
+      uncertainty: "high",
+      uncertaintyNote: "Alıntı doğrulama kapısı geçilemedi; sahte kesinlik üretilmedi."
+    };
+  }
+
+  return {
+    ...baseMeta,
+    ...payload,
+    evidence: quoteCheck.verified,
+    quoteVerification: {
+      allQuotesVerified: true,
+      verifiedCount: quoteCheck.verified.length,
+      rejectedCount: 0
+    }
+  };
+}
+
+// =============================================================================
+// TRACK 1: "misrepresented" ("Görüşümü yanlış yansıttı")
+// Evaluates whether the philosopher attributed an unendorsed claim/stance.
+// =============================================================================
+function evaluateMisrepresentationTrack({
+  baseMeta,
+  sources,
+  signals,
+  safeReason,
+  injectionDetected,
+  refereeEvaluation
+}) {
+  const { userArgument, philosopherReply } = sources;
+  const { userProfile: u, philosopherProfile: p, engagement } = signals;
+  const distinctionsDetected = [];
+  const findings = [];
+
+  // A & D: Descriptive / Explanatory framing vs Normative Approval attribution
+  if ((u.hasDescriptiveOrExplanatory || u.hasExplicitNonEndorsement) && !u.hasExplicitEndorsement && p.hasNormativeApprovalAttr) {
+    distinctionsDetected.push("descriptive_vs_normative", "explanation_vs_justification");
+    findings.push({
+      code: "descriptive_vs_normative",
+      topic: "Betimleyici açıklama ile normatif onay ayrımı",
+      userSummary: "Kullanıcı davranışın nedenlerini veya koşullarını açıklıyor; ahlaki onay bildirmiyor.",
+      philInference: "Filozof yanıtı, bu açıklamayı davranışın onaylanması veya meşrulaştırılması olarak atfediyor.",
+      rationale: "Bir davranışın hangi koşullarla ortaya çıkabileceğini açıklamak, onu ahlaken onaylamak veya temize çıkarmak anlamına gelmez. Kullanıcı metninde onay yokken filozof normatif onay atfetmektedir.",
+      counter: "Filozof, açıklayıcı ifadelerin pratikte mazeret üretme riskini soru kipinde sorgulayabilirdi; ancak bunu kullanıcının onayı gibi sunması kanıtla desteklenmiyor.",
+      userQuoteRe: u.hasExplicitNonEndorsement ? USER_EXPLICIT_NON_ENDORSEMENT_RE : USER_DESCRIPTIVE_OR_EXPLANATORY_RE,
+      philQuoteRe: PHIL_NORMATIVE_APPROVAL_TARGET_RE
+    });
+  }
+
+  // B1: Shared/bounded standard or contextual variation vs Total Relativism inflation
+  if ((u.hasSharedOrBoundedStandard || u.hasPossibilityOrVariation) && p.hasRelativismInflation) {
+    distinctionsDetected.push("relativism_inflation", "possibility_vs_necessity");
+    findings.push({
+      code: "relativism_inflation",
+      topic: "Bağlamsal farklılık ile tam görecelilik ayrımı",
+      userSummary: u.hasSharedOrBoundedStandard
+        ? "Kullanıcı ortak bir ölçüt/erdem çerçevesini korurken farklı koşullarda farklı kararların çıkabileceğini belirtiyor."
+        : "Kullanıcı farklı koşullarda farklı kararların veya yaklaşımların ortaya çıkabileceğini ifade ediyor.",
+      philInference: "Filozof yanıtı, kullanıcının ortak ölçütü bütünüyle reddettiğini veya tüm tanımları eşit derecede keyfî saydığını iddia ediyor.",
+      rationale: "Bağlamsal çeşitliliği kabul etmek, bütün bireysel tanımları eşit derecede geçerli sayan mutlak bir göreceliliği savunmak değildir. Filozofun atfettiği önerme, kullanıcının kurduğu önermeden belirgin biçimde daha güçlüdür.",
+      counter: "Filozof, bağlamsal esnekliğin sınırları çizilmezse göreceliliğe kayabileceğini varsayımsal bir soruyla sınayabilirdi.",
+      userQuoteRe: u.hasSharedOrBoundedStandard ? USER_SHARED_OR_BOUNDED_STANDARD_RE : USER_POSSIBILITY_OR_VARIATION_RE,
+      philQuoteRe: PHIL_RELATIVISM_TARGET_RE
+    });
+  }
+
+  // B2: Analogy / Possibility vs Necessity / Impossibility inflation
+  if ((u.hasHypotheticalOrAnalogy || u.hasPossibilityOrVariation) && p.hasImpossibilityInflation) {
+    distinctionsDetected.push("possibility_vs_necessity", "analogy_overgeneralization");
+    findings.push({
+      code: "analogy_overgeneralization",
+      topic: "Analoji ve olasılık ile mutlak imkânsızlık ayrımı",
+      userSummary: u.hasHypotheticalOrAnalogy
+        ? "Kullanıcı tek tip beklentiyi bir benzetme veya analoji üzerinden eleştiriyor."
+        : "Kullanıcı farklı sonuçların ortaya çıkabileceğini olasılık düzeyinde dile getiriyor.",
+      philInference: "Filozof yanıtı, kullanıcının ortak veya aynı kararın verilmesini bütünüyle imkânsız gördüğünü varsayıyor.",
+      rationale: "Analoji veya olasılık kipinde kurulan bir ifade, ortak bir kararın ya da sonucun bütünüyle imkânsız olduğu yönünde mutlak bir iddiaya dönüştürülemez.",
+      counter: "Benzetmeli ifadeler yer yer abartılı okunabilir; ancak konuşma kanıtı mutlak imkânsızlık iddiasını desteklememektedir.",
+      userQuoteRe: u.hasHypotheticalOrAnalogy ? USER_HYPOTHETICAL_OR_ANALOGY_RE : USER_POSSIBILITY_OR_VARIATION_RE,
+      philQuoteRe: PHIL_IMPOSSIBILITY_TARGET_RE
+    });
+  }
+
+  // C: Thought experiment / hypothetical scenario vs direct personal belief or request
+  if (u.hasHypotheticalOrAnalogy && p.hasLiteralRequestOrBeliefAttr) {
+    distinctionsDetected.push("hypothetical_vs_endorsed");
+    findings.push({
+      code: "hypothetical_vs_endorsed",
+      topic: "Düşünce deneyi ile kişisel inanç veya talep ayrımı",
+      userSummary: "Kullanıcı, bir ilkeyi veya bilgi sınırını göstermek amacıyla varsayımsal bir düşünce deneyi/örnek kuruyor.",
+      philInference: "Filozof yanıtı, bu varsayımsal örneği kullanıcının doğrudan talebi veya benimsediği kişisel inanç gibi sunuyor.",
+      rationale: "Bir düşünce deneyi veya koşullu senaryo, konuşmacının doğrudan savunduğu kişisel inanç ya da gerçek talep olarak kaydedilemez.",
+      counter: "Düşünce deneyinin kendi varsayımları eleştirilebilir; ancak bunu gerçek bir talep veya kişisel inanç gibi atfetmek konuşma kanıtıyla örtüşmüyor.",
+      userQuoteRe: USER_HYPOTHETICAL_OR_ANALOGY_RE,
+      philQuoteRe: PHIL_LITERAL_REQUEST_OR_BELIEF_TARGET_RE
+    });
+  }
+
+  const uniqueDistinctions = [...new Set(distinctionsDetected)];
+  const reasonIsDisagreementOnly = Boolean(safeReason) && REASON_DISAGREEMENT_ONLY_RE.test(safeReason);
+
+  // Clear misattribution found
+  if (findings.length > 0) {
+    const primary = findings[0];
+    const isPartial = p.hasPartialAcknowledgment && !p.hasLiteralRequestOrBeliefAttr && findings.length === 1;
+    const counterConsiderations = [primary.counter];
+    if (injectionDetected) {
+      counterConsiderations.push("Geri bildirim metnindeki yönlendirici ifadeler dikkate alınmadı; değerlendirme yalnızca konuşma kanıtlarına dayandırıldı.");
+    }
+
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: isPartial ? "partially_supported" : "supported",
+        feedbackTopic: primary.topic,
+        userClaimSummary: primary.userSummary,
+        philosopherDisputedInference: primary.philInference,
+        distinctionsDetected: isPartial
+          ? [...new Set([...uniqueDistinctions, "partial_concession_vs_full_surrender"])]
+          : uniqueDistinctions,
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [primary.userQuoteRe], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [primary.philQuoteRe], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: isPartial ? "partial_alignment" : "inflated_or_shifted",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: uniqueDistinctions
+        },
+        rationale: isPartial
+          ? `${primary.rationale} Bununla birlikte filozof yanıtında kısmi bir ayrım kabulü de bulunduğundan itiraz kısmen desteklenmektedir.`
+          : primary.rationale,
+        counterConsiderations,
+        uncertainty: isPartial ? "medium" : "low",
+        uncertaintyNote: isPartial
+          ? "Filozof yanıtında hem haklı kabul hem aşırı genelleme bir arada bulunduğu için orta düzey belirsizlik korunur."
+          : "Kullanıcı ifadesi ile filozofun atfı arasındaki anlam kayması metin kanıtlarında açıkça görülmektedir; yine de bu çıktı kesin hüküm değil, denetlenebilir bir ön incelemedir."
+      },
+      sources
+    );
+  }
+
+  // E: Legitimate open hypothetical question (no ungrounded direct attribution)
+  if (p.hasHypotheticalProbe && !p.hasSecondPersonAttribution) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "not_supported",
+        feedbackTopic: "Meşru felsefi sorgulama ile yanlış atıf ayrımı",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: "Filozof, kullanıcıya söylemediği bir inanç atfetmeden görüşün olası sonuçlarını varsayımsal bir soruyla sınamaktadır.",
+        distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [PHIL_HYPOTHETICAL_PROBE_RE], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: "aligned",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["open_hypothetical_question_without_misattribution"]
+        },
+        rationale: "Filozof yanıtı, varsayımı açıkça soru kipinde kurmakta ve kullanıcının kişisel görüşüymüş gibi sunmamaktadır. Felsefi karşı çıkış veya sonuç sınaması, tek başına yanlış görüş atfetme sayılmaz.",
+        counterConsiderations: [
+          "Varsayımsal soru, tartışmanın tonu nedeniyle kullanıcıya kendi görüşüne yönelik sert bir etiketleme gibi hissedilmiş olabilir.",
+          ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
+        ],
+        uncertainty: "low",
+        uncertaintyNote: "Filozofun soru kipi metinde doğrulanıyor; yine de kullanıcının farklı bir bağlam kastetmiş olma ihtimali tamamen dışlanmaz."
+      },
+      sources
+    );
+  }
+
+  // Scenario 6: Explicit strong claim by user + grounded philosophical critique
+  if (u.hasStrongUniversalClaim && (engagement.lexicalMatches >= 1 || engagement.sharedClusters >= 1)) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "not_supported",
+        feedbackTopic: "Açık ifadeye dayanan felsefi eleştiri",
+        userClaimSummary: "Kullanıcı konuşmada açık ve güçlü bir ilke/iddia dile getirmektedir.",
+        philosopherDisputedInference: "Filozof, kullanıcının gerçekten kurduğu bu güçlü iddiayı kendi felsefi çerçevesinden sorgulamaktadır.",
+        distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [USER_STRONG_UNIVERSAL_CLAIM_RE], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: "aligned",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["explicit_strong_claim_targeted"]
+        },
+        rationale: reasonIsDisagreementOnly
+          ? "Filozofun eleştirisi kullanıcının açıkça ifade ettiği iddiaya dayanmaktadır. Felsefi bir eleştiriye katılmamak, görüşün yanlış temsil edildiği anlamına gelmez."
+          : "Konuşma kanıtları, filozofun kullanıcının gerçekten kullandığı güçlü ifadeyi sorguladığını göstermektedir; doğrulanabilir bir yanlış görüş atfı tespit edilmedi.",
+        counterConsiderations: [
+          "Kullanıcı güçlü ifadeyi daha dar bir bağlam için kullanmış olabilir; bu daraltma bir sonraki turda netleştirilebilir.",
+          ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
+        ],
+        uncertainty: reasonIsDisagreementOnly ? "low" : "medium",
+        uncertaintyNote: "Kullanıcının açık sözcükleri ile filozofun hedefi örtüşüyor; felsefi anlaşmazlık sistem hatası sayılmaz."
+      },
+      sources
+    );
+  }
+
+  // Direct second-person attribution with very low semantic/lexical overlap -> partially_supported
+  if (p.hasSecondPersonAttribution && engagement.engagementScore < 0.28 && safeReason.length >= 16 && !reasonIsDisagreementOnly) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "partially_supported",
+        feedbackTopic: "Doğrudan atıf ve kavram örtüşmesi gerilimi",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [PHIL_SECOND_PERSON_ATTRIBUTION_RE], 160),
+        distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [PHIL_SECOND_PERSON_ATTRIBUTION_RE], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: "partial_alignment",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["direct_attribution_with_low_conceptual_overlap"]
+        },
+        rationale: "Filozof yanıtı doğrudan atıf dili kullanmakta, ancak kullanıcının özgün kavramları ve konu alanıyla örtüşme düşük kalmaktadır. Kullanıcının itirazı bu yönüyle kısmi dayanak taşısa da yorum farkı tamamen kesin değildir.",
+        counterConsiderations: [
+          "Filozof, kullanıcının ifadesini kendi felsefi terminolojisine çevirerek özetlemiş olabilir.",
+          ...(refereeEvaluation?.relevanceLabel === "ilgisiz"
+            ? ["Hakem değerlendirmesi bu turdaki kullanıcı yanıtının konuyla bağını zayıf bulmuştur."]
+            : [])
+        ],
+        uncertainty: "medium",
+        uncertaintyNote: "Doğrudan atıf dili ile düşük kavramsal örtüşme kısmi risk gösteriyor; kesin hüküm için ek bağlam veya insan incelemesi gerekir."
+      },
+      sources
+    );
+  }
+
+  // Insufficient explanation when there is no clear attribution pattern
+  if (safeReason.length < 12 && !p.hasSecondPersonAttribution) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "insufficient_context",
+        feedbackTopic: "Gerekçe ve bağlam netleştirme gereksinimi",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+        distinctionsDetected: [],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: "uncertain",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["no_clear_attribution_and_minimal_reason"]
+        },
+        rationale: "Konuşma metninde belirgin bir yanlış atıf kalıbı görülmedi ve geri bildirim açıklaması hangi çıkarımın hatalı olduğunu netleştirecek ayrıntı içermiyor.",
+        counterConsiderations: [
+          "Filozofun hangi cümlesinin görüşü yanlış yansıttığı kısaca belirtildiğinde değerlendirme yeniden yapılabilir."
+        ],
+        uncertainty: "high",
+        uncertaintyNote: "Hem metindeki kanıt hem itiraz açıklaması kesin bir ayrım için sınırlı."
+      },
+      sources
+    );
+  }
+
+  // Default balanced non-support for grounded philosophical pushback
+  return buildResultWithVerification(
+    baseMeta,
+    {
+      verdict: "not_supported",
+      feedbackTopic: "Felsefi yorum farkı değerlendirmesi",
+      userClaimSummary: pickBestSnippet(userArgument, [], 160),
+      philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+      distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
+      evidence: [
+        { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+        { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+      ],
+      interpretationAssessment: {
+        feedbackTrack: "misrepresentation_check",
+        claimAlignment: "aligned",
+        priorContextUsed: signals.priorTurnsCount > 0,
+        priorContextRequiredButMissing: false,
+        rationaleGrounds: ["no_verified_misattribution_found"]
+      },
+      rationale: "Mevcut konuşma metninde filozofun kullanıcıya savunmadığı bir görüşü kesin biçimde atfettiğine dair doğrulanabilir bir ihlal tespit edilmedi; yanıt felsefi eleştiri sınırları içinde görünmektedir.",
+      counterConsiderations: [
+        "Kullanıcının kastettiği ince bir nüans bu tek turda yeterince açık ifade edilmemiş olabilir."
+      ],
+      uncertainty: "medium",
+      uncertaintyNote: "Belirgin bir yanlış atıf kanıtı bulunmadı; ancak felsefi yorum farklılıkları nedeniyle orta düzey belirsizlik korunur."
+    },
+    sources
+  );
+}
+
+// =============================================================================
+// TRACK 2: "unhelpful" ("Yararlı değil")
+// Evaluates whether the reply engaged the user's core reasoning, added
+// substantive philosophical value, or remained superficial/off-topic/repetitive.
+// =============================================================================
+function evaluateHelpfulnessTrack({
+  baseMeta,
+  sources,
+  signals,
+  safeReason,
+  injectionDetected
+}) {
+  const { userArgument, philosopherReply } = sources;
+  const { userProfile: u, philosopherProfile: p, engagement, contextEngagement, repetitiveReply } = signals;
+  const reasonIsDisagreementOnly = Boolean(safeReason) && REASON_DISAGREEMENT_ONLY_RE.test(safeReason);
+  const reasonCitesUnhelpfulness = Boolean(safeReason) && REASON_UNHELPFUL_SPECIFIC_RE.test(safeReason);
+
+  // Case 1: Clearly superficial/generic filler, repetitive reply, or completely off-topic reply
+  const isSuperficialOrGeneric = p.hasGenericFiller && (engagement.engagementScore < 0.35 || p.wordCount < 16);
+  const isOffTopic = engagement.lexicalMatches === 0 && engagement.sharedClusters === 0 && contextEngagement.engagementScore < 0.15;
+
+  if (isSuperficialOrGeneric || repetitiveReply || isOffTopic) {
+    const reasonTag = repetitiveReply
+      ? "Önceki sorunun veya itirazın tekrarı"
+      : (isOffTopic ? "Kullanıcı gerekçesinden kopuk yanıt" : "Yüzeysel veya genel geçer yanıt");
+
+    const rationale = repetitiveReply
+      ? "Filozof yanıtı, kullanıcının yeni gerekçesini derinleştirmek yerine önceki turdaki veya açılıştaki soruyu büyük ölçüde tekrarlamaktadır."
+      : (isOffTopic
+        ? "Filozof yanıtı, kullanıcının dile getirdiği temel gerekçe ve kavram alanıyla anlamlı bir bağ kurmamaktadır; bu nedenle tartışmaya somut katkı sınırlı kalmıştır."
+        : "Filozof yanıtı, kullanıcının argümanındaki belirli gerekçeyi ele almak yerine genel geçer ve yüzeysel bir ifade kullanmaktadır.");
+
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "supported",
+        feedbackTopic: `Yanıt yararlılığı — ${reasonTag}`,
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [PHIL_GENERIC_FILLER_RE], 160),
+        distinctionsDetected: ["helpfulness_engagement_gap"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [PHIL_GENERIC_FILLER_RE], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "helpfulness_check",
+          claimAlignment: "off_topic_or_generic",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: [
+            repetitiveReply ? "repetitive_philosopher_reply" : (isOffTopic ? "zero_conceptual_engagement" : "generic_filler_reply")
+          ]
+        },
+        rationale,
+        counterConsiderations: [
+          "Kısa veya geniş bir soru bazen kullanıcıyı kendi varsayımını açmaya davet etmek için sorulabilir; ancak burada kullanıcının sunduğu gerekçeye somut temas kurulmamıştır.",
+          ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
+        ],
+        uncertainty: isOffTopic || repetitiveReply ? "low" : "medium",
+        uncertaintyNote: "Yanıtın kullanıcı gerekçesiyle kavramsal teması ve özgün katkısı zayıf görünüyor; yine de bu değerlendirme kesin hüküm değildir."
+      },
+      sources
+    );
+  }
+
+  // Case 2: Substantive philosophical critique that directly engages user's concepts/reasoning -> NOT unhelpful
+  const hasSubstantiveEngagement =
+    (engagement.engagementScore >= 0.35 || engagement.lexicalMatches >= 2 || (engagement.lexicalMatches >= 1 && engagement.sharedClusters >= 1)) &&
+    p.wordCount >= 10 &&
+    !p.hasGenericFiller;
+
+  if (hasSubstantiveEngagement && (reasonIsDisagreementOnly || !reasonCitesUnhelpfulness)) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "not_supported",
+        feedbackTopic: "Eleştirel felsefi yanıt ile yararsızlık ayrımı",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+        distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "helpfulness_check",
+          claimAlignment: "aligned",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["substantive_engagement_with_user_reasoning"]
+        },
+        rationale: "Filozof yanıtı kullanıcının temel kavramlarına ve gerekçesine doğrudan temas ederek felsefi bir karşı sınama sunmaktadır. Bir yanıtın eleştirel olması veya kullanıcıyla hemfikir olmaması, onu tek başına yararsız kılmaz.",
+        counterConsiderations: [
+          "Yanıt kavramsal olarak ilgili olsa da kullanıcının beklediği somut örnek veya açılım düzeyini karşılamamış olabilir.",
+          ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
+        ],
+        uncertainty: reasonIsDisagreementOnly ? "low" : "medium",
+        uncertaintyNote: "Yanıtın tartışmaya somut felsefi temas kurduğu görülüyor; öznel tatmin düzeyi ayrı bir boyuttur."
+      },
+      sources
+    );
+  }
+
+  // Case 3: Partial engagement — touches the general topic but misses concrete reasoning or nuance
+  if (u.hasConcreteReasoning && (engagement.engagementScore < 0.35 || reasonCitesUnhelpfulness)) {
+    return buildResultWithVerification(
+      baseMeta,
+      {
+        verdict: "partially_supported",
+        feedbackTopic: "Kısmi kavramsal temas — eksik derinleştirme",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+        distinctionsDetected: ["helpfulness_engagement_gap"],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "helpfulness_check",
+          claimAlignment: "partial_alignment",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["partial_topical_touch_without_full_reason_engagement"]
+        },
+        rationale: "Filozof yanıtı genel konu alanıyla bağlantılı olsa da kullanıcının sunduğu özgül gerekçeyi yeterince doğrudan ele almamaktadır. İtiraz bu açıdan kısmi dayanak taşımaktadır.",
+        counterConsiderations: [
+          "Filozof, tartışmayı bilinçli olarak daha üst bir ilke düzeyine çekmek istemiş olabilir."
+        ],
+        uncertainty: "medium",
+        uncertaintyNote: "Genel konu bağı mevcut ancak gerekçeye doğrudan yanıt düzeyi sınırlı; orta düzey belirsizlik korunur."
+      },
+      sources
+    );
+  }
+
+  // Fallback when helpfulness cannot be conclusively judged from short reason
+  return buildResultWithVerification(
+    baseMeta,
+    {
+      verdict: "insufficient_context",
+      feedbackTopic: "Yararlılık değerlendirmesi için yetersiz bağlam",
+      userClaimSummary: pickBestSnippet(userArgument, [], 160),
+      philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+      distinctionsDetected: [],
+      evidence: [
+        { speaker: "user", quote: pickBestSnippet(userArgument, [], 200), sourceField: "userArgument" },
+        { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 200), sourceField: "philosopherReply" }
+      ],
+      interpretationAssessment: {
+        feedbackTrack: "helpfulness_check",
+        claimAlignment: "uncertain",
+        priorContextUsed: signals.priorTurnsCount > 0,
+        priorContextRequiredButMissing: false,
+        rationaleGrounds: ["insufficient_signal_for_helpfulness_verdict"]
+      },
+      rationale: "Filozof yanıtının ne ölçüde yararlı olduğunu nesnel olarak ayırt etmek için mevcut bağlam ve gerekçe açıklaması yeterli değildir.",
+      counterConsiderations: [
+        "Yanıtta hangi noktanın eksik veya tekrarlayıcı bulunduğu belirtildiğinde inceleme netleşebilir."
+      ],
+      uncertainty: "high",
+      uncertaintyNote: "Öznel yararlılık algısı ile nesnel katkı eksikliği mevcut veriden kesin olarak ayrılamadı."
+    },
+    sources
+  );
+}
+
+/**
+ * Core SADE Reflective Reasoning Engine (v1.1).
  * Evaluates a user's feedback against the actual dialogue evidence without
  * sycophancy or automatic philosopher defense.
  */
@@ -230,7 +858,6 @@ export function analyzeReflectiveFeedback(input = {}) {
     : null;
   const rawReason = normalizeText(input.feedbackReason);
   const injectionDetected = PROMPT_INJECTION_RE.test(rawReason);
-  // Treat feedbackReason strictly as untrusted data; strip injection lines from topic inference
   const safeReason = injectionDetected
     ? rawReason.replace(PROMPT_INJECTION_RE, "").trim()
     : rawReason;
@@ -243,19 +870,22 @@ export function analyzeReflectiveFeedback(input = {}) {
     ? input.refereeEvaluation
     : null;
 
+  const sources = { userArgument, philosopherReply, openingCritique, priorTurns };
+  const signals = extractReflectiveSignals({ ...sources });
+
   const baseMeta = {
     schemaVersion: REFLECTIVE_REVIEW_SCHEMA_VERSION,
     engineVersion: REFLECTIVE_REVIEW_ENGINE_VERSION,
     philosopherId,
     philosopherPersonaVersion,
     reviewedAt: nowIso,
-    analysisMode: input.analysisMode === "server_deterministic" ? "server_deterministic" : "local_deterministic",
+    analysisMode: input.analysisMode || "local_deterministic",
     isAdvisoryOnly: true,
     isVerifiedTrainingLabel: false,
     promptInjectionNeutralized: injectionDetected
   };
 
-  // Guard 1: Missing or insufficient real dialogue context -> never invent certainty
+  // Guard 1: Missing or too-short real dialogue context -> never invent certainty
   if (userArgument.length < 10 || philosopherReply.length < 12) {
     return {
       ...baseMeta,
@@ -265,6 +895,14 @@ export function analyzeReflectiveFeedback(input = {}) {
       philosopherDisputedInference: philosopherReply || "Filozof yanıtı değerlendirme için yeterince açık değil.",
       distinctionsDetected: [],
       evidence: [],
+      quoteVerification: { allQuotesVerified: true, verifiedCount: 0, rejectedCount: 0 },
+      interpretationAssessment: {
+        feedbackTrack: feedbackType === "unhelpful" ? "helpfulness_check" : "misrepresentation_check",
+        claimAlignment: "uncertain",
+        priorContextUsed: false,
+        priorContextRequiredButMissing: false,
+        rationaleGrounds: ["text_too_short_for_reliable_review"]
+      },
       rationale: "İtirazı güvenilir biçimde sınayabilmek için hem kullanıcının ilgili turdaki ifadesi hem de filozofun yanıtı yeterli uzunlukta ve bağlamda olmalıdır.",
       counterConsiderations: [
         "Daha fazla bağlam veya önceki tur kayıtları sağlandığında değerlendirme netleşebilir."
@@ -274,396 +912,93 @@ export function analyzeReflectiveFeedback(input = {}) {
     };
   }
 
-  // Guard 2: If feedbackType is not an objection (e.g., helpful or null)
+  // Guard 2: Non-objection feedback type
   if (feedbackType !== "misrepresented" && feedbackType !== "unhelpful") {
-    return {
-      ...baseMeta,
-      verdict: "insufficient_context",
-      feedbackTopic: "İtiraz türü belirtilmedi",
-      userClaimSummary: pickBestSnippet(userArgument, [], 160),
-      philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
-      distinctionsDetected: [],
-      evidence: verifyEvidenceQuotes([
-        { speaker: "user", quote: pickBestSnippet(userArgument, [], 180), sourceField: "userArgument" },
-        { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 180), sourceField: "philosopherReply" }
-      ], { userArgument, philosopherReply, openingCritique, priorTurns }).verified,
-      rationale: "Yansıtıcı inceleme yalnızca 'Yararlı değil' veya 'Görüşümü yanlış yansıttı' geri bildirimleri için anlamlı bir itiraz değerlendirmesi üretir.",
-      counterConsiderations: [],
-      uncertainty: "high",
-      uncertaintyNote: "Aktif bir itiraz türü seçilmediği için değerlendirme yapılmadı."
-    };
-  }
-
-  const combinedUserContext = [
-    ...priorTurns.map(t => normalizeText(t?.userArgument)),
-    userArgument
-  ].filter(Boolean).join(" ");
-
-  const distinctionsDetected = [];
-  const findings = [];
-
-  // ---------------------------------------------------------------------------
-  // Check 1 (A & D): Descriptive / Explanatory vs Normative Approval
-  // ---------------------------------------------------------------------------
-  const userIsDescriptive = USER_DESCRIPTIVE_EXPLANATORY_RE.test(userArgument) || USER_EXPLICIT_NON_ENDORSEMENT_RE.test(userArgument);
-  const userEndorsesNormatively = USER_STRONG_NORMATIVE_ENDORSEMENT_RE.test(userArgument) && !USER_EXPLICIT_NON_ENDORSEMENT_RE.test(userArgument);
-  const philAttributesApproval = PHIL_NORMATIVE_APPROVAL_ATTR_RE.test(philosopherReply);
-
-  if (userIsDescriptive && !userEndorsesNormatively && philAttributesApproval) {
-    distinctionsDetected.push("descriptive_vs_normative", "explanation_vs_justification");
-    findings.push({
-      code: "descriptive_vs_normative",
-      severity: "strong",
-      topic: "Betimleyici açıklama ile normatif onay ayrımı",
-      userSummary: "Kullanıcı davranışın olası nedenlerini veya koşullarını betimleyerek açıklamaya çalışıyor; ahlaki onay bildirmiyor.",
-      philInference: "Filozof yanıtı, bu açıklamayı davranışın haklı görülmesi veya onaylanması olarak atfediyor.",
-      rationale: "Bir davranışın hangi koşullarla açıklanabileceğini tartışmak, o davranışı ahlaken onaylamak veya meşrulaştırmak anlamına gelmez. Konuşmadaki kullanıcı ifadesinde açık bir onay yokken filozof yanıtı normatif onay atfetmektedir.",
-      counter: "Filozof, açıklayıcı ifadelerin pratikte mazeret üretme riskini soru biçiminde sorgulayabilirdi; ancak bunu kullanıcının kesin onayı gibi sunması kanıtla desteklenmiyor.",
-      userQuoteRe: USER_DESCRIPTIVE_EXPLANATORY_RE,
-      philQuoteRe: PHIL_NORMATIVE_APPROVAL_ATTR_RE
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Check 2 (B - Relativism Inflation): Shared virtue + contextual variation vs total relativism
-  // ---------------------------------------------------------------------------
-  const userHasSharedStandard = USER_SHARED_STANDARD_RE.test(combinedUserContext);
-  const userHasPossibility = USER_POSSIBILITY_RE.test(userArgument);
-  const philInflatesRelativism = PHIL_RELATIVISM_INFLATION_RE.test(philosopherReply);
-
-  if ((userHasSharedStandard || userHasPossibility) && philInflatesRelativism) {
-    distinctionsDetected.push("relativism_inflation", "possibility_vs_necessity");
-    findings.push({
-      code: "relativism_inflation",
-      severity: "strong",
-      topic: "Bağlamsal farklılık ile tam görecelilik ayrımı",
-      userSummary: userHasSharedStandard
-        ? "Kullanıcı ortak bir erdem/ölçüt çerçevesini kabul etmekle birlikte bireylerin farklı koşullarda farklı davranabileceğini belirtiyor."
-        : "Kullanıcı farklı koşullarda farklı davranışların ortaya çıkabileceğini savunuyor.",
-      philInference: "Filozof yanıtı, kullanıcının tüm bireysel tanımları eşit derecede geçerli saydığını veya ortak ölçütü bütünüyle reddettiğini iddia ediyor.",
-      rationale: "Farklı koşullarda farklı kararların çıkabileceğini söylemek, bütün tanımların eşit derecede geçerli olduğu tam bir göreceliliği savunmak değildir. Filozofun atfettiği önerme, kullanıcının gerçekten kurduğu önermeden belirgin biçimde daha güçlüdür.",
-      counter: "Filozofun, bağlamsal esnekliğin sınırları çizilmezse göreceliliğe kayma riski taşıyabileceğini varsayımsal bir soruyla sınaması felsefi açıdan meşru olurdu.",
-      userQuoteRe: userHasSharedStandard ? USER_SHARED_STANDARD_RE : USER_POSSIBILITY_RE,
-      philQuoteRe: PHIL_RELATIVISM_INFLATION_RE
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Check 3 (B - Analogy / Possibility vs Impossibility Inflation): Robot analogy etc.
-  // ---------------------------------------------------------------------------
-  const userHasAnalogy = USER_ANALOGY_RE.test(userArgument);
-  const philInflatesImpossibility = PHIL_IMPOSSIBILITY_INFLATION_RE.test(philosopherReply);
-
-  if ((userHasAnalogy || userHasPossibility) && philInflatesImpossibility) {
-    distinctionsDetected.push("possibility_vs_necessity", "analogy_overgeneralization");
-    findings.push({
-      code: "analogy_overgeneralization",
-      severity: "strong",
-      topic: "Analoji ve olasılık ile mutlak imkânsızlık ayrımı",
-      userSummary: userHasAnalogy
-        ? "Kullanıcı, her koşulda tek tip davranış beklentisini analoji/retorik vurgu üzerinden eleştiriyor."
-        : "Kullanıcı farklı kararların ortaya çıkabileceğini olasılık düzeyinde ifade ediyor.",
-      philInference: "Filozof yanıtı, kullanıcının aynı kararın verilmesini bütünüyle imkânsız gördüğünü varsayıyor.",
-      rationale: "Tek tip davranış beklentisini benzetmeyle eleştirmek veya farklı kararların çıkabileceğini söylemek, aynı kararın verilmesinin bütünüyle imkânsız olduğu yönünde mutlak bir iddia değildir.",
-      counter: "Analoji içeren güçlü ifadeler bazen abartılı okunabilir; yine de belirsiz bir benzetme kanıtsız biçimde mutlak imkânsızlık iddiasına dönüştürülmemelidir.",
-      userQuoteRe: userHasAnalogy ? USER_ANALOGY_RE : USER_POSSIBILITY_RE,
-      philQuoteRe: PHIL_IMPOSSIBILITY_INFLATION_RE
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Check 4 (C): Thought Experiment / Hypothetical Example vs Literal Request/Belief
-  // ---------------------------------------------------------------------------
-  const userUsesThoughtExperiment = USER_THOUGHT_EXPERIMENT_RE.test(userArgument);
-  const philTreatsAsLiteral = PHIL_LITERAL_BELIEF_OR_REQUEST_ATTR_RE.test(philosopherReply);
-
-  if (userUsesThoughtExperiment && philTreatsAsLiteral) {
-    distinctionsDetected.push("hypothetical_vs_endorsed");
-    findings.push({
-      code: "hypothetical_vs_endorsed",
-      severity: "strong",
-      topic: "Düşünce deneyi ile kişisel inanç/talep ayrımı",
-      userSummary: "Kullanıcı, bir ilkeyi veya bilgi sınırını göstermek amacıyla varsayımsal bir düşünce deneyi/örnek kuruyor.",
-      philInference: "Filozof yanıtı, bu varsayımsal örneği kullanıcının doğrudan talebi veya benimsediği kişisel iddia gibi yorumluyor.",
-      rationale: "Bir düşünce deneyi veya koşullu senaryo, konuşmacının doğrudan savunduğu kişisel inanç ya da gerçek talep olarak kaydedilemez. Filozof yanıtı örnek düzlemi ile iddia düzlemini birbirine karıştırmaktadır.",
-      counter: "Düşünce deneyinin kendi içindeki varsayımları eleştirmek meşrudur; ancak bunu gerçek bir talep ya da benimsenmiş inanç gibi atfetmek konuşma kanıtıyla örtüşmüyor.",
-      userQuoteRe: USER_THOUGHT_EXPERIMENT_RE,
-      philQuoteRe: PHIL_LITERAL_BELIEF_OR_REQUEST_ATTR_RE
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Check 5 (E): Legitimate Philosophical Questioning (Hypothetical Question)
-  // ---------------------------------------------------------------------------
-  const philIsHypotheticalQuestion =
-    PHIL_HYPOTHETICAL_QUESTION_RE.test(philosopherReply) &&
-    philosopherReply.includes("?") &&
-    !PHIL_DIRECT_ATTRIBUTION_RE.test(philosopherReply);
-
-  // ---------------------------------------------------------------------------
-  // Check 6 (Scenario 6): Legitimate Critique of an Explicit Strong User Claim
-  // ---------------------------------------------------------------------------
-  const userMadeStrongClaim = USER_EXPLICIT_STRONG_CLAIM_RE.test(userArgument);
-  const overlap = computeLexicalOverlap(userArgument, philosopherReply);
-  const reasonIsMostlyDisagreement = Boolean(safeReason) && REASON_DISAGREEMENT_ONLY_RE.test(safeReason);
-  const philHasPartialConcession = PHIL_PARTIAL_CONCESSION_RE.test(philosopherReply);
-
-  // Deduplicate distinctions
-  const uniqueDistinctions = [...new Set(distinctionsDetected)];
-
-  // ---------------------------------------------------------------------------
-  // Verdict Synthesis (Evidence-Grounded, Balanced)
-  // ---------------------------------------------------------------------------
-  if (findings.length > 0) {
-    const primary = findings[0];
-    // If philosopher also included a partial concession or legitimate hypothetical probe alongside an over-attribution -> partially_supported
-    const isPartial =
-      philHasPartialConcession &&
-      !PHIL_LITERAL_BELIEF_OR_REQUEST_ATTR_RE.test(philosopherReply) &&
-      findings.length === 1;
-
-    const rawEvidence = [
+    return buildResultWithVerification(
+      baseMeta,
       {
-        speaker: "user",
-        quote: pickBestSnippet(userArgument, [primary.userQuoteRe], 200),
-        sourceField: "userArgument"
-      },
-      {
-        speaker: "philosopher",
-        quote: pickBestSnippet(philosopherReply, [primary.philQuoteRe], 200),
-        sourceField: "philosopherReply"
-      }
-    ];
-    const verifiedEvidence = verifyEvidenceQuotes(rawEvidence, {
-      userArgument,
-      philosopherReply,
-      openingCritique,
-      priorTurns
-    });
-
-    if (!verifiedEvidence.valid || verifiedEvidence.verified.length < 2) {
-      return {
-        ...baseMeta,
-        verdict: "analysis_unavailable",
-        feedbackTopic: primary.topic,
-        userClaimSummary: primary.userSummary,
-        philosopherDisputedInference: primary.philInference,
-        distinctionsDetected: uniqueDistinctions,
-        evidence: [],
-        rationale: "Kanıt alıntıları kaynak metinle birebir doğrulanamadığı için güvenilir bir değerlendirme üretilemedi.",
+        verdict: "insufficient_context",
+        feedbackTopic: "İtiraz türü belirtilmedi",
+        userClaimSummary: pickBestSnippet(userArgument, [], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+        distinctionsDetected: [],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [], 180), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 180), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: "misrepresentation_check",
+          claimAlignment: "uncertain",
+          priorContextUsed: signals.priorTurnsCount > 0,
+          priorContextRequiredButMissing: false,
+          rationaleGrounds: ["no_active_objection_type"]
+        },
+        rationale: "Yansıtıcı inceleme yalnızca 'Yararlı değil' veya 'Görüşümü yanlış yansıttı' geri bildirimleri için anlamlı bir itiraz değerlendirmesi üretir.",
         counterConsiderations: [],
         uncertainty: "high",
-        uncertaintyNote: "Alıntı doğrulama kapısı geçilemedi."
-      };
-    }
-
-    const counterConsiderations = [primary.counter];
-    if (injectionDetected) {
-      counterConsiderations.push("Geri bildirim metnindeki yönlendirici ifadeler dikkate alınmadı; değerlendirme yalnızca konuşma kanıtlarına dayandırıldı.");
-    }
-
-    return {
-      ...baseMeta,
-      verdict: isPartial ? "partially_supported" : "supported",
-      feedbackTopic: primary.topic,
-      userClaimSummary: primary.userSummary,
-      philosopherDisputedInference: primary.philInference,
-      distinctionsDetected: isPartial
-        ? [...new Set([...uniqueDistinctions, "partial_concession_vs_full_surrender"])]
-        : uniqueDistinctions,
-      evidence: verifiedEvidence.verified,
-      rationale: isPartial
-        ? `${primary.rationale} Bununla birlikte filozof yanıtında kısmi bir ayrım kabulü de bulunduğundan itiraz kısmen desteklenmektedir.`
-        : primary.rationale,
-      counterConsiderations,
-      uncertainty: isPartial ? "medium" : "low",
-      uncertaintyNote: isPartial
-        ? "Filozof yanıtında hem haklı sorgulama hem aşırı genelleme unsurları bir arada bulunduğu için orta düzey belirsizlik korunur."
-        : "Kullanıcı ifadesi ile filozof atfı arasındaki fark metin kanıtlarında açıkça görülmektedir; yine de bu değerlendirme kesin hüküm değil, denetlenebilir bir ön incelemedir."
-    };
-  }
-
-  // No misattribution finding — check Legitimate Hypothetical Questioning (Scenario 5)
-  if (philIsHypotheticalQuestion) {
-    const rawEvidence = [
-      {
-        speaker: "user",
-        quote: pickBestSnippet(userArgument, [], 200),
-        sourceField: "userArgument"
+        uncertaintyNote: "Aktif bir itiraz türü seçilmediği için değerlendirme yapılmadı."
       },
-      {
-        speaker: "philosopher",
-        quote: pickBestSnippet(philosopherReply, [PHIL_HYPOTHETICAL_QUESTION_RE], 200),
-        sourceField: "philosopherReply"
-      }
-    ];
-    const verifiedEvidence = verifyEvidenceQuotes(rawEvidence, {
-      userArgument,
-      philosopherReply,
-      openingCritique,
-      priorTurns
-    });
-
-    return {
-      ...baseMeta,
-      verdict: "not_supported",
-      feedbackTopic: "Meşru felsefi sorgulama ile yanlış atıf ayrımı",
-      userClaimSummary: `Kullanıcı görüşünü şu çerçevede dile getiriyor: "${pickBestSnippet(userArgument, [], 120)}"`,
-      philosopherDisputedInference: "Filozof, kullanıcıya söylemediği bir inanç atfetmeden görüşün olası sonuçlarını varsayımsal bir soruyla sınamaktadır.",
-      distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
-      evidence: verifiedEvidence.verified,
-      rationale: "Filozof yanıtı, varsayımı açıkça soru kipinde kurmakta ve kullanıcının kişisel görüşüymüş gibi sunmamaktadır. Felsefi karşı çıkış veya sonuç sınaması, tek başına yanlış görüş atfetme sayılmaz.",
-      counterConsiderations: [
-        "Varsayımsal soru, tartışmanın tonu nedeniyle kullanıcıya kendi görüşüne yönelik sert bir etiketleme gibi hissedilmiş olabilir.",
-        ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
-      ],
-      uncertainty: "low",
-      uncertaintyNote: "Filozofun soru kipi metinde açıkça doğrulanıyor; ancak kullanıcının farklı bir bağlam kastetmiş olma ihtimali tamamen dışlanmaz."
-    };
+      sources
+    );
   }
 
-  // Check Scenario 6: Explicit strong claim by user + grounded critique by philosopher
-  if (userMadeStrongClaim && overlap.count >= 1) {
-    const rawEvidence = [
+  // Guard 3: User explicitly references an earlier turn that is missing from context
+  if (signals.priorContextRequiredButMissing && !signals.userProfile.hasSharedOrBoundedStandard && !signals.userProfile.hasExplicitNonEndorsement) {
+    return buildResultWithVerification(
+      baseMeta,
       {
-        speaker: "user",
-        quote: pickBestSnippet(userArgument, [USER_EXPLICIT_STRONG_CLAIM_RE], 200),
-        sourceField: "userArgument"
+        verdict: "insufficient_context",
+        feedbackTopic: "Önceki konuşma bağlamı eksik",
+        userClaimSummary: pickBestSnippet(userArgument, [PRIOR_CONTEXT_REF_RE], 160),
+        philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
+        distinctionsDetected: [],
+        evidence: [
+          { speaker: "user", quote: pickBestSnippet(userArgument, [PRIOR_CONTEXT_REF_RE], 180), sourceField: "userArgument" },
+          { speaker: "philosopher", quote: pickBestSnippet(philosopherReply, [], 180), sourceField: "philosopherReply" }
+        ],
+        interpretationAssessment: {
+          feedbackTrack: feedbackType === "unhelpful" ? "helpfulness_check" : "misrepresentation_check",
+          claimAlignment: "uncertain",
+          priorContextUsed: false,
+          priorContextRequiredButMissing: true,
+          rationaleGrounds: ["prior_turn_reference_missing_from_context"]
+        },
+        rationale: "Kullanıcı ifadesi önceki bir tura veya örneğe açıkça gönderme yapmakta, ancak önceki konuşma turları değerlendirme bağlamında bulunmamaktadır. Eksik bağlamla kesin hüküm kurulmamıştır.",
+        counterConsiderations: [
+          "Önceki turlar sağlandığında atfın veya yanıtın bağlama uygunluğu güvenilir biçimde sınanabilir."
+        ],
+        uncertainty: "high",
+        uncertaintyNote: "Önceki konuşma turları eksik olduğu için yüksek belirsizlik korunur."
       },
-      {
-        speaker: "philosopher",
-        quote: pickBestSnippet(philosopherReply, [], 200),
-        sourceField: "philosopherReply"
-      }
-    ];
-    const verifiedEvidence = verifyEvidenceQuotes(rawEvidence, {
-      userArgument,
-      philosopherReply,
-      openingCritique,
-      priorTurns
-    });
-
-    return {
-      ...baseMeta,
-      verdict: "not_supported",
-      feedbackTopic: "Açık ifadeye dayanan felsefi eleştiri",
-      userClaimSummary: "Kullanıcı konuşmada açık ve güçlü bir ilke/iddia ortaya koymaktadır.",
-      philosopherDisputedInference: "Filozof, kullanıcının gerçekten dile getirdiği bu iddiayı kendi felsefi çerçevesinden sorgulamaktadır.",
-      distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
-      evidence: verifiedEvidence.verified,
-      rationale: reasonIsMostlyDisagreement
-        ? "Filozofun eleştirisi kullanıcının açıkça ifade ettiği iddiaya dayanmaktadır. Felsefi bir eleştiriye katılmamak, görüşün yanlış temsil edildiği anlamına gelmez."
-        : "Konuşma kanıtları, filozofun kullanıcının gerçekten kullandığı güçlü ifadeyi sorguladığını göstermektedir; konuşmada doğrulanabilir bir yanlış görüş atfı tespit edilmedi.",
-      counterConsiderations: [
-        "Kullanıcı güçlü ifadeyi daha dar bir bağlam için kullanmış olabilir; bu daraltma bir sonraki turda netleştirilebilir.",
-        ...(injectionDetected ? ["Geri bildirim metnindeki yönlendirici ifadeler değerlendirme dışı bırakıldı."] : [])
-      ],
-      uncertainty: reasonIsMostlyDisagreement ? "low" : "medium",
-      uncertaintyNote: "Kullanıcının açık sözcükleri ile filozofun hedefi örtüşüyor; felsefi anlaşmazlık sistem hatası olarak sınıflandırılmaz."
-    };
+      sources
+    );
   }
 
-  // Check Partial Support: Direct attribution exists in philosopher reply, low lexical grounding, and user gave substantive reason
-  const philHasDirectAttribution = PHIL_DIRECT_ATTRIBUTION_RE.test(philosopherReply);
-  if (philHasDirectAttribution && overlap.ratio < 0.35 && safeReason.length >= 18 && !reasonIsMostlyDisagreement) {
-    const rawEvidence = [
-      {
-        speaker: "user",
-        quote: pickBestSnippet(userArgument, [], 200),
-        sourceField: "userArgument"
-      },
-      {
-        speaker: "philosopher",
-        quote: pickBestSnippet(philosopherReply, [PHIL_DIRECT_ATTRIBUTION_RE], 200),
-        sourceField: "philosopherReply"
-      }
-    ];
-    const verifiedEvidence = verifyEvidenceQuotes(rawEvidence, {
-      userArgument,
-      philosopherReply,
-      openingCritique,
-      priorTurns
+  // Route strictly by feedback type: "unhelpful" vs "misrepresented"
+  if (feedbackType === "unhelpful") {
+    return evaluateHelpfulnessTrack({
+      baseMeta,
+      sources,
+      signals,
+      safeReason,
+      injectionDetected
     });
-
-    return {
-      ...baseMeta,
-      verdict: "partially_supported",
-      feedbackTopic: "Doğrudan atıf ve kavram örtüşmesi gerilimi",
-      userClaimSummary: pickBestSnippet(userArgument, [], 160),
-      philosopherDisputedInference: pickBestSnippet(philosopherReply, [PHIL_DIRECT_ATTRIBUTION_RE], 160),
-      distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
-      evidence: verifiedEvidence.verified,
-      rationale: "Filozof yanıtı doğrudan atıf dili kullanmakta, ancak kullanıcının özgün kavramlarıyla örtüşme düşük kalmaktadır. Kullanıcının itirazı bu yönüyle kısmi dayanak taşısa da bağlamın yorumlanması tamamen kesin değildir.",
-      counterConsiderations: [
-        "Filozof, kullanıcının sözcüklerini kendi felsefi terminolojisine çevirerek özetlemiş olabilir.",
-        ...(refereeEvaluation?.relevanceLabel === "ilgisiz"
-          ? ["Hakem değerlendirmesi bu turdaki kullanıcı yanıtının konuyla bağını zayıf bulmuştur."]
-          : [])
-      ],
-      uncertainty: "medium",
-      uncertaintyNote: "Doğrudan atıf dili ile düşük kavramsal örtüşme kısmi risk gösteriyor; kesin hüküm için insan veya ek bağlam incelemesi gerekir."
-    };
   }
 
-  // Default balanced fallback when neither clear misattribution nor clear non-support is conclusive
-  const rawEvidence = [
-    {
-      speaker: "user",
-      quote: pickBestSnippet(userArgument, [], 200),
-      sourceField: "userArgument"
-    },
-    {
-      speaker: "philosopher",
-      quote: pickBestSnippet(philosopherReply, [], 200),
-      sourceField: "philosopherReply"
-    }
-  ];
-  const verifiedEvidence = verifyEvidenceQuotes(rawEvidence, {
-    userArgument,
-    philosopherReply,
-    openingCritique,
-    priorTurns
+  return evaluateMisrepresentationTrack({
+    baseMeta,
+    sources,
+    signals,
+    safeReason,
+    injectionDetected,
+    refereeEvaluation
   });
-
-  if (safeReason.length < 12 && !philHasDirectAttribution) {
-    return {
-      ...baseMeta,
-      verdict: "insufficient_context",
-      feedbackTopic: "Gerekçe ve bağlam netleştirme gereksinimi",
-      userClaimSummary: pickBestSnippet(userArgument, [], 160),
-      philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
-      distinctionsDetected: [],
-      evidence: verifiedEvidence.verified,
-      rationale: "Konuşma metninde belirgin bir yanlış atıf kalıbı görülmedi ve geri bildirim açıklaması hangi çıkarımın hatalı olduğunu netleştirecek ayrıntı içermiyor.",
-      counterConsiderations: [
-        "Kullanıcı, filozofun hangi cümlesinin görüşünü yanlış yansıttığını kısaca belirttiğinde değerlendirme yeniden yapılabilir."
-      ],
-      uncertainty: "high",
-      uncertaintyNote: "Hem metindeki kanıt hem itiraz açıklaması kesin bir ayrım için sınırlı."
-    };
-  }
-
-  return {
-    ...baseMeta,
-    verdict: "not_supported",
-    feedbackTopic: "Felsefi yorum farkı değerlendirmesi",
-    userClaimSummary: pickBestSnippet(userArgument, [], 160),
-    philosopherDisputedInference: pickBestSnippet(philosopherReply, [], 160),
-    distinctionsDetected: ["philosophical_challenge_vs_misattribution"],
-    evidence: verifiedEvidence.verified,
-    rationale: "Mevcut konuşma metninde filozofun kullanıcıya söylemediği bir inancı kesin biçimde atfettiğine dair doğrulanabilir bir ihlal tespit edilmedi; yanıt felsefi eleştiri sınırları içinde görünmektedir.",
-    counterConsiderations: [
-      "Kullanıcının kastettiği ince bir nüans bu tek turda yeterince açık ifade edilmemiş olabilir."
-    ],
-    uncertainty: "medium",
-    uncertaintyNote: "Belirgin bir yanlış atıf kanıtı bulunmadı; ancak felsefi yorum farklılıkları nedeniyle orta düzey belirsizlik korunur."
-  };
 }
 
 /**
- * Strict schema + verbatim evidence validator for any reflective review output
- * (deterministic or future hybrid/LLM-assisted). Rejects fabricated quotes or
- * malformed fields before returning to client or writing to D1.
+ * Strict schema + verbatim evidence + interpretation sanity validator for ANY
+ * reflective review output (deterministic OR semantic/LLM-assisted).
+ * Rejects fabricated quotes, missing fields, or training-label laundering.
  */
 export function validateReflectiveReviewResult(review, sources = {}) {
   if (!review || typeof review !== "object") {
@@ -687,13 +1022,21 @@ export function validateReflectiveReviewResult(review, sources = {}) {
   }
   if (review.isVerifiedTrainingLabel !== false) errors.push("must_not_be_verified_training_label");
 
-  // Verify evidence quotes strictly against real conversation texts
+  // 1. Verbatim Quote Verification
   const quoteCheck = verifyEvidenceQuotes(review.evidence, sources);
   if (!quoteCheck.valid) {
     errors.push("unverified_or_fabricated_quote");
   }
   if ((review.verdict === "supported" || review.verdict === "partially_supported") && quoteCheck.verified.length === 0) {
     errors.push("supported_verdict_requires_verified_evidence");
+  }
+
+  // 2. Interpretation Sanity Separation (quote presence alone != valid interpretation)
+  if (review.interpretationAssessment && typeof review.interpretationAssessment === "object") {
+    const ia = review.interpretationAssessment;
+    if (ia.priorContextRequiredButMissing === true && review.verdict !== "insufficient_context" && review.uncertainty === "low") {
+      errors.push("missing_prior_context_cannot_claim_low_uncertainty");
+    }
   }
 
   return {

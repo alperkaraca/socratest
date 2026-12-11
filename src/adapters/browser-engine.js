@@ -643,6 +643,7 @@ export {
   REFLECTIVE_VERDICT_LABELS_TR,
   REFLECTIVE_UNCERTAINTY_LABELS_TR,
   analyzeReflectiveFeedback,
+  extractReflectiveSignals,
   validateReflectiveReviewResult,
   verifyEvidenceQuotes
 } from "../strategy/reflective-feedback-review.js";
