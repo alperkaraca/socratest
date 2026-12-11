@@ -729,6 +729,11 @@
       EXPLAINABLE_FEEDBACK_TYPES,
       sanitizeFeedbackReason,
       buildArenaDuelLearningEvent,
+      REFLECTIVE_REVIEW_ENDPOINT,
+      REFLECTIVE_VERDICT_LABELS_TR,
+      REFLECTIVE_UNCERTAINTY_LABELS_TR,
+      analyzeReflectiveFeedback,
+      validateReflectiveReviewResult,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
@@ -5924,6 +5929,8 @@
           target.feedbackDraftReason = target.feedbackReason;
         }
         target.feedbackReason = null;
+        target.reflectiveReview = null;
+        target.reflectiveReviewError = null;
       } else if (target.feedbackDraftReason && !target.feedbackReason) {
         // Keep draft ready for explicit Save (do not auto-upload draft until user clicks Save)
       }
@@ -5972,6 +5979,8 @@
       const target = duel.rounds[roundIndex];
       target.feedbackReason = null;
       target.feedbackDraftReason = "";
+      target.reflectiveReview = null;
+      target.reflectiveReviewError = null;
       target.feedbackUpdatedAt = new Date().toISOString();
       persistActiveDuelHistory(duel);
 
@@ -5981,6 +5990,112 @@
         return { ok: true, scope: "local" };
       }
       return await syncArenaDuelFeedbackToServer(duel, target, "Geri bildirim silindi.");
+    }
+
+    async function requestArenaDuelReflectiveReview(roundIndex) {
+      const duel = state.activeArenaDuel;
+      if (!duel || !duel.rounds[roundIndex]) return { ok: false, code: "no_round" };
+      const target = duel.rounds[roundIndex];
+      if (!EXPLAINABLE_FEEDBACK_TYPES.includes(target.userFeedback)) {
+        return { ok: false, code: "not_objection" };
+      }
+
+      target.reflectiveReviewLoading = true;
+      target.reflectiveReviewError = null;
+      render();
+
+      const priorTurns = (duel.rounds || [])
+        .filter(r => r.round < target.round)
+        .slice(-2)
+        .map(r => ({ userArgument: r.userArgument, philosopherReply: r.philosopherReply }));
+
+      const sources = {
+        userArgument: target.userArgument || "",
+        philosopherReply: target.philosopherReply || "",
+        openingCritique: duel.openingCritique || "",
+        priorTurns
+      };
+
+      const resolvedEventId = target.eventId || target.turnId || null;
+      const isSubmittedToServer = Boolean(
+        resolvedEventId &&
+        Array.isArray(state.arenaDuelSubmittedIds) &&
+        state.arenaDuelSubmittedIds.includes(resolvedEventId)
+      );
+      const canUseServerReview = Boolean(
+        canReachBackend() &&
+        state.arenaDuelTextConsent &&
+        isSubmittedToServer
+      );
+
+      if (canUseServerReview) {
+        try {
+          const res = await fetch(REFLECTIVE_REVIEW_ENDPOINT, {
+            method: "POST",
+            headers: getArenaDuelAuthHeaders(duel.duelId, true),
+            body: JSON.stringify({ eventId: resolvedEventId, duelId: duel.duelId })
+          });
+          const data = await res.json().catch(() => null);
+          target.reflectiveReviewLoading = false;
+          if (res.ok && data?.ok && data.review) {
+            const check = validateReflectiveReviewResult(data.review, sources);
+            if (check.valid) {
+              target.reflectiveReview = data.review;
+              target.reflectiveReviewError = null;
+              persistActiveDuelHistory(duel);
+              render();
+              return { ok: true, mode: "server", review: data.review };
+            }
+          }
+          target.reflectiveReview = null;
+          target.reflectiveReviewError = res.status === 410
+            ? "Bu düello kaydı silindiği için sunucu incelemesi yapılamadı."
+            : "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
+          render();
+          return { ok: false, status: res.status, code: data?.code || "analysis_unavailable" };
+        } catch {
+          target.reflectiveReviewLoading = false;
+          target.reflectiveReview = null;
+          target.reflectiveReviewError = "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
+          render();
+          return { ok: false, code: "network_error" };
+        }
+      }
+
+      // Pure local deterministic review (zero network calls in full_local or consent-off mode)
+      try {
+        const review = analyzeReflectiveFeedback({
+          ...sources,
+          philosopherId: duel.philosopher?.id || "socrates",
+          philosopherPersonaVersion: duel.philosopher?.personaVersion,
+          feedbackType: target.userFeedback,
+          feedbackReason: target.feedbackReason || target.feedbackDraftReason || "",
+          refereeEvaluation: {
+            relevanceLabel: target.relevanceLabel,
+            groundingSufficient: target.groundingSufficient
+          },
+          analysisMode: "local_deterministic"
+        });
+        const check = validateReflectiveReviewResult(review, sources);
+        target.reflectiveReviewLoading = false;
+        if (!check.valid) {
+          target.reflectiveReview = null;
+          target.reflectiveReviewError = "Güvenilir kanıt doğrulaması yapılamadığı için değerlendirme gösterilemedi.";
+          render();
+          return { ok: false, code: "validation_failed" };
+        }
+        target.reflectiveReview = review;
+        target.reflectiveReviewError = null;
+        persistActiveDuelHistory(duel);
+        render();
+        return { ok: true, mode: "local", review };
+      } catch {
+        target.reflectiveReviewLoading = false;
+        target.reflectiveReview = null;
+        target.reflectiveReviewError = "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
+        render();
+        return { ok: false, code: "analysis_unavailable" };
+      }
     }
 
     async function withdrawArenaDuelTextData(duelId) {
@@ -7826,9 +7941,43 @@
                                       </span>
                                       <div class="flex items-center gap-2">
                                         ${(r.feedbackReason || r.feedbackDraftReason) ? `<button type="button" class="arena-duel-fb-delete-btn px-2.5 py-1 rounded-full border text-[11px]" data-round-idx="${rIdx}" style="border-color: var(--border); color: var(--ink-muted);">Açıklamayı Sil</button>` : ''}
+                                        <button type="button" class="arena-duel-fb-review-btn px-2.5 py-1 rounded-full border text-[11px]" data-round-idx="${rIdx}" ${r.reflectiveReviewLoading ? 'disabled' : ''} style="border-color: var(--border-strong); color: var(--ink);">${r.reflectiveReviewLoading ? 'İnceleniyor…' : (r.reflectiveReview ? 'SADE İncelemesini Yenile' : 'SADE İncelemesini Gör')}</button>
                                         <button type="button" class="arena-duel-fb-save-btn px-3 py-1 rounded-full border text-[11px] font-medium" data-round-idx="${rIdx}" style="border-color: var(--terracotta); color: var(--terracotta);">${r.feedbackReason ? 'Güncelle' : 'Açıklamayı Kaydet'}</button>
                                       </div>
                                     </div>
+                                    ${r.reflectiveReviewError ? `
+                                      <div class="arena-duel-reflective-error rounded-lg border p-2.5 text-[11px]" role="status" style="border-color: var(--terracotta); color: var(--terracotta);">
+                                        ${escapeHtml(r.reflectiveReviewError)}
+                                      </div>
+                                    ` : ''}
+                                    ${r.reflectiveReview ? `
+                                      <div class="arena-duel-reflective-review-box rounded-xl border p-3 space-y-2 text-[11px]" data-round-idx="${rIdx}" style="background: var(--surface); border-color: var(--border-strong);">
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                          <span class="font-semibold" style="color: var(--ink);">SADE Kanıt İncelemesi · ${escapeHtml(REFLECTIVE_VERDICT_LABELS_TR[r.reflectiveReview.verdict] || r.reflectiveReview.verdict)}</span>
+                                          <span class="px-2 py-0.5 rounded-full border text-[10px]" style="border-color: var(--border); color: var(--ink-muted);">${escapeHtml(REFLECTIVE_UNCERTAINTY_LABELS_TR[r.reflectiveReview.uncertainty] || r.reflectiveReview.uncertainty)}</span>
+                                        </div>
+                                        <p class="leading-relaxed" style="color: var(--ink-soft);">${escapeHtml(r.reflectiveReview.rationale)}</p>
+                                        ${(r.reflectiveReview.evidence && r.reflectiveReview.evidence.length) ? `
+                                          <div class="space-y-1 pt-1 border-t" style="border-color: var(--border);">
+                                            <div class="text-[10px] font-medium" style="color: var(--ink-muted);">Konuşmadan doğrulanan dayanaklar:</div>
+                                            ${r.reflectiveReview.evidence.map(ev => `
+                                              <div class="text-[11px] leading-snug" style="color: var(--ink-soft);">
+                                                <span class="font-medium" style="color: var(--ink);">${ev.speaker === 'user' ? 'Senin ifaden' : 'Filozof yanıtı'}:</span> “${escapeHtml(ev.quote)}”
+                                              </div>
+                                            `).join('')}
+                                          </div>
+                                        ` : ''}
+                                        ${(r.reflectiveReview.counterConsiderations && r.reflectiveReview.counterConsiderations.length) ? `
+                                          <div class="text-[10px] leading-relaxed" style="color: var(--ink-muted);">
+                                            <span class="font-medium">Karşı değerlendirme notu:</span> ${escapeHtml(r.reflectiveReview.counterConsiderations[0])}
+                                          </div>
+                                        ` : ''}
+                                        <div class="flex items-center justify-between gap-2 flex-wrap text-[10px] pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);">
+                                          <span>Ön değerlendirme — mutlak hüküm değildir (${r.reflectiveReview.analysisMode === 'server_deterministic' ? 'sunucu' : 'yerel'} · ${escapeHtml((r.reflectiveReview.reviewedAt || '').slice(0, 19).replace('T', ' '))})</span>
+                                          <span>${escapeHtml(r.reflectiveReview.uncertaintyNote || '')}</span>
+                                        </div>
+                                      </div>
+                                    ` : ''}
                                   </div>
                                 ` : ''}
                                 ${r.feedbackStatus ? `<div id="arenaDuelFbStatus_${rIdx}" role="status" aria-live="polite" class="text-[10px]" style="color: ${r.feedbackStatus.includes('başarısız') ? 'var(--terracotta)' : 'var(--ink-muted)'};">${escapeHtml(r.feedbackStatus)}</div>` : ''}
@@ -9111,6 +9260,12 @@
             btn.addEventListener("click", () => {
               const rIdx = Number(btn.getAttribute("data-round-idx"));
               if (!Number.isNaN(rIdx)) deleteArenaDuelFeedbackReason(rIdx);
+            });
+          });
+          document.querySelectorAll(".arena-duel-fb-review-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const rIdx = Number(btn.getAttribute("data-round-idx"));
+              if (!Number.isNaN(rIdx)) requestArenaDuelReflectiveReview(rIdx);
             });
           });
         }
@@ -10480,6 +10635,7 @@
         updateArenaDuelFeedbackDraft,
         saveArenaDuelFeedbackReason,
         deleteArenaDuelFeedbackReason,
+        requestArenaDuelReflectiveReview,
         uploadArenaDuelTurnIfConsented,
         withdrawArenaDuelTextData,
         renderApp: render,

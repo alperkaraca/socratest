@@ -634,3 +634,15 @@ export {
   validateArenaDuelLearningUpload,
   validateArenaDuelFeedbackPatch
 } from "../strategy/arena-duel-learning-events.js";
+export {
+  REFLECTIVE_REVIEW_ENDPOINT,
+  REFLECTIVE_REVIEW_ENGINE_VERSION,
+  REFLECTIVE_REVIEW_SCHEMA_VERSION,
+  REFLECTIVE_VERDICTS,
+  REFLECTIVE_UNCERTAINTY_LEVELS,
+  REFLECTIVE_VERDICT_LABELS_TR,
+  REFLECTIVE_UNCERTAINTY_LABELS_TR,
+  analyzeReflectiveFeedback,
+  validateReflectiveReviewResult,
+  verifyEvidenceQuotes
+} from "../strategy/reflective-feedback-review.js";

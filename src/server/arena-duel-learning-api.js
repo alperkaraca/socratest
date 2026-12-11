@@ -30,15 +30,15 @@ function reply(status, body, headers = {}) {
   });
 }
 
-function duelRevocationKey(duelId) {
+export function duelRevocationKey(duelId) {
   return `duel:${String(duelId || "").trim()}`;
 }
 
-function eventRevocationKey(eventId) {
+export function eventRevocationKey(eventId) {
   return `event:${String(eventId || "").trim()}`;
 }
 
-function timingSafeEqualHex(a, b) {
+export function timingSafeEqualHex(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length || a.length === 0) {
     return false;
   }
@@ -49,7 +49,7 @@ function timingSafeEqualHex(a, b) {
   return diff === 0;
 }
 
-async function resolveCallerOwnerHash(request, db) {
+export async function resolveArenaDuelCallerOwnerHash(request, db) {
   // 1. Authenticated session cookie (if signed-in cloud account exists)
   try {
     const cookies = parseCookieHeader(request.headers.get("Cookie") || "");
@@ -130,7 +130,7 @@ export async function handleArenaDuelLearningRequest(request, env) {
     const eventKey = eventRevocationKey(event.eventId);
 
     try {
-      const caller = await resolveCallerOwnerHash(request, db);
+      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
 
       // Check whether this duel already has an owner in D1 so another caller cannot hijack it
       const existingDuelOwner = await db
@@ -256,7 +256,7 @@ export async function handleArenaDuelLearningRequest(request, env) {
     if (!patch) return reply(400, { ok: false, code: "invalid_feedback_patch" });
 
     try {
-      const caller = await resolveCallerOwnerHash(request, db);
+      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
 
       const eventKey = eventRevocationKey(patch.eventId);
       const revokedEvent = await db
@@ -365,7 +365,7 @@ export async function handleArenaDuelLearningRequest(request, env) {
     const now = new Date().toISOString();
 
     try {
-      const caller = await resolveCallerOwnerHash(request, db);
+      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
 
       // Verify ownership before deleting or writing a revocation tombstone (K13).
       const ownerRow = eventId
@@ -392,6 +392,16 @@ export async function handleArenaDuelLearningRequest(request, env) {
           ? db.prepare("DELETE FROM arena_duel_learning_events WHERE event_id = ?").bind(eventId)
           : db.prepare("DELETE FROM arena_duel_learning_events WHERE duel_id = ?").bind(duelId)
       ]);
+      // Also purge any reflective reviews for the deleted event/duel (ignore if 0009 migration not yet applied)
+      try {
+        if (eventId) {
+          await db.prepare("DELETE FROM arena_duel_reflective_reviews WHERE event_id = ?").bind(eventId).run();
+        } else {
+          await db.prepare("DELETE FROM arena_duel_reflective_reviews WHERE duel_id = ?").bind(duelId).run();
+        }
+      } catch {
+        // Backward compatibility with pre-0009 schemas
+      }
       return reply(200, {
         ok: true,
         code: "deleted",

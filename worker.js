@@ -7,6 +7,8 @@ import { SADE_BRAIN_ENDPOINT } from "./src/strategy/sade-brain-model.js";
 import { handleSadeBrainRequest } from "./src/server/sade-brain-api.js";
 import { ARENA_DUEL_LEARNING_ENDPOINT } from "./src/strategy/arena-duel-learning-events.js";
 import { handleArenaDuelLearningRequest } from "./src/server/arena-duel-learning-api.js";
+import { REFLECTIVE_REVIEW_ENDPOINT } from "./src/strategy/reflective-feedback-review.js";
+import { handleReflectiveFeedbackReviewRequest } from "./src/server/reflective-feedback-review-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -30,6 +32,9 @@ export default {
     }
     if (url.pathname === ARENA_DUEL_LEARNING_ENDPOINT) {
       return handleArenaDuelLearningRequest(request, env);
+    }
+    if (url.pathname === REFLECTIVE_REVIEW_ENDPOINT) {
+      return handleReflectiveFeedbackReviewRequest(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });
