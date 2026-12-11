@@ -1,10 +1,10 @@
 // =============================================================================
-// SOCRATEST — INTERACTIVE PHILOSOPHER ARENA DUEL ENGINE (Sprint 20 → Sprint 21)
+// SOCRATEST — INTERACTIVE PHILOSOPHER ARENA DUEL ENGINE (Sprint 20 → Sprint 21.3)
 // Pure deterministic dialectical referee & local duel responder (zero DOM/fetch)
 // =============================================================================
 
 export const ARENA_DUEL_MAX_ROUNDS = 3;
-export const ARENA_DUEL_REFEREE_VERSION = "sade-duel-referee-v2.1";
+export const ARENA_DUEL_REFEREE_VERSION = "sade-duel-referee-v2.2";
 
 export const USER_MOVE_TYPES = Object.freeze([
   "counterexample",
@@ -79,7 +79,8 @@ const STOP_AND_GLUE_WORDS_TR = new Set([
   "ölçütün", "çelişir", "çelişki", "açıklama", "geçerlidir", "geçerli", "bugün",
   "şekilde", "böyle", "öyle", "şunu", "bunu", "buna", "şuna", "hem", "ayrıca",
   "diyelim", "farz", "edelim", "göre", "karşı", "üzerine", "tarafından", "neden",
-  "nasıl", "hangi", "kimse", "herkes", "hiçbir", "tüm", "bütün", "sadece", "yalnızca"
+  "nasıl", "hangi", "kimse", "herkes", "hiçbir", "tüm", "bütün", "sadece", "yalnızca",
+  "yüzünden", "ayrım", "fark"
 ]);
 
 const DOMAIN_CONCEPT_CLUSTERS = [
@@ -91,6 +92,49 @@ const DOMAIN_CONCEPT_CLUSTERS = [
   ["anlam", "varoluş", "hayat", "yaşam", "amaç", "ölüm", "zaman", "hafıza", "kimlik", "benlik", "mutluluk", "acı"],
   ["emek", "çalış", "ödül", "not", "grup", "ekip", "paylaş", "başarı", "rekabet", "dayanışma", "katkı"]
 ];
+
+// Substantive normative, epistemic, social, or evaluative stems that signal genuine
+// philosophical reasoning rather than topic-word stuffing inside surreal/nonsensical prose.
+const NORMATIVE_PREDICATE_ROOTS = [
+  "koru", "korun", "zarar", "meşru", "gerek", "zorun", "sağla", "ihlal", "hakl", "haksız",
+  "soruml", "eylem", "davran", "karar", "tutar", "uygul", "savun", "reddet", "kabul",
+  "ayır", "tehlik", "kurtar", "engell", "önle", "boz", "yık", "etkil", "belirle", "koşul",
+  "sınır", "istisna", "güvenc", "çatış", "öncelik", "denge", "sayıl", "olmalı", "olmaz",
+  "doğur", "sonuç", "amaç", "niyet", "ilke", "kural", "yasa", "hukuk", "ahlak", "etik",
+  "vicdan", "adalet", "adil", "eşit", "özgür", "özerk", "baskı", "görev", "ödev", "erdem",
+  "bilgi", "kanıt", "deney", "gözlem", "akıl", "hakikat", "doğru", "yanlış", "fayda",
+  "yarar", "birey", "toplum", "devlet", "aile", "insan", "kişi", "hayat", "yaşam", "güven",
+  "dürüst", "yalan", "ceza", "suç", "mağdur", "saldır", "eğitim", "emek", "değer", "anlam",
+  "varoluş", "irade", "seçim", "sorun", "çözüm", "gerekçe", "temel", "dayan", "iddia",
+  "görüş", "itiraz", "kavram", "düzey", "çerçeve", "mantık", "duyu", "kesin", "kuşku",
+  "şüphe", "önem", "paylaş", "fırsat", "dezavantaj", "asgari", "ortak", "dil", "miras",
+  "özne", "yarat", "eleştir", "buluyor", "bulmuyor", "katılıyor", "katılmıyor", "inanıyor",
+  "inanmıyor", "gerektir", "vermek", "verir", "vermez", "yetmez", "sağlamaz", "düşün"
+];
+
+const POLARITY_NEGATION_WORDS = new Set([
+  "değil", "değildir", "yok", "yoktur", "hiç", "hiçbir", "asla", "hayır",
+  "yanlış", "haksız", "geçersiz", "imkânsız", "imkansız", "reddediyorum", "reddet",
+  "katılmıyorum", "katılmam", "bulmuyorum", "bulmam", "inanmıyorum", "inanmam",
+  "savunmuyorum", "desteklemiyorum", "onaylamıyorum", "istemedim", "istemiyorum"
+]);
+
+const POLARITY_AFFIRMATIVE_WORDS = new Set([
+  "evet", "doğru", "haklı", "geçerli", "mümkün", "katılıyorum", "buluyorum",
+  "inanıyorum", "savunuyorum", "destekliyorum", "onaylıyorum", "kabul", "istiyorum"
+]);
+
+const CONDITIONAL_OR_SHIFT_WORDS = new Set([
+  "eğer", "koşul", "koşulda", "şart", "şartla", "istisna", "hariç",
+  "sadece", "yalnızca", "ancak", "fakat", "ama", "aksine", "tersine"
+]);
+
+const NON_NEGATIVE_SAFELIST = new Set([
+  "tamam", "imam", "hamam", "namaz", "akşam", "devam", "anlam", "toplam",
+  "kavram", "yaşam", "ortam", "durum", "adım", "biçim", "seçim", "çözüm",
+  "bölüm", "ölüm", "sistem", "erdem", "yöntem", "dönem", "önem", "deneyim",
+  "eylem", "gözlem", "özlem", "bağlam", "söylem", "gündem", "elmas"
+]);
 
 function normalizeText(text) {
   return String(text || "")
@@ -111,6 +155,26 @@ function stem5(word) {
   return word.length > 5 ? word.slice(0, 5) : word;
 }
 
+function isDomainOrNormativeToken(token) {
+  for (const roots of DOMAIN_CONCEPT_CLUSTERS) {
+    if (roots.some(r => token.startsWith(r))) return true;
+  }
+  if (NORMATIVE_PREDICATE_ROOTS.some(r => token.startsWith(r))) return true;
+  return false;
+}
+
+function isTurkishNegatedToken(token) {
+  if (!token || NON_NEGATIVE_SAFELIST.has(token)) return false;
+  if (POLARITY_NEGATION_WORDS.has(token)) return true;
+  if (/^[a-zçğıöşü]{2,}(?:m[ıiuü]yor(?:um|sun|uz|sunuz|lar)?|m[ae]z(?:sin|siniz|ler)?|m[ae]d[ıiuü](?:m|n|k|n[ıiuü]z|lar)?|m[ae]y[ae]c[ae][kğ][ıiuü]?m?|m[ae]d[ae]n|s[ıiuü]z(?:d[ıiuü]r|l[ıiuü]k)?)$/u.test(token)) {
+    return true;
+  }
+  if (/^(?:inan|katıl|bul|san|tanı|bil|gör|et|ver|de|iste|savun|onayla|destekle|ol|say|yap)m[ae]m$/u.test(token)) {
+    return true;
+  }
+  return false;
+}
+
 function getDomainClusters(tokens) {
   const clusters = new Set();
   for (let i = 0; i < DOMAIN_CONCEPT_CLUSTERS.length; i += 1) {
@@ -122,11 +186,54 @@ function getDomainClusters(tokens) {
   return clusters;
 }
 
+function hasStanceOrPolarityShift(normA, normB) {
+  const listA = normA.split(" ").filter(Boolean);
+  const listB = normB.split(" ").filter(Boolean);
+  const setA = new Set(listA);
+  const setB = new Set(listB);
+
+  const onlyA = listA.filter(t => !setB.has(t));
+  const onlyB = listB.filter(t => !setA.has(t));
+  if (onlyA.length === 0 && onlyB.length === 0) return false;
+
+  // 1. Direct negation / affirmation word count or presence shift
+  const negCountA = listA.filter(isTurkishNegatedToken).length;
+  const negCountB = listB.filter(isTurkishNegatedToken).length;
+  if (negCountA !== negCountB) return true;
+
+  // 2. Explicit opposite polarity words in the symmetric difference
+  const diffTokens = [...onlyA, ...onlyB];
+  if (diffTokens.some(t => POLARITY_NEGATION_WORDS.has(t) || POLARITY_AFFIRMATIVE_WORDS.has(t))) {
+    return true;
+  }
+
+  // 3. Same verb/adjective root flipped between affirmative and negated (e.g., buluyorum vs bulmuyorum)
+  for (const a of onlyA) {
+    for (const b of onlyB) {
+      if (a.length >= 4 && b.length >= 4 && a.slice(0, 3) === b.slice(0, 3)) {
+        if (isTurkishNegatedToken(a) !== isTurkishNegatedToken(b)) {
+          return true;
+        }
+      }
+    }
+  }
+
+  // 4. Conditional or scope-qualifying word newly added/removed
+  if (diffTokens.some(t => CONDITIONAL_OR_SHIFT_WORDS.has(t))) {
+    return true;
+  }
+
+  return false;
+}
+
 function isNearDuplicate(textA, textB) {
   const a = normalizeText(textA);
   const b = normalizeText(textB);
   if (!a || !b) return false;
   if (a === b) return true;
+  // Never collapse a stance/polarity reversal (e.g. "...doğru buluyorum" -> "...doğru bulmuyorum") into a duplicate!
+  if (hasStanceOrPolarityShift(a, b)) return false;
+
   const tokA = new Set(a.split(" ").filter(w => w.length >= 3));
   const tokB = new Set(b.split(" ").filter(w => w.length >= 3));
   if (!tokA.size || !tokB.size) return false;
@@ -190,15 +297,40 @@ export function evaluateUserDuelMove(userText, context = {}) {
     if (refClusters.has(c)) clusterOverlap += 1;
   }
 
+  // Semantic coherence & normative/argumentative density check (Sprint 21.3 — Priority 2)
+  // Prevents topic-word stuffing inside surreal/nonsensical prose from earning "ilgili" or sufficient grounding.
+  const domainTokens = userTokens.filter(isDomainOrNormativeToken);
+  const nonTopicNormativeTokens = domainTokens.filter(t => !refStems.has(stem5(t)));
+  const domainDensity = userTokens.length > 0 ? domainTokens.length / userTokens.length : 0;
+
   const isClarificationOrRevision = candidateMoveTags.includes("clarification") || candidateMoveTags.includes("revision");
   const hasTopicalGrounding = stemOverlap >= 1 || clusterOverlap >= 1;
   const hasReferenceContext = refTokens.length > 0;
+
+  const isTopicStuffedNonsense =
+    !isClarificationOrRevision &&
+    userTokens.length >= 6 &&
+    nonTopicNormativeTokens.length === 0 &&
+    domainDensity < 0.28;
+
+  const isSemanticCoherenceUncertain =
+    !isClarificationOrRevision &&
+    userTokens.length >= 6 &&
+    (
+      isTopicStuffedNonsense ||
+      (domainDensity < 0.25 && nonTopicNormativeTokens.length <= 1) ||
+      (nonTopicNormativeTokens.length === 0 && domainDensity < 0.34)
+    );
 
   // Relevance classification: "ilgili" | "ilgisiz" | "yetersiz"
   let relevanceLabel = "yetersiz";
   if (isDuplicate) {
     relevanceLabel = "yetersiz";
   } else if (wordCount < 5) {
+    relevanceLabel = "yetersiz";
+  } else if (isTopicStuffedNonsense) {
+    relevanceLabel = "ilgisiz";
+  } else if (isSemanticCoherenceUncertain) {
     relevanceLabel = "yetersiz";
   } else if (isClarificationOrRevision && (hasTopicalGrounding || wordCount >= 6)) {
     relevanceLabel = "ilgili";
@@ -210,7 +342,7 @@ export function evaluateUserDuelMove(userText, context = {}) {
     relevanceLabel = "yetersiz";
   }
 
-  // Only credit move tags when the argument is actually relevant and non-duplicate.
+  // Only credit move tags when the argument is actually relevant, coherent, and non-duplicate.
   const effectiveMoveTags = relevanceLabel === "ilgili" ? candidateMoveTags : [];
   const effectiveMoveLabels = relevanceLabel === "ilgili" ? candidateMoveLabels : [];
   const primaryUserMoveType = relevanceLabel === "ilgili" ? mapPrimaryUserMoveType(effectiveMoveTags) : "unclear";
@@ -222,7 +354,7 @@ export function evaluateUserDuelMove(userText, context = {}) {
   } else if (relevanceLabel === "ilgisiz") {
     score = 14;
   } else if (relevanceLabel === "yetersiz") {
-    score = Math.min(28, 12 + wordCount * 2);
+    score = isSemanticCoherenceUncertain ? 20 : Math.min(28, 12 + wordCount * 2);
   } else {
     score = 34;
     if (stemOverlap >= 1) score += 10;
@@ -238,22 +370,34 @@ export function evaluateUserDuelMove(userText, context = {}) {
     if (stemOverlap === 0 && effectiveMoveTags.length <= 1) {
       score = Math.min(score, 54);
     }
+    if (nonTopicNormativeTokens.length <= 1 && effectiveMoveTags.length === 0) {
+      score = Math.min(score, 56);
+    }
   }
   const dialecticalActivityScore = Math.max(0, Math.min(92, Math.round(score)));
-  const groundingSufficient = relevanceLabel === "ilgili" && !isDuplicate && wordCount >= 7 && (stemOverlap >= 1 || clusterOverlap >= 1) && (effectiveMoveTags.length >= 1 || stemOverlap >= 2);
+  const groundingSufficient =
+    relevanceLabel === "ilgili" &&
+    !isDuplicate &&
+    !isSemanticCoherenceUncertain &&
+    wordCount >= 7 &&
+    (stemOverlap >= 1 || clusterOverlap >= 1) &&
+    (nonTopicNormativeTokens.length >= 1 || isClarificationOrRevision) &&
+    (effectiveMoveTags.length >= 1 || stemOverlap >= 2);
 
   // 6-part structured assessment (Phase A1)
   const relevantToClaim = relevanceLabel === "ilgili" ? "evet" : (relevanceLabel === "ilgisiz" ? "hayir" : "belirsiz");
   const claimUnderstood = relevanceLabel === "ilgili"
-    ? (stemOverlap >= 2 || isClarificationOrRevision ? "evet" : "kismi")
-    : (relevanceLabel === "ilgisiz" ? "belirsiz" : "belirsiz");
+    ? (stemOverlap >= 2 && nonTopicNormativeTokens.length >= 1 || isClarificationOrRevision ? "evet" : "kismi")
+    : "belirsiz";
 
   let impactOnClaim = "belirsiz";
   if (isDuplicate || relevanceLabel === "ilgisiz") {
     impactOnClaim = "etkisiz";
+  } else if (isSemanticCoherenceUncertain) {
+    impactOnClaim = "belirsiz";
   } else if (effectiveMoveTags.includes("clarification")) {
     impactOnClaim = "gorus_netlesmesi";
-  } else if (effectiveMoveTags.includes("distinction") || effectiveMoveTags.includes("counterexample")) {
+  } else if (groundingSufficient && (effectiveMoveTags.includes("distinction") || effectiveMoveTags.includes("counterexample"))) {
     impactOnClaim = "iddianin_daralmasi";
   } else if (effectiveMoveTags.includes("reductio") && groundingSufficient) {
     impactOnClaim = "kismi_sarsma";
@@ -264,6 +408,10 @@ export function evaluateUserDuelMove(userText, context = {}) {
   let sadeNote = "SADE: Değerlendirme için yeterli konu dayanağı oluşmadı.";
   if (isDuplicate) {
     sadeNote = "SADE: Önceki turdaki metin tekrarlandı; tekrar etmek yeni bir argüman dayanağı oluşturmaz.";
+  } else if (isTopicStuffedNonsense) {
+    sadeNote = "SADE: Metin konu sözcükleri içerse de karşı iddiaya yönelik anlamlı bir gerekçe veya ölçüt kurmuyor (ilgisiz).";
+  } else if (isSemanticCoherenceUncertain) {
+    sadeNote = "SADE: İfadenin karşı iddiayla kurduğu anlamsal bağ net değil; somut bir gerekçe veya ölçüt eklenmeli.";
   } else if (relevanceLabel === "ilgisiz") {
     sadeNote = "SADE: Yanıt mantık bağlaçları içerse de karşı iddianın konusuyla somut bağ kurmuyor (ilgisiz).";
   } else if (relevanceLabel === "yetersiz") {
@@ -284,8 +432,8 @@ export function evaluateUserDuelMove(userText, context = {}) {
     sadeNote = "SADE: Konuyla bağlantılı bir yanıt verdin; etkinin netleşmesi için daha açık bir ölçüt eklenebilir.";
   }
 
-  const standingCounterClaim = relevanceLabel === "ilgisiz" || isDuplicate
-    ? "Karşı tarafın açılış itirazı bu turda yanıtlanmadığı için bütünüyle ayakta kalıyor."
+  const standingCounterClaim = relevanceLabel === "ilgisiz" || isDuplicate || isSemanticCoherenceUncertain
+    ? "Karşı tarafın açılış itirazı bu turda anlamlı bir gerekçeyle karşılanmadığı için ayakta kalıyor."
     : "Filozofun genel felsefi geleneği çürütülmedi; yalnızca tartışılan somut sınır ve varsayım sınanıyor.";
 
   const assessment = {
@@ -297,7 +445,7 @@ export function evaluateUserDuelMove(userText, context = {}) {
       labelsTr: effectiveMoveLabels,
       summaryTr: effectiveMoveLabels.length
         ? effectiveMoveLabels.join(", ")
-        : (relevanceLabel === "ilgisiz" ? "Konuyla bağlantısız ifade" : "Belirgin bir hamle tespit edilemedi")
+        : (relevanceLabel === "ilgisiz" ? "Konuyla bağlantısız veya anlamsal bağı belirsiz ifade" : "Belirgin bir hamle tespit edilemedi")
     },
     impactOnClaim,
     standingCounterClaim,
@@ -308,6 +456,9 @@ export function evaluateUserDuelMove(userText, context = {}) {
   return {
     relevanceLabel,
     isDuplicate,
+    isSemanticCoherenceUncertain,
+    domainDensity: Number(domainDensity.toFixed(3)),
+    nonTopicNormativeCount: nonTopicNormativeTokens.length,
     groundingSufficient,
     userMoveType: primaryUserMoveType,
     moveTags: effectiveMoveTags,
@@ -375,11 +526,15 @@ export function buildLocalDuelReply(session, userText) {
     priorUserArguments
   });
 
-  // Local fallback NEVER auto-concedes merely from a score threshold or on irrelevant/duplicate text.
+  // Local fallback NEVER auto-concedes on irrelevant, duplicate, or semantically uncertain prose;
+  // requires strong normative/domain density + substantive prior engagement.
   const hasNarrowConcessionBasis =
     analysis.relevanceLabel === "ilgili" &&
     !analysis.isDuplicate &&
+    !analysis.isSemanticCoherenceUncertain &&
     analysis.groundingSufficient &&
+    analysis.domainDensity >= 0.35 &&
+    analysis.nonTopicNormativeCount >= 2 &&
     roundNum >= 2 &&
     (analysis.moveTags.includes("distinction") || analysis.moveTags.includes("counterexample")) &&
     analysis.stemOverlap >= 1;
@@ -392,9 +547,9 @@ export function buildLocalDuelReply(session, userText) {
   if (analysis.isDuplicate) {
     sadeMoveType = "ask_evidence";
     philosopherReply = `Önceki turda söylediğin ifadeyi neredeyse aynen tekrarladın; fakat sorduğum somut sınıra henüz yanıt vermedin. Bu itirazı yeni bir gerekçe veya somut bir durumla açabilir misin?`;
-  } else if (analysis.relevanceLabel === "ilgisiz") {
+  } else if (analysis.isSemanticCoherenceUncertain || analysis.relevanceLabel === "ilgisiz") {
     sadeMoveType = "connect_prior_view";
-    philosopherReply = `Kurduğun cümleler “${session?.topic || "bu mesele"}” üzerine yönelttiğim açılış itirazıyla doğrudan bağ kurmuyor. Tartışmayı sürdürebilmemiz için benim itiraz ettiğim noktaya doğrudan temas eden bir gerekçe sunabilir misin?`;
+    philosopherReply = `Kurduğun cümleler “${session?.topic || "bu mesele"}” üzerine yönelttiğim açılış itirazına yönelik açık bir gerekçe veya ölçüt sunmuyor. Tartışmayı ilerletebilmemiz için itiraz ettiğim noktaya doğrudan temas eden somut bir argüman kurabilir misin?`;
   } else if (analysis.relevanceLabel === "yetersiz") {
     sadeMoveType = "ask_evidence";
     philosopherReply = `Tepkini duydum, ancak ${phil.stance} açısından değerlendirebileceğim açık bir gerekçe veya ayrım henüz ortaya koymadın. Hangi somut koşulda benim itirazımın geçersiz kaldığını düşünüyorsun?`;
@@ -546,8 +701,12 @@ export function appendArenaDuelRound(session, {
     || (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${session?.duelId || "duel"}_r${priorRounds.length + 1}`);
   const parentTurnId = priorRounds.length ? priorRounds[priorRounds.length - 1].turnId : null;
 
-  // Concession only counts as grounded if the user actually made a relevant, non-duplicate contribution.
-  const effectiveConceded = Boolean(philosopherConceded) && analysis.relevanceLabel === "ilgili" && !analysis.isDuplicate;
+  // Concession only counts as grounded if the user actually made a relevant, coherent, non-duplicate contribution.
+  const effectiveConceded =
+    Boolean(philosopherConceded) &&
+    analysis.relevanceLabel === "ilgili" &&
+    !analysis.isDuplicate &&
+    !analysis.isSemanticCoherenceUncertain;
 
   const nextRound = {
     round: priorRounds.length + 1,

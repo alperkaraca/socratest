@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // =============================================================================
-// SOCRATEST — ARENA DUEL EVALUATION CLI (Sprint 21 — C3/C4)
-// Evaluates consent-filtered reviewed data or runs the explicitly labeled
+// SOCRATEST — ARENA DUEL EVALUATION CLI (Sprint 21 → 21.3)
+// Evaluates consent-filtered reviewed data (including raw `wrangler d1 execute --json`
+// outputs and optional `--revoked` tombstone lists) or runs the explicitly labeled
 // synthetic behavioral benchmark when real reviewed user data is unavailable.
 // =============================================================================
 
 import fs from "node:fs";
 import {
   exportConsentEligibleDuelRecords,
+  parseRevocationList,
   splitDuelDatasetByDuelId,
   evaluateRelevanceBenchmark
 } from "./arena-duel-dataset.mjs";
@@ -90,19 +92,47 @@ const SYNTHETIC_BEHAVIORAL_BENCHMARK = [
   }
 ];
 
+function readJsonOrJsonlFile(filePath) {
+  const rawText = fs.readFileSync(filePath, "utf8").trim();
+  if (!rawText) return [];
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    return rawText
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => JSON.parse(line));
+  }
+}
+
 function main() {
   const inputIdx = process.argv.indexOf("--input");
   const inputPath = inputIdx !== -1 ? process.argv[inputIdx + 1] : null;
+  const revokedIdx = process.argv.indexOf("--revoked");
+  const revokedPath = revokedIdx !== -1 ? process.argv[revokedIdx + 1] : null;
+
   let sourceMode = "synthetic_behavioral_benchmark";
   let rawRecords = SYNTHETIC_BEHAVIORAL_BENCHMARK;
 
   if (inputPath) {
-    const parsed = JSON.parse(fs.readFileSync(inputPath, "utf8"));
-    rawRecords = Array.isArray(parsed) ? parsed : (parsed.results?.[0]?.results || []);
+    rawRecords = readJsonOrJsonlFile(inputPath);
     sourceMode = "external_input_file";
   }
 
-  const exported = exportConsentEligibleDuelRecords(rawRecords, { requireHumanReview: true });
+  let withdrawnDuelIds = new Set();
+  let withdrawnEventIds = new Set();
+  if (revokedPath) {
+    const parsedRevoked = parseRevocationList(readJsonOrJsonlFile(revokedPath));
+    withdrawnDuelIds = parsedRevoked.duelIds;
+    withdrawnEventIds = parsedRevoked.eventIds;
+  }
+
+  const exported = exportConsentEligibleDuelRecords(rawRecords, {
+    requireHumanReview: true,
+    withdrawnDuelIds,
+    withdrawnEventIds
+  });
   const split = splitDuelDatasetByDuelId(exported.records, { testRatio: 0.4 });
   const evalReport = evaluateRelevanceBenchmark(split.test.length ? split.test : exported.records);
 
@@ -111,6 +141,7 @@ function main() {
     warning: sourceMode === "synthetic_behavioral_benchmark"
       ? "SENTETİK DAVRANIŞ TESTİDİR — gerçek kullanıcı verisi veya eğitilmiş sinir ağı başarısı değildir."
       : null,
+    revokedFilterApplied: Boolean(revokedPath),
     exportCounts: exported.counts,
     splitStats: split.stats,
     evaluation: evalReport

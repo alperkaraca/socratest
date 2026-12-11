@@ -37,15 +37,28 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 // Lightweight in-memory D1 mock for testing handleArenaDuelLearningRequest (K8, K9, K11)
 function createMockDuelDb() {
   const rows = new Map();
+  const revocations = new Map();
   return {
     rows,
+    revocations,
     prepare(sql) {
+      const trimmed = sql.trim();
       let args = [];
       const stmt = {
+        _sql: trimmed,
         bind(...b) { args = b; return stmt; },
         async run() {
-          if (sql.startsWith("INSERT INTO arena_duel_learning_events")) {
+          if (trimmed.startsWith("INSERT INTO arena_duel_revocations")) {
+            revocations.set(args[0], { target_key: args[0], target_type: args[1], revoked_at: args[2] });
+            return { meta: { changes: 1 } };
+          }
+          if (trimmed.startsWith("INSERT INTO arena_duel_learning_events")) {
             const eventId = args[0];
+            const duelKey = args[14];
+            const eventKey = args[15];
+            if ((duelKey && revocations.has(duelKey)) || (eventKey && revocations.has(eventKey))) {
+              return { meta: { changes: 0 } };
+            }
             if (rows.has(eventId)) return { meta: { changes: 0 } };
             rows.set(eventId, {
               event_id: args[0],
@@ -64,7 +77,7 @@ function createMockDuelDb() {
             });
             return { meta: { changes: 1 } };
           }
-          if (sql.startsWith("UPDATE arena_duel_learning_events")) {
+          if (trimmed.startsWith("UPDATE arena_duel_learning_events")) {
             const [fb, status, json, _updatedAt, eventId] = args;
             const r = rows.get(eventId);
             if (!r) return { meta: { changes: 0 } };
@@ -73,11 +86,11 @@ function createMockDuelDb() {
             r.event_json = json;
             return { meta: { changes: 1 } };
           }
-          if (sql.startsWith("DELETE FROM arena_duel_learning_events WHERE event_id =")) {
+          if (trimmed.startsWith("DELETE FROM arena_duel_learning_events WHERE event_id =")) {
             const deleted = rows.delete(args[0]) ? 1 : 0;
             return { meta: { changes: deleted } };
           }
-          if (sql.startsWith("DELETE FROM arena_duel_learning_events WHERE duel_id =")) {
+          if (trimmed.startsWith("DELETE FROM arena_duel_learning_events WHERE duel_id =")) {
             let deleted = 0;
             for (const [k, v] of rows.entries()) {
               if (v.duel_id === args[0]) { rows.delete(k); deleted += 1; }
@@ -87,11 +100,24 @@ function createMockDuelDb() {
           return { meta: { changes: 0 } };
         },
         async first() {
-          if (sql.includes("WHERE event_id = ?")) return rows.get(args[0]) || null;
+          if (trimmed.includes("FROM arena_duel_revocations")) {
+            for (const k of args) {
+              if (revocations.has(k)) return revocations.get(k);
+            }
+            return null;
+          }
+          if (trimmed.includes("WHERE event_id = ?")) return rows.get(args[0]) || null;
           return null;
         },
         async all() {
-          if (sql.includes("WHERE event_id = ?")) {
+          if (trimmed.includes("FROM arena_duel_revocations")) {
+            const hits = [];
+            for (const k of args) {
+              if (revocations.has(k)) hits.push(revocations.get(k));
+            }
+            return { results: hits };
+          }
+          if (trimmed.includes("WHERE event_id = ?")) {
             const hit = rows.get(args[0]);
             return { results: hit ? [hit] : [] };
           }
@@ -101,7 +127,12 @@ function createMockDuelDb() {
       return stmt;
     },
     async batch(stmts) {
-      return [await stmts[0].run(), await stmts[1].all()];
+      const out = [];
+      for (const s of stmts) {
+        if (s._sql.startsWith("SELECT")) out.push(await s.all());
+        else out.push(await s.run());
+      }
+      return out;
     }
   };
 }
@@ -274,7 +305,7 @@ test("K5 & K6: Türkçe yazım koruması doğru 'tamamlıyor/tamamlıyoruz/tamam
     { stage: 1, rawText: "Dürüstlük ilkesi her koşulda korunmalıdır." },
     { stage: 2, rawText: "Aynı ilkenin birbirini tamamlayan iki yönü vardır." }
   ] });
-  assert.equal(Boolean(tCheck && tCheck.detected), false, "'tamamlayan' sahte istisna üretmemeli");
+  assert.equal(tCheck, null, "'tamamlayan' sahte istisna üretmemeli (gerçek çıktı null olmalı)");
 });
 
 test("K7: Olumlu/olumsuz özgür irade zıt yöne atanır; 'kanıt' saf akıl üretmez; istisna tanımama sahte istisna üretmez", () => {
@@ -294,8 +325,8 @@ test("K7: Olumlu/olumsuz özgür irade zıt yöne atanır; 'kanıt' saf akıl ü
     { stage: 1, rawText: "Yalan söyleme ilkesi her zaman geçerlidir." },
     { stage: 2, rawText: "Yalan söyleme ilkesine istisna tanımıyorum." }
   ] });
-  assert.equal(Boolean(t1 && t1.detected), false, "'hiçbir istisna tanımam' sahte istisna üretmemeli");
-  assert.equal(Boolean(t2 && t2.detected), false, "'istisna tanımıyorum' sahte istisna üretmemeli");
+  assert.equal(t1, null, "'hiçbir istisna tanımam' sahte istisna üretmemeli (gerçek çıktı null olmalı)");
+  assert.equal(t2, null, "'istisna tanımıyorum' sahte istisna üretmemeli (gerçek çıktı null olmalı)");
 });
 
 test("K8, K9, K10, K11: İzin olmadan kayıt yok, tekrar/oy güncelleme şişirmez, userMoveType/sadeMoveType ayrı, review her zaman unreviewed", async () => {

@@ -106,7 +106,7 @@ export function loadSocratestBrowserEngine(repoRoot, options = {}) {
   vm.runInContext(
     `${mainScript}
     globalThis.__socratestExports = {
-      sade, syncSadeState, escapeHtml, safeUrl, handleCustomAnswerIntent, submitCustomWithoutFormal, confirmOmegaDraftAndSubmit, cancelOmegaDraft, openOmegaDraftPreview, enrichOmegaDraftWithGemini, setPrivacyMode, canReachBackend, fetchAIMatchedPhilosophers, runPhilosopherArena, openPhilosopherModal, openArenaDuel, closeArenaDuel, submitArenaDuelArgument, setArenaDuelTextConsent, sendArenaDuelFeedback, probeBackendSecurityConfig, getTurnstileTokenPayload, acquireFreshTurnstileToken, ensureTurnstileWidget, requestHybridNode,
+      sade, syncSadeState, escapeHtml, safeUrl, handleCustomAnswerIntent, submitCustomWithoutFormal, confirmOmegaDraftAndSubmit, cancelOmegaDraft, openOmegaDraftPreview, enrichOmegaDraftWithGemini, setPrivacyMode, canReachBackend, fetchAIMatchedPhilosophers, runPhilosopherArena, openPhilosopherModal, openArenaDuel, closeArenaDuel, submitArenaDuelArgument, setArenaDuelTextConsent, sendArenaDuelFeedback, uploadArenaDuelTurnIfConsented, withdrawArenaDuelTextData, probeBackendSecurityConfig, getTurnstileTokenPayload, acquireFreshTurnstileToken, ensureTurnstileWidget, requestHybridNode,
       AXES, AXIOM_LABELS, CONTRADICTION_RULES, TAXONOMY_META, DIALOGUE_MODES,
       OPENING_DILEMMAS, PHILOSOPHERS_POOL, PHILOSOPHICAL_CORPUS, ARCHETYPES, state,
       createEmptyPoleWeights, getAxisProfile, detectLocalFallacy, analyzeLocalCustomAnswer,

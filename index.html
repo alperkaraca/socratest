@@ -2288,7 +2288,12 @@
       activeArenaDuelAbortController: null,
       arenaDuelKeepHistory: true,
       arenaDuelTextConsent: false,
+      arenaDuelConsentSeq: 0,
       arenaDuelSubmittedIds: [],
+      arenaDuelInFlightUploads: {},
+      arenaDuelUploadControllers: {},
+      arenaDuelPendingFeedback: {},
+      arenaDuelRevokedDuels: {},
       isLoadingArena: false,
       historyRangeDays: 30,
       resultRevealDone: false,
@@ -5637,18 +5642,61 @@
       state.isLoadingArenaDuel = false;
     }
 
+    function abortInFlightArenaDuelUploads(filterDuelId = null) {
+      const controllers = state.arenaDuelUploadControllers || {};
+      for (const [evId, entry] of Object.entries(controllers)) {
+        if (!filterDuelId || entry?.duelId === filterDuelId) {
+          try { entry?.controller?.abort(); } catch (_) {}
+          delete controllers[evId];
+          if (state.arenaDuelInFlightUploads) delete state.arenaDuelInFlightUploads[evId];
+          if (state.arenaDuelPendingFeedback) delete state.arenaDuelPendingFeedback[evId];
+        }
+      }
+    }
+
     function setArenaDuelTextConsent(enabled) {
       const next = Boolean(enabled);
       state.arenaDuelTextConsent = next;
+      state.arenaDuelConsentSeq = (state.arenaDuelConsentSeq || 0) + 1;
       if (!next) {
-        // Immediately invalidate any in-flight request tied to prior consent scope
-        state.arenaDuelSessionSeq = (state.arenaDuelSessionSeq || 0) + 1;
+        // Cleanly abort both any in-flight philosopher reply AND any in-flight learning uploads
+        // so isLoadingArenaDuel is never left stuck true.
+        invalidateActiveArenaDuelRequest();
+        abortInFlightArenaDuelUploads();
       }
       render();
     }
 
+    async function patchArenaDuelFeedbackNow(eventId, feedbackValue, consentSeq, duelId) {
+      if (!canReachBackend() || !state.arenaDuelTextConsent) return { skipped: true };
+      if (consentSeq !== state.arenaDuelConsentSeq) return { skipped: true };
+      if (duelId && state.arenaDuelRevokedDuels && state.arenaDuelRevokedDuels[duelId]) return { skipped: true };
+      try {
+        const res = await fetch(ARENA_DUEL_LEARNING_ENDPOINT, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventId, userFeedback: feedbackValue })
+        });
+        if (res && res.ok) {
+          const pending = state.arenaDuelPendingFeedback && state.arenaDuelPendingFeedback[eventId];
+          if (pending && pending.value === feedbackValue) {
+            delete state.arenaDuelPendingFeedback[eventId];
+          }
+          return { ok: true, status: res.status };
+        }
+        return { ok: false, status: res ? res.status : 0 };
+      } catch (_) {
+        return { ok: false, status: 0 };
+      }
+    }
+
     async function uploadArenaDuelTurnIfConsented(duelSession, roundRecord) {
       if (!canReachBackend() || !state.arenaDuelTextConsent) return { skipped: true };
+      if (!duelSession || !roundRecord) return { skipped: true };
+      if (state.arenaDuelRevokedDuels && state.arenaDuelRevokedDuels[duelSession.duelId]) {
+        return { skipped: true, revoked: true };
+      }
+      const consentSeq = state.arenaDuelConsentSeq || 0;
       const payload = buildArenaDuelLearningEvent({
         eventId: roundRecord.turnId,
         duelSession,
@@ -5657,20 +5705,55 @@
         consentVersion: ARENA_DUEL_TEXT_CONSENT_VERSION
       });
       if (!payload) return { skipped: true };
+
+      if (!state.arenaDuelUploadControllers) state.arenaDuelUploadControllers = {};
+      if (!state.arenaDuelInFlightUploads) state.arenaDuelInFlightUploads = {};
+      const controller = new AbortController();
+      state.arenaDuelUploadControllers[payload.eventId] = { duelId: duelSession.duelId, controller };
+      state.arenaDuelInFlightUploads[payload.eventId] = true;
+
       try {
         const res = await fetch(ARENA_DUEL_LEARNING_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
+        if (res && res.status === 410) {
+          if (!state.arenaDuelRevokedDuels) state.arenaDuelRevokedDuels = {};
+          state.arenaDuelRevokedDuels[duelSession.duelId] = true;
+          return { ok: false, revoked: true, status: 410 };
+        }
+        if (res && res.ok) {
+          if (
+            !state.arenaDuelTextConsent ||
+            consentSeq !== state.arenaDuelConsentSeq ||
+            (state.arenaDuelRevokedDuels && state.arenaDuelRevokedDuels[duelSession.duelId])
+          ) {
+            return { ok: false, aborted: true };
+          }
           if (!state.arenaDuelSubmittedIds.includes(payload.eventId)) {
             state.arenaDuelSubmittedIds.push(payload.eventId);
           }
+          // Flush any user feedback voted while the initial POST was still in flight
+          const pending = state.arenaDuelPendingFeedback && state.arenaDuelPendingFeedback[payload.eventId];
+          const latestFeedback = pending ? pending.value : roundRecord.userFeedback;
+          if (pending || latestFeedback !== payload.userFeedback) {
+            await patchArenaDuelFeedbackNow(payload.eventId, latestFeedback, consentSeq, duelSession.duelId);
+          }
           return { ok: true, eventId: payload.eventId };
         }
-      } catch (_) {}
-      return { ok: false };
+        return { ok: false, status: res ? res.status : 0 };
+      } catch (_) {
+        return { ok: false, aborted: controller.signal.aborted };
+      } finally {
+        if (state.arenaDuelUploadControllers && state.arenaDuelUploadControllers[payload.eventId]?.controller === controller) {
+          delete state.arenaDuelUploadControllers[payload.eventId];
+        }
+        if (state.arenaDuelInFlightUploads) {
+          delete state.arenaDuelInFlightUploads[payload.eventId];
+        }
+      }
     }
 
     async function sendArenaDuelFeedback(roundIndex, feedbackValue) {
@@ -5685,28 +5768,70 @@
         state.arenaDuelHistory[key] = duel;
       }
       render();
-      if (canReachBackend() && state.arenaDuelTextConsent && target.turnId) {
-        try {
-          await fetch(ARENA_DUEL_LEARNING_ENDPOINT, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ eventId: target.turnId, userFeedback: nextFeedback })
-          });
-        } catch (_) {}
+      if (!canReachBackend() || !state.arenaDuelTextConsent || !target.turnId) return;
+      if (state.arenaDuelRevokedDuels && state.arenaDuelRevokedDuels[duel.duelId]) return;
+
+      const consentSeq = state.arenaDuelConsentSeq || 0;
+      if (!state.arenaDuelPendingFeedback) state.arenaDuelPendingFeedback = {};
+      state.arenaDuelPendingFeedback[target.turnId] = {
+        value: nextFeedback,
+        duelId: duel.duelId,
+        consentSeq
+      };
+
+      // If the initial turn POST is still in-flight, let its completion handler flush the latest vote
+      // so we never hit a doomed 404 or lose the vote.
+      if (state.arenaDuelInFlightUploads && state.arenaDuelInFlightUploads[target.turnId]) {
+        return { queued: true, eventId: target.turnId };
       }
+
+      if (!state.arenaDuelSubmittedIds.includes(target.turnId)) {
+        return await uploadArenaDuelTurnIfConsented(duel, target);
+      }
+
+      const patchRes = await patchArenaDuelFeedbackNow(target.turnId, nextFeedback, consentSeq, duel.duelId);
+      if (!patchRes.ok && patchRes.status === 404 && state.arenaDuelTextConsent && consentSeq === state.arenaDuelConsentSeq) {
+        return await uploadArenaDuelTurnIfConsented(duel, target);
+      }
+      return patchRes;
     }
 
     async function withdrawArenaDuelTextData(duelId) {
       state.arenaDuelTextConsent = false;
-      if (canReachBackend() && duelId) {
-        try {
-          await fetch(`${ARENA_DUEL_LEARNING_ENDPOINT}?duelId=${encodeURIComponent(duelId)}`, {
-            method: "DELETE"
-          });
-          showToast("Bu düelloya ait paylaşılan metin kayıtları silindi.");
-        } catch (_) {}
+      state.arenaDuelConsentSeq = (state.arenaDuelConsentSeq || 0) + 1;
+      if (duelId) {
+        if (!state.arenaDuelRevokedDuels) state.arenaDuelRevokedDuels = {};
+        state.arenaDuelRevokedDuels[duelId] = true;
       }
+      invalidateActiveArenaDuelRequest();
+      abortInFlightArenaDuelUploads();
       render();
+
+      if (!canReachBackend() || !duelId) {
+        return { ok: false, skipped: true };
+      }
+      try {
+        const res = await fetch(`${ARENA_DUEL_LEARNING_ENDPOINT}?duelId=${encodeURIComponent(duelId)}`, {
+          method: "DELETE"
+        });
+        let body = null;
+        try { body = await res.json(); } catch (_) {}
+        if (res && res.ok && (!body || body.ok !== false)) {
+          const activeRounds = state.activeArenaDuel?.duelId === duelId ? (state.activeArenaDuel.rounds || []) : [];
+          const removedIds = new Set(activeRounds.map(r => r.turnId));
+          state.arenaDuelSubmittedIds = (state.arenaDuelSubmittedIds || []).filter(id => !removedIds.has(id));
+          showToast("Bu düelloya ait paylaşılan metin kayıtları silindi.");
+          render();
+          return { ok: true, status: res.status };
+        }
+        showToast("Paylaşılan kayıtlar şu an silinemedi; lütfen tekrar dene.");
+        render();
+        return { ok: false, status: res ? res.status : 0 };
+      } catch (_) {
+        showToast("Paylaşılan kayıtlar şu an silinemedi; lütfen tekrar dene.");
+        render();
+        return { ok: false, status: 0 };
+      }
     }
 
     function openArenaDuel(critiqueIdx) {
@@ -10107,6 +10232,8 @@
         submitArenaDuelArgument,
         setArenaDuelTextConsent,
         sendArenaDuelFeedback,
+        uploadArenaDuelTurnIfConsented,
+        withdrawArenaDuelTextData,
         renderApp: render,
         goHome: () => { state.view = "welcome"; render(); },
         renderWelcome,
