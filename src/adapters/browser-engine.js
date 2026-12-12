@@ -715,3 +715,28 @@ export {
   collectUnsavedDraftText,
   bindNavGuardModalButtons
 } from "../ui/session-safety-ui.js";
+
+export {
+  isModalOpen,
+  openModalElement,
+  closeModalElement,
+  createAsyncModalGuard
+} from "../ui/modal-helpers.js";
+
+export {
+  buildHistoryModalMarkup,
+  renderHistoryModalView
+} from "../ui/history-view.js";
+
+export {
+  buildLocalPhilosopherInsight,
+  buildPhilosopherNotFoundMarkup,
+  buildPhilosopherLoadingMarkup,
+  buildPhilosopherInsightMarkup,
+  buildPhilosopherAffinityMarkup
+} from "../ui/philosopher-modal.js";
+
+export {
+  buildReasoningDrawerMarkup,
+  bindReasoningDrawerActions
+} from "../ui/reasoning-drawer.js";

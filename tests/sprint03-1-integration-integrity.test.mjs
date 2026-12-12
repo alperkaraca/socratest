@@ -552,6 +552,7 @@ test("S03.1-10. End-to-End UX Wiring: index.html includes AST confirmation previ
   assert.ok(html.includes("draftConfirmAstCheckbox_"), "AST user confirmation checkbox must exist in index.html");
   assert.ok(html.includes("confirmFormalAst"), "confirmFormalAst must be passed in confirmOmegaDraftAndSubmit");
   assert.ok(html.includes("state.multiLogicHints"), "multiLogicHints must be wired into syncSadeState");
-  assert.ok(html.includes('ml.status === "resource_limit"'), "resource_limit warning banner must exist");
-  assert.ok(html.includes("!ml.allProofsVerified"), "unverified proof warning banner must exist");
+  const drawerSrc = fs.readFileSync(path.join(repoRoot, "src/ui/reasoning-drawer.js"), "utf8");
+  assert.ok((html + "\n" + drawerSrc).includes('ml.status === "resource_limit"'), "resource_limit warning banner must exist");
+  assert.ok((html + "\n" + drawerSrc).includes("!ml.allProofsVerified"), "unverified proof warning banner must exist");
 });

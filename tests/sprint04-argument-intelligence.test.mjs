@@ -158,8 +158,9 @@ test("S04-07: index.html içinde Kavram Laboratuvarı normal kullanıcıda gizli
   assert.match(html, /alperkaraca\?dev=1/);
   assert.match(html, /alperkaraca\?dev=0/);
   assert.match(html, /socratest_dev_mode/);
-  assert.match(html, /id="exitDevModeBtn"/);
-  assert.match(html, /id="devOpenConceptLabBtn"/);
+  const drawerSrc = fs.readFileSync(path.resolve("src/ui/reasoning-drawer.js"), "utf8");
+  assert.match(html + "\n" + drawerSrc, /id="exitDevModeBtn"/);
+  assert.match(html + "\n" + drawerSrc, /id="devOpenConceptLabBtn"/);
 });
 
 test("S04-08: index.html Rehberli Kavram Laboratuvarı tüm §6.1–§6.10 bölümlerini barındırır", () => {

@@ -130,8 +130,9 @@ test("S15-4: worker.js routes /api/sade-brain and index.html renders SADE maturi
   const worker = readFileSync(path.join(repoRoot, "worker.js"), "utf8");
   const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
   assert.ok(worker.includes("handleSadeBrainRequest"));
-  assert.ok(html.includes('id="sadeBrainMaturityCard"'));
-  assert.ok(html.includes("SADE'nin Gelişim Alanı"));
+  const drawerSrc = readFileSync(path.join(repoRoot, "src/ui/reasoning-drawer.js"), "utf8");
+  assert.ok((html + "\n" + drawerSrc).includes('id="sadeBrainMaturityCard"'));
+  assert.ok((html + "\n" + drawerSrc).includes("SADE'nin Gelişim Alanı"));
   assert.ok(html.includes("sendSadeBrainSignal"));
 });
 
@@ -148,7 +149,8 @@ test("S15-5: index.html records SADE experience on every turn (including priorit
 test("S15-6: legacy 08.4 follow-up feedback card is dev-only and continuity memories filter by topic & recency", () => {
   const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
   const s06 = readFileSync(path.join(repoRoot, "src/adapters/sprint06-ui-controller.js"), "utf8");
-  assert.ok(html.includes('id="followUpQualitySummary" data-dev-only="true"'));
+  const drawerSrc = readFileSync(path.join(repoRoot, "src/ui/reasoning-drawer.js"), "utf8");
+  assert.ok((html + "\n" + drawerSrc).includes('id="followUpQualitySummary" data-dev-only="true"'));
   assert.ok(s06.includes("const relatedDialogueIds = new Set(relatedDialogues.map(d => d.dialogueId));"));
   assert.ok(s06.includes(".filter(item => item.score > 0)"));
   assert.ok(s06.includes(".sort((a, b) => (b.score - a.score) || (b.ts - a.ts))"));
@@ -156,8 +158,9 @@ test("S15-6: legacy 08.4 follow-up feedback card is dev-only and continuity memo
 
 test("S15-7: helpful/unhelpful follow-up votes feed SADE brain signals and dev mode shows training readiness badge", () => {
   const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
-  assert.ok(html.includes('id="sadeBrainTrainBadge" data-dev-only="true"'));
-  assert.ok(html.includes("Yeni eğitim için ${pendingTrain} yeni sinyal birikti"));
+  const drawerSrc = readFileSync(path.join(repoRoot, "src/ui/reasoning-drawer.js"), "utf8");
+  assert.ok((html + "\n" + drawerSrc).includes('id="sadeBrainTrainBadge" data-dev-only="true"'));
+  assert.ok((html + "\n" + drawerSrc).includes("Yeni eğitim için ${pendingTrain} yeni sinyal birikti"));
   assert.ok(html.includes('mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null)'));
   assert.ok(html.includes("boundNode.sadeTurnMeta = turnMeta;"));
 });
