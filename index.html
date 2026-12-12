@@ -540,7 +540,10 @@
       createConceptLabController,
       createTurnstileController,
       createDialogueRequestController,
-      createDialogueFlowController
+      createDialogueFlowController,
+      createSessionRecoveryController,
+      createNavigationGuardController,
+      createBrowserBootstrap
     } from "./src/adapters/browser-engine.js";
 
     const prefersReducedMotion = () => isReducedMotionPreferred(typeof window !== "undefined" ? window : null);
@@ -3864,384 +3867,144 @@
     // =========================================================================
     // SPRINT 22.3.1 — UX & SESSION SAFETY (NAVIGATION GUARD + CHECKPOINT RECOVERY)
     // =========================================================================
-    let navGuardPendingAction = null;
-    let navGuardTriggerEl = null;
-    let navGuardHistoryArmed = false;
-    let navGuardIgnoreNextPop = false;
-    let beforeUnloadBound = false;
+    let _sessionRecoveryController = null;
+    function getSessionRecoveryController() {
+      if (!_sessionRecoveryController) {
+        _sessionRecoveryController = createSessionRecoveryController({
+          state,
+          sade,
+          win: typeof window !== "undefined" ? window : null,
+          doc: typeof document !== "undefined" ? document : null,
+          storage: {
+            getSessionStorageSafe,
+            getLocalStorageSafe
+          },
+          safety: {
+            SESSION_CHECKPOINT_SESSION_KEY,
+            SESSION_CHECKPOINT_PERSISTENT_KEY,
+            saveSessionCheckpoint,
+            loadSessionCheckpoint,
+            clearSessionCheckpoint,
+            validateSessionCheckpoint,
+            describeCheckpointSummaryTr
+          },
+          callbacks: {
+            getMaxStages,
+            getCurrentNavigationGuardState,
+            updateBeforeUnloadBinding,
+            armProtectedHistoryEntryIfNeeded,
+            clearResultRevealTimers,
+            cancelActiveSemanticRequest,
+            invalidateActiveArenaDuelRequest,
+            syncSadeState,
+            scrubRevokedDuelLocalData,
+            updateAxiomBadge,
+            render,
+            renderReasoningDrawer,
+            showToast,
+            escapeHtml
+          }
+        });
+      }
+      return _sessionRecoveryController;
+    }
+
+    let _navigationGuardController = null;
+    function getNavigationGuardController() {
+      if (!_navigationGuardController) {
+        _navigationGuardController = createNavigationGuardController({
+          state,
+          win: typeof window !== "undefined" ? window : null,
+          doc: typeof document !== "undefined" ? document : null,
+          storage: {
+            getSessionStorageSafe,
+            getLocalStorageSafe
+          },
+          safety: {
+            SESSION_CHECKPOINT_SESSION_KEY,
+            SESSION_CHECKPOINT_PERSISTENT_KEY,
+            evaluateNavigationGuard,
+            saveSessionCheckpoint,
+            clearSessionCheckpoint
+          },
+          ui: {
+            collectUnsavedDraftText,
+            bindNavGuardModalButtons,
+            bindStickyHeaderScroll,
+            refreshIcons
+          },
+          callbacks: {
+            buildCheckpointStateSnapshot,
+            clearAllSessionCheckpoints,
+            clearResultRevealTimers,
+            cancelActiveSemanticRequest,
+            invalidateActiveArenaDuelRequest,
+            render,
+            showToast
+          }
+        });
+      }
+      return _navigationGuardController;
+    }
 
     function getCurrentNavigationGuardState() {
-      return evaluateNavigationGuard({
-        ...state,
-        unsavedDraftText: collectUnsavedDraftText(document, state)
-      });
+      return getNavigationGuardController().getCurrentNavigationGuardState();
     }
 
     function handleBeforeUnloadEvent(event) {
-      const guard = getCurrentNavigationGuardState();
-      if (!guard.shouldWarn) return;
-      event.preventDefault();
-      event.returnValue = '';
+      return getNavigationGuardController().handleBeforeUnloadEvent(event);
     }
 
     function updateBeforeUnloadBinding() {
-      const guard = getCurrentNavigationGuardState();
-      if (guard.shouldWarn && !beforeUnloadBound) {
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-          window.addEventListener('beforeunload', handleBeforeUnloadEvent);
-          beforeUnloadBound = true;
-        }
-      } else if (!guard.shouldWarn && beforeUnloadBound) {
-        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-          window.removeEventListener('beforeunload', handleBeforeUnloadEvent);
-        }
-        beforeUnloadBound = false;
-      }
+      return getNavigationGuardController().updateBeforeUnloadBinding();
     }
 
     function armProtectedHistoryEntryIfNeeded() {
-      const guard = getCurrentNavigationGuardState();
-      if (guard.shouldWarn && !navGuardHistoryArmed) {
-        try {
-          window.history.pushState({ socratestGuard: true, view: state.view }, '');
-          navGuardHistoryArmed = true;
-        } catch (_) {}
-      } else if (!guard.shouldWarn && navGuardHistoryArmed && state.view === 'welcome') {
-        navGuardHistoryArmed = false;
-      }
+      return getNavigationGuardController().armProtectedHistoryEntryIfNeeded();
     }
 
     function buildCheckpointStateSnapshot() {
-      const customInput = document.getElementById('customAnswerInput');
-      const duelInput = document.getElementById('arenaDuelInput');
-      const customDraft = customInput && typeof customInput.value === 'string'
-        ? customInput.value
-        : (state.customDraft || '');
-      const arenaDuelDraft = duelInput && typeof duelInput.value === 'string'
-        ? duelInput.value
-        : (state.arenaDuelDraft || '');
-      let sadeSnapshot = null;
-      if (typeof sade !== 'undefined' && typeof sade.snapshot === 'function') {
-        try { sadeSnapshot = sade.snapshot(); } catch (_) { sadeSnapshot = null; }
-      }
-      return {
-        ...state,
-        maxSteps: typeof getMaxStages === 'function' ? getMaxStages() : (Number(state.maxSteps) || 5),
-        customDraft,
-        arenaDuelDraft,
-        sadeSnapshot
-      };
+      return getSessionRecoveryController().buildCheckpointStateSnapshot();
     }
 
-    function syncSessionCheckpointNow({ syncPersistentIfPresent = false } = {}) {
-      const ss = getSessionStorageSafe();
-      const ls = getLocalStorageSafe();
-      updateBeforeUnloadBinding();
-      armProtectedHistoryEntryIfNeeded();
-
-      if (state.view === 'welcome') {
-        return { ok: true, skipped: 'welcome' };
-      }
-
-      const guard = getCurrentNavigationGuardState();
-      const snapshotState = buildCheckpointStateSnapshot();
-      const hasResumableWork = guard.shouldWarn || (state.view === 'result' && Boolean(state.activeArenaDuel));
-      if (hasResumableWork && ss) {
-        saveSessionCheckpoint(ss, snapshotState, SESSION_CHECKPOINT_SESSION_KEY, { storageScope: 'session' });
-      } else if (!guard.shouldWarn && state.view === 'result' && ss) {
-        clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
-      }
-
-      if (syncPersistentIfPresent && ls) {
-        const existingPersistent = loadSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
-        if (existingPersistent && existingPersistent.ok) {
-          saveSessionCheckpoint(ls, snapshotState, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' });
-        }
-      }
-      return { ok: true };
+    function syncSessionCheckpointNow(options) {
+      return getSessionRecoveryController().syncSessionCheckpointNow(options);
     }
 
     function getAvailableRecoveryCheckpoint() {
-      const ss = getSessionStorageSafe();
-      if (ss) {
-        const res = loadSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
-        if (res && res.ok && res.checkpoint) {
-          return { source: 'session', checkpoint: res.checkpoint };
-        }
-      }
-      const ls = getLocalStorageSafe();
-      if (ls) {
-        const res = loadSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
-        if (res && res.ok && res.checkpoint) {
-          return { source: 'persistent', checkpoint: res.checkpoint };
-        }
-      }
-      return null;
+      return getSessionRecoveryController().getAvailableRecoveryCheckpoint();
     }
 
     function clearAllSessionCheckpoints() {
-      const ss = getSessionStorageSafe();
-      const ls = getLocalStorageSafe();
-      if (ss) clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
-      if (ls) clearSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
+      return getSessionRecoveryController().clearAllSessionCheckpoints();
     }
 
     function restoreSessionCheckpoint(checkpoint) {
-      const check = validateSessionCheckpoint(checkpoint);
-      if (!check.ok || !check.checkpoint) {
-        clearAllSessionCheckpoints();
-        showToast('Kayıtlı oturum geçersiz olduğu için temizlendi.');
-        render();
-        return false;
-      }
-      const cp = check.checkpoint.payload || check.checkpoint;
-      clearResultRevealTimers();
-      state.view = cp.view === 'result' ? 'result' : 'dialogue';
-      state.dialogueId = cp.dialogueId || ("dlg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5));
-      state.stage = cp.stage || 1;
-      state.dialogueMode = cp.dialogueMode || 'classic';
-      state.activeDomainLabel = cp.activeDomainLabel || 'Rastgele';
-      state.openingTopicLabel = cp.openingTopicLabel || '';
-      state.topicShiftNote = cp.topicShiftNote || '';
-      state.customTopic = cp.customTopic || '';
-      state.lastDilemmaId = cp.lastDilemmaId || null;
-      state.currentDilemma = cp.currentDilemma || null;
-      state.currentNode = cp.currentNode || null;
-      state.guidedDialogue = Boolean(cp.guidedDialogue);
-      state.guidedDialoguePreference = cp.guidedDialoguePreference || null;
-      state.transcript = Array.isArray(cp.transcript) ? cp.transcript : [];
-      state.axioms = Array.isArray(cp.axioms) ? cp.axioms : [];
-      state.axiomSources = cp.axiomSources && typeof cp.axiomSources === 'object' ? { ...cp.axiomSources } : {};
-      state.contradictions = Array.isArray(cp.contradictions) ? cp.contradictions : [];
-      state.tensionsDetected = Array.isArray(cp.tensionsDetected) ? cp.tensionsDetected : [];
-      state.fallaciesDetected = Array.isArray(cp.fallaciesDetected) ? cp.fallaciesDetected : [];
-      state.lastFallacyNote = cp.lastFallacyNote || null;
-      state.formalFindings = Array.isArray(cp.formalFindings) ? cp.formalFindings : [];
-      state.lastFollowUpHint = cp.lastFollowUpHint || null;
-      state.activeStrategyTurn = cp.activeStrategyTurn || null;
-      state.elenchusTriggered = cp.elenchusTriggered || null;
-      state.adaptiveDeepeningUsed = Boolean(cp.adaptiveDeepeningUsed);
-      state.adaptiveBonusStages = Number(cp.adaptiveBonusStages) || 0;
-      state.adaptiveDeepeningOffer = cp.adaptiveDeepeningOffer || null;
-      state.lastLongRangeTension = cp.lastLongRangeTension || null;
-      state.portraitResult = cp.portraitResult || null;
-      state.hybridPortrait = cp.hybridPortrait || null;
-      state.selectedMapNodeIdx = Number.isFinite(cp.selectedMapNodeIdx) ? cp.selectedMapNodeIdx : 0;
-      state.resultRevealDone = Boolean(cp.resultRevealDone);
-      state.philosopherRevealDone = Boolean(cp.philosopherRevealDone);
-      state.customDraft = typeof cp.customDraft === 'string' ? cp.customDraft : '';
-      state.arenaDuelDraft = typeof cp.arenaDuelDraft === 'string' ? cp.arenaDuelDraft : '';
-      if (cp.vectors && typeof cp.vectors === 'object') {
-        state.vectors = { ...state.vectors, ...cp.vectors };
-      }
-      if (cp.poleWeights && typeof cp.poleWeights === 'object') {
-        state.poleWeights = cp.poleWeights;
-      }
-
-      // Restore full SADE symbolic graph & reasoning state before rendering
-      if (cp.sadeSnapshot && typeof sade !== 'undefined' && typeof sade.restore === 'function') {
-        try {
-          sade.restore(cp.sadeSnapshot);
-          syncSadeState();
-        } catch (_) {
-          if (typeof sade.clear === 'function') sade.clear();
-          syncSadeState();
-          if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
-          if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
-        }
-      } else {
-        if (typeof sade !== 'undefined' && typeof sade.clear === 'function') {
-          sade.clear();
-          syncSadeState();
-        }
-        if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
-        if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
-      }
-
-      state.arenaCritiques = Array.isArray(cp.arenaCritiques) && cp.arenaCritiques.length > 0 ? cp.arenaCritiques : null;
-      state.activeArenaDuel = cp.activeArenaDuel || null;
-      state.arenaDuelHistory = cp.arenaDuelHistory && typeof cp.arenaDuelHistory === 'object' ? cp.arenaDuelHistory : {};
-      state.arenaDuelKeepHistory = Boolean(cp.arenaDuelKeepHistory);
-      state.arenaDuelSubmittedIds = Array.isArray(cp.arenaDuelSubmittedIds) ? cp.arenaDuelSubmittedIds : [];
-      state.arenaDuelRevokedDuels = cp.arenaDuelRevokedDuels && typeof cp.arenaDuelRevokedDuels === 'object' ? cp.arenaDuelRevokedDuels : {};
-      // Track duels restored from checkpoint so post-reload server actions never forge missing client tokens
-      state.arenaDuelRestoredFromCheckpoint = {};
-      const markRestoredDuel = (d) => {
-        if (d && d.duelId && !(state.arenaDuelAccessTokens && state.arenaDuelAccessTokens[d.duelId])) {
-          state.arenaDuelRestoredFromCheckpoint[d.duelId] = true;
-        }
-      };
-      markRestoredDuel(state.activeArenaDuel);
-      Object.values(state.arenaDuelHistory || {}).forEach(markRestoredDuel);
-      // Ensure revoked duels never resurrect reflective reviews or corrective dialogues
-      for (const revokedId of Object.keys(state.arenaDuelRevokedDuels)) {
-        if (state.arenaDuelRevokedDuels[revokedId]) {
-          scrubRevokedDuelLocalData(revokedId);
-        }
-      }
-      // CRITICAL: Restoring a local checkpoint NEVER grants cloud learning or training consent
-      state.arenaDuelTextConsent = false;
-      state.followUpLearningRequested = false;
-      state.isLoading = false;
-
-      if (state.view === 'dialogue' && !state.currentNode && state.currentDilemma) {
-        state.currentNode = state.currentDilemma;
-      }
-
-      updateAxiomBadge();
-      render();
-      renderReasoningDrawer();
-
-      const customInputEl = document.getElementById('customAnswerInput');
-      if (customInputEl && state.customDraft && !customInputEl.value) {
-        customInputEl.value = state.customDraft;
-        const charCountEl = document.getElementById('customCharCount');
-        if (charCountEl) charCountEl.textContent = `${customInputEl.value.length} / 280`;
-      }
-      const duelInputEl = document.getElementById('arenaDuelInput');
-      if (duelInputEl && state.arenaDuelDraft && !duelInputEl.value) {
-        duelInputEl.value = state.arenaDuelDraft;
-      }
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('Kaldığın yerden devam ediyorsun.');
-      return true;
+      return getSessionRecoveryController().restoreSessionCheckpoint(checkpoint);
     }
 
     function renderSessionRecoveryBanner() {
-      const recovered = getAvailableRecoveryCheckpoint();
-      if (!recovered) return '';
-      const summaryText = describeCheckpointSummaryTr(recovered.checkpoint);
-      return (
-        '<div id="sessionRecoveryBanner" class="marble-card rounded-2xl p-4 sm:p-5 text-left max-w-xl mx-auto mb-6 border animate-stage" style="border-color: var(--gold);">' +
-          '<div class="flex items-start gap-3">' +
-            '<div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--gold-soft); color: var(--gold);">' +
-              '<i data-lucide="rotate-ccw" class="w-4 h-4"></i>' +
-            '</div>' +
-            '<div class="min-w-0 flex-1">' +
-              '<p class="text-sm font-semibold leading-snug" style="color: var(--ink);">Yarım kalan düşünsel yolculuğun bulundu. Devam etmek ister misin?</p>' +
-              '<p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-secondary);">' + escapeHtml(summaryText) + '</p>' +
-              '<div class="flex flex-wrap items-center gap-2 mt-3">' +
-                '<button id="resumeCheckpointBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5">' +
-                  '<i data-lucide="play" class="w-3.5 h-3.5"></i>' +
-                  '<span>Kaldığın yerden devam et</span>' +
-                '</button>' +
-                '<button id="discardCheckpointBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-medium" style="color: var(--terracotta);">' +
-                  '<span>Kaydı sil</span>' +
-                '</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      );
+      return getSessionRecoveryController().renderSessionRecoveryBanner();
     }
 
     function openNavGuardModal(guard, onLeaveConfirmed) {
-      const modal = document.getElementById('navGuardModal');
-      if (!modal) {
-        onLeaveConfirmed({ mode: 'discard' });
-        return;
-      }
-      navGuardTriggerEl = document.activeElement;
-      navGuardPendingAction = onLeaveConfirmed;
-      const descEl = document.getElementById('navGuardDesc');
-      const detailEl = document.getElementById('navGuardDetail');
-      if (descEl) {
-        descEl.textContent = guard.reasonTr || 'Devam eden düşünsel akışın bulunuyor.';
-      }
-      if (detailEl) {
-        detailEl.textContent = guard.detailTr || 'Ayrılmadan önce mevcut oturumu yalnızca bu cihaza kaydedebilir ya da kaydetmeden çıkabilirsin.';
-      }
-      modal.classList.remove('hidden');
-      refreshIcons();
-      const continueBtn = document.getElementById('navGuardContinueBtn');
-      if (continueBtn) continueBtn.focus();
+      return getNavigationGuardController().openNavGuardModal(guard, onLeaveConfirmed);
     }
 
-    function closeNavGuardModal({ restoreFocus = true } = {}) {
-      const modal = document.getElementById('navGuardModal');
-      if (modal) modal.classList.add('hidden');
-      navGuardPendingAction = null;
-      if (restoreFocus && navGuardTriggerEl && typeof navGuardTriggerEl.focus === 'function') {
-        navGuardTriggerEl.focus();
-      }
-      navGuardTriggerEl = null;
+    function closeNavGuardModal(options) {
+      return getNavigationGuardController().closeNavGuardModal(options);
     }
 
-    function executeHomeNavigation({ clearCheckpoints = false } = {}) {
-      clearResultRevealTimers();
-      if (typeof invalidateActiveArenaDuelRequest === 'function') {
-        invalidateActiveArenaDuelRequest();
-      }
-      if (clearCheckpoints) {
-        clearAllSessionCheckpoints();
-      } else {
-        const ss = getSessionStorageSafe();
-        if (ss) clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
-      }
-      state.view = 'welcome';
-      state.isLoading = false;
-      navGuardHistoryArmed = false;
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function executeHomeNavigation(options) {
+      return getNavigationGuardController().executeHomeNavigation(options);
     }
 
-    function requestSafeNavigationToHome({ trigger = 'button' } = {}) {
-      const guard = getCurrentNavigationGuardState();
-      if (!guard.shouldWarn) {
-        executeHomeNavigation({ clearCheckpoints: false });
-        return { guarded: false };
-      }
-
-      openNavGuardModal(guard, ({ mode }) => {
-        if (mode === 'continue') {
-          if (trigger === 'popstate' && !navGuardHistoryArmed) {
-            try {
-              window.history.pushState({ socratestGuard: true, view: state.view }, '');
-              navGuardHistoryArmed = true;
-            } catch (_) {}
-          }
-          return;
-        }
-        if (mode === 'save_and_leave') {
-          const ls = getLocalStorageSafe();
-          const saved = ls
-            ? saveSessionCheckpoint(ls, buildCheckpointStateSnapshot(), SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' })
-            : { ok: false, verified: false, reason: 'storage_unavailable' };
-          if (!saved.ok || !saved.verified) {
-            showToast('Oturum bu cihaza kaydedilemedi (tarayıcı depolaması kısıtlı olabilir). Diyalogda kalındı.');
-            return;
-          }
-          executeHomeNavigation({ clearCheckpoints: false });
-          showToast('Oturum bu cihaza güvenle kaydedildi. İstediğinde devam edebilirsin.');
-          return;
-        }
-        executeHomeNavigation({ clearCheckpoints: true });
-      });
-      return { guarded: true, guard };
+    function requestSafeNavigationToHome(options) {
+      return getNavigationGuardController().requestSafeNavigationToHome(options);
     }
 
     function initSessionSafetyAndStickyHeader() {
-      bindNavGuardModalButtons(document, {
-        getPendingAction: () => navGuardPendingAction,
-        closeModal: closeNavGuardModal
-      });
-      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-        window.addEventListener("popstate", () => {
-          if (navGuardIgnoreNextPop) {
-            navGuardIgnoreNextPop = false;
-            return;
-          }
-          navGuardHistoryArmed = false;
-          const guard = getCurrentNavigationGuardState();
-          if (guard.shouldWarn) {
-            requestSafeNavigationToHome({ trigger: "popstate" });
-          } else if (state.view !== "welcome") {
-            executeHomeNavigation({ clearCheckpoints: false });
-          }
-        });
-        bindStickyHeaderScroll({ win: window, doc: document });
-      }
+      return getNavigationGuardController().initSessionSafetyAndStickyHeader();
     }
 
     function renderWelcome() {
@@ -5466,209 +5229,118 @@
       state.lastFocusedElement = null;
     }
 
+    let _browserBootstrap = null;
     function initApp() {
-      loadStorage();
-    probeBackendSecurityConfig();
-      updateThemeIcon();
-
-      document.getElementById("brandHomeBtn").addEventListener("click", () => {
-        requestSafeNavigationToHome({ trigger: "brandHomeBtn" });
-      });
-
-      initSessionSafetyAndStickyHeader();
-
-      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
-      document.getElementById("openReasoningBtn").addEventListener("click", openReasoningDrawer);
-      document.getElementById("closeReasoningBtn").addEventListener("click", closeReasoningDrawer);
-      document.getElementById("reasoningBackdrop").addEventListener("click", closeReasoningDrawer);
-
-      document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
-      document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
-      document.getElementById("historyBackdrop").addEventListener("click", closeHistoryModal);
-
-      // P1-1: Bind Sprint 06 Journey / Evolution / Memory modals unconditionally for all users
-      s06Memory.bindEvents();
-
-      // P1-2: Accessible mobile navigation menu (<640px)
-      const { close: closeMobileNavMenu } = bindMobileNavMenu({
-        doc: document,
-        onAction: (act) => {
-          if (act === "reasoning") openReasoningDrawer();
-          else if (act === "journey") s06Memory.openModal("journeyModal");
-          else if (act === "evolution") s06Memory.openModal("evolutionModal");
-          else if (act === "memory") s06Memory.openModal("memoryModal");
-          else if (act === "archive") openHistoryModal();
-          else if (act === "theme") toggleTheme();
-        }
-      });
-      // --- Guided Concept Laboratory (Rehberli Kavram Laboratuvarı — Phase 4A modularized controller) ---
-      const conceptLabController = createConceptLabController({
-        doc: document,
-        isDevMode: () => Boolean(state.devMode),
-        getFuzzyWorkspace: () => sade.session?.fuzzy || null,
-        syncSadeState: () => syncSadeState(),
-        renderReasoningDrawer: () => renderReasoningDrawer(),
-        closeOtherDevModals: () => s06Memory.closeAllModals(),
-        showToast: (msg) => showToast(msg),
-        escapeHtml,
-        constants: {
-          operatorFamilies: OPERATOR_FAMILIES,
-          membershipFunctionDocs: MEMBERSHIP_FUNCTION_DOCS,
-          conceptLabGlossary: CONCEPT_LAB_GLOSSARY,
-          rankingScoreDisclaimerTr: RANKING_SCORE_DISCLAIMER_TR,
-          fuzzyReplayCaveatTr: FUZZY_REPLAY_CAVEAT_TR
-        },
-        engine: {
-          getConceptLabTemplates,
-          compareOperatorFamilies,
-          computeDynamicCauseEffect,
-          runSensitivityAnalysis,
-          computeDecisionImpactPreview,
-          runLabMamdaniModel,
-          runTrueModelSensitivity,
-          compareSoritesModels,
-          sampleMembershipCurve,
-          createFuzzySet,
-          createFuzzyRule,
-          createFuzzyObservation,
-          runFuzzyInference,
-          buildDefaultLabMamdaniConfig
-        }
-      });
-      const renderConceptLab = () => conceptLabController.renderConceptLab();
-      const openConceptLab = () => conceptLabController.openConceptLab();
-      const closeConceptLab = () => conceptLabController.closeConceptLab();
-      window.__socratestOpenConceptLab = openConceptLab;
-      window.__socratestCloseConceptLab = closeConceptLab;
-      window.__socratestTestApi = {
-        getState: () => state,
-        sade,
-        s06Memory,
-        startDialogue: startDialogueFlow,
-        handleSelectOption,
-        handleSubmitCustomAnswer,
-        openOmegaDraftPreview,
-        confirmOmegaDraftAndSubmit,
-        handleStepBack,
-        enableDevMode,
-        disableDevMode,
-        openConceptLab,
-        closeConceptLab,
-        setEngineMode,
-        setPrivacyMode,
-        openPhilosopherModal,
-        openArenaDuel,
-        closeArenaDuel,
-        submitArenaDuelArgument,
-        setArenaDuelTextConsent,
-        sendArenaDuelFeedback,
-        updateArenaDuelFeedbackDraft,
-        saveArenaDuelFeedbackReason,
-        deleteArenaDuelFeedbackReason,
-        requestArenaDuelReflectiveReview,
-        uploadArenaDuelTurnIfConsented,
-        withdrawArenaDuelTextData,
-        renderApp: render,
-        goHome: () => { state.view = "welcome"; render(); },
-        renderWelcome,
-        getCurrentNavigationGuardState,
-        syncSessionCheckpointNow,
-        getAvailableRecoveryCheckpoint,
-        restoreSessionCheckpoint,
-        clearAllSessionCheckpoints,
-        requestSafeNavigationToHome,
-        renderDialogue,
-        getMaxStages,
-        saveArchiveToStorage,
-        renderReasoningDrawer,
-        finishDialogue,
-        triggerAdaptiveDeepening,
-        handleCustomAnswerIntent
-      };
-      function renderScientificLab() {
-        renderScientificLabIntoDom({
-          bodyEl: document.getElementById("scientificLabBody"),
-          isDevMode: Boolean(state.devMode),
-          snapshot: SCIENTIFIC_DASHBOARD_SNAPSHOT,
-          escapeHtml
-        });
-      }
-      const openSciBtn = document.getElementById("openScientificLabBtn");
-      const closeSciBtn = document.getElementById("closeScientificLabBtn");
-      const sciModal = document.getElementById("scientificLabModal");
-      if (openSciBtn && sciModal) {
-        openSciBtn.addEventListener("click", () => {
-          if (!state.devMode) return;
-          renderScientificLab();
-          sciModal.classList.remove("hidden");
-          sciModal.classList.add("flex");
-        });
-      }
-      if (closeSciBtn && sciModal) {
-        closeSciBtn.addEventListener("click", () => {
-          sciModal.classList.add("hidden");
-          sciModal.classList.remove("flex");
-        });
-      }
-
-      const openLabBtn = document.getElementById("openConceptLabBtn");
-      if (openLabBtn) openLabBtn.addEventListener("click", openConceptLab);
-      const closeLabBtn = document.getElementById("closeConceptLabBtn");
-      if (closeLabBtn) closeLabBtn.addEventListener("click", closeConceptLab);
-      const closeLabFooterBtn = document.getElementById("conceptLabCloseFooterBtn");
-      if (closeLabFooterBtn) closeLabFooterBtn.addEventListener("click", closeConceptLab);
-      const labBackdrop = document.getElementById("conceptLabBackdrop");
-      if (labBackdrop) labBackdrop.addEventListener("click", closeConceptLab);
-      const labAdvToggle = document.getElementById("conceptLabAdvancedToggle");
-      if (labAdvToggle) {
-        labAdvToggle.addEventListener("change", (e) => {
-          conceptLabController.setAdvancedView(Boolean(e.target.checked));
-        });
-      }
-      syncDevModeUi();
-
-      document.getElementById("closePhilosopherBtn").addEventListener("click", closePhilosopherModal);
-      document.getElementById("philosopherBackdrop").addEventListener("click", closePhilosopherModal);
-      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-        state.savedArchive = [];
-        saveArchiveToStorage();
-        renderHistoryModal();
-        showToast("Diyalog arşivi temizlendi.");
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          const navGuardEl = document.getElementById("navGuardModal");
-          if (navGuardEl && !navGuardEl.classList.contains("hidden")) {
-            const pending = navGuardPendingAction;
-            closeNavGuardModal({ restoreFocus: true });
-            if (pending) pending({ mode: "continue" });
-            return;
+      if (!_browserBootstrap) {
+        _browserBootstrap = createBrowserBootstrap({
+          state,
+          sade,
+          s06Memory,
+          win: typeof window !== "undefined" ? window : null,
+          doc: typeof document !== "undefined" ? document : null,
+          labs: {
+            createConceptLabController: () => createConceptLabController({
+              doc: typeof document !== "undefined" ? document : null,
+              isDevMode: () => Boolean(state.devMode),
+              getFuzzyWorkspace: () => sade.session?.fuzzy || null,
+              syncSadeState: () => syncSadeState(),
+              renderReasoningDrawer: () => renderReasoningDrawer(),
+              closeOtherDevModals: () => s06Memory.closeAllModals(),
+              showToast: (msg) => showToast(msg),
+              escapeHtml,
+              constants: {
+                operatorFamilies: OPERATOR_FAMILIES,
+                membershipFunctionDocs: MEMBERSHIP_FUNCTION_DOCS,
+                conceptLabGlossary: CONCEPT_LAB_GLOSSARY,
+                rankingScoreDisclaimerTr: RANKING_SCORE_DISCLAIMER_TR,
+                fuzzyReplayCaveatTr: FUZZY_REPLAY_CAVEAT_TR
+              },
+              engine: {
+                getConceptLabTemplates,
+                compareOperatorFamilies,
+                computeDynamicCauseEffect,
+                runSensitivityAnalysis,
+                computeDecisionImpactPreview,
+                runLabMamdaniModel,
+                runTrueModelSensitivity,
+                compareSoritesModels,
+                sampleMembershipCurve,
+                createFuzzySet,
+                createFuzzyRule,
+                createFuzzyObservation,
+                runFuzzyInference,
+                buildDefaultLabMamdaniConfig
+              }
+            }),
+            renderScientificLab: () => renderScientificLabIntoDom({
+              bodyEl: document.getElementById("scientificLabBody"),
+              isDevMode: Boolean(state.devMode),
+              snapshot: SCIENTIFIC_DASHBOARD_SNAPSHOT,
+              escapeHtml
+            })
+          },
+          navigation: {
+            bindMobileNavMenu,
+            getCurrentNavigationGuardState,
+            syncSessionCheckpointNow,
+            getAvailableRecoveryCheckpoint,
+            restoreSessionCheckpoint,
+            clearAllSessionCheckpoints,
+            requestSafeNavigationToHome,
+            initSessionSafetyAndStickyHeader,
+            handleEscapeIfOpen: () => getNavigationGuardController().handleEscapeIfOpen()
+          },
+          actions: {
+            loadStorage,
+            probeBackendSecurityConfig,
+            updateThemeIcon,
+            toggleTheme,
+            openReasoningDrawer,
+            closeReasoningDrawer,
+            openHistoryModal,
+            closeHistoryModal,
+            startDialogueFlow,
+            handleSelectOption,
+            handleSubmitCustomAnswer,
+            openOmegaDraftPreview,
+            confirmOmegaDraftAndSubmit,
+            cancelOmegaDraft,
+            handleStepBack,
+            enableDevMode,
+            disableDevMode,
+            setEngineMode,
+            setPrivacyMode,
+            openPhilosopherModal,
+            closePhilosopherModal,
+            openArenaDuel,
+            closeArenaDuel,
+            submitArenaDuelArgument,
+            setArenaDuelTextConsent,
+            sendArenaDuelFeedback,
+            updateArenaDuelFeedbackDraft,
+            saveArenaDuelFeedbackReason,
+            deleteArenaDuelFeedbackReason,
+            requestArenaDuelReflectiveReview,
+            uploadArenaDuelTurnIfConsented,
+            withdrawArenaDuelTextData,
+            getMaxStages,
+            saveArchiveToStorage,
+            finishDialogue,
+            triggerAdaptiveDeepening,
+            handleCustomAnswerIntent,
+            syncDevModeUi,
+            showToast
+          },
+          renderers: {
+            render,
+            renderWelcome,
+            renderDialogue,
+            renderReasoningDrawer,
+            renderHistoryModal
           }
-          if (state.pendingOmegaDraft) {
-            cancelOmegaDraft();
-            return;
-          }
-          closeMobileNavMenu();
-          closeReasoningDrawer();
-          closeHistoryModal();
-          closePhilosopherModal();
-          closeConceptLab();
-          s06Memory.closeAllModals();
-          return;
-        }
-        const activeTag = document.activeElement ? document.activeElement.tagName : "";
-        if (activeTag === "TEXTAREA" || activeTag === "INPUT") return;
-        if (state.view === "dialogue" && !state.isLoading && state.currentNode && ["1", "2", "3", "4"].includes(e.key)) {
-          const idx = parseInt(e.key, 10) - 1;
-          if (idx < state.currentNode.options.length) {
-            handleSelectOption(idx);
-          }
-        }
-      });
-
-      render();
-      renderReasoningDrawer();
+        });
+      }
+      return _browserBootstrap.initApp();
     }
 
     if (document.readyState === "loading") {

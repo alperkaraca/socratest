@@ -870,3 +870,20 @@ export {
 export {
   createDialogueFlowController
 } from "../controllers/dialogue-flow-controller.js";
+
+export {
+  buildSessionRecoveryBannerMarkup,
+  populateNavGuardModalContent
+} from "../ui/session-recovery-view.js";
+
+export {
+  createSessionRecoveryController
+} from "../controllers/session-recovery-controller.js";
+
+export {
+  createNavigationGuardController
+} from "../controllers/navigation-guard-controller.js";
+
+export {
+  createBrowserBootstrap
+} from "./browser-bootstrap.js";
