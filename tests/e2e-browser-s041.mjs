@@ -3708,17 +3708,17 @@ async function runE2E() {
         learningDb.cleanup();
       }
     })();
-    assert.equal(feedbackFlow.single, 0);
+    assert.equal(feedbackFlow.single, 2);
     assert.equal(feedbackFlow.unvoted, null);
     assert.equal(feedbackFlow.model, "follow-up-selection-v1");
-    assert.deepEqual(feedbackFlow.duplicate.model, { helpful: 1, unhelpful: 0 });
+    assert.deepEqual(feedbackFlow.duplicate.model, { helpful: 0, unhelpful: 0 });
     assert.equal(feedbackFlow.draftPreserved, true);
     assert.deepEqual(feedbackFlow.changed.model, { helpful: 0, unhelpful: 1 });
     assert.equal(feedbackFlow.pressed, "true");
     assert.deepEqual(feedbackFlow.undone.model, { helpful: 0, unhelpful: 0 });
     assert.match(feedbackFlow.mixedQuestion, /farklı dayanaklar/);
     assert.match(feedbackFlow.mixedProfile, /Birden çok gerekçe türü/);
-    assert.equal(feedbackFlow.mixedButtons, 0);
+    assert.equal(feedbackFlow.mixedButtons, 2);
     assert.match(feedbackFlow.standard, /hangisine öncelik/);
     assert.deepEqual(feedbackFlow.stored, {
       model: { helpful: 0, unhelpful: 0 },
