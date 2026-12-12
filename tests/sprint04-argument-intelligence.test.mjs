@@ -153,7 +153,9 @@ test("S04-06: Oturum snapshot/restore bulanık adayları ve strateji durumunu ka
 // =============================================================================
 
 test("S04-07: index.html içinde Kavram Laboratuvarı normal kullanıcıda gizli (data-dev-only) ve Geliştirici Modu korunmuş", () => {
-  const html = fs.readFileSync(path.resolve("index.html"), "utf8");
+  const html = fs.readFileSync(path.resolve("index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve("src/ui/concept-lab-components.js"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve("src/ui/concept-lab-view.js"), "utf8");
   assert.match(html, /id="openConceptLabBtn"[^>]*hidden[^>]*data-dev-only="true"/);
   assert.match(html, /alperkaraca\?dev=1/);
   assert.match(html, /alperkaraca\?dev=0/);
@@ -164,7 +166,9 @@ test("S04-07: index.html içinde Kavram Laboratuvarı normal kullanıcıda gizli
 });
 
 test("S04-08: index.html Rehberli Kavram Laboratuvarı tüm §6.1–§6.10 bölümlerini barındırır", () => {
-  const html = fs.readFileSync(path.resolve("index.html"), "utf8");
+  const html = fs.readFileSync(path.resolve("index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve("src/ui/concept-lab-components.js"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve("src/ui/concept-lab-view.js"), "utf8");
   assert.match(html, /data-lab-intro-panel="true"/);
   assert.match(html, /Kavram Laboratuvarı Nedir\?/);
   assert.match(html, /Neyi Modeller\?/);

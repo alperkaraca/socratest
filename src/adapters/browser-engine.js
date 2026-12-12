@@ -829,3 +829,32 @@ export {
 export {
   createArenaLearningController
 } from "../controllers/arena-learning-controller.js";
+
+export {
+  buildScientificStatusBadgeMarkup,
+  buildScientificCaseDetailMarkup,
+  buildScientificLabMarkup,
+  renderScientificLabIntoDom
+} from "../ui/scientific-lab-view.js";
+
+export {
+  createDefaultConceptLabState,
+  WALKTHROUGH_STEPS_TR,
+  LAB_TOOLTIPS_TR,
+  MF_USAGE_TR,
+  renderAccessibleTooltip,
+  buildMembershipSvg,
+  parsePiecewisePoints,
+  buildConceptLabTabsMarkup,
+  buildConceptLabMfInputsMarkup,
+  buildConceptLabGlossaryMarkup
+} from "../ui/concept-lab-components.js";
+
+export {
+  buildConceptLabBodyMarkup,
+  bindConceptLabEvents
+} from "../ui/concept-lab-view.js";
+
+export {
+  createConceptLabController
+} from "../controllers/concept-lab-controller.js";

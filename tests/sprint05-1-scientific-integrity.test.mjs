@@ -229,6 +229,7 @@ test("S05.1-09 (§19–§20, §22–§24): Historical proxy disclosure, 35 real 
   assert.equal(ledger.summary.v500ScientificFailuresInvestigated, 68);
   assert.equal(ledger.summary.v510NowPassing, 68);
 
-  const html = fs.readFileSync(path.resolve(REPO_ROOT, "index.html"), "utf8");
-  assert.ok(html.includes("Bu metriğin dayandığı deney gerçekten neyi ölçüyor?"));
+  const sciSrc = fs.readFileSync(path.resolve(REPO_ROOT, "index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve(REPO_ROOT, "src/ui/scientific-lab-view.js"), "utf8");
+  assert.ok(sciSrc.includes("Bu metriğin dayandığı deney gerçekten neyi ölçüyor?"));
 });

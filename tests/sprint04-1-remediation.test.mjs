@@ -305,8 +305,9 @@ test("8. functions/api/socratest.js sadeStrategy yönergesini ve index.html canl
   assert.ok(htmlSrc.includes("resolveLiveStrategyForNextTurn"), "index.html canlı strateji çözümleyiciyi içermeli");
   assert.ok(htmlSrc.includes("finalizeNextDialogueNode"), "index.html nihai düğüm uygulayıcıyı içermeli");
   assert.ok((htmlSrc + "\n" + dialogueViewSrc).includes("data-fuzzy-draft-card"), "diyalog sunumu bulanık taslak kartını içermeli");
-  assert.ok(htmlSrc.includes("data-lab-snapshot-compare"), "index.html anlık karşılaştırma kartını içermeli");
-  assert.ok(htmlSrc.includes("data-lab-mamdani-card"), "index.html ayrılmış Mamdani kartını içermeli");
-  assert.ok(htmlSrc.includes("data-lab-import-preview"), "index.html açık aktarım önizlemesini içermeli");
+  const conceptLabViewSrc = fs.readFileSync(path.join(REPO_ROOT, "src/ui/concept-lab-view.js"), "utf8");
+  assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-snapshot-compare"), "anlık karşılaştırma kartını içermeli");
+  assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-mamdani-card"), "ayrılmış Mamdani kartını içermeli");
+  assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-import-preview"), "açık aktarım önizlemesini içermeli");
   assert.ok(htmlSrc.includes("__socratestTestApi"), "index.html gerçek tarayıcı doğrulama kancasını içermeli");
 });
