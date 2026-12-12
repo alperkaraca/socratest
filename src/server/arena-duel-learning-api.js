@@ -402,6 +402,16 @@ export async function handleArenaDuelLearningRequest(request, env) {
       } catch {
         // Backward compatibility with pre-0009 schemas
       }
+      // Also purge any corrective dialogue annotations for the deleted event/duel (ignore if 0010 migration not yet applied)
+      try {
+        if (eventId) {
+          await db.prepare("DELETE FROM arena_duel_corrective_dialogues WHERE event_id = ?").bind(eventId).run();
+        } else {
+          await db.prepare("DELETE FROM arena_duel_corrective_dialogues WHERE duel_id = ?").bind(duelId).run();
+        }
+      } catch {
+        // Backward compatibility with pre-0010 schemas
+      }
       return reply(200, {
         ok: true,
         code: "deleted",

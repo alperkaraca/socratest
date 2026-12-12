@@ -647,3 +647,14 @@ export {
   validateReflectiveReviewResult,
   verifyEvidenceQuotes
 } from "../strategy/reflective-feedback-review.js";
+
+export {
+  CORRECTIVE_DIALOGUE_SCHEMA_VERSION,
+  CORRECTIVE_DIALOGUE_ENGINE_VERSION,
+  CORRECTIVE_DIALOGUE_ENDPOINT,
+  CORRECTIVE_OUTCOME_MODES,
+  CORRECTIVE_SOURCE_MODES,
+  isCorrectiveDialogueEligible,
+  generateCorrectiveDialogueCandidate,
+  validateCorrectiveDialogueResult
+} from "../strategy/corrective-dialogue.js";

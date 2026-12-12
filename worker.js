@@ -9,6 +9,8 @@ import { ARENA_DUEL_LEARNING_ENDPOINT } from "./src/strategy/arena-duel-learning
 import { handleArenaDuelLearningRequest } from "./src/server/arena-duel-learning-api.js";
 import { REFLECTIVE_REVIEW_ENDPOINT } from "./src/strategy/reflective-feedback-review.js";
 import { handleReflectiveFeedbackReviewRequest } from "./src/server/reflective-feedback-review-api.js";
+import { CORRECTIVE_DIALOGUE_ENDPOINT } from "./src/strategy/corrective-dialogue.js";
+import { handleCorrectiveDialogueRequest } from "./src/server/corrective-dialogue-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -35,6 +37,9 @@ export default {
     }
     if (url.pathname === REFLECTIVE_REVIEW_ENDPOINT) {
       return handleReflectiveFeedbackReviewRequest(request, env);
+    }
+    if (url.pathname === CORRECTIVE_DIALOGUE_ENDPOINT) {
+      return handleCorrectiveDialogueRequest(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });

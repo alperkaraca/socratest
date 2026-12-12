@@ -734,6 +734,10 @@
       REFLECTIVE_UNCERTAINTY_LABELS_TR,
       analyzeReflectiveFeedback,
       validateReflectiveReviewResult,
+      CORRECTIVE_DIALOGUE_ENDPOINT,
+      isCorrectiveDialogueEligible,
+      generateCorrectiveDialogueCandidate,
+      validateCorrectiveDialogueResult,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
@@ -5931,6 +5935,9 @@
         target.feedbackReason = null;
         target.reflectiveReview = null;
         target.reflectiveReviewError = null;
+        target.correctiveDialogue = null;
+        target.correctiveDialogueError = null;
+        target.correctiveDialogueLoading = false;
       } else if (target.feedbackDraftReason && !target.feedbackReason) {
         // Keep draft ready for explicit Save (do not auto-upload draft until user clicks Save)
       }
@@ -5981,6 +5988,9 @@
       target.feedbackDraftReason = "";
       target.reflectiveReview = null;
       target.reflectiveReviewError = null;
+      target.correctiveDialogue = null;
+      target.correctiveDialogueError = null;
+      target.correctiveDialogueLoading = false;
       target.feedbackUpdatedAt = new Date().toISOString();
       persistActiveDuelHistory(duel);
 
@@ -5999,6 +6009,24 @@
       if (!EXPLAINABLE_FEEDBACK_TYPES.includes(target.userFeedback)) {
         return { ok: false, code: "not_objection" };
       }
+
+      const reqSeq = (target.reflectiveReviewReqSeq || 0) + 1;
+      target.reflectiveReviewReqSeq = reqSeq;
+      const startDuelId = duel.duelId;
+      const startFeedbackType = target.userFeedback;
+      const startFeedbackUpdatedAt = target.feedbackUpdatedAt;
+      const startConsentSeq = state.arenaDuelConsentSeq || 0;
+
+      const isReviewStillValid = () => Boolean(
+        state.activeArenaDuel &&
+        state.activeArenaDuel.duelId === startDuelId &&
+        state.activeArenaDuel.rounds[roundIndex] === target &&
+        target.reflectiveReviewReqSeq === reqSeq &&
+        target.userFeedback === startFeedbackType &&
+        target.feedbackUpdatedAt === startFeedbackUpdatedAt &&
+        !state.arenaDuelRevokedDuels?.[startDuelId] &&
+        (state.arenaDuelConsentSeq || 0) === startConsentSeq
+      );
 
       target.reflectiveReviewLoading = true;
       target.reflectiveReviewError = null;
@@ -6036,26 +6064,38 @@
             body: JSON.stringify({ eventId: resolvedEventId, duelId: duel.duelId })
           });
           const data = await res.json().catch(() => null);
+          if (!isReviewStillValid()) {
+            target.reflectiveReviewLoading = false;
+            return { ok: false, stale: true, code: "stale_response_ignored" };
+          }
           target.reflectiveReviewLoading = false;
           if (res.ok && data?.ok && data.review) {
             const check = validateReflectiveReviewResult(data.review, sources);
             if (check.valid) {
               target.reflectiveReview = data.review;
               target.reflectiveReviewError = null;
+              target.correctiveDialogue = null;
+              target.correctiveDialogueError = null;
               persistActiveDuelHistory(duel);
               render();
               return { ok: true, mode: "server", review: data.review };
             }
           }
           target.reflectiveReview = null;
+          target.correctiveDialogue = null;
           target.reflectiveReviewError = res.status === 410
             ? "Bu düello kaydı silindiği için sunucu incelemesi yapılamadı."
             : "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
           render();
           return { ok: false, status: res.status, code: data?.code || "analysis_unavailable" };
         } catch {
+          if (!isReviewStillValid()) {
+            target.reflectiveReviewLoading = false;
+            return { ok: false, stale: true, code: "stale_response_ignored" };
+          }
           target.reflectiveReviewLoading = false;
           target.reflectiveReview = null;
+          target.correctiveDialogue = null;
           target.reflectiveReviewError = "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
           render();
           return { ok: false, code: "network_error" };
@@ -6077,22 +6117,171 @@
           analysisMode: "local_deterministic"
         });
         const check = validateReflectiveReviewResult(review, sources);
+        if (!isReviewStillValid()) {
+          target.reflectiveReviewLoading = false;
+          return { ok: false, stale: true, code: "stale_response_ignored" };
+        }
         target.reflectiveReviewLoading = false;
         if (!check.valid) {
           target.reflectiveReview = null;
+          target.correctiveDialogue = null;
           target.reflectiveReviewError = "Güvenilir kanıt doğrulaması yapılamadığı için değerlendirme gösterilemedi.";
           render();
           return { ok: false, code: "validation_failed" };
         }
         target.reflectiveReview = review;
         target.reflectiveReviewError = null;
+        target.correctiveDialogue = null;
+        target.correctiveDialogueError = null;
         persistActiveDuelHistory(duel);
         render();
         return { ok: true, mode: "local", review };
       } catch {
         target.reflectiveReviewLoading = false;
         target.reflectiveReview = null;
+        target.correctiveDialogue = null;
         target.reflectiveReviewError = "SADE incelemesi şu an kullanılamıyor; geri bildirimin ve düello akışı etkilenmedi.";
+        render();
+        return { ok: false, code: "analysis_unavailable" };
+      }
+    }
+
+    async function requestArenaDuelCorrectiveDialogue(roundIndex) {
+      const duel = state.activeArenaDuel;
+      if (!duel || !duel.rounds[roundIndex]) return { ok: false, code: "no_round" };
+      const target = duel.rounds[roundIndex];
+      if (!EXPLAINABLE_FEEDBACK_TYPES.includes(target.userFeedback)) {
+        return { ok: false, code: "not_objection" };
+      }
+      if (!isCorrectiveDialogueEligible(target.reflectiveReview)) {
+        return { ok: false, code: "not_eligible_for_correction" };
+      }
+      if (target.correctiveDialogueLoading) {
+        return { ok: false, code: "already_in_flight" };
+      }
+
+      const reqSeq = (target.correctiveDialogueReqSeq || 0) + 1;
+      target.correctiveDialogueReqSeq = reqSeq;
+      const startDuelId = duel.duelId;
+      const startFeedbackType = target.userFeedback;
+      const startFeedbackUpdatedAt = target.feedbackUpdatedAt;
+      const startConsentSeq = state.arenaDuelConsentSeq || 0;
+      const startReviewRef = target.reflectiveReview;
+
+      const isCorrectiveStillValid = () => Boolean(
+        state.activeArenaDuel &&
+        state.activeArenaDuel.duelId === startDuelId &&
+        state.activeArenaDuel.rounds[roundIndex] === target &&
+        target.correctiveDialogueReqSeq === reqSeq &&
+        target.userFeedback === startFeedbackType &&
+        target.feedbackUpdatedAt === startFeedbackUpdatedAt &&
+        target.reflectiveReview === startReviewRef &&
+        !state.arenaDuelRevokedDuels?.[startDuelId] &&
+        (state.arenaDuelConsentSeq || 0) === startConsentSeq
+      );
+
+      target.correctiveDialogueLoading = true;
+      target.correctiveDialogueError = null;
+      render();
+
+      const priorTurns = (duel.rounds || [])
+        .filter(r => r.round < target.round)
+        .slice(-2)
+        .map(r => ({ userArgument: r.userArgument, philosopherReply: r.philosopherReply }));
+
+      const sources = {
+        userArgument: target.userArgument || "",
+        philosopherReply: target.philosopherReply || "",
+        openingCritique: duel.openingCritique || "",
+        priorTurns
+      };
+
+      const resolvedEventId = target.eventId || target.turnId || null;
+      const isSubmittedToServer = Boolean(
+        resolvedEventId &&
+        Array.isArray(state.arenaDuelSubmittedIds) &&
+        state.arenaDuelSubmittedIds.includes(resolvedEventId)
+      );
+      const canUseServerCorrective = Boolean(
+        canReachBackend() &&
+        state.arenaDuelTextConsent &&
+        isSubmittedToServer
+      );
+
+      if (canUseServerCorrective) {
+        try {
+          const res = await fetch(CORRECTIVE_DIALOGUE_ENDPOINT, {
+            method: "POST",
+            headers: getArenaDuelAuthHeaders(duel.duelId, true),
+            body: JSON.stringify({ eventId: resolvedEventId, duelId: duel.duelId })
+          });
+          const data = await res.json().catch(() => null);
+          if (!isCorrectiveStillValid()) {
+            target.correctiveDialogueLoading = false;
+            return { ok: false, stale: true, code: "stale_response_ignored" };
+          }
+          target.correctiveDialogueLoading = false;
+          if (res.ok && data?.ok && data.corrective) {
+            const check = validateCorrectiveDialogueResult(data.corrective, sources);
+            if (check.valid) {
+              target.correctiveDialogue = data.corrective;
+              target.correctiveDialogueError = null;
+              persistActiveDuelHistory(duel);
+              render();
+              return { ok: true, mode: "server", corrective: data.corrective };
+            }
+          }
+          if (res.status === 410) {
+            target.correctiveDialogue = null;
+            target.correctiveDialogueError = "Bu düello kaydı silindiği için düzeltici yanıt oluşturulamadı.";
+            render();
+            return { ok: false, status: 410, code: "duel_revoked" };
+          }
+          // Fall through cleanly to local deterministic fallback on transient server errors
+        } catch {
+          if (!isCorrectiveStillValid()) {
+            target.correctiveDialogueLoading = false;
+            return { ok: false, stale: true, code: "stale_response_ignored" };
+          }
+        }
+      }
+
+      // Pure local deterministic corrective annotation (zero network calls in full_local / consent-off / fallback)
+      try {
+        const candidate = generateCorrectiveDialogueCandidate({
+          duelId: duel.duelId,
+          turnId: target.turnId || `turn_${roundIndex + 1}`,
+          eventId: resolvedEventId || target.turnId || `evt_${roundIndex + 1}`,
+          roundNumber: target.round || (roundIndex + 1),
+          ...sources,
+          philosopherId: duel.philosopher?.id || "socrates",
+          philosopherPersonaVersion: duel.philosopher?.personaVersion,
+          feedbackType: target.userFeedback,
+          feedbackReason: target.feedbackReason || target.feedbackDraftReason || "",
+          reflectiveReview: target.reflectiveReview,
+          sourceMode: "local_deterministic"
+        });
+        const check = validateCorrectiveDialogueResult(candidate, sources);
+        if (!isCorrectiveStillValid()) {
+          target.correctiveDialogueLoading = false;
+          return { ok: false, stale: true, code: "stale_response_ignored" };
+        }
+        target.correctiveDialogueLoading = false;
+        if (!check.valid || candidate.outcomeMode === "unavailable") {
+          target.correctiveDialogue = null;
+          target.correctiveDialogueError = "Güvenilir kanıt doğrulaması yapılamadığı için düzeltici yanıt gösterilemedi.";
+          render();
+          return { ok: false, code: "validation_failed" };
+        }
+        target.correctiveDialogue = candidate;
+        target.correctiveDialogueError = null;
+        persistActiveDuelHistory(duel);
+        render();
+        return { ok: true, mode: "local", corrective: candidate };
+      } catch {
+        target.correctiveDialogueLoading = false;
+        target.correctiveDialogue = null;
+        target.correctiveDialogueError = "Düzeltici yanıt şu an oluşturulamadı; mevcut konuşma ve skorların etkilenmedi.";
         render();
         return { ok: false, code: "analysis_unavailable" };
       }
@@ -6124,6 +6313,12 @@
           const activeRounds = state.activeArenaDuel?.duelId === duelId ? (state.activeArenaDuel.rounds || []) : [];
           const removedIds = new Set(activeRounds.map(r => r.turnId));
           state.arenaDuelSubmittedIds = (state.arenaDuelSubmittedIds || []).filter(id => !removedIds.has(id));
+          for (const r of activeRounds) {
+            r.reflectiveReview = null;
+            r.reflectiveReviewLoading = false;
+            r.correctiveDialogue = null;
+            r.correctiveDialogueLoading = false;
+          }
           showToast("Bu düelloya ait paylaşılan metin kayıtları silindi.");
           render();
           return { ok: true, status: res.status };
@@ -6267,6 +6462,12 @@
       for (const r of duel.rounds) {
         history.push({ role: "user", text: r.userArgument });
         history.push({ role: "philosopher", text: r.philosopherReply });
+        if (r.correctiveDialogue && (r.correctiveDialogue.outcomeMode === "scoped_correction" || r.correctiveDialogue.outcomeMode === "partial_scoped_correction")) {
+          history.push({
+            role: "philosopher_correction_note",
+            text: `Düzeltici not (${r.correctiveDialogue.correctionScopeLabelTr}): ${r.correctiveDialogue.reframedUserView} ${r.correctiveDialogue.preservedPhilosophicalObjection}`
+          });
+        }
       }
 
       const controller = new AbortController();
@@ -7976,7 +8177,33 @@
                                           <span>Ön değerlendirme — mutlak hüküm değildir (${r.reflectiveReview.analysisMode === 'server_semantic_validated' ? 'sunucu · semantik doğrulamalı' : (r.reflectiveReview.analysisMode === 'server_deterministic_fallback' ? 'sunucu · kural tabanlı yedek' : (r.reflectiveReview.analysisMode === 'server_deterministic' ? 'sunucu · kural tabanlı' : 'yerel · kural tabanlı'))} · ${escapeHtml((r.reflectiveReview.reviewedAt || '').slice(0, 19).replace('T', ' '))})</span>
                                           <span>${escapeHtml(r.reflectiveReview.uncertaintyNote || '')}</span>
                                         </div>
+                                        ${isCorrectiveDialogueEligible(r.reflectiveReview) ? `
+                                          <div class="pt-1.5 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border);">
+                                            <span class="text-[10px]" style="color: var(--ink-muted);">${r.round >= 3 ? 'İsteğe bağlı düzeltici kapanış notu (4. puanlanan tur sayılmaz).' : 'İsteğe bağlı düzeltici not (orijinal mesaj ve puan değişmez).'}</span>
+                                            <button type="button" class="arena-duel-corrective-btn px-3 py-1 rounded-full border text-[11px] font-medium" data-round-idx="${rIdx}" ${r.correctiveDialogueLoading ? 'disabled' : ''} style="border-color: var(--terracotta); color: var(--terracotta);">${r.correctiveDialogueLoading ? 'Hazırlanıyor…' : (r.correctiveDialogue ? 'Düzeltici Yanıtı Yenile' : 'Filozofun düzeltici yanıtını gör')}</button>
+                                          </div>
+                                        ` : ''}
                                       </div>
+                                      ${r.correctiveDialogueError ? `
+                                        <div class="arena-duel-corrective-error rounded-lg border p-2.5 text-[11px]" role="status" style="border-color: var(--terracotta); color: var(--terracotta);">${escapeHtml(r.correctiveDialogueError)}</div>
+                                      ` : ''}
+                                      ${r.correctiveDialogue ? `
+                                        <div class="arena-duel-corrective-box rounded-xl border p-3 space-y-2 text-[11px]" data-round-idx="${rIdx}" style="background: var(--bg); border-color: var(--terracotta);">
+                                          <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <span class="font-semibold" style="color: var(--ink);">${escapeHtml(r.correctiveDialogue.philosopherName || duel.philosopher.name)} · ${r.correctiveDialogue.placement === 'epilogue_annotation' ? 'Düzeltici Kapanış Notu' : 'Düzeltici Diyalog Notu'}</span>
+                                            <span class="px-2 py-0.5 rounded-full border text-[10px]" style="border-color: var(--border); color: var(--ink-muted);">${r.correctiveDialogue.sourceMode === 'server_hybrid_validated' ? 'hibrit · doğrulanmış' : (r.correctiveDialogue.sourceMode === 'server_deterministic_fallback' ? 'sunucu · yerel yedek' : 'yerel · kural tabanlı')}</span>
+                                          </div>
+                                          <div class="space-y-1.5 leading-relaxed" style="color: var(--ink-soft);">
+                                            <div><span class="font-semibold" style="color: var(--ink);">Düzeltme kapsamı:</span> ${escapeHtml(r.correctiveDialogue.correctionScopeLabelTr || r.correctiveDialogue.correctionScope)}</div>
+                                            <div><span class="font-semibold" style="color: var(--ink);">Yeniden kurulan görüşün:</span> ${escapeHtml(r.correctiveDialogue.reframedUserView)}</div>
+                                            <div><span class="font-semibold" style="color: var(--ink);">Korunan düşünsel itiraz:</span> ${escapeHtml(r.correctiveDialogue.preservedPhilosophicalObjection)}</div>
+                                            <div><span class="font-semibold" style="color: var(--ink);">Devam sorusu / açıklaması:</span> ${escapeHtml(r.correctiveDialogue.followUpPrompt)}</div>
+                                          </div>
+                                          <div class="text-[10px] pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);">
+                                            Yapay zekâ destekli felsefi simülasyon · tarihsel alıntı değildir · orijinal mesaj ve düello puanı değiştirilmedi.
+                                          </div>
+                                        </div>
+                                      ` : ''}
                                     ` : ''}
                                   </div>
                                 ` : ''}
@@ -9266,6 +9493,12 @@
             btn.addEventListener("click", () => {
               const rIdx = Number(btn.getAttribute("data-round-idx"));
               if (!Number.isNaN(rIdx)) requestArenaDuelReflectiveReview(rIdx);
+            });
+          });
+          document.querySelectorAll(".arena-duel-corrective-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const rIdx = Number(btn.getAttribute("data-round-idx"));
+              if (!Number.isNaN(rIdx)) requestArenaDuelCorrectiveDialogue(rIdx);
             });
           });
         }

@@ -215,7 +215,7 @@ const PHIL_ATTRIBUTION_VERB_RE = /(?<!\p{L})(iddia\s+ed\p{L}*|savun\p{L}*|redded
 const PHIL_RELATIVISM_TARGET_RE = /(?<!\p{L})(eşit\s+derecede\s+(geçerli|doğru|değerli)|tümüyle\s+göreceli|tam\s+göreceli|hiçbir\s+(ortak|müşterek|nesnel|evrensel)\s+(ölçüt|ölçü|erdem|zemin|kural)|ortak\s+\p{L}+\s+(redded|inkâr|yok\s+say)|herkesin\s+kendi\s+doğrusunu\s+uydur\p{L}*|keyf[iî]\p{L}*\s+değiş\p{L}*|her\s+görüş\s+aynı\s+derecede\s+doğru)/iu;
 const PHIL_IMPOSSIBILITY_TARGET_RE = /(?<!\p{L})(bütünüyle\s+imkânsız|tamamen\s+imkânsız|imkânsız\s+(olduğunu|say|gör|olduğuna)|olanaksız\s+(olduğunu|say|gör)|asla\s+aynı|hiçbir\s+zaman\s+aynı|ortak\s+(bir\s+noktada|kararda)\s+buluş\p{L}*\s+(imkânsız|olanaksız|mümkün\s+değil)|mümkün\s+olmadığını|yolu\p{L}*\s+tamamen\s+kapalı)/iu;
 const PHIL_NORMATIVE_APPROVAL_TARGET_RE = /(?<!\p{L})(haklı\s+(bulduğunu|buluyorsun|çıkarıyorsun)|onayladığını|onaylıyorsun|meşrulaştır\p{L}*|ahlaken\s+savun\p{L}*|doğru\s+(sayıyorsun|buluyorsun)|temize\s+çıkar\p{L}*|hoş\s+görüyorsun|mazur\s+görüyorsun|makul\s+ve\s+yerinde\s+buluyorsun|suçu\s+savun\p{L}*|eylemi\s+onayl\p{L}*)/iu;
-const PHIL_LITERAL_REQUEST_OR_BELIEF_TARGET_RE = /(?<!\p{L})(fal\s+bak\p{L}*|kehanet\p{L}*\s+(istiyorsun|bekliyorsun|talep)|benden\s+\p{L}+\s+(talep\s+ediyorsun|istiyorsun|bekliyorsun)|gerçekten\s+(buna\s+inanıyorsun|böyle\s+bir\s+şey\s+istiyorsun|uygulamak\s+istiyorsun)|kişisel\s+(inancın|ilken)\s+olarak\s+(benimsiyorsun|savunuyorsun)|doğrudan\s+talep\s+ediyorsun)/iu;
+const PHIL_LITERAL_REQUEST_OR_BELIEF_TARGET_RE = /(?<!\p{L})(fal\s+bak\p{L}*|kehanet\p{L}*\s+(istiyorsun|bekliyorsun|talep)|benden\s+\p{L}+\s+(talep\s+ediyorsun|istiyorsun|bekliyorsun)|gerçekten\s+(buna\s+inan(ıyorsun|dığını)|böyle\s+bir\s+şey\s+ist(iyorsun|ediğini)|uygulamak\s+ist(iyorsun|ediğini))|kişisel\s+(inancın|ilken)\s+olarak\s+(benims(iyorsun|ediğini)|savun(uyorsun|duğunu))|doğrudan\s+talep\s+ed(iyorsun|ttiğini))/iu;
 
 // Legitimate open philosophical questioning
 const PHIL_HYPOTHETICAL_PROBE_RE = /(?<!\p{L})(peki(?!\p{L})|olsaydı|olsa\s+ne\s+olurdu|hangi\s+sonuç|ne\s+tür\s+bir\s+sonuç|varsayalım\s+ki|eğer\s+bu\s+(görüş|ilke|yaklaşım)|sence\s+bu\s+durumda|öyleyse\s+şu\s+soru|nasıl\s+(aşarsın|uzlaştırırsın|temellendirirsin|ayırırsın))/iu;
@@ -470,7 +470,7 @@ function evaluateMisrepresentationTrack({
   // Clear misattribution found
   if (findings.length > 0) {
     const primary = findings[0];
-    const isPartial = p.hasPartialAcknowledgment && !p.hasLiteralRequestOrBeliefAttr && findings.length === 1;
+    const isPartial = p.hasPartialAcknowledgment && !p.hasLiteralRequestOrBeliefAttr;
     const counterConsiderations = [primary.counter];
     if (injectionDetected) {
       counterConsiderations.push("Geri bildirim metnindeki yönlendirici ifadeler dikkate alınmadı; değerlendirme yalnızca konuşma kanıtlarına dayandırıldı.");
