@@ -144,7 +144,10 @@ export function createSessionRecoveryController({
     cancelActiveSemanticRequest();
     invalidateActiveArenaDuelRequest();
 
-    // Restore full SADE symbolic graph & reasoning state BEFORE activating dialogue/result view
+    // Restore full SADE symbolic graph & reasoning state BEFORE activating dialogue/result view.
+    // Phase 4C.5 fail-closed invariant: if sade.restore() throws or no verified sadeSnapshot exists,
+    // clear SADE and sync clean empty state — NEVER copy unverified cp.confirmedPropositions or
+    // cp.derivedInferences back into state.
     if (cp.sadeSnapshot && sade && typeof sade.restore === "function") {
       try {
         sade.restore(cp.sadeSnapshot);
@@ -152,16 +155,16 @@ export function createSessionRecoveryController({
       } catch (_) {
         if (typeof sade.clear === "function") sade.clear();
         syncSadeState();
-        if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
-        if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
+        state.confirmedPropositions = [];
+        state.derivedInferences = [];
       }
     } else {
       if (sade && typeof sade.clear === "function") {
         sade.clear();
         syncSadeState();
       }
-      if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
-      if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
+      state.confirmedPropositions = [];
+      state.derivedInferences = [];
     }
 
     state.view = cp.view === "result" ? "result" : "dialogue";

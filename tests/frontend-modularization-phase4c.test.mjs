@@ -418,3 +418,84 @@ test("P4C-ARCH-11: Phase 4C architectural boundaries — single facade, SADE Cor
   const lineCount = html.split("\n").length;
   assert.ok(lineCount < 5450, `Expected index.html < 5450 lines after Phase 4C, got ${lineCount}`);
 });
+
+test("P4C.5-FAIL-CLOSED: sade.restore() throwing or missing sadeSnapshot clears SADE and never copies unverified propositions or derived inferences", async () => {
+  const { createSessionRecoveryController } = await import("../src/controllers/session-recovery-controller.js");
+  let clearCount = 0;
+  let syncCount = 0;
+  const state = {
+    view: "welcome",
+    sessionEpoch: 1,
+    semanticRequestSeq: 1,
+    confirmedPropositions: [{ id: "stale_prop" }],
+    derivedInferences: [{ id: "stale_inf" }],
+    vectors: { epistemology: 0, ethics: 0, agency: 0, ontology: 0, society: 0, meaning: 0 },
+    poleWeights: {}
+  };
+  const sade = {
+    restore: () => { throw new Error("Corrupted SADE snapshot"); },
+    clear: () => { clearCount += 1; }
+  };
+  const ctrl = createSessionRecoveryController({
+    state,
+    sade,
+    win: null,
+    doc: null,
+    storage: {
+      getSessionStorageSafe: () => null,
+      getLocalStorageSafe: () => null
+    },
+    safety: {
+      SESSION_CHECKPOINT_SESSION_KEY: "k_sess",
+      SESSION_CHECKPOINT_PERSISTENT_KEY: "k_pers",
+      validateSessionCheckpoint: (cp) => ({ ok: true, checkpoint: cp }),
+      saveSessionCheckpoint: () => ({ ok: true }),
+      loadSessionCheckpoint: () => null,
+      clearSessionCheckpoint: () => {},
+      describeCheckpointSummaryTr: () => ""
+    },
+    callbacks: {
+      syncSadeState: () => { syncCount += 1; },
+      getMaxStages: () => 5,
+      clearResultRevealTimers: () => {},
+      cancelActiveSemanticRequest: () => {},
+      invalidateActiveArenaDuelRequest: () => {},
+      scrubRevokedDuelLocalData: () => {},
+      updateAxiomBadge: () => {},
+      showToast: () => {},
+      render: () => {},
+      renderReasoningDrawer: () => {}
+    }
+  });
+
+  // Case 1: sade.restore throws -> must clear SADE and NOT copy unverified cp.confirmedPropositions / cp.derivedInferences
+  const ok1 = ctrl.restoreSessionCheckpoint({
+    payload: {
+      view: "dialogue",
+      stage: 2,
+      sadeSnapshot: { broken: true },
+      confirmedPropositions: [{ id: "forged_prop", atom: "uydurma" }],
+      derivedInferences: [{ id: "forged_inf", atom: "uydurma_sonuc" }]
+    }
+  });
+  assert.equal(ok1, true);
+  assert.equal(clearCount, 1);
+  assert.equal(syncCount, 1);
+  assert.deepEqual(state.confirmedPropositions, [], "Unverified confirmedPropositions must not be injected when sade.restore throws");
+  assert.deepEqual(state.derivedInferences, [], "Unverified derivedInferences must not be injected when sade.restore throws");
+
+  // Case 2: missing sadeSnapshot -> must clear SADE and NOT copy unverified cp.confirmedPropositions / cp.derivedInferences
+  const ok2 = ctrl.restoreSessionCheckpoint({
+    payload: {
+      view: "dialogue",
+      stage: 2,
+      sadeSnapshot: null,
+      confirmedPropositions: [{ id: "forged_prop_2" }],
+      derivedInferences: [{ id: "forged_inf_2" }]
+    }
+  });
+  assert.equal(ok2, true);
+  assert.equal(clearCount, 2);
+  assert.deepEqual(state.confirmedPropositions, [], "Unverified confirmedPropositions must not be injected without sadeSnapshot");
+  assert.deepEqual(state.derivedInferences, [], "Unverified derivedInferences must not be injected without sadeSnapshot");
+});
