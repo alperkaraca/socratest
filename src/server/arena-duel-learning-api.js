@@ -412,6 +412,39 @@ export async function handleArenaDuelLearningRequest(request, env) {
       } catch {
         // Backward compatibility with pre-0010 schemas
       }
+      // Sprint 22.4A: Cascade-revoke and scrub any derived corrective learning candidates (ignore if 0011 migration not yet applied)
+      try {
+        const candRows = eventId
+          ? await db.prepare("SELECT candidate_id, candidate_json FROM sade_corrective_learning_candidates WHERE event_id = ?").bind(eventId).all()
+          : await db.prepare("SELECT candidate_id, candidate_json FROM sade_corrective_learning_candidates WHERE duel_id = ?").bind(duelId).all();
+        const list = Array.isArray(candRows?.results) ? candRows.results : [];
+        for (const row of list) {
+          let scrubbed = { candidateId: row.candidate_id, status: "revoked", correctionScope: "[revoked]", revokedAt: now, updatedAt: now };
+          try {
+            const parsed = JSON.parse(row.candidate_json || "{}");
+            scrubbed = {
+              ...parsed,
+              status: "revoked",
+              routingReason: "source_consent_revoked_or_deleted",
+              correctionScope: "[revoked]",
+              evidence: { quotes: [], quoteVerification: { valid: false, verifiedCount: 0, fabricatedCount: 0, reason: "scrubbed_on_revocation" }, promptInjectionDetected: false },
+              revokedAt: now,
+              updatedAt: now
+            };
+          } catch {}
+          await db.prepare(
+            `UPDATE sade_corrective_learning_candidates
+                SET status = 'revoked',
+                    correction_scope = '[revoked]',
+                    candidate_json = ?,
+                    revoked_at = ?,
+                    updated_at = ?
+              WHERE candidate_id = ?`
+          ).bind(JSON.stringify(scrubbed), now, now, row.candidate_id).run();
+        }
+      } catch {
+        // Backward compatibility with pre-0011 schemas
+      }
       return reply(200, {
         ok: true,
         code: "deleted",

@@ -11,6 +11,8 @@ import { REFLECTIVE_REVIEW_ENDPOINT } from "./src/strategy/reflective-feedback-r
 import { handleReflectiveFeedbackReviewRequest } from "./src/server/reflective-feedback-review-api.js";
 import { CORRECTIVE_DIALOGUE_ENDPOINT } from "./src/strategy/corrective-dialogue.js";
 import { handleCorrectiveDialogueRequest } from "./src/server/corrective-dialogue-api.js";
+import { CORRECTIVE_LEARNING_ENDPOINT } from "./src/strategy/corrective-learning.js";
+import { handleCorrectiveLearningRequest } from "./src/server/corrective-learning-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -40,6 +42,9 @@ export default {
     }
     if (url.pathname === CORRECTIVE_DIALOGUE_ENDPOINT) {
       return handleCorrectiveDialogueRequest(request, env);
+    }
+    if (url.pathname === CORRECTIVE_LEARNING_ENDPOINT) {
+      return handleCorrectiveLearningRequest(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });
