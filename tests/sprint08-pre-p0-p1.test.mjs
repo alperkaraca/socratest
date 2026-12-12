@@ -173,8 +173,9 @@ test("P0-2.2: Konu etiketi 'rastgele' iken aktif diyalog temasından (Hafıza ve
 });
 
 test("P1-1 & P1-2: Normal kullanıcı bağlamında s06Memory.bindEvents, mobil menü, aşama sayıları, sade serbest yanıt ve mod kapsamı statik sözleşmeleri", () => {
-  // P1-1: initApp çağrısı içinde s06Memory.bindEvents() olmalı
-  assert.match(INDEX_HTML, /function initApp\(\)[\s\S]{0,1800}s06Memory\.bindEvents\(\)/, "initApp normal kullanıcılar için s06Memory.bindEvents() çağırmalı");
+  // P1-1: initApp çağrısı içinde s06Memory.bindEvents() olmalı (Phase 4C: browser-bootstrap.js)
+  const BOOTSTRAP_JS = fs.readFileSync(path.join(ROOT, "src/adapters/browser-bootstrap.js"), "utf8");
+  assert.match(INDEX_HTML + "\n" + BOOTSTRAP_JS, /function initApp\(\)[\s\S]{0,1800}s06Memory\.bindEvents\(\)/, "initApp normal kullanıcılar için s06Memory.bindEvents() çağırmalı");
   assert.ok(S06_UI_JS.includes("Arşiv") && S06_UI_JS.includes("Felsefi Hafıza"), "Hafıza ve Arşiv ayrımı açıkça anlatılmalı");
   assert.ok(S06_UI_JS.includes("Henüz tamamlanmış diyalog yok") || S06_UI_JS.includes("en az 2 tamamlanmış diyalog"), "Gelişim grafiği 0/1 diyalog durumunu açıkça anlatmalı");
 

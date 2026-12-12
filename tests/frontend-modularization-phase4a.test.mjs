@@ -322,8 +322,9 @@ test("4A-5: Architectural boundaries — single facade, SADE Core purity, Escape
     assert.equal(spec, "./src/adapters/browser-engine.js", `index.html must only import via browser-engine.js facade, found ${spec}`);
   }
 
-  // Escape handler still closes Concept Lab
-  assert.ok(indexHtml.includes("closeConceptLab();"));
+  // Escape handler still closes Concept Lab (extracted to browser-bootstrap.js in Phase 4C)
+  const bootstrapSrc = fs.readFileSync(path.join(REPO_ROOT, "src/adapters/browser-bootstrap.js"), "utf8");
+  assert.ok((indexHtml + "\n" + bootstrapSrc).includes("closeConceptLab"));
 
   // All Phase 4A symbols exported through browser-engine.js
   const requiredExports = [

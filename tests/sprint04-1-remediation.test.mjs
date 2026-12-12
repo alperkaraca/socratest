@@ -309,5 +309,6 @@ test("8. functions/api/socratest.js sadeStrategy yönergesini ve index.html canl
   assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-snapshot-compare"), "anlık karşılaştırma kartını içermeli");
   assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-mamdani-card"), "ayrılmış Mamdani kartını içermeli");
   assert.ok((htmlSrc + "\n" + conceptLabViewSrc).includes("data-lab-import-preview"), "açık aktarım önizlemesini içermeli");
-  assert.ok(htmlSrc.includes("__socratestTestApi"), "index.html gerçek tarayıcı doğrulama kancasını içermeli");
+  const bootstrapSrc = fs.readFileSync(path.join(REPO_ROOT, "src/adapters/browser-bootstrap.js"), "utf8");
+  assert.ok((htmlSrc + "\n" + bootstrapSrc).includes("__socratestTestApi"), "uygulama gerçek tarayıcı doğrulama kancasını içermeli");
 });

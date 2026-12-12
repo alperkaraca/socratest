@@ -277,8 +277,9 @@ test("10. Checkpoint strips secrets/tokens and NEVER grants cloud learning or tr
   assert.equal(serialized.includes("must-strip"), false);
   assert.equal(cp.arenaDuelTextConsent, undefined);
   assert.equal(cp.followUpLearningRequested, undefined);
-  assert.ok(INDEX_HTML.includes("state.arenaDuelTextConsent = false;"));
-  assert.ok(INDEX_HTML.includes("state.followUpLearningRequested = false;"));
+  const RECOVERY_CTRL_JS = fs.readFileSync(path.join(REPO_ROOT, "src/controllers/session-recovery-controller.js"), "utf8");
+  assert.ok((INDEX_HTML + "\n" + RECOVERY_CTRL_JS).includes("state.arenaDuelTextConsent = false;"));
+  assert.ok((INDEX_HTML + "\n" + RECOVERY_CTRL_JS).includes("state.followUpLearningRequested = false;"));
 });
 
 test("11. Corrupt, tampered, legacy-schema, secret-bearing, or expired checkpoints are rejected and auto-cleaned", () => {
@@ -335,12 +336,16 @@ test("14. Unified accessible Navigation Guard modal, popstate/beforeunload wirin
   assert.ok(INDEX_HTML.includes("Diyaloğa devam et"));
   assert.ok(INDEX_HTML.includes("Kaydet ve ayrıl"));
   assert.ok(INDEX_HTML.includes("Kaydetmeden ayrıl"));
-  assert.ok(INDEX_HTML.includes("Yarım kalan düşünsel yolculuğun bulundu. Devam etmek ister misin?"));
-  assert.ok(INDEX_HTML.includes('requestSafeNavigationToHome({ trigger: "brandHomeBtn" })'));
-  assert.ok(INDEX_HTML.includes('requestSafeNavigationToHome({ trigger: "backHomeBtn" })'));
-  assert.ok(INDEX_HTML.includes('window.addEventListener("popstate"'));
-  assert.ok(INDEX_HTML.includes("window.addEventListener('beforeunload', handleBeforeUnloadEvent)"));
-  assert.ok(INDEX_HTML.includes("window.removeEventListener('beforeunload', handleBeforeUnloadEvent)"));
+  const RECOVERY_VIEW_JS = fs.readFileSync(path.join(REPO_ROOT, "src/ui/session-recovery-view.js"), "utf8");
+  const NAV_GUARD_JS = fs.readFileSync(path.join(REPO_ROOT, "src/controllers/navigation-guard-controller.js"), "utf8");
+  const BOOTSTRAP_JS = fs.readFileSync(path.join(REPO_ROOT, "src/adapters/browser-bootstrap.js"), "utf8");
+  const PHASE4C_COMBINED = [INDEX_HTML, RECOVERY_VIEW_JS, NAV_GUARD_JS, BOOTSTRAP_JS].join("\n");
+  assert.ok(PHASE4C_COMBINED.includes("Yarım kalan düşünsel yolculuğun bulundu. Devam etmek ister misin?"));
+  assert.ok(PHASE4C_COMBINED.includes('requestSafeNavigationToHome({ trigger: "brandHomeBtn" })'));
+  assert.ok(PHASE4C_COMBINED.includes('requestSafeNavigationToHome({ trigger: "backHomeBtn" })'));
+  assert.ok(/\b(?:window|win)\.addEventListener\(["']popstate["']/.test(PHASE4C_COMBINED));
+  assert.ok(/\b(?:window|win)\.addEventListener\(["']beforeunload["'],\s*handleBeforeUnloadEvent\)/.test(PHASE4C_COMBINED));
+  assert.ok(/\b(?:window|win)\.removeEventListener\(["']beforeunload["'],\s*handleBeforeUnloadEvent\)/.test(PHASE4C_COMBINED));
 });
 
 test("15. browser-engine.js re-exports all session-safety helpers cleanly", () => {
@@ -621,13 +626,15 @@ test("20. clientDuelToken and arenaDuelAccessTokens are stripped on save and rej
 
 test("21. index.html closure wiring restores full SADE state, drafts, and honest post-reload token boundary", () => {
   const html = INDEX_HTML;
+  const recoveryCtrl = fs.readFileSync("src/controllers/session-recovery-controller.js", "utf8");
+  const combined = html + "\n" + recoveryCtrl;
   assert.match(html, /function buildCheckpointStateSnapshot\(\)/);
-  assert.match(html, /sade\.restore\(cp\.sadeSnapshot\)/);
-  assert.match(html, /state\.dialogueId\s*=\s*cp\.dialogueId/);
-  assert.match(html, /state\.axiomSources\s*=/);
-  assert.match(html, /state\.customDraft\s*=\s*typeof cp\.customDraft/);
+  assert.match(combined, /sade\.restore\(cp\.sadeSnapshot\)/);
+  assert.match(combined, /state\.dialogueId\s*=\s*cp\.dialogueId/);
+  assert.match(combined, /state\.axiomSources\s*=/);
+  assert.match(combined, /state\.customDraft\s*=\s*typeof cp\.customDraft/);
   const learningCtrl = fs.readFileSync("src/controllers/arena-learning-controller.js", "utf8");
-  assert.match(html, /scrubRevokedDuelLocalData/);
+  assert.match(combined, /scrubRevokedDuelLocalData/);
   assert.match(learningCtrl, /function scrubRevokedDuelLocalData\(duelId\)/);
   assert.match(learningCtrl, /missing_in_memory_token_after_reload/);
 });
