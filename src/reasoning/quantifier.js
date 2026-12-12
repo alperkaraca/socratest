@@ -93,6 +93,7 @@ export function runQuantifierReasoner(records, options = {}) {
     for (const p of premiseRecs) premiseRevisions[p.id] = p.revision || 1;
 
     const proof = createProofTrace({
+      proofSequence: options.proofSequence || null,
       conclusionId: id,
       conclusionAst: ast,
       premiseIds: premiseRecs.map(p => p.id),

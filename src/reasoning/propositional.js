@@ -108,6 +108,7 @@ export function runPropositionalReasoner(records, options = {}) {
     }
 
     const proof = createProofTrace({
+      proofSequence: options.proofSequence || null,
       conclusionId: id,
       conclusionAst: ast,
       premiseIds: premiseRecs.map(p => p.id),

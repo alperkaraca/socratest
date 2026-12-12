@@ -26,11 +26,46 @@ import { runDeonticReasoner } from "./deontic.js";
 import { runDefeasibleReasoner } from "./defeasible.js";
 import { evaluateEvidenceStates } from "./paraconsistent.js";
 import { buildTmsState } from "./tms.js";
-import { verifyProofTrace, resetProofSequence } from "./proof.js";
+import { verifyProofTrace, createProofSequence } from "./proof.js";
 import { runFuzzyRouterAdapter, classifyProblemType } from "./fuzzy/router-adapter.js";
+import { createFuzzyTraceSequence } from "./fuzzy/trace.js";
 export { classifyProblemType };
 
+const BUILTIN_REASONING_MODULES = Object.freeze([
+  "propositional",
+  "predicate",
+  "quantifier",
+  "deontic",
+  "defeasible",
+  "paraconsistent",
+  "fuzzy"
+]);
+
 const extensionRegistry = new Map();
+
+export function createReasoningRegistry() {
+  const localMap = new Map();
+  return {
+    register(name, handler) {
+      if (typeof name !== "string" || !name.trim() || typeof handler !== "function") {
+        throw new TypeError("Geçersiz mantık modülü kaydı.");
+      }
+      localMap.set(name.trim(), handler);
+    },
+    has(name) {
+      return localMap.has(String(name || "").trim());
+    },
+    get(name) {
+      return localMap.get(String(name || "").trim());
+    },
+    keys() {
+      return [...localMap.keys()];
+    },
+    list() {
+      return [...BUILTIN_REASONING_MODULES, ...localMap.keys()];
+    }
+  };
+}
 
 export function registerReasoningModule(name, handler) {
   if (typeof name !== "string" || !name.trim() || typeof handler !== "function") {
@@ -39,15 +74,16 @@ export function registerReasoningModule(name, handler) {
   extensionRegistry.set(name.trim(), handler);
 }
 
-export function listReasoningModules() {
+export function listReasoningModules(options = {}) {
+  const custom = options?.extensionRegistry;
+  if (custom && typeof custom.list === "function") {
+    return custom.list();
+  }
+  if (custom instanceof Map) {
+    return [...BUILTIN_REASONING_MODULES, ...custom.keys()];
+  }
   return [
-    "propositional",
-    "predicate",
-    "quantifier",
-    "deontic",
-    "defeasible",
-    "paraconsistent",
-    "fuzzy",
+    ...BUILTIN_REASONING_MODULES,
     ...extensionRegistry.keys()
   ];
 }
@@ -84,7 +120,12 @@ export function routeFormulaModule(ast) {
  * Accepts confirmed records (Sprint 01/02 records or Sprint 03 AST-enriched records).
  */
 export function runReasoningRouter(records = [], options = {}) {
-  resetProofSequence();
+  const proofSequence = options.proofSequence && typeof options.proofSequence.next === "function"
+    ? options.proofSequence
+    : createProofSequence();
+  const fuzzyTraceSequence = options.fuzzyTraceSequence && typeof options.fuzzyTraceSequence.next === "function"
+    ? options.fuzzyTraceSequence
+    : createFuzzyTraceSequence();
   const budget = createBudgetTracker(options.limits);
   const limits = budget.limits;
 
@@ -152,6 +193,7 @@ export function runReasoningRouter(records = [], options = {}) {
   // 2. Propositional Reasoner (extended rules, dynamically explosion-safe under contradiction_tolerant policy)
   const propRes = runPropositionalReasoner(normalizedRecords, {
     budget,
+    proofSequence,
     policy,
     contradictedKeys: preEvidence.contradictedKeys,
     targetDisjunctions: options.targetDisjunctions || []
@@ -160,21 +202,22 @@ export function runReasoningRouter(records = [], options = {}) {
   // 3. Quantifier Reasoner (Universal Rule Composition, direct UI, EI)
   const quantRes = runQuantifierReasoner(normalizedRecords, {
     budget,
+    proofSequence,
     includeExistentialIntro: options.includeExistentialIntro !== false
   });
 
   // 4. Predicate Reasoner (Horn chaining over confirmed + quantifier-composed rules)
   const predInput = [...normalizedRecords, ...quantRes.derived];
-  const predRes = runPredicateReasoner(predInput, { budget });
+  const predRes = runPredicateReasoner(predInput, { budget, proofSequence });
 
   // 5. Deontic Reasoner (O, F, Perm, ¬O, conditional obligations, Is-Ought firewall)
   const strictDerivedSoFar = [...propRes.derived, ...quantRes.derived, ...predRes.derived];
   const deonticInput = [...normalizedRecords, ...strictDerivedSoFar];
-  const deonticRes = runDeonticReasoner(deonticInput, { budget });
+  const deonticRes = runDeonticReasoner(deonticInput, { budget, proofSequence });
 
   // 6. Defeasible Reasoner (strict vs defeasible rules, explicit defeat, conflicting defaults)
   const defeasibleInput = [...normalizedRecords, ...strictDerivedSoFar];
-  const defeasibleRes = runDefeasibleReasoner(defeasibleInput, { budget });
+  const defeasibleRes = runDefeasibleReasoner(defeasibleInput, { budget, proofSequence });
 
   // Combine all derived conclusions and proof traces
   const allDerived = [
@@ -241,7 +284,7 @@ export function runReasoningRouter(records = [], options = {}) {
      (options.fuzzyState.sets?.length || 0) > 0 ||
      (options.fuzzyState.rules?.length || 0) > 0 ||
      (options.fuzzyState.observations?.length || 0) > 0);
-  const fuzzyRes = hasFuzzyInput ? runFuzzyRouterAdapter(options.fuzzyState, options) : null;
+  const fuzzyRes = hasFuzzyInput ? runFuzzyRouterAdapter(options.fuzzyState, { ...options, fuzzyTraceSequence }) : null;
 
   const budgetSnap = budget.snapshot();
   const status = truncatedInput || budgetSnap.exceeded || fuzzyRes?.status === "resource_limit" ? "resource_limit" : "complete";

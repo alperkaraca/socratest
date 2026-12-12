@@ -9,12 +9,26 @@ import { astKey, formatAst } from "./ast.js";
 
 let proofSeq = 0;
 
+export function createProofSequence(start = 0) {
+  let seq = Number.isInteger(start) && start >= 0 ? start : 0;
+  return {
+    next() {
+      seq += 1;
+      return `prf_${seq}`;
+    },
+    current() {
+      return seq;
+    }
+  };
+}
+
 export function resetProofSequence() {
   proofSeq = 0;
 }
 
 export function createProofTrace({
   proofId = "",
+  proofSequence = null,
   conclusionId,
   conclusionAst = null,
   premiseIds = [],
@@ -29,9 +43,17 @@ export function createProofTrace({
   exceptions = [],
   status = "valid"
 }) {
-  proofSeq += 1;
+  let resolvedProofId = proofId;
+  if (!resolvedProofId) {
+    if (proofSequence && typeof proofSequence.next === "function") {
+      resolvedProofId = proofSequence.next();
+    } else {
+      proofSeq += 1;
+      resolvedProofId = `prf_${proofSeq}`;
+    }
+  }
   return {
-    proofId: proofId || `prf_${proofSeq}`,
+    proofId: resolvedProofId,
     conclusionId,
     conclusionKey: conclusionAst ? astKey(conclusionAst) : "",
     conclusionFormula: conclusionAst ? formatAst(conclusionAst) : "",

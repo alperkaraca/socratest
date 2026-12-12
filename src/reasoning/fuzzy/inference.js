@@ -22,7 +22,7 @@ import { validateFuzzyModel, validateMembershipDegree } from "./validation.js";
 import { evaluateMembership, sampleMembershipCurve } from "./membership.js";
 import { getOperatorFamily, foldOperator, assertOperatorFamilyConsistency } from "./operators.js";
 import { defuzzifyCentroid } from "./defuzzification.js";
-import { createFuzzyTrace, verifyFuzzyTraceReplay } from "./trace.js";
+import { createFuzzyTrace, createFuzzyTraceSequence, verifyFuzzyTraceReplay } from "./trace.js";
 
 export function applyMathematicalHedge(mu, hedge) {
   const check = validateMembershipDegree(mu, "hedge_input");
@@ -128,6 +128,10 @@ export function detectFuzzyConflicts(observations = [], sets = [], evaluations =
  */
 export function runFuzzyInference(input = {}) {
   const startedAt = Date.now();
+  const { traceSequence: injectedTraceSequence, ...serializableInput } = input || {};
+  const activeTraceSequence = injectedTraceSequence && typeof injectedTraceSequence.next === "function"
+    ? injectedTraceSequence
+    : createFuzzyTraceSequence();
   const limits = { ...FUZZY_LIMITS, ...(input.limits || {}) };
   const operatorFamilyId = input.operatorFamily || "min_max";
   const defuzzificationMethod = input.defuzzificationMethod === "none" ? "none" : "centroid";
@@ -200,6 +204,7 @@ export function runFuzzyInference(input = {}) {
   if (eligibleRules.length === 0) {
     const conflicts = detectFuzzyConflicts(observations, sets);
     const trace = createFuzzyTrace({
+      traceSequence: activeTraceSequence,
       conceptId: input.targetConceptId || "",
       contextId,
       inputObservations: eligibleObservations,
@@ -213,7 +218,7 @@ export function runFuzzyInference(input = {}) {
       assumptions: input.assumptions || [],
       userConfirmed: requireConfirmation,
       status: "no_activated_rule",
-      replaySnapshot: { ...input, contextId, operatorFamily: fam.id, defuzzificationMethod, samplingResolution }
+      replaySnapshot: { ...serializableInput, contextId, operatorFamily: fam.id, defuzzificationMethod, samplingResolution }
     });
     return {
       status: "no_activated_rule",
@@ -391,6 +396,7 @@ export function runFuzzyInference(input = {}) {
   const conflicts = detectFuzzyConflicts(observations, sets);
 
   const trace = createFuzzyTrace({
+    traceSequence: activeTraceSequence,
     conceptId: outputConceptId,
     contextId,
     inputObservations: eligibleObservations,

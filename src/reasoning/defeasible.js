@@ -196,6 +196,7 @@ export function runDefeasibleReasoner(records, options = {}) {
 
     const id = `ddf${derived.length + 1}`;
     const proof = createProofTrace({
+      proofSequence: options.proofSequence || null,
       conclusionId: id,
       conclusionAst: cand.conclusionAst,
       premiseIds: [cand.ruleRec.id, cand.factRec.id],

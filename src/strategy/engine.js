@@ -11,11 +11,14 @@
 import { STRATEGY_LIMITS, createQuestionCandidate } from "./model.js";
 import { generateQuestionCandidates } from "./candidate-generator.js";
 import { rankQuestionCandidates } from "./ranking.js";
-import { createStrategyTrace, verifyStrategyTraceReplay } from "./trace.js";
+import { createStrategyTrace, createStrategyTraceSequence, verifyStrategyTraceReplay } from "./trace.js";
 import { detectTurkishTerminationRequest } from "./ontology.js";
 
 function executeStrategyCore(input = {}) {
   const startedAt = Date.now();
+  const activeTraceSequence = input.traceSequence && typeof input.traceSequence.next === "function"
+    ? input.traceSequence
+    : createStrategyTraceSequence();
   const dialogueState = typeof input.dialogueState?.snapshot === "function" ? input.dialogueState.snapshot() : (input.dialogueState || {});
 
   // §17 Respect user termination autonomy (explicit flag OR Turkish termination utterance)
@@ -45,6 +48,7 @@ function executeStrategyCore(input = {}) {
       preservesSaveControl: true
     };
     const trace = createStrategyTrace({
+      traceSequence: activeTraceSequence,
       dialogueTurnId: input.dialogueTurnId,
       reasoningSnapshotRevision: input.reasoningSnapshotRevision ?? 0,
       activeFindings: ["user_requested_end"],
@@ -107,6 +111,7 @@ function executeStrategyCore(input = {}) {
     : "complete";
 
   const trace = createStrategyTrace({
+    traceSequence: activeTraceSequence,
     dialogueTurnId: input.dialogueTurnId,
     reasoningSnapshotRevision: input.reasoningSnapshotRevision ?? 0,
     activeFindings,

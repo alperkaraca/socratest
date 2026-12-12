@@ -20,12 +20,37 @@ import { PRIORITY_WEIGHTS, RANKING_SCORE_DISCLAIMER_TR } from "./priority-policy
 
 let strategyTraceSeq = 0;
 
+export function createStrategyTraceSequence(start = 0) {
+  let seq = Number.isInteger(start) && start >= 0 ? start : 0;
+  return {
+    next() {
+      seq += 1;
+      return { traceId: `st_${seq}`, turnId: `turn_${seq}`, seq };
+    },
+    current() {
+      return seq;
+    }
+  };
+}
+
 export function resetStrategyTraceSequence() {
   strategyTraceSeq = 0;
 }
 
 export function createStrategyTrace(payload = {}) {
-  strategyTraceSeq += 1;
+  let resolvedTraceId = payload.traceId || "";
+  let resolvedTurnId = payload.dialogueTurnId || "";
+  if (!resolvedTraceId || !resolvedTurnId) {
+    if (payload.traceSequence && typeof payload.traceSequence.next === "function") {
+      const nextIds = payload.traceSequence.next();
+      if (!resolvedTraceId) resolvedTraceId = nextIds.traceId;
+      if (!resolvedTurnId) resolvedTurnId = nextIds.turnId;
+    } else {
+      strategyTraceSeq += 1;
+      if (!resolvedTraceId) resolvedTraceId = `st_${strategyTraceSeq}`;
+      if (!resolvedTurnId) resolvedTurnId = `turn_${strategyTraceSeq}`;
+    }
+  }
   const ranked = Array.isArray(payload.rankedCandidates) ? payload.rankedCandidates : [];
   const rejected = Array.isArray(payload.rejectedCandidates) ? payload.rejectedCandidates : [];
   const selected = payload.selected || null;
@@ -33,9 +58,9 @@ export function createStrategyTrace(payload = {}) {
   return {
     schemaVersion: STRATEGY_SCHEMA_VERSION,
     nodeType: "StrategyTrace",
-    traceId: payload.traceId || `st_${strategyTraceSeq}`,
+    traceId: resolvedTraceId,
     strategyVersion: STRATEGY_POLICY_VERSION,
-    dialogueTurnId: payload.dialogueTurnId || `turn_${strategyTraceSeq}`,
+    dialogueTurnId: resolvedTurnId,
     reasoningSnapshotRevision: payload.reasoningSnapshotRevision ?? 0,
     activeFindings: structuredClone(payload.activeFindings || []),
     candidateQuestions: structuredClone(ranked),

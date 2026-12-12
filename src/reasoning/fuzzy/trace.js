@@ -30,12 +30,33 @@ let traceSeq = 0;
 export const FUZZY_REPLAY_CAVEAT_TR =
   "Aynı deterministik motorla yapılan iz yeniden oynatımı bütünlük ve kurcalama koruması sağlar; tek başına bağımsız matematiksel veya felsefi doğruluk kanıtı değildir.";
 
+export function createFuzzyTraceSequence(start = 0) {
+  let seq = Number.isInteger(start) && start >= 0 ? start : 0;
+  return {
+    next() {
+      seq += 1;
+      return `ft_${seq}`;
+    },
+    current() {
+      return seq;
+    }
+  };
+}
+
 export function resetFuzzyTraceSequence() {
   traceSeq = 0;
 }
 
 export function createFuzzyTrace(payload) {
-  traceSeq += 1;
+  let resolvedInferenceId = payload?.inferenceId || "";
+  if (!resolvedInferenceId) {
+    if (payload?.traceSequence && typeof payload.traceSequence.next === "function") {
+      resolvedInferenceId = payload.traceSequence.next();
+    } else {
+      traceSeq += 1;
+      resolvedInferenceId = `ft_${traceSeq}`;
+    }
+  }
   const inputObs = Array.isArray(payload.inputObservations) ? payload.inputObservations : [];
   const mfs = Array.isArray(payload.membershipFunctions) ? payload.membershipFunctions : [];
   const inputObservationIds = payload.inputObservationIds || inputObs.map(o => o.observationId);
@@ -72,7 +93,7 @@ export function createFuzzyTrace(payload) {
   return {
     schemaVersion: FUZZY_SCHEMA_VERSION,
     nodeType: "FuzzyTrace",
-    inferenceId: payload.inferenceId || `ft_${traceSeq}`,
+    inferenceId: resolvedInferenceId,
     conceptId: payload.conceptId || "",
     contextId: payload.contextId || "genel",
     inputObservations: structuredClone(inputObs),

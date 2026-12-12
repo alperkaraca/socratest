@@ -244,6 +244,7 @@ export function runPredicateReasoner(records, options = {}) {
             );
             if (!dup) {
               proofs.push(createProofTrace({
+                proofSequence: options.proofSequence || null,
                 conclusionId: existing.id,
                 conclusionAst: instantiatedHead,
                 premiseIds: premiseRecs.map(p => p.id),
@@ -262,6 +263,7 @@ export function runPredicateReasoner(records, options = {}) {
 
         const id = `dpr${derived.length + 1}`;
         const proof = createProofTrace({
+          proofSequence: options.proofSequence || null,
           conclusionId: id,
           conclusionAst: instantiatedHead,
           premiseIds: premiseRecs.map(p => p.id),

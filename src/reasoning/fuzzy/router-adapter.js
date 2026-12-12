@@ -20,6 +20,7 @@ import {
   createFuzzyContext
 } from "./model.js";
 import { runFuzzyInference, detectFuzzyConflicts } from "./inference.js";
+import { createFuzzyTraceSequence } from "./trace.js";
 import { analyzeTurkishGradedExpression } from "./linguistic-terms.js";
 import { generateFuzzyFollowups } from "./followups.js";
 
@@ -96,6 +97,9 @@ export function runFuzzyRouterAdapter(fuzzyState = null, options = {}) {
   ]);
   if (contexts.size === 0) contexts.add("genel");
 
+  const fuzzyTraceSequence = options.fuzzyTraceSequence && typeof options.fuzzyTraceSequence.next === "function"
+    ? options.fuzzyTraceSequence
+    : createFuzzyTraceSequence();
   const evaluations = [];
   for (const ctxId of contexts) {
     const res = runFuzzyInference({
@@ -109,7 +113,8 @@ export function runFuzzyRouterAdapter(fuzzyState = null, options = {}) {
       samplingResolution: options.samplingResolution || 100,
       requireUserConfirmation: options.requireUserConfirmation !== false,
       strictDomain: options.strictDomain !== false,
-      limits: options.limits || FUZZY_LIMITS
+      limits: options.limits || FUZZY_LIMITS,
+      traceSequence: fuzzyTraceSequence
     });
     evaluations.push(res);
   }

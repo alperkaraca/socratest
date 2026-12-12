@@ -105,6 +105,7 @@ export function runDeonticReasoner(records, options = {}) {
 
     const id = `dd${derived.length + 1}`;
     const proof = createProofTrace({
+      proofSequence: options.proofSequence || null,
       conclusionId: id,
       conclusionAst: detachedAst,
       premiseIds: [record.id, condFact.id],

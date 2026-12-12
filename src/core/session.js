@@ -7,6 +7,7 @@ import { buildFormalAstCandidate } from "../semantic/semantic-to-ast.js";
 import { createFuzzyWorkspace } from "../reasoning/fuzzy/router-adapter.js";
 import { analyzeArgumentation } from "../argumentation/index.js";
 import { createDialogueStrategyState, selectSocraticStrategy } from "../strategy/index.js";
+import { createStrategyTraceSequence } from "../strategy/trace.js";
 
 /**
  * Sprint 03.5 Pre-flight 3.3 — All semantic fields whose modification alters logical meaning
@@ -51,6 +52,7 @@ export function createSession() {
   let rejected = [];
   const fuzzyWorkspace = createFuzzyWorkspace();
   const strategyState = createDialogueStrategyState();
+  let strategyTraceSequence = createStrategyTraceSequence(0);
 
   return {
     accept(draft, source, origin, replaceId) {
@@ -372,7 +374,8 @@ export function createSession() {
         userMessage: options.userMessage || "",
         dialogueTurnId: options.dialogueTurnId || `turn_${props.length}`,
         reasoningSnapshotRevision: fuzzyWorkspace.getState().revision + strategyState.getRevision(),
-        includeSynthesisCandidate: Boolean(options.includeSynthesisCandidate)
+        includeSynthesisCandidate: Boolean(options.includeSynthesisCandidate),
+        traceSequence: options.traceSequence || strategyTraceSequence
       });
     },
     reason(options = {}) {
@@ -383,6 +386,6 @@ export function createSession() {
       const fState = options.fuzzyState || fuzzyWorkspace.getState();
       return buildMultiLogicGraph([...records.values()], relations, { ...options, fuzzyState: fState });
     },
-    clear() { sequence = 0; records.clear(); relations = []; rejected = []; fuzzyWorkspace.clear(); strategyState.clear(); }
+    clear() { sequence = 0; records.clear(); relations = []; rejected = []; fuzzyWorkspace.clear(); strategyState.clear(); strategyTraceSequence = createStrategyTraceSequence(0); }
   };
 }
