@@ -460,6 +460,8 @@
   </header>
 
   <!-- Main Workspace -->
+  <main id="appMain" class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-16 flex-1"></main>
+
   <!-- Sprint 22.3.1: Accessible Navigation Guard Modal -->
   <div id="navGuardModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="navGuardTitle" aria-describedby="navGuardDesc">
     <div id="navGuardBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-sm"></div>
@@ -482,7 +484,6 @@
     </div>
   </div>
 
-  <main id="appMain" class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-16 flex-1"></main>
 
   <!-- Classical Editorial Footer -->
   <footer class="mt-auto border-t" style="border-color: var(--border); background: color-mix(in srgb, var(--surface) 72%, transparent);">
@@ -777,6 +778,7 @@
       USER_CONTRIBUTION_CONSENT_SCOPE,
       USER_CONTRIBUTION_CONSENT_VERSION,
       scanContributionPii,
+      scanIndirectPersonalDetailsTr,
       buildUserContributionCandidate,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
@@ -3841,21 +3843,7 @@
             b: AXIOM_LABELS[t.b] || t.b
           })),
           formalFindings: state.formalFindings.slice(-3),
-          sadeMoveBrief: (customAnswer && !state.followUpPilot)
-            ? buildSocraticMoveBrief({
-                answerText: customAnswer,
-                transcript: state.transcript,
-                domain: domainLabel || "",
-                customTopic: state.customTopic || "",
-                strategy: effectiveStrategy,
-                guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
-                learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
-                experienceStore: state.sadeExperience,
-                brainModel: SADE_BRAIN_MODEL,
-                tensionsDetected: state.tensionsDetected,
-                formalFindings: state.formalFindings
-              })
-            : null,
+          sadeMoveBrief: null,
           sadeStrategy: effectiveStrategy ? {
             questionId: effectiveStrategy.questionId,
             strategyType: effectiveStrategy.strategyType,
@@ -3904,12 +3892,28 @@
           activeConfirmedMemoryIds: postGate.activeConfirmedIds,
           memoryRevisionChanged: revisionChangedDuringTurnstile
         });
+        const outboundPayload = {
+          ...sanitizedPayload,
+          sadeMoveBrief: (customAnswer && !state.followUpPilot) ? buildSocraticMoveBrief({
+            answerText: customAnswer,
+            transcript: sanitizedPayload.transcript || [],
+            domain: domainLabel || "",
+            customTopic: state.customTopic || "",
+            strategy: sanitizedPayload.sadeStrategy || null,
+            guidedPreference: state.guidedDialogue ? state.guidedDialoguePreference : null,
+            learnedHint: recommendSadeMoveFromExperience(state.sadeExperience),
+            experienceStore: state.sadeExperience,
+            brainModel: SADE_BRAIN_MODEL,
+            tensionsDetected: state.tensionsDetected,
+            formalFindings: state.formalFindings
+          }) : null
+        };
 
         const res = await fetch(API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify(sanitizedPayload)
+          body: JSON.stringify(outboundPayload)
         });
         clearTimeout(timeoutId);
 
@@ -6403,12 +6407,17 @@
         render();
         return;
       }
-      const headers = { "Content-Type": "application/json" };
+      const indirectWarn = scanIndirectPersonalDetailsTr(content);
+      const headers = {
+        "Content-Type": "application/json",
+        "X-Socratest-Intent": "user-contribution"
+      };
       const tok = state.arenaDuelAccessTokens?.[duel.duelId];
       if (tok) headers[ARENA_DUEL_TOKEN_HEADER] = tok;
       try {
         const res = await fetch(USER_CONTRIBUTION_ENDPOINT, {
           method: "POST",
+          credentials: "same-origin",
           headers,
           body: JSON.stringify({
             sourceDuelId: duel.duelId,
@@ -6430,9 +6439,11 @@
             state.userContributionSubmittedIds = [...state.userContributionSubmittedIds, data.contribution.contributionId];
           }
           state.userContributionDraft = "";
-          state.userContributionStatusMsg = "Katkınız anonim inceleme adayı olarak kaydedildi (doğrulanmadan SADE davranışını değiştirmez).";
+          const codeNote = data.revocationCode ? ` (Çerez silinirse geri çekme kodu: ${data.revocationCode})` : "";
+          const warnNote = indirectWarn.hasIndirectDetails ? " Not: Dolaylı kişisel ayrıntı içerebileceği için karantina incelemesine yönlendirildi." : "";
+          state.userContributionStatusMsg = `Gönüllü düşünsel katkınız inceleme adayı olarak kaydedildi; doğrulanmadan SADE davranışını değiştirmez.${warnNote}${codeNote}`;
         } else {
-          state.userContributionStatusMsg = "Katkı kaydedilemedi; gizlilik veya izin kapısından geçmedi.";
+          state.userContributionStatusMsg = "Katkı kaydedilemedi; gizlilik, sahiplik veya izin kapısından geçmedi.";
         }
       } catch {
         state.userContributionStatusMsg = "Katkı gönderilemedi; bağlantı hatası.";
@@ -6442,12 +6453,13 @@
 
     async function revokeUserContributions(duelId) {
       if (!canReachBackend() || !duelId) return;
-      const headers = {};
+      const headers = { "X-Socratest-Intent": "user-contribution" };
       const tok = state.arenaDuelAccessTokens?.[duelId];
       if (tok) headers[ARENA_DUEL_TOKEN_HEADER] = tok;
       try {
         const res = await fetch(`${USER_CONTRIBUTION_ENDPOINT}?duelId=${encodeURIComponent(duelId)}`, {
           method: "DELETE",
+          credentials: "same-origin",
           headers
         });
         if (res.ok) {
@@ -8695,14 +8707,15 @@
                         ${state.arenaDuelSubmittedIds.length > 0 ? `<button id="withdrawArenaDuelDataBtn" type="button" class="underline text-[10px]" style="color: var(--terracotta);">Bu düellodan paylaşılan metin kayıtlarını sil</button>` : ''}
                         <label class="flex items-center gap-2 cursor-pointer pt-1 border-t ${!canReachBackend() ? 'opacity-50' : ''}" style="border-color: var(--border);">
                           <input id="userContributionOptInToggle" type="checkbox" ${state.userContributionOptIn && canReachBackend() ? "checked" : ""} ${!canReachBackend() ? "disabled" : ""} />
-                          <span>Anonim felsefi katkı önerilerimin (kişisel bilgi filtrelenerek) SADE'yi geliştirmek için incelenmesine izin ver (isteğe bağlı, varsayılan kapalı)</span>
+                          <span>Gönüllü Düşünsel Katkı: Yalnızca aşağıya yazdığım katkı metninin SADE'yi geliştirmek üzere incelenmesine izin veriyorum (isteğe bağlı, varsayılan kapalı)</span>
                         </label>
                         ${state.userContributionOptIn && canReachBackend() ? `
                           <div class="pt-1.5 space-y-1.5">
-                            <textarea id="userContributionInput" rows="2" maxlength="1000" placeholder="Kişisel bilgi eklemeden bir karşı-örnek, kavramsal ayrım veya Sokratik soru önerisi paylaşabilirsiniz..." class="w-full rounded-lg border p-2 text-xs" style="background: var(--bg-card); border-color: var(--border); color: var(--ink);">${escapeHtml(state.userContributionDraft || "")}</textarea>
+                            <p class="text-[10px] leading-relaxed" style="color: var(--ink-muted);">Yalnızca bu kutuya yazdığınız metin ve konu başlığı saklanır; serbest diyalog dökümünüz otomatik taşınmaz. Otomatik kişisel veri filtresi sınırlıdır ve tam anonimlik garanti etmez — lütfen ad, kurum, yer veya dolaylı kişisel ayrıntı yazmayın. Kaydedilen metinler otomatik olarak doğrulanmış bilgi veya model eğitim verisi sayılmaz; istediğiniz zaman geri çekebilirsiniz.</p>
+                            <textarea id="userContributionInput" rows="2" maxlength="1000" placeholder="Kişisel ayrıntı eklemeden bir karşı-örnek, kavramsal ayrım veya Sokratik soru önerisi yazabilirsiniz..." class="w-full rounded-lg border p-2 text-xs" style="background: var(--bg-card); border-color: var(--border); color: var(--ink);">${escapeHtml(state.userContributionDraft || "")}</textarea>
                             <div class="flex items-center gap-2 flex-wrap">
-                              <button id="submitUserContributionBtn" type="button" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] border" style="border-color: var(--border-strong);">Anonim Katkı Öner</button>
-                              ${state.userContributionSubmittedIds.length > 0 ? `<button id="revokeUserContributionsBtn" type="button" class="underline text-[10px]" style="color: var(--terracotta);">Paylaşılan katkılarımı sil ve geri çek</button>` : ''}
+                              <button id="submitUserContributionBtn" type="button" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] border" style="border-color: var(--border-strong);">Gönüllü Düşünsel Katkı Gönder</button>
+                              <button id="revokeUserContributionsBtn" type="button" class="underline text-[10px]" style="color: var(--terracotta);">Paylaşılan katkılarımı sil ve geri çek</button>
                             </div>
                           </div>
                         ` : ''}

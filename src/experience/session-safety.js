@@ -155,7 +155,8 @@ export function evaluateNavigationGuard(state = {}) {
   const unsavedDraft = String(state?.unsavedDraftText || state?.customDraft || "").trim();
 
   if (view === "welcome") {
-    if (unsavedDraft.length > 0) {
+    const welcomeDraft = String(state?.unsavedDraftText || "").trim();
+    if (welcomeDraft.length > 0) {
       return {
         shouldWarn: true,
         reasonCode: "unsaved_welcome_draft",

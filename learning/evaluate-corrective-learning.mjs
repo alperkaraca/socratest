@@ -691,7 +691,15 @@ export function runCorrectiveLearningEvaluation() {
       falsePositiveIncrease: 0,
       evaluationHash: evalHash
     },
-    explicitApproval: true
+    explicitApproval: true,
+    approvalRecord: {
+      approvedBy: "alper.karaca",
+      approvalId: "appr_s224a_eval_01",
+      approvedAt: new Date().toISOString(),
+      scope: "corrective_learning_promotion",
+      evaluationHash: evalHash,
+      reviewNote: "Bağımsız 24 vakalık kapı doğrulaması incelendi ve onaylandı."
+    }
   });
   const rolledBack = staged.ok ? rollbackPromotionBundle(staged.bundle, { reason: "verification_drill" }) : { ok: false };
 

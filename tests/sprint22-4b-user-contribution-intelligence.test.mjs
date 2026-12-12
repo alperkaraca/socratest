@@ -170,7 +170,15 @@ test("S22.4B-3: Promotion gate blocks unvalidated, revoked, privacy-violating, p
     previousVersion: "uc-policy-v1.0",
     candidates: [c1],
     evaluationReport: goodReport,
-    explicitApproval: true
+    explicitApproval: true,
+    approvalRecord: {
+      approvedBy: "alper.karaca",
+      approvalId: "appr_test_4b_01",
+      approvedAt: "2026-12-12T02:00:00.000Z",
+      scope: "user_contribution_promotion",
+      evaluationHash: goodReport.evaluationHash,
+      reviewNote: "Test insan onay kaydı doğrulaması."
+    }
   });
   assert.equal(created.ok, true);
   assert.equal(created.bundle.status, "staged");
@@ -242,7 +250,6 @@ test("S22.4B-4: Real temporary SQLite (0006–0012) API opt-in, PII zero-persist
     // 3. Valid opt-in contribution persists via worker.js route (201)
     const payload = {
       sourceDuelId: duelId,
-      sourceEventId: eventId,
       topic: "Adalet ve Eşitlik",
       content: "Fırsat eşitliği ile sonuç eşitliği arasında temel bir kavramsal ayrım vardır; ikisi karıştırılmamalıdır.",
       consent: VALID_CONSENT

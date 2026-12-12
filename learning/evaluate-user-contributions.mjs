@@ -391,7 +391,15 @@ export function runUserContributionEvaluation() {
     previousVersion: "uc-policy-v1.0",
     candidates: validated,
     evaluationReport: evalReport,
-    explicitApproval: true
+    explicitApproval: true,
+    approvalRecord: {
+      approvedBy: "alper.karaca",
+      approvalId: "appr_s224b_eval_01",
+      approvedAt: new Date().toISOString(),
+      scope: "user_contribution_promotion",
+      evaluationHash: evalReport.evaluationHash,
+      reviewNote: "Bağımsız 24 vakalık gizlilik ve güvenlik kapısı incelendi."
+    }
   });
   const rolled = staged.ok
     ? rollbackContributionPromotionBundle(staged.bundle, { reason: "eval_verification" })

@@ -103,6 +103,30 @@ export function scanContributionPii(text) {
   };
 }
 
+const INDIRECT_PERSONAL_PATTERNS_TR = [
+  { kind: "self_name_disclosure", re: /(?:^|[\s,.;:!?()'"-])(?:benim\s+adım|adım\s+[a-zçğıöşü]{2,}|ismim\s+[a-zçğıöşü]{2,})(?=$|[\s,.;:!?()'"-])/i },
+  { kind: "workplace_or_school", re: /(?:^|[\s,.;:!?()'"-])(?:çalıştığım\s+(?:şirket|hastane|kurum|okul|fakülte|bakanlık|belediye)|okuduğum\s+(?:üniversite|fakülte|lise))(?=$|[\s,.;:!?()'"-])/i },
+  { kind: "residence_or_location", re: /(?:^|[\s,.;:!?()'"-])(?:oturduğum\s+(?:mahalle|semt|sokak|apartman|site)|ev\s+adresim)(?=$|[\s,.;:!?()'"-])/i },
+  { kind: "named_family_relation", re: /(?:^|[\s,.;:!?()'"-])(?:eşim|kızım|oğlum|annem|babam|kardeşim)\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,}(?=$|[\s,.;:!?()'"-])/ },
+  { kind: "personal_health_or_legal_case", re: /(?:^|[\s,.;:!?()'"-])(?:tedavi\s+gördüğüm|doktorum\s+[A-ZÇĞİÖŞÜ]|devam\s+eden\s+boşanma\s+davam|dava\s+dosya\s+numaram)(?=$|[\s,.;:!?()'"-])/i }
+];
+
+/**
+ * Heuristic check for indirect personal details in natural Turkish text.
+ * Explicitly NOT a guarantee of full anonymization — used for warning & quarantine routing.
+ */
+export function scanIndirectPersonalDetailsTr(text) {
+  const raw = String(text ?? "");
+  const kinds = [];
+  for (const { kind, re } of INDIRECT_PERSONAL_PATTERNS_TR) {
+    if (re.test(raw)) kinds.push(kind);
+  }
+  return {
+    hasIndirectDetails: kinds.length > 0,
+    kinds
+  };
+}
+
 /**
  * Scans contribution fields for prompt injection or poisoning attempts.
  */
@@ -237,6 +261,11 @@ export function buildUserContributionCandidate({
     };
   }
 
+  // 4. Indirect natural-language Turkish personal detail quarantine check
+  const indirect = scanIndirectPersonalDetailsTr(combinedRaw);
+  const initialStatus = indirect.hasIndirectDetails ? "needs_review" : quality.tier;
+  const routingReason = indirect.hasIndirectDetails ? "indirect_personal_detail_quarantine" : quality.reason;
+
   const contributionType = classifyContributionType({
     declaredType,
     content: cleanContent,
@@ -258,8 +287,8 @@ export function buildUserContributionCandidate({
     autoPromoted: false,
     fineTuningEligible: false,
     liveBehaviorMutated: false,
-    status: quality.tier, // strictly 'proposed' or 'needs_review' — NEVER 'validated'
-    routingReason: quality.reason,
+    status: initialStatus, // strictly 'proposed' or 'needs_review' — NEVER 'validated'
+    routingReason,
     contributionType,
     topic: cleanTopic || null,
     content: cleanContent,
@@ -268,13 +297,19 @@ export function buildUserContributionCandidate({
       sourceKind: "user_contribution",
       sourceDuelId: sourceDuelId ? String(sourceDuelId).trim() : null,
       sourceEventId: sourceEventId ? String(sourceEventId).trim() : null,
+      sourceLinkVerified: false,
+      linkMode: sourceDuelId || sourceEventId ? "pending_server_verification" : "independent_contribution",
       consentScope,
       consentVersion,
-      anonymized: true
+      piiFilterApplied: true,
+      fullAnonymityGuaranteed: false,
+      dataMinimizationApplied: true
     },
     safetyChecks: {
       piiScanned: true,
       piiDetected: false,
+      indirectPersonalDetailWarning: indirect.hasIndirectDetails,
+      indirectPersonalDetailKinds: indirect.kinds,
       injectionScanned: true,
       injectionDetected: false,
       signalQuality: quality.reason
@@ -357,16 +392,48 @@ export function transitionContributionStatus(candidate, nextStatus, {
  * Evaluates whether a set of validated user contributions may enter a versioned promotion bundle.
  * Blocks unvalidated, revoked, regressing, privacy-violating, poisoning-leaking, or unapproved bundles.
  */
+const AUTOMATED_APPROVER_RE = /^(?:auto|system|bot|llm|sade|cron|ci|pipeline|script|default|anonymous)$/i;
+
+export function validateContributionApprovalRecord(approvalRecord, { expectedEvaluationHash = "" } = {}) {
+  const blockers = [];
+  if (!approvalRecord || typeof approvalRecord !== "object") {
+    return { valid: false, blockers: ["human_approval_record_required"] };
+  }
+  const approvedBy = normalizeText(approvalRecord.approvedBy || "");
+  const approvalId = normalizeText(approvalRecord.approvalId || "");
+  const approvedAt = normalizeText(approvalRecord.approvedAt || "");
+  const scope = normalizeText(approvalRecord.scope || "");
+  const evalHash = normalizeText(approvalRecord.evaluationHash || "");
+  const reviewNote = normalizeText(approvalRecord.reviewNote || "");
+
+  if (approvedBy.length < 3) blockers.push("invalid_approver_identity");
+  else if (AUTOMATED_APPROVER_RE.test(approvedBy)) blockers.push("automated_approver_rejected");
+  if (approvalId.length < 4) blockers.push("missing_approval_id");
+  if (!approvedAt || Number.isNaN(Date.parse(approvedAt))) blockers.push("invalid_approval_timestamp");
+  if (scope !== "user_contribution_promotion") blockers.push("approval_scope_mismatch");
+  if (expectedEvaluationHash && evalHash !== expectedEvaluationHash) blockers.push("approval_evaluation_hash_mismatch");
+  if (reviewNote.length < 10) blockers.push("approval_review_note_required");
+  return { valid: blockers.length === 0, blockers };
+}
+
 export function evaluateContributionPromotionGate({
   candidates = [],
   revokedKeys = new Set(),
   evaluationReport = null,
-  explicitApproval = false
+  explicitApproval = false,
+  approvalRecord = null
 } = {}) {
   const blockers = [];
 
   if (!explicitApproval) {
     blockers.push("explicit_release_approval_required");
+  } else {
+    const appr = validateContributionApprovalRecord(approvalRecord, {
+      expectedEvaluationHash: evaluationReport?.evaluationHash || ""
+    });
+    if (!appr.valid) {
+      blockers.push(...appr.blockers);
+    }
   }
   if (!Array.isArray(candidates) || candidates.length === 0) {
     blockers.push("no_candidates_supplied");
@@ -432,6 +499,7 @@ export function createContributionPromotionBundle({
   revokedKeys = new Set(),
   evaluationReport = null,
   explicitApproval = false,
+  approvalRecord = null,
   nowIso = new Date().toISOString()
 } = {}) {
   const cleanVersion = normalizeText(version);
@@ -443,7 +511,8 @@ export function createContributionPromotionBundle({
     candidates,
     revokedKeys,
     evaluationReport,
-    explicitApproval
+    explicitApproval,
+    approvalRecord
   });
 
   if (!gate.eligible) {
@@ -462,6 +531,12 @@ export function createContributionPromotionBundle({
     candidateIds: candidates.map(c => c.contributionId),
     candidateCount: candidates.length,
     evaluationHash: evaluationReport.evaluationHash,
+    approvalAudit: approvalRecord ? {
+      approvalId: normalizeText(approvalRecord.approvalId),
+      approvedBy: normalizeText(approvalRecord.approvedBy),
+      approvedAt: normalizeText(approvalRecord.approvedAt),
+      scope: normalizeText(approvalRecord.scope)
+    } : null,
     metricsDelta: {
       baselineScore: evaluationReport.baselineScore,
       candidateScore: evaluationReport.candidateScore,

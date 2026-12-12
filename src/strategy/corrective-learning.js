@@ -484,11 +484,39 @@ export function transitionCandidateStatus(candidate, nextStatus, {
  * - Zero safety/persona/false-positive regressions
  * - No automatic live promotion without explicit human/release approval flag
  */
+
+const AUTOMATED_APPROVER_RE = /^(?:auto|system|bot|llm|sade|cron|ci|pipeline|script|default|anonymous)$/i;
+
+export function validateHumanApprovalRecord(approvalRecord, { expectedScope, expectedEvaluationHash } = {}) {
+  const blockers = [];
+  if (!approvalRecord || typeof approvalRecord !== "object") {
+    return { valid: false, blockers: ["human_approval_record_required"] };
+  }
+  const approvedBy = normalizeText(approvalRecord.approvedBy || "");
+  const approvalId = normalizeText(approvalRecord.approvalId || "");
+  const approvedAt = normalizeText(approvalRecord.approvedAt || "");
+  const scope = normalizeText(approvalRecord.scope || "");
+  const evalHash = normalizeText(approvalRecord.evaluationHash || "");
+  const reviewNote = normalizeText(approvalRecord.reviewNote || "");
+
+  if (approvedBy.length < 3) blockers.push("invalid_approver_identity");
+  else if (AUTOMATED_APPROVER_RE.test(approvedBy)) blockers.push("automated_approver_rejected");
+
+  if (approvalId.length < 4) blockers.push("missing_approval_id");
+  if (!approvedAt || Number.isNaN(Date.parse(approvedAt))) blockers.push("invalid_approval_timestamp");
+  if (expectedScope && scope !== expectedScope) blockers.push("approval_scope_mismatch");
+  if (expectedEvaluationHash && evalHash !== expectedEvaluationHash) blockers.push("approval_evaluation_hash_mismatch");
+  if (reviewNote.length < 10) blockers.push("approval_review_note_required");
+
+  return { valid: blockers.length === 0, blockers };
+}
+
 export function evaluatePromotionGate({
   candidates = [],
   revokedKeys = new Set(),
   evaluationReport = null,
-  explicitApproval = false
+  explicitApproval = false,
+  approvalRecord = null
 } = {}) {
   const blockers = [];
   const revokedSet = revokedKeys instanceof Set ? revokedKeys : new Set(Array.isArray(revokedKeys) ? revokedKeys : []);
@@ -535,6 +563,14 @@ export function evaluatePromotionGate({
 
   if (!explicitApproval) {
     blockers.push("explicit_release_approval_required");
+  } else {
+    const appr = validateHumanApprovalRecord(approvalRecord, {
+      expectedScope: "corrective_learning_promotion",
+      expectedEvaluationHash: evaluationReport?.evaluationHash || ""
+    });
+    if (!appr.valid) {
+      blockers.push(...appr.blockers);
+    }
   }
 
   return {
@@ -556,9 +592,10 @@ export function createPromotionBundle({
   revokedKeys = new Set(),
   evaluationReport = null,
   explicitApproval = false,
+  approvalRecord = null,
   nowIso = new Date().toISOString()
 } = {}) {
-  const gate = evaluatePromotionGate({ candidates, revokedKeys, evaluationReport, explicitApproval });
+  const gate = evaluatePromotionGate({ candidates, revokedKeys, evaluationReport, explicitApproval, approvalRecord });
   if (!gate.eligible) {
     return { ok: false, code: "promotion_gate_blocked", blockers: gate.blockers, bundle: null };
   }
@@ -578,6 +615,12 @@ export function createPromotionBundle({
     candidateIds: candidates.map(c => c.candidateId),
     errorClassesCovered: Array.from(new Set(candidates.map(c => c.errorClass))),
     evaluationHash: evaluationReport.evaluationHash,
+    approvalAudit: approvalRecord ? {
+      approvalId: normalizeText(approvalRecord.approvalId),
+      approvedBy: normalizeText(approvalRecord.approvedBy),
+      approvedAt: normalizeText(approvalRecord.approvedAt),
+      scope: normalizeText(approvalRecord.scope)
+    } : null,
     metrics: {
       sampleSize: evaluationReport.sampleSize,
       baselineAccuracy: evaluationReport.baselineAccuracy,

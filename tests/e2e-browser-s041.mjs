@@ -106,6 +106,7 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
   const importMapTag = `<script type="importmap">\n${JSON.stringify({ imports }, null, 2)}\n</script>\n`;
   // Strip external CDN script/font tags that cannot load in offline headless sandbox
   html = html.replace(/<script[^>]+cdn\.tailwindcss\.com[^>]*><\/script>/gi, "");
+  html = html.replace(/<script[^>]+unpkg\.com[^>]*><\/script>/gi, "");
   html = html.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>/gi, "");
   html = html.replace(/<link[^>]+fonts\.gstatic\.com[^>]*>/gi, "");
   html = html.replace("<head>", `<head>\n${importMapTag}`);
@@ -259,6 +260,7 @@ async function runE2E() {
     "--no-sandbox",
     "--disable-gpu",
     "--disable-dev-shm-usage",
+    "--no-proxy-server",
     `--remote-debugging-port=${cdpPort}`,
     "about:blank"
   ], { stdio: "ignore" });
@@ -3080,8 +3082,8 @@ async function runE2E() {
         try {
           window.__socratestMockBackend = true;
           window.fetch = async () => { requests++; return Response.json({ ok: false }); };
-          api.setPrivacyMode("hybrid");
-          api.setEngineMode("hybrid");
+          api.setPrivacyMode("full_local");
+          api.setEngineMode("local");
           api.getState().dialogueMode = "classic";
           api.goHome();
           const more = selector("welcomeMoreOptions");
@@ -3177,6 +3179,7 @@ async function runE2E() {
         document.querySelector('[data-guided-preference="example"]').click();
         openings.push({ question, example: document.getElementById("guidedFollowUpExample").textContent });
       }
+      api.goHome();
       return openings;
     })()`);
     assert.equal(new Set(guidedOpenings.map(({ question }) => question)).size, 4);
@@ -3193,24 +3196,48 @@ async function runE2E() {
     const learningDb = createLocalSqliteD1("e2e-learning");
     learningDb.applyMigrationFile(path.join(REPO_ROOT, "migrations/0002_follow_up_learning_events.sql"));
     const uploadStatuses = [];
-    const feedbackServer = http.createServer(async (request, response) => {
-      if (request.url === "/api/follow-up-learning") {
-        const body = await Array.fromAsync(request);
-        const result = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, {
-          method: request.method, headers: request.headers, body: Buffer.concat(body)
-        }), { SOCRATEST_DB: learningDb });
-        uploadStatuses.push(result.status);
-        response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
-        return;
+    const feedbackOrigin = "https://socratest-feedback.local/";
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "https://socratest-feedback.local/*" }] });
+    const onFeedbackRequest = async (ev) => {
+      try {
+        const reqUrl = new URL(ev.request.url);
+        if (reqUrl.pathname === "/api/follow-up-learning") {
+          const result = await worker.fetch(new Request(ev.request.url, {
+            method: ev.request.method,
+            headers: ev.request.headers || {},
+            body: ev.request.postData || undefined
+          }), { SOCRATEST_DB: learningDb });
+          uploadStatuses.push(result.status);
+          const bodyText = await result.text();
+          const responseHeaders = [...result.headers.entries()].map(([name, value]) => ({ name, value }));
+          await cdp.send("Fetch.fulfillRequest", {
+            requestId: ev.requestId,
+            responseCode: result.status,
+            responseHeaders,
+            body: Buffer.from(bodyText, "utf8").toString("base64")
+          });
+          return;
+        }
+        if (reqUrl.pathname !== "/") {
+          await cdp.send("Fetch.fulfillRequest", {
+            requestId: ev.requestId,
+            responseCode: 204,
+            responseHeaders: [],
+            body: ""
+          });
+          return;
+        }
+        await cdp.send("Fetch.fulfillRequest", {
+          requestId: ev.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }],
+          body: Buffer.from(standaloneHtml, "utf8").toString("base64")
+        });
+      } catch {
+        await cdp.send("Fetch.failRequest", { requestId: ev.requestId, errorReason: "Failed" }).catch(() => {});
       }
-      if (request.url !== "/") {
-        response.writeHead(204).end();
-        return;
-      }
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(standaloneHtml);
-    });
-    await new Promise(resolve => feedbackServer.listen(0, "127.0.0.1", resolve));
-    const feedbackOrigin = `http://127.0.0.1:${feedbackServer.address().port}/`;
+    };
+    cdp.on("Fetch.requestPaused", onFeedbackRequest);
     const { feedbackFlow, pilotFlow } = await (async () => {
       try {
         await cdp.send("Page.navigate", { url: feedbackOrigin });
@@ -3230,6 +3257,7 @@ async function runE2E() {
       const readStore = () => JSON.parse(sessionStorage.getItem("socratest_follow_up_feedback_v1"));
       const feedbackButtons = () => [...document.querySelectorAll("[data-follow-up-rating]")];
       const report = () => {
+        api.enableDevMode();
         api.renderReasoningDrawer();
         const details = document.getElementById("followUpQualitySummary");
         details.querySelector("summary").click();
@@ -3620,10 +3648,15 @@ async function runE2E() {
         });
 
         const reloadGuidedPage = async () => {
+          await evalJs(`(() => { window.__socratestTestApi?.goHome?.(); })()`);
           await cdp.send("Page.reload");
           assert.equal(await evalJs(`(async () => {
             for (let i = 0; i < 70; i++) {
-              if (window.__socratestTestApi && document.getElementById("startGuidedBtn")) return true;
+              if (window.__socratestTestApi && document.getElementById("startGuidedBtn")) {
+                window.__socratestTestApi.setPrivacyMode("full_local");
+                window.__socratestTestApi.setEngineMode("local");
+                return true;
+              }
               await new Promise(resolve => setTimeout(resolve, 100));
             }
             return false;
@@ -3671,8 +3704,7 @@ async function runE2E() {
         console.log("✔ E2E-61: Ayrı izin, sonraki diyalog ve yenilemede hatırlama, tekrar koruması, geçici tercih ve kalıcı sıfırlama doğrulandı");
         return { feedbackFlow, pilotFlow };
       } finally {
-        feedbackServer.close();
-        feedbackServer.closeAllConnections();
+        await cdp.send("Fetch.disable").catch(() => {});
         learningDb.cleanup();
       }
     })();

@@ -1,14 +1,24 @@
 /**
- * SocraTest Worker API — Sprint 22.4B User Contribution Intelligence
+ * SocraTest Worker API — Sprint 22.4B / 22.4C Hardened User Contribution Intelligence
  * Endpoint: /api/user-contributions (POST, GET, DELETE)
  *
- * Security & privacy invariants:
+ * Security, ownership & privacy invariants:
  * - Same-origin enforcement (403 origin_not_allowed).
- * - Strict owner authentication via resolveArenaDuelCallerOwnerHash or freshly minted 256-bit token.
+ * - Ownership resolution chain:
+ *     1. Authenticated account session (auth_sessions via resolveArenaDuelCallerOwnerHash)
+ *     2. Scoped X-Arena-Duel-Token capability header
+ *     3. HttpOnly, SameSite=Strict, Path=/api/user-contributions capability cookie (socratest_uc_cap)
+ *        — survives page reloads without storing secrets in localStorage or session checkpoints;
+ *        — cookie-only mutations require custom CSRF header `X-Socratest-Intent: user-contribution`.
+ *     4. On DELETE?contributionId=..., optional one-time `X-Contribution-Revocation-Code` header
+ *        (verified via timing-safe SHA-256 hash) so users can still revoke even if cookies were cleared.
+ * - Source ownership verification: caller cannot attach another user's `sourceDuelId` or `sourceEventId`
+ *   (403 unauthorized_source_owner / 404 source_event_not_found). Unlinked contributions are explicitly
+ *   marked `sourceLinkVerified: false` / `linkMode: "independent_contribution"`.
  * - Explicit opt-in consent required (403 consent_required).
- * - PII and prompt-injection payloads are rejected (422) and NEVER persisted to D1/SQLite.
- * - Idempotent writes by contribution_id; tombstones prevent resurrection after DELETE (410).
- * - DELETE scrubs raw contributed text immediately and marks status = 'revoked'.
+ * - Direct PII and prompt-injection payloads are rejected (422) and NEVER persisted to D1/SQLite.
+ * - Atomic INSERT ... WHERE NOT EXISTS (revocations) via db.batch() prevents late-POST resurrection.
+ * - DELETE scrubs raw contributed text immediately, records tombstones (410), and is idempotent under concurrency.
  */
 
 import {
@@ -21,6 +31,12 @@ import {
 } from "../strategy/user-contribution-intelligence.js";
 
 const MAX_BODY_BYTES = 24 * 1024;
+export const UC_CAPABILITY_COOKIE_NAME = "socratest_uc_cap";
+export const UC_CSRF_INTENT_HEADER = "X-Socratest-Intent";
+export const UC_CSRF_INTENT_VALUE = "user-contribution";
+export const UC_REVOCATION_CODE_HEADER = "X-Contribution-Revocation-Code";
+const UC_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const TOKEN_FORMAT_RE = /^[A-Za-z0-9_-]{32,128}$/;
 
 function reply(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -61,6 +77,60 @@ function safeJsonParse(raw) {
   } catch {
     return null;
   }
+}
+
+function parseCookieHeader(cookieHeader) {
+  const out = {};
+  const raw = String(cookieHeader || "");
+  if (!raw) return out;
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
+}
+
+function buildCapabilityCookieHeader(token, requestUrl) {
+  const isHttps = new URL(requestUrl).protocol === "https:";
+  const attrs = [
+    `${UC_CAPABILITY_COOKIE_NAME}=${token}`,
+    "HttpOnly",
+    "SameSite=Strict",
+    "Path=/api/user-contributions",
+    `Max-Age=${UC_COOKIE_MAX_AGE_SECONDS}`
+  ];
+  if (isHttps) attrs.push("Secure");
+  return attrs.join("; ");
+}
+
+async function resolveUserContributionCaller(request, db) {
+  // 1. Account session or explicit X-Arena-Duel-Token header
+  const base = await resolveArenaDuelCallerOwnerHash(request, db);
+  if (base?.ownerHash) {
+    return { ...base, authMethod: base.kind, rawToken: null };
+  }
+
+  // 2. Scoped HttpOnly SameSite=Strict capability cookie (survives page reload safely)
+  const cookies = parseCookieHeader(request.headers.get("Cookie"));
+  const cookieToken = String(cookies[UC_CAPABILITY_COOKIE_NAME] || "").trim();
+  if (cookieToken && TOKEN_FORMAT_RE.test(cookieToken)) {
+    return {
+      kind: "cookie",
+      authMethod: "cookie",
+      ownerHash: await sha256Hex(`arena_duel_v1:${cookieToken}`),
+      rawToken: cookieToken
+    };
+  }
+
+  return { kind: "none", authMethod: "none", ownerHash: null, rawToken: null };
+}
+
+function hasValidCsrfIntentHeader(request) {
+  const val = String(request.headers.get(UC_CSRF_INTENT_HEADER) || "").trim().toLowerCase();
+  return val === UC_CSRF_INTENT_VALUE;
 }
 
 async function readJsonBounded(request) {
@@ -111,9 +181,17 @@ export async function revokeUserContributionsForSource(db, {
 } = {}) {
   if (!db || (!duelId && !eventId)) return 0;
   try {
-    const rowsRes = eventId
-      ? await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_event_id = ?").bind(eventId).all()
-      : await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_duel_id = ?").bind(duelId).all();
+    let rowsRes;
+    if (eventId && ownerHash) {
+      rowsRes = await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_event_id = ? AND owner_token_hash = ?").bind(eventId, ownerHash).all();
+    } else if (eventId) {
+      rowsRes = await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_event_id = ?").bind(eventId).all();
+    } else if (ownerHash) {
+      rowsRes = await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_duel_id = ? AND owner_token_hash = ?").bind(duelId, ownerHash).all();
+    } else {
+      rowsRes = await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_duel_id = ?").bind(duelId).all();
+    }
+
     const rows = Array.isArray(rowsRes?.results) ? rowsRes.results : [];
     let count = 0;
 
@@ -197,7 +275,7 @@ export async function handleUserContributionRequest(request, env) {
     });
 
     if (!built.ok || !built.candidate) {
-      // PII, prompt injection, or low-signal spam are rejected cleanly and NEVER persisted
+      // Direct PII, prompt injection, or low-signal spam are rejected cleanly and NEVER persisted
       return reply(422, {
         ok: false,
         code: built.code || "invalid_contribution",
@@ -208,98 +286,192 @@ export async function handleUserContributionRequest(request, env) {
     const c = built.candidate;
 
     try {
-      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
+      const caller = await resolveUserContributionCaller(request, db);
+
+      // CSRF defense: cookie-authenticated mutations MUST present same-origin Origin + custom intent header
+      if (caller.authMethod === "cookie" && (!origin || !hasValidCsrfIntentHeader(request))) {
+        return reply(403, { ok: false, code: "csrf_header_required" });
+      }
+
       let ownerHash = caller.ownerHash;
       let mintedAccessToken = null;
 
-      // Check tombstones first (contribution, duel, or event)
-      const tombstoneKeys = [contributionRevocationKey(c.contributionId)];
-      if (c.provenance.sourceDuelId) tombstoneKeys.push(contributionDuelRevocationKey(c.provenance.sourceDuelId));
-      if (c.provenance.sourceEventId) tombstoneKeys.push(contributionEventRevocationKey(c.provenance.sourceEventId));
+      // --- Aşama 4: Strict source ownership verification BEFORE linking ---
+      let sourceLinkVerified = false;
 
-      for (const tk of tombstoneKeys) {
-        const tomb = await db
-          .prepare("SELECT target_key FROM sade_user_contribution_revocations WHERE target_key = ? LIMIT 1")
-          .bind(tk)
-          .first();
-        if (tomb) {
-          return reply(410, { ok: false, code: "contribution_revoked", contributionId: c.contributionId });
-        }
-      }
-
-      // Also check Arena Duel revocations table if sourceDuelId/sourceEventId was deleted there
-      if (c.provenance.sourceDuelId || c.provenance.sourceEventId) {
+      if (c.provenance.sourceEventId) {
+        let evRow = null;
         try {
-          const arenaKeys = [];
-          if (c.provenance.sourceDuelId) arenaKeys.push(`duel:${c.provenance.sourceDuelId}`);
-          if (c.provenance.sourceEventId) arenaKeys.push(`event:${c.provenance.sourceEventId}`);
-          for (const ak of arenaKeys) {
-            const arenaTomb = await db
+          evRow = await db
+            .prepare("SELECT event_id, duel_id, owner_token_hash FROM arena_duel_learning_events WHERE event_id = ? LIMIT 1")
+            .bind(c.provenance.sourceEventId)
+            .first();
+        } catch {
+          evRow = null;
+        }
+        if (!evRow) {
+          // Check if the event was revoked in arena_duel_revocations first
+          try {
+            const evTomb = await db
               .prepare("SELECT target_key FROM arena_duel_revocations WHERE target_key = ? LIMIT 1")
-              .bind(ak)
+              .bind(`event:${c.provenance.sourceEventId}`)
               .first();
-            if (arenaTomb) {
+            if (evTomb) {
               return reply(410, { ok: false, code: "source_duel_revoked", contributionId: c.contributionId });
             }
-          }
+          } catch {}
+          return reply(404, { ok: false, code: "source_event_not_found" });
+        }
+        if (!ownerHash || !evRow.owner_token_hash || !timingSafeEqualHex(ownerHash, evRow.owner_token_hash)) {
+          return reply(403, { ok: false, code: "unauthorized_source_owner" });
+        }
+        if (c.provenance.sourceDuelId && evRow.duel_id && c.provenance.sourceDuelId !== evRow.duel_id) {
+          return reply(400, { ok: false, code: "source_duel_event_mismatch" });
+        }
+        c.provenance.sourceDuelId = evRow.duel_id || c.provenance.sourceDuelId;
+        sourceLinkVerified = true;
+      } else if (c.provenance.sourceDuelId) {
+        // Check if this duelId exists in arena_duel_learning_events
+        let duelOwnerRow = null;
+        try {
+          duelOwnerRow = await db
+            .prepare("SELECT owner_token_hash FROM arena_duel_learning_events WHERE duel_id = ? AND owner_token_hash IS NOT NULL LIMIT 1")
+            .bind(c.provenance.sourceDuelId)
+            .first();
         } catch {
-          // arena_duel_revocations optional in isolated tests
+          duelOwnerRow = null;
+        }
+        if (duelOwnerRow?.owner_token_hash) {
+          if (!ownerHash || !timingSafeEqualHex(ownerHash, duelOwnerRow.owner_token_hash)) {
+            return reply(403, { ok: false, code: "unauthorized_source_owner" });
+          }
+          sourceLinkVerified = true;
+        } else {
+          // Local-only duel (no server duel event uploaded): ensure no OTHER user already owns contributions for this duelId
+          const existingDuelUc = await db
+            .prepare("SELECT owner_token_hash FROM sade_user_contributions WHERE source_duel_id = ? LIMIT 1")
+            .bind(c.provenance.sourceDuelId)
+            .first();
+          if (existingDuelUc?.owner_token_hash) {
+            if (!ownerHash || !timingSafeEqualHex(ownerHash, existingDuelUc.owner_token_hash)) {
+              return reply(403, { ok: false, code: "unauthorized_source_owner" });
+            }
+          }
         }
       }
 
-      // Check if contribution already exists (idempotency + ownership guard)
-      const existing = await db
-        .prepare("SELECT contribution_id, status, owner_token_hash, contribution_json FROM sade_user_contributions WHERE contribution_id = ? LIMIT 1")
-        .bind(c.contributionId)
-        .first();
-
-      if (existing) {
-        if (!ownerHash || !timingSafeEqualHex(ownerHash, existing.owner_token_hash)) {
-          return reply(403, { ok: false, code: "unauthorized_owner" });
-        }
-        if (existing.status === "revoked") {
-          return reply(410, { ok: false, code: "contribution_revoked", contributionId: c.contributionId });
-        }
-        return reply(200, {
-          ok: true,
-          code: "already_recorded",
-          contribution: safeJsonParse(existing.contribution_json) || c
-        });
-      }
+      c.provenance.sourceLinkVerified = sourceLinkVerified;
+      c.provenance.linkMode = sourceLinkVerified
+        ? "verified_duel_link"
+        : (c.provenance.sourceDuelId ? "local_duel_context_unverified" : "independent_contribution");
 
       if (!ownerHash) {
         mintedAccessToken = generateOpaqueToken(32);
         ownerHash = await sha256Hex(`arena_duel_v1:${mintedAccessToken}`);
       }
 
-      await db.prepare(
-        `INSERT INTO sade_user_contributions (
-           contribution_id, source_duel_id, source_event_id, contribution_type, status,
-           consent_scope, consent_version, schema_version, engine_version,
-           owner_token_hash, contribution_json, revoked_at, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`
-      ).bind(
-        c.contributionId,
-        c.provenance.sourceDuelId,
-        c.provenance.sourceEventId,
-        c.contributionType,
-        c.status,
-        c.provenance.consentScope,
-        c.provenance.consentVersion,
-        c.schemaVersion,
-        c.engineVersion,
-        ownerHash,
-        JSON.stringify(c),
-        now,
-        now
-      ).run();
+      // Generate one-time revocation code (stored ONLY as SHA-256 hash inside contribution_json)
+      const revocationCode = `uc_rev_${generateOpaqueToken(16)}`;
+      const revocationCodeHash = await sha256Hex(`uc_rev_v1:${revocationCode}`);
+      c.ownership = {
+        revocationCodeHash,
+        supportsCookieReload: true,
+        supportsRevocationCode: true
+      };
 
-      return reply(201, {
+      const cidKey = contributionRevocationKey(c.contributionId);
+      const duelKey = c.provenance.sourceDuelId ? contributionDuelRevocationKey(c.provenance.sourceDuelId) : "__none_duel__";
+      const evKey = c.provenance.sourceEventId ? contributionEventRevocationKey(c.provenance.sourceEventId) : "__none_event__";
+
+      // Check arena_duel_revocations if present (optional table in isolated tests)
+      if (c.provenance.sourceDuelId || c.provenance.sourceEventId) {
+        try {
+          const arenaTomb = await db
+            .prepare("SELECT target_key FROM arena_duel_revocations WHERE target_key IN (?, ?) LIMIT 1")
+            .bind(duelKey, evKey)
+            .first();
+          if (arenaTomb) {
+            return reply(410, { ok: false, code: "source_duel_revoked", contributionId: c.contributionId });
+          }
+        } catch {}
+      }
+
+      // Atomic conditional INSERT guarded by sade_user_contribution_revocations in a single DB batch
+      const [insertRes, tombRes, existingRes] = await db.batch([
+        db.prepare(
+          `INSERT INTO sade_user_contributions (
+             contribution_id, source_duel_id, source_event_id, contribution_type, status,
+             consent_scope, consent_version, schema_version, engine_version,
+             owner_token_hash, contribution_json, revoked_at, created_at, updated_at
+           )
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?
+           WHERE NOT EXISTS (
+             SELECT 1 FROM sade_user_contribution_revocations WHERE target_key IN (?, ?, ?)
+           )
+           ON CONFLICT(contribution_id) DO NOTHING`
+        ).bind(
+          c.contributionId,
+          c.provenance.sourceDuelId,
+          c.provenance.sourceEventId,
+          c.contributionType,
+          c.status,
+          c.provenance.consentScope,
+          c.provenance.consentVersion,
+          c.schemaVersion,
+          c.engineVersion,
+          ownerHash,
+          JSON.stringify(c),
+          now,
+          now,
+          cidKey,
+          duelKey,
+          evKey
+        ),
+        db.prepare("SELECT target_key FROM sade_user_contribution_revocations WHERE target_key IN (?, ?, ?) LIMIT 1")
+          .bind(cidKey, duelKey, evKey),
+        db.prepare("SELECT contribution_id, status, owner_token_hash, contribution_json FROM sade_user_contributions WHERE contribution_id = ? LIMIT 1")
+          .bind(c.contributionId)
+      ]);
+
+      if (tombRes?.results?.length > 0) {
+        return reply(410, { ok: false, code: "contribution_revoked", contributionId: c.contributionId });
+      }
+
+      const extraHeaders = {};
+      const cookieTokenToSet = mintedAccessToken || (caller.authMethod === "token" ? String(request.headers.get("X-Arena-Duel-Token") || "").trim() : null);
+      if (cookieTokenToSet && TOKEN_FORMAT_RE.test(cookieTokenToSet)) {
+        extraHeaders["Set-Cookie"] = buildCapabilityCookieHeader(cookieTokenToSet, request.url);
+      }
+
+      if (insertRes?.meta?.changes === 1) {
+        // Strip internal revocationCodeHash from public response, return one-time plaintext revocationCode once
+        const { ownership: _omit, ...publicContribution } = c;
+        return reply(201, {
+          ok: true,
+          code: "recorded",
+          contribution: publicContribution,
+          revocationCode,
+          ...(mintedAccessToken ? { accessToken: mintedAccessToken } : {})
+        }, extraHeaders);
+      }
+
+      const existingRow = existingRes?.results?.[0];
+      if (!existingRow) {
+        return reply(409, { ok: false, code: "write_conflict" });
+      }
+      if (!timingSafeEqualHex(ownerHash, existingRow.owner_token_hash)) {
+        return reply(403, { ok: false, code: "unauthorized_owner" });
+      }
+      if (existingRow.status === "revoked") {
+        return reply(410, { ok: false, code: "contribution_revoked", contributionId: c.contributionId });
+      }
+      const parsedExisting = safeJsonParse(existingRow.contribution_json) || c;
+      const { ownership: _omitExisting, ...publicExisting } = parsedExisting;
+      return reply(200, {
         ok: true,
-        code: "recorded",
-        contribution: c,
-        ...(mintedAccessToken ? { accessToken: mintedAccessToken } : {})
-      });
+        code: "already_recorded",
+        contribution: publicExisting
+      }, extraHeaders);
     } catch {
       return reply(503, { ok: false, code: "unavailable" });
     }
@@ -307,7 +479,7 @@ export async function handleUserContributionRequest(request, env) {
 
   if (request.method === "GET") {
     try {
-      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
+      const caller = await resolveUserContributionCaller(request, db);
       if (!caller.ownerHash) {
         return reply(403, { ok: false, code: "unauthorized_owner" });
       }
@@ -324,10 +496,9 @@ export async function handleUserContributionRequest(request, env) {
         if (!timingSafeEqualHex(caller.ownerHash, row.owner_token_hash)) {
           return reply(403, { ok: false, code: "unauthorized_owner" });
         }
-        return reply(200, {
-          ok: true,
-          contribution: safeJsonParse(row.contribution_json)
-        });
+        const parsed = safeJsonParse(row.contribution_json);
+        if (parsed && typeof parsed === "object") delete parsed.ownership;
+        return reply(200, { ok: true, contribution: parsed });
       }
 
       const rowsRes = duelId
@@ -341,7 +512,11 @@ export async function handleUserContributionRequest(request, env) {
             .all();
 
       const contributions = (rowsRes?.results || [])
-        .map(r => safeJsonParse(r.contribution_json))
+        .map(r => {
+          const parsed = safeJsonParse(r.contribution_json);
+          if (parsed && typeof parsed === "object") delete parsed.ownership;
+          return parsed;
+        })
         .filter(Boolean);
 
       return reply(200, { ok: true, count: contributions.length, contributions });
@@ -352,10 +527,14 @@ export async function handleUserContributionRequest(request, env) {
 
   if (request.method === "DELETE") {
     try {
-      const caller = await resolveArenaDuelCallerOwnerHash(request, db);
-      if (!caller.ownerHash) {
-        return reply(403, { ok: false, code: "unauthorized_owner" });
+      const caller = await resolveUserContributionCaller(request, db);
+      const presentedRevCode = String(request.headers.get(UC_REVOCATION_CODE_HEADER) || "").trim();
+
+      // CSRF defense for cookie-authenticated DELETE
+      if (caller.authMethod === "cookie" && !presentedRevCode && (!origin || !hasValidCsrfIntentHeader(request))) {
+        return reply(403, { ok: false, code: "csrf_header_required" });
       }
+
       const url = new URL(request.url);
       const contributionId = String(url.searchParams.get("contributionId") || "").trim();
       const duelId = String(url.searchParams.get("duelId") || "").trim();
@@ -367,35 +546,60 @@ export async function handleUserContributionRequest(request, env) {
 
       if (contributionId) {
         const row = await db
-          .prepare("SELECT contribution_id, owner_token_hash, contribution_json FROM sade_user_contributions WHERE contribution_id = ? LIMIT 1")
+          .prepare("SELECT contribution_id, status, owner_token_hash, contribution_json FROM sade_user_contributions WHERE contribution_id = ? LIMIT 1")
           .bind(contributionId)
           .first();
         if (!row) {
           return reply(404, { ok: false, code: "not_found" });
         }
-        if (!timingSafeEqualHex(caller.ownerHash, row.owner_token_hash)) {
+
+        const parsed = safeJsonParse(row.contribution_json) || { contributionId, status: row.status || "proposed" };
+        let authorized = Boolean(caller.ownerHash && timingSafeEqualHex(caller.ownerHash, row.owner_token_hash));
+
+        if (!authorized && presentedRevCode && parsed?.ownership?.revocationCodeHash) {
+          const presentedHash = await sha256Hex(`uc_rev_v1:${presentedRevCode}`);
+          if (timingSafeEqualHex(presentedHash, parsed.ownership.revocationCodeHash)) {
+            authorized = true;
+          }
+        }
+
+        if (!authorized) {
           return reply(403, { ok: false, code: "unauthorized_owner" });
         }
 
-        const parsed = safeJsonParse(row.contribution_json) || { contributionId, status: "proposed" };
+        // Idempotent under concurrent or repeated DELETE
+        if (row.status === "revoked") {
+          await db.prepare(
+            `INSERT OR REPLACE INTO sade_user_contribution_revocations (target_key, owner_token_hash, revoked_at)
+             VALUES (?, ?, ?)`
+          ).bind(contributionRevocationKey(contributionId), row.owner_token_hash, now).run();
+          return reply(200, {
+            ok: true,
+            code: "already_revoked",
+            revokedCount: 0,
+            contributionId
+          });
+        }
+
         const revoked = transitionContributionStatus(parsed, "revoked", {
-          reason: "user_deleted_contribution",
+          reason: presentedRevCode ? "user_revoked_via_code" : "user_deleted_contribution",
           nowIso: now
         });
 
-        await db.prepare(
-          `UPDATE sade_user_contributions
-              SET status = 'revoked',
-                  contribution_json = ?,
-                  revoked_at = ?,
-                  updated_at = ?
-            WHERE contribution_id = ?`
-        ).bind(JSON.stringify(revoked.candidate), now, now, contributionId).run();
-
-        await db.prepare(
-          `INSERT OR REPLACE INTO sade_user_contribution_revocations (target_key, owner_token_hash, revoked_at)
-           VALUES (?, ?, ?)`
-        ).bind(contributionRevocationKey(contributionId), caller.ownerHash, now).run();
+        await db.batch([
+          db.prepare(
+            `UPDATE sade_user_contributions
+                SET status = 'revoked',
+                    contribution_json = ?,
+                    revoked_at = ?,
+                    updated_at = ?
+              WHERE contribution_id = ?`
+          ).bind(JSON.stringify(revoked.candidate), now, now, contributionId),
+          db.prepare(
+            `INSERT OR REPLACE INTO sade_user_contribution_revocations (target_key, owner_token_hash, revoked_at)
+             VALUES (?, ?, ?)`
+          ).bind(contributionRevocationKey(contributionId), row.owner_token_hash, now)
+        ]);
 
         return reply(200, {
           ok: true,
@@ -405,13 +609,20 @@ export async function handleUserContributionRequest(request, env) {
         });
       }
 
-      // Duel-scoped deletion: ensure caller owns the matching rows
-      const rowsRes = await db
-        .prepare("SELECT contribution_id, owner_token_hash, contribution_json FROM sade_user_contributions WHERE source_duel_id = ?")
+      // Duel-scoped deletion requires caller ownerHash
+      if (!caller.ownerHash) {
+        return reply(403, { ok: false, code: "unauthorized_owner" });
+      }
+
+      const allDuelRowsRes = await db
+        .prepare("SELECT contribution_id, owner_token_hash FROM sade_user_contributions WHERE source_duel_id = ?")
         .bind(duelId)
         .all();
-      const rows = Array.isArray(rowsRes?.results) ? rowsRes.results : [];
-      if (rows.length > 0 && rows.some(r => !timingSafeEqualHex(caller.ownerHash, r.owner_token_hash))) {
+      const allDuelRows = Array.isArray(allDuelRowsRes?.results) ? allDuelRowsRes.results : [];
+      const ownedRows = allDuelRows.filter(r => timingSafeEqualHex(caller.ownerHash, r.owner_token_hash));
+
+      // If rows exist for this duelId and NONE belong to caller -> reject 403
+      if (allDuelRows.length > 0 && ownedRows.length === 0) {
         return reply(403, { ok: false, code: "unauthorized_owner" });
       }
 

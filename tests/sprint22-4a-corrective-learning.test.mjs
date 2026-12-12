@@ -239,7 +239,15 @@ test("S22.4A-3: Promotion gate blocks unvalidated, revoked, regressing, or unapp
     previousVersion: "policy-v1.0",
     candidates: [c1],
     evaluationReport: goodEval,
-    explicitApproval: true
+    explicitApproval: true,
+    approvalRecord: {
+      approvedBy: "alper.karaca",
+      approvalId: "appr_test_4a_01",
+      approvedAt: "2026-12-12T02:00:00.000Z",
+      scope: "corrective_learning_promotion",
+      evaluationHash: goodEval.evaluationHash,
+      reviewNote: "Test insan onay kaydı doğrulaması."
+    }
   });
   assert.equal(created.ok, true);
   assert.equal(created.bundle.status, "staged");

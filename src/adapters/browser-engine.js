@@ -681,6 +681,7 @@ export {
   CONTRIBUTION_TYPES,
   CONTRIBUTION_STATUSES,
   scanContributionPii,
+  scanIndirectPersonalDetailsTr,
   detectContributionInjection,
   evaluateContributionSignalQuality,
   classifyContributionType,
