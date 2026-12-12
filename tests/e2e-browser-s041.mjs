@@ -254,6 +254,7 @@ async function runE2E() {
   }
 
   const standaloneHtml = buildStandaloneHtml(REPO_ROOT);
+  const chromeProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), "socratest-e2e-profile-"));
   const cdpPort = 9222 + Math.floor(Math.random() * 500);
   const chrome = spawn(chromiumBin, [
     "--headless=new",
@@ -261,6 +262,7 @@ async function runE2E() {
     "--disable-gpu",
     "--disable-dev-shm-usage",
     "--no-proxy-server",
+    `--user-data-dir=${chromeProfileDir}`,
     `--remote-debugging-port=${cdpPort}`,
     "about:blank"
   ], { stdio: "ignore" });
@@ -3974,8 +3976,18 @@ async function runE2E() {
         }
         return false;
       };
-      await cdp.send("Page.navigate", { url: screenUrl });
-      assert(await waitForCondition(`location.href === ${JSON.stringify(screenUrl)} && document.querySelectorAll(".record").length === 6`));
+      const navResult = await cdp.send("Page.navigate", { url: screenUrl });
+      const reopenedOk = await waitForCondition(`location.href === ${JSON.stringify(screenUrl)} && document.querySelectorAll(".record").length === 6`);
+      if (!reopenedOk) {
+        const diag = await evalJs(`(() => ({
+          href: location.href,
+          readyState: document.readyState,
+          records: document.querySelectorAll(".record").length,
+          sessionStatus: document.getElementById("session-status")?.textContent || null,
+          storageKeys: (() => { try { return Object.keys(localStorage); } catch (e) { return String(e); } })()
+        }))()`).catch(err => ({ evalError: String(err) }));
+        assert.ok(false, `E2E-55 reopened tab mismatch: ${JSON.stringify({ expectedUrl: screenUrl, navResult, diag, pageErrors })}`);
+      }
       assert.deepEqual((await intakeState()).rows, beforeClose.rows);
       assert.equal((await intakeState()).report, null);
       assert.match(await evalJs(`document.getElementById("session-status").textContent`), /Kayıtlı oturum açıldı.*6/);
@@ -4086,6 +4098,7 @@ async function runE2E() {
   } finally {
     if (cdp) cdp.close();
     chrome.kill("SIGKILL");
+    try { fs.rmSync(chromeProfileDir, { recursive: true, force: true }); } catch {}
   }
 }
 
