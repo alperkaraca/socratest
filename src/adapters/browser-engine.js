@@ -858,3 +858,15 @@ export {
 export {
   createConceptLabController
 } from "../controllers/concept-lab-controller.js";
+
+export {
+  createTurnstileController
+} from "../controllers/turnstile-controller.js";
+
+export {
+  createDialogueRequestController
+} from "../controllers/dialogue-request-controller.js";
+
+export {
+  createDialogueFlowController
+} from "../controllers/dialogue-flow-controller.js";

@@ -549,8 +549,10 @@ test("S03.1-09. Scientific Metric Integrity: 0-denominator metrics report null /
 
 test("S03.1-10. End-to-End UX Wiring: index.html includes AST confirmation preview, multiLogicHints merge, and resource_limit warnings", () => {
   const html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
-  assert.ok(html.includes("draftConfirmAstCheckbox_"), "AST user confirmation checkbox must exist in index.html");
-  assert.ok(html.includes("confirmFormalAst"), "confirmFormalAst must be passed in confirmOmegaDraftAndSubmit");
+  const dialogueFlowSrc = fs.readFileSync(path.join(repoRoot, "src/controllers/dialogue-flow-controller.js"), "utf8");
+  const dialogueUiSrc = html + "\n" + dialogueFlowSrc;
+  assert.ok(dialogueUiSrc.includes("draftConfirmAstCheckbox_"), "AST user confirmation checkbox must exist in dialogue flow/UI");
+  assert.ok(dialogueUiSrc.includes("confirmFormalAst"), "confirmFormalAst must be passed in confirmOmegaDraftAndSubmit");
   assert.ok(html.includes("state.multiLogicHints"), "multiLogicHints must be wired into syncSadeState");
   const drawerSrc = fs.readFileSync(path.join(repoRoot, "src/ui/reasoning-drawer.js"), "utf8");
   assert.ok((html + "\n" + drawerSrc).includes('ml.status === "resource_limit"'), "resource_limit warning banner must exist");

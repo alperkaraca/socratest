@@ -675,17 +675,17 @@ test("S07-GATE-19 (Pre-Merge Privacy): Provenance-only sanitizer excludes paraph
 
 test("S07-GATE-20 (Pre-Merge Privacy): index.html requestHybridNode acquires Turnstile token before computing live consent, memoryContext, and fetch payload", async () => {
   const { readFileSync } = await import("node:fs");
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
-  const start = html.indexOf("async function requestHybridNode(");
-  const end = html.indexOf("function analyzeLocalCustomAnswer(");
-  assert.ok(start > 0 && end > start, "requestHybridNode block must exist in index.html");
-  const fnBody = html.slice(start, end);
+  const reqCtrlSrc = readFileSync(new URL("../src/controllers/dialogue-request-controller.js", import.meta.url), "utf-8");
+  const start = reqCtrlSrc.indexOf("async function requestHybridNode(");
+  const end = reqCtrlSrc.indexOf("async function fetchAIMatchedPhilosophers(");
+  assert.ok(start > 0 && end > start, "requestHybridNode block must exist in dialogue-request-controller.js");
+  const fnBody = reqCtrlSrc.slice(start, end);
 
   const tsIdx = fnBody.indexOf("await getTurnstileTokenPayload()");
   const postGateIdx = fnBody.indexOf("const postGate = readFreshMemoryGateState()");
   const memCtxIdx = fnBody.indexOf("planAuthorizedCrossDialogueContext(");
   const sanitizeIdx = fnBody.indexOf("sanitizeOutboundPayload(");
-  const fetchIdx = fnBody.indexOf("await fetch(API_ENDPOINT");
+  const fetchIdx = fnBody.indexOf("await fetchImpl(apiEndpoint");
 
   assert.ok(tsIdx > 0, "Turnstile acquisition must be present");
   assert.ok(postGateIdx > tsIdx, "postGate re-verification must run AFTER Turnstile resolves");
@@ -735,12 +735,12 @@ test("S07-GATE-21 (Pre-Release Check): Same-ID in-place memory revision change s
   assert.equal(out.sadeStrategy.questionText, "Ahlaki ödev ilkesi hangi durumlarda istisna kabul eder?");
   assert.equal(out.transcript[0].question, "Ödev ve sonuç gerilimi nasıl çözümlenir?");
 
-  // Structural verification of index.html preGate/postGate revisionKey comparison & post-response.json() guard
+  // Structural verification of dialogue-request-controller.js preGate/postGate revisionKey comparison & post-response.json() guard
   const { readFileSync } = await import("node:fs");
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
-  const start = html.indexOf("async function requestHybridNode(");
-  const end = html.indexOf("function analyzeLocalCustomAnswer(");
-  const fnBody = html.slice(start, end);
+  const reqCtrlSrc = readFileSync(new URL("../src/controllers/dialogue-request-controller.js", import.meta.url), "utf-8");
+  const start = reqCtrlSrc.indexOf("async function requestHybridNode(");
+  const end = reqCtrlSrc.indexOf("async function fetchAIMatchedPhilosophers(");
+  const fnBody = reqCtrlSrc.slice(start, end);
 
   const revCmpIdx = fnBody.indexOf("const revisionChangedDuringTurnstile = postGate.revisionKey !== preGate.revisionKey");
   const jsonIdx = fnBody.indexOf("data = await res.json()");

@@ -69,7 +69,10 @@ test("S13-3: functions/api/socratest.js unlocks improvisational Socrates for sad
 
 test("S13-4: index.html preserves improvised hybrid question and options on custom answers while keeping local fallback", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("const hasImprovisedHybridTurn = sourceMode === \"gemini\""), "Must detect improvised hybrid turns");
-  assert.ok(html.includes("sadeMoveBrief: (customAnswer && !state.followUpPilot)"), "Must send sadeMoveBrief outside pilot mode");
-  assert.ok(html.includes("improvised: true"), "Must tag improvised hybrid adaptiveFollowUp metadata");
+  const flowCtrl = readFileSync(new URL("../src/controllers/dialogue-flow-controller.js", import.meta.url), "utf8");
+  const reqCtrl = readFileSync(new URL("../src/controllers/dialogue-request-controller.js", import.meta.url), "utf8");
+  const combined = html + "\n" + flowCtrl + "\n" + reqCtrl;
+  assert.ok(combined.includes("const hasImprovisedHybridTurn = sourceMode === \"gemini\""), "Must detect improvised hybrid turns");
+  assert.ok(combined.includes("sadeMoveBrief: (customAnswer && !state.followUpPilot)"), "Must send sadeMoveBrief outside pilot mode");
+  assert.ok(combined.includes("improvised: true"), "Must tag improvised hybrid adaptiveFollowUp metadata");
 });

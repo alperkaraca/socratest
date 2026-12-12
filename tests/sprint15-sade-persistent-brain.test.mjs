@@ -138,11 +138,12 @@ test("S15-4: worker.js routes /api/sade-brain and index.html renders SADE maturi
 
 test("S15-5: index.html records SADE experience on every turn (including priority/local/choice turns) and finishDialogue", () => {
   const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const flowCtrl = readFileSync(path.join(repoRoot, "src/controllers/dialogue-flow-controller.js"), "utf8");
   assert.ok(html.includes("function recordSadeTurnExperience("));
-  assert.ok(html.includes("state._sadeFinalSignalDialogueId !== state.dialogueId"));
+  assert.ok(flowCtrl.includes("state._sadeFinalSignalDialogueId !== state.dialogueId"));
   // Ensure recording is no longer trapped only inside hasImprovisedHybridTurn
-  const idxObserve = html.indexOf("observeFollowUpShadow(boundNode, eligiblePatternCandidates);");
-  const idxRecord = html.lastIndexOf("recordSadeTurnExperience({", idxObserve);
+  const idxObserve = flowCtrl.indexOf("observeFollowUpShadow(boundNode, eligiblePatternCandidates);");
+  const idxRecord = flowCtrl.lastIndexOf("recordSadeTurnExperience({", idxObserve);
   assert.ok(idxRecord > 0 && idxObserve - idxRecord < 400);
 });
 
@@ -162,7 +163,8 @@ test("S15-7: helpful/unhelpful follow-up votes feed SADE brain signals and dev m
   assert.ok((html + "\n" + drawerSrc).includes('id="sadeBrainTrainBadge" data-dev-only="true"'));
   assert.ok((html + "\n" + drawerSrc).includes("Yeni eğitim için ${pendingTrain} yeni sinyal birikti"));
   assert.ok(html.includes('mappedFeedback = nextRating === "helpful" ? "helpful" : (nextRating === "unhelpful" ? "not_helpful" : null)'));
-  assert.ok(html.includes("boundNode.sadeTurnMeta = turnMeta;"));
+  const flowCtrl = readFileSync(path.join(repoRoot, "src/controllers/dialogue-flow-controller.js"), "utf8");
+  assert.ok((html + "\n" + flowCtrl).includes("boundNode.sadeTurnMeta = turnMeta;"));
 });
 
 test("S15-8: Felsefi Hafızam mode titles render readable Turkish labels instead of [object Object]", () => {

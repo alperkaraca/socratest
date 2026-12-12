@@ -158,14 +158,17 @@ test("S14-3: functions/api/socratest.js portrait_synthesis returns unique hybrid
 
 test("S14-4: index.html unlocks hybrid guided dialogue & portrait synthesis while strictly preserving full_local privacy", () => {
   const html = readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const flowCtrl = readFileSync(path.join(repoRoot, "src/controllers/dialogue-flow-controller.js"), "utf8");
+  const reqCtrl = readFileSync(path.join(repoRoot, "src/controllers/dialogue-request-controller.js"), "utf8");
+  const combined = html + "\n" + flowCtrl + "\n" + reqCtrl;
   assert.ok(!html.includes('state.privacyMode === "full_local" || (state.guidedDialogue && state.view !== "welcome")'),
     "canReachBackend must no longer hard-block guidedDialogue");
   assert.ok(html.includes('if (state.privacyMode === "full_local") return false;'),
     "full_local privacy guard must remain strictly enforced");
-  assert.ok(html.includes("fetchHybridPortraitSynthesis(portraitRes)"),
+  assert.ok(combined.includes("fetchHybridPortraitSynthesis(portraitRes)"),
     "finishDialogue must trigger hybrid portrait synthesis when backend is reachable");
-  assert.ok(html.includes("portraitSourceBadge"),
+  assert.ok(combined.includes("portraitSourceBadge"),
     "Result hero must show transparent SADE/Gemini provenance badge");
-  assert.ok(html.includes("recordSadeMoveSignal"),
+  assert.ok(combined.includes("recordSadeMoveSignal"),
     "index.html must record text-free SADE experience signals");
 });
