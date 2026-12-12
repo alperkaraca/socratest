@@ -295,6 +295,9 @@
       html, body { overflow-x: clip; max-width: 100%; }
 
     header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
     header.site-header.is-scrolled {
@@ -2330,7 +2333,7 @@
       isMatchingPhilosophers: false,
       hybridPortrait: null,
       isSynthesizingPortrait: false,
-      sadeExperience: loadSadeExperienceStore(typeof localStorage !== "undefined" ? localStorage : null),
+      sadeExperience: loadSadeExperienceStore(getLocalStorageSafe()),
       sadeBrainStats: null,
       arenaCritiques: null,
       arenaSeenIds: [],
@@ -2473,7 +2476,7 @@
           sourceMode: normalizedSource,
           preference: state.guidedDialogue ? state.guidedDialoguePreference : null,
           topicBucket
-        }, typeof localStorage !== "undefined" ? localStorage : null);
+        }, getLocalStorageSafe());
         const guidedPreference = state.guidedDialogue ? state.guidedDialoguePreference : null;
         sendSadeBrainSignal({
           signalId,
@@ -3958,6 +3961,7 @@
 
     async function handleSubmitCustomAnswer(overrideText, confirmedClaims = null, preCapturedSnapshot = null) {
       if (state.isLoading) return;
+      state.customDraft = "";
       const input = document.getElementById("customAnswerInput");
       const text = (typeof overrideText === "string" && overrideText.trim())
         ? overrideText.trim()
@@ -4249,6 +4253,7 @@
       state.sessionEpoch += 1;
       state.semanticRequestSeq += 1;
       state.pendingOmegaDraft = null;
+      state.customDraft = "";
       sade.clear();
       syncSadeState();
       state.lastFollowUpHint = null;
@@ -4724,6 +4729,7 @@
       });
 
       const currentStageInfo = getStageMeta(state.stage);
+      state.customDraft = "";
       state.lastFallacyNote = null;
       applyChoiceEffects(opt, {
         stage: state.stage,
@@ -4931,7 +4937,7 @@
             preference: meta.guidedPreference,
             feedback: isClearing ? null : mappedFeedback,
             topicBucket: voteTopicBucket
-          }, typeof localStorage !== "undefined" ? localStorage : null);
+          }, getLocalStorageSafe());
 
           node.followUpSyncStatus = canReachBackend() ? "pending" : "local_only";
           return sendSadeBrainSignal({
@@ -6332,19 +6338,55 @@
       }
     }
 
+    function scrubRevokedDuelLocalData(duelId) {
+      if (!duelId) return;
+      const duelsToScrub = [];
+      if (state.activeArenaDuel?.duelId === duelId) duelsToScrub.push(state.activeArenaDuel);
+      if (state.arenaDuelHistory && typeof state.arenaDuelHistory === "object") {
+        for (const d of Object.values(state.arenaDuelHistory)) {
+          if (d?.duelId === duelId) duelsToScrub.push(d);
+        }
+      }
+      const removedIds = new Set();
+      for (const duel of duelsToScrub) {
+        const rounds = Array.isArray(duel.rounds) ? duel.rounds : [];
+        for (const r of rounds) {
+          if (r.turnId) removedIds.add(r.turnId);
+          r.reflectiveReview = null;
+          r.reflectiveReviewLoading = false;
+          r.correctiveDialogue = null;
+          r.correctiveDialogueLoading = false;
+        }
+      }
+      if (removedIds.size > 0) {
+        state.arenaDuelSubmittedIds = (state.arenaDuelSubmittedIds || []).filter(id => !removedIds.has(id));
+      }
+    }
+
     async function withdrawArenaDuelTextData(duelId) {
       state.arenaDuelTextConsent = false;
       state.arenaDuelConsentSeq = (state.arenaDuelConsentSeq || 0) + 1;
       if (duelId) {
         if (!state.arenaDuelRevokedDuels) state.arenaDuelRevokedDuels = {};
         state.arenaDuelRevokedDuels[duelId] = true;
+        scrubRevokedDuelLocalData(duelId);
       }
       invalidateActiveArenaDuelRequest();
       abortInFlightArenaDuelUploads();
+      if (typeof syncSessionCheckpointNow === "function") {
+        syncSessionCheckpointNow({ syncPersistentIfPresent: true });
+      }
       render();
 
       if (!canReachBackend() || !duelId) {
-        return { ok: false, skipped: true };
+        return { ok: false, skipped: true, localCleared: true };
+      }
+      const hasInMemoryToken = Boolean(state.arenaDuelAccessTokens && state.arenaDuelAccessTokens[duelId]);
+      const isPostReloadRestored = Boolean(state.arenaDuelRestoredFromCheckpoint && state.arenaDuelRestoredFromCheckpoint[duelId]);
+      if (isPostReloadRestored && !hasInMemoryToken) {
+        showToast("Yerel kayıtlar temizlendi ve paylaşım kapatıldı. Güvenlik belirteci tarayıcıda tutulmadığı için sayfa yenilemesi öncesi sunucu kayıtları bu sekmeden silinemez.");
+        render();
+        return { ok: false, localCleared: true, reason: "missing_in_memory_token_after_reload" };
       }
       ensureClientDuelToken(duelId);
       try {
@@ -6355,15 +6397,7 @@
         let body = null;
         try { body = await res.json(); } catch (_) {}
         if (res && res.ok && (!body || body.ok !== false)) {
-          const activeRounds = state.activeArenaDuel?.duelId === duelId ? (state.activeArenaDuel.rounds || []) : [];
-          const removedIds = new Set(activeRounds.map(r => r.turnId));
-          state.arenaDuelSubmittedIds = (state.arenaDuelSubmittedIds || []).filter(id => !removedIds.has(id));
-          for (const r of activeRounds) {
-            r.reflectiveReview = null;
-            r.reflectiveReviewLoading = false;
-            r.correctiveDialogue = null;
-            r.correctiveDialogueLoading = false;
-          }
+          scrubRevokedDuelLocalData(duelId);
           if (typeof syncSessionCheckpointNow === "function") {
             syncSessionCheckpointNow({ syncPersistentIfPresent: true });
           }
@@ -6704,6 +6738,28 @@
       }
     }
 
+    function buildCheckpointStateSnapshot() {
+      const customInput = document.getElementById('customAnswerInput');
+      const duelInput = document.getElementById('arenaDuelInput');
+      const customDraft = customInput && typeof customInput.value === 'string'
+        ? customInput.value
+        : (state.customDraft || '');
+      const arenaDuelDraft = duelInput && typeof duelInput.value === 'string'
+        ? duelInput.value
+        : (state.arenaDuelDraft || '');
+      let sadeSnapshot = null;
+      if (typeof sade !== 'undefined' && typeof sade.snapshot === 'function') {
+        try { sadeSnapshot = sade.snapshot(); } catch (_) { sadeSnapshot = null; }
+      }
+      return {
+        ...state,
+        maxSteps: typeof getMaxStages === 'function' ? getMaxStages() : (Number(state.maxSteps) || 5),
+        customDraft,
+        arenaDuelDraft,
+        sadeSnapshot
+      };
+    }
+
     function syncSessionCheckpointNow({ syncPersistentIfPresent = false } = {}) {
       const ss = getSessionStorageSafe();
       const ls = getLocalStorageSafe();
@@ -6715,9 +6771,10 @@
       }
 
       const guard = getCurrentNavigationGuardState();
+      const snapshotState = buildCheckpointStateSnapshot();
       const hasResumableWork = guard.shouldWarn || (state.view === 'result' && Boolean(state.activeArenaDuel));
       if (hasResumableWork && ss) {
-        saveSessionCheckpoint(ss, state, SESSION_CHECKPOINT_SESSION_KEY, { storageScope: 'session' });
+        saveSessionCheckpoint(ss, snapshotState, SESSION_CHECKPOINT_SESSION_KEY, { storageScope: 'session' });
       } else if (!guard.shouldWarn && state.view === 'result' && ss) {
         clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
       }
@@ -6725,7 +6782,7 @@
       if (syncPersistentIfPresent && ls) {
         const existingPersistent = loadSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
         if (existingPersistent && existingPersistent.ok) {
-          saveSessionCheckpoint(ls, state, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' });
+          saveSessionCheckpoint(ls, snapshotState, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' });
         }
       }
       return { ok: true };
@@ -6767,6 +6824,7 @@
       const cp = check.checkpoint.payload || check.checkpoint;
       clearResultRevealTimers();
       state.view = cp.view === 'result' ? 'result' : 'dialogue';
+      state.dialogueId = cp.dialogueId || ("dlg_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5));
       state.stage = cp.stage || 1;
       state.dialogueMode = cp.dialogueMode || 'classic';
       state.activeDomainLabel = cp.activeDomainLabel || 'Rastgele';
@@ -6776,21 +6834,78 @@
       state.lastDilemmaId = cp.lastDilemmaId || null;
       state.currentDilemma = cp.currentDilemma || null;
       state.currentNode = cp.currentNode || null;
+      state.guidedDialogue = Boolean(cp.guidedDialogue);
+      state.guidedDialoguePreference = cp.guidedDialoguePreference || null;
       state.transcript = Array.isArray(cp.transcript) ? cp.transcript : [];
       state.axioms = Array.isArray(cp.axioms) ? cp.axioms : [];
+      state.axiomSources = cp.axiomSources && typeof cp.axiomSources === 'object' ? { ...cp.axiomSources } : {};
       state.contradictions = Array.isArray(cp.contradictions) ? cp.contradictions : [];
+      state.tensionsDetected = Array.isArray(cp.tensionsDetected) ? cp.tensionsDetected : [];
+      state.fallaciesDetected = Array.isArray(cp.fallaciesDetected) ? cp.fallaciesDetected : [];
+      state.lastFallacyNote = cp.lastFallacyNote || null;
+      state.formalFindings = Array.isArray(cp.formalFindings) ? cp.formalFindings : [];
+      state.lastFollowUpHint = cp.lastFollowUpHint || null;
+      state.activeStrategyTurn = cp.activeStrategyTurn || null;
+      state.elenchusTriggered = cp.elenchusTriggered || null;
+      state.adaptiveDeepeningUsed = Boolean(cp.adaptiveDeepeningUsed);
+      state.adaptiveBonusStages = Number(cp.adaptiveBonusStages) || 0;
+      state.adaptiveDeepeningOffer = cp.adaptiveDeepeningOffer || null;
+      state.lastLongRangeTension = cp.lastLongRangeTension || null;
+      state.portraitResult = cp.portraitResult || null;
+      state.hybridPortrait = cp.hybridPortrait || null;
+      state.selectedMapNodeIdx = Number.isFinite(cp.selectedMapNodeIdx) ? cp.selectedMapNodeIdx : 0;
+      state.resultRevealDone = Boolean(cp.resultRevealDone);
+      state.philosopherRevealDone = Boolean(cp.philosopherRevealDone);
+      state.customDraft = typeof cp.customDraft === 'string' ? cp.customDraft : '';
+      state.arenaDuelDraft = typeof cp.arenaDuelDraft === 'string' ? cp.arenaDuelDraft : '';
       if (cp.vectors && typeof cp.vectors === 'object') {
         state.vectors = { ...state.vectors, ...cp.vectors };
       }
       if (cp.poleWeights && typeof cp.poleWeights === 'object') {
         state.poleWeights = cp.poleWeights;
       }
-      state.arenaCritiques = Array.isArray(cp.arenaCritiques) ? cp.arenaCritiques : [];
+
+      // Restore full SADE symbolic graph & reasoning state before rendering
+      if (cp.sadeSnapshot && typeof sade !== 'undefined' && typeof sade.restore === 'function') {
+        try {
+          sade.restore(cp.sadeSnapshot);
+          syncSadeState();
+        } catch (_) {
+          if (typeof sade.clear === 'function') sade.clear();
+          syncSadeState();
+          if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
+          if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
+        }
+      } else {
+        if (typeof sade !== 'undefined' && typeof sade.clear === 'function') {
+          sade.clear();
+          syncSadeState();
+        }
+        if (Array.isArray(cp.confirmedPropositions)) state.confirmedPropositions = cp.confirmedPropositions;
+        if (Array.isArray(cp.derivedInferences)) state.derivedInferences = cp.derivedInferences;
+      }
+
+      state.arenaCritiques = Array.isArray(cp.arenaCritiques) && cp.arenaCritiques.length > 0 ? cp.arenaCritiques : null;
       state.activeArenaDuel = cp.activeArenaDuel || null;
       state.arenaDuelHistory = cp.arenaDuelHistory && typeof cp.arenaDuelHistory === 'object' ? cp.arenaDuelHistory : {};
       state.arenaDuelKeepHistory = Boolean(cp.arenaDuelKeepHistory);
       state.arenaDuelSubmittedIds = Array.isArray(cp.arenaDuelSubmittedIds) ? cp.arenaDuelSubmittedIds : [];
       state.arenaDuelRevokedDuels = cp.arenaDuelRevokedDuels && typeof cp.arenaDuelRevokedDuels === 'object' ? cp.arenaDuelRevokedDuels : {};
+      // Track duels restored from checkpoint so post-reload server actions never forge missing client tokens
+      state.arenaDuelRestoredFromCheckpoint = {};
+      const markRestoredDuel = (d) => {
+        if (d && d.duelId && !(state.arenaDuelAccessTokens && state.arenaDuelAccessTokens[d.duelId])) {
+          state.arenaDuelRestoredFromCheckpoint[d.duelId] = true;
+        }
+      };
+      markRestoredDuel(state.activeArenaDuel);
+      Object.values(state.arenaDuelHistory || {}).forEach(markRestoredDuel);
+      // Ensure revoked duels never resurrect reflective reviews or corrective dialogues
+      for (const revokedId of Object.keys(state.arenaDuelRevokedDuels)) {
+        if (state.arenaDuelRevokedDuels[revokedId]) {
+          scrubRevokedDuelLocalData(revokedId);
+        }
+      }
       // CRITICAL: Restoring a local checkpoint NEVER grants cloud learning or training consent
       state.arenaDuelTextConsent = false;
       state.followUpLearningRequested = false;
@@ -6800,8 +6915,21 @@
         state.currentNode = state.currentDilemma;
       }
 
+      updateAxiomBadge();
       render();
       renderReasoningDrawer();
+
+      const customInputEl = document.getElementById('customAnswerInput');
+      if (customInputEl && state.customDraft && !customInputEl.value) {
+        customInputEl.value = state.customDraft;
+        const charCountEl = document.getElementById('customCharCount');
+        if (charCountEl) charCountEl.textContent = `${customInputEl.value.length} / 280`;
+      }
+      const duelInputEl = document.getElementById('arenaDuelInput');
+      if (duelInputEl && state.arenaDuelDraft && !duelInputEl.value) {
+        duelInputEl.value = state.arenaDuelDraft;
+      }
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Kaldığın yerden devam ediyorsun.');
       return true;
@@ -6905,7 +7033,7 @@
         if (mode === 'save_and_leave') {
           const ls = getLocalStorageSafe();
           const saved = ls
-            ? saveSessionCheckpoint(ls, state, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' })
+            ? saveSessionCheckpoint(ls, buildCheckpointStateSnapshot(), SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' })
             : { ok: false, verified: false, reason: 'storage_unavailable' };
           if (!saved.ok || !saved.verified) {
             showToast('Oturum bu cihaza kaydedilemedi (tarayıcı depolaması kısıtlı olabilir). Diyalogda kalındı.');
@@ -7544,7 +7672,7 @@
                     : "Hibrit mod: Metnin hem önerme netleştirme hem de sonraki Sokratik soru üretimi için sunucuya gönderilebilir.")}
             </p>`}
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" aria-label="Yanıtın" rows="2" maxlength="280" placeholder="${state.guidedDialogue && state.stage === 1 ? "Bence … çünkü …" : optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : ''}</textarea>
+              <textarea id="customAnswerInput" aria-label="Yanıtın" rows="2" maxlength="280" placeholder="${state.guidedDialogue && state.stage === 1 ? "Bence … çünkü …" : optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : escapeHtml(state.customDraft || '')}</textarea>
               <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
                 ${state.guidedDialogue ? "" : `<button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
                   <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
@@ -9673,8 +9801,10 @@
         const charCount = document.getElementById("customCharCount");
         if (customInput) {
           customInput.addEventListener("input", () => {
+            state.customDraft = customInput.value;
             if (charCount) charCount.textContent = `${customInput.value.length} / 280`;
             state.semanticRequestSeq += 1;
+            if (typeof syncSessionCheckpointNow === "function") syncSessionCheckpointNow();
             if (state.pendingOmegaDraft) {
               const trimmed = customInput.value.trim();
               if (!trimmed) {
@@ -9805,6 +9935,7 @@
         if (arenaDuelInput) {
           arenaDuelInput.addEventListener("input", (e) => {
             state.arenaDuelDraft = e.target.value;
+            if (typeof syncSessionCheckpointNow === "function") syncSessionCheckpointNow();
           });
           arenaDuelInput.addEventListener("keydown", (e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {

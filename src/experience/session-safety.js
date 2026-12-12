@@ -1,6 +1,6 @@
 // =============================================================================
-// SOCRATEST — UX & SESSION SAFETY MODULE (Sprint 22.3.1)
-// Safe Navigation Guard + Versioned Session Checkpoint & Recovery
+// SOCRATEST — UX & SESSION SAFETY MODULE (Sprint 22.3.1 Closure)
+// Safe Navigation Guard + Versioned, Evidence-Complete Session Checkpoint & Recovery
 // Pure, DOM-free, zero-fetch module ready for browser and Node test verification.
 // =============================================================================
 
@@ -8,9 +8,9 @@ export const SESSION_CHECKPOINT_SCHEMA_VERSION = "socratest-checkpoint-v1";
 export const SESSION_CHECKPOINT_SESSION_KEY = "socratest_active_checkpoint_v1";
 export const SESSION_CHECKPOINT_PERSISTENT_KEY = "socratest_saved_checkpoint_v1";
 export const SESSION_CHECKPOINT_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
-export const SESSION_CHECKPOINT_MAX_BYTES = 180_000;
+export const SESSION_CHECKPOINT_MAX_BYTES = 260_000;
 
-const FORBIDDEN_KEY_RE = /(api[_-]?key|access[_-]?token|owner[_-]?token|auth[_-]?session|session[_-]?token|password|secret|cookie|authorization|csrf|turnstile|arenadueltokens)/i;
+const FORBIDDEN_KEY_RE = /(api[_-]?key|access[_-]?token|owner[_-]?token|client[_-]?duel[_-]?token|client[_-]?token|auth[_-]?session|session[_-]?token|password|secret|cookie|authorization|csrf|turnstile|arenadueltokens|arenaduelaccesstokens)/i;
 
 function computeChecksum(text) {
   let hash = 2166136261;
@@ -28,7 +28,7 @@ function deepSanitizeForCheckpoint(value, depth = 0) {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.slice(0, 60).map(item => deepSanitizeForCheckpoint(item, depth + 1));
+    return value.slice(0, 80).map(item => deepSanitizeForCheckpoint(item, depth + 1));
   }
   if (typeof value === "object") {
     const out = {};
@@ -56,43 +56,91 @@ function hasForbiddenKeysDeep(value, depth = 0) {
   return false;
 }
 
-function sanitizeDuelForCheckpoint(duel) {
+function sanitizeSadeSnapshotForCheckpoint(snap) {
+  if (!snap || typeof snap !== "object" || !Array.isArray(snap.propositions)) return null;
+  const sequence = Number(snap.sequence);
+  if (!Number.isFinite(sequence) || sequence < 0) return null;
+  return {
+    version: snap.version ? String(snap.version) : "sade-v1",
+    sequence: Math.floor(sequence),
+    propositions: deepSanitizeForCheckpoint(snap.propositions.slice(0, 80)),
+    relations: Array.isArray(snap.relations) ? deepSanitizeForCheckpoint(snap.relations.slice(0, 120)) : [],
+    rejected: Array.isArray(snap.rejected) ? deepSanitizeForCheckpoint(snap.rejected.slice(0, 60)) : [],
+    fuzzyState: snap.fuzzyState && typeof snap.fuzzyState === "object"
+      ? deepSanitizeForCheckpoint(snap.fuzzyState)
+      : null,
+    strategyState: snap.strategyState && typeof snap.strategyState === "object"
+      ? deepSanitizeForCheckpoint(snap.strategyState)
+      : null
+  };
+}
+
+function sanitizeDuelForCheckpoint(duel, revokedDuels = null) {
   if (!duel || typeof duel !== "object") return null;
+  const duelId = String(duel.duelId || "");
+  const isRevoked = Boolean(duelId && revokedDuels && revokedDuels[duelId]);
   const rounds = Array.isArray(duel.rounds)
-    ? duel.rounds.slice(0, 5).map(r => ({
-        round: Number(r.round) || 1,
-        turnId: r.turnId || null,
-        eventId: r.eventId || null,
-        parentTurnId: r.parentTurnId || null,
-        userArgument: String(r.userArgument || ""),
-        philosopherReply: String(r.philosopherReply || ""),
-        moveType: r.moveType || "objection",
-        sadeMoveType: r.sadeMoveType || "none",
-        source: r.source || "local",
-        points: Number(r.points) || 0,
-        relevanceLabel: r.relevanceLabel || null,
-        groundingSufficient: Boolean(r.groundingSufficient),
-        concession: r.concession || "none",
-        userFeedback: r.userFeedback || null,
-        feedbackId: r.feedbackId || null,
-        feedbackReason: r.feedbackReason ?? null,
-        feedbackDraftReason: r.feedbackDraftReason || "",
-        feedbackCreatedAt: r.feedbackCreatedAt || null,
-        feedbackUpdatedAt: r.feedbackUpdatedAt || null,
-        reflectiveReview: r.reflectiveReview ? deepSanitizeForCheckpoint(r.reflectiveReview) : null,
-        correctiveDialogue: r.correctiveDialogue ? deepSanitizeForCheckpoint(r.correctiveDialogue) : null
-      }))
+    ? duel.rounds.slice(0, 5).map(r => {
+        const activityScore = Number(
+          r.dialecticalActivityScore ?? r.moveScore ?? r.points ?? 0
+        ) || 0;
+        const moveTags = Array.isArray(r.moveTags) ? r.moveTags.slice(0, 12).map(String) : [];
+        const moveLabels = Array.isArray(r.moveLabels) ? r.moveLabels.slice(0, 12).map(String) : [];
+        const conceded = Boolean(r.philosopherConceded);
+        return {
+          round: Number(r.round) || 1,
+          turnId: r.turnId || null,
+          eventId: r.eventId || null,
+          parentTurnId: r.parentTurnId || null,
+          userArgument: String(r.userArgument || ""),
+          philosopherReply: String(r.philosopherReply || ""),
+          philosopherConceded: conceded,
+          rawPhilosopherConceded: Boolean(r.rawPhilosopherConceded ?? conceded),
+          concededScope: conceded ? String(r.concededScope || "") : String(r.concededScope || ""),
+          moveType: r.moveType || r.userMoveType || "objection",
+          userMoveType: r.userMoveType || r.moveType || "objection",
+          sadeMoveType: r.sadeMoveType || "none",
+          relevanceLabel: r.relevanceLabel || null,
+          isDuplicate: Boolean(r.isDuplicate),
+          groundingSufficient: Boolean(r.groundingSufficient),
+          moveTags,
+          moveLabels,
+          moveScore: activityScore,
+          dialecticalActivityScore: activityScore,
+          points: activityScore,
+          assessment: r.assessment ? deepSanitizeForCheckpoint(r.assessment) : null,
+          sadeNote: String(r.sadeNote || ""),
+          source: r.source || "local",
+          modelVersion: r.modelVersion || null,
+          promptVersion: r.promptVersion || null,
+          philosopherPersonaVersion: r.philosopherPersonaVersion || r.personaVersion || null,
+          personaVersion: r.personaVersion || r.philosopherPersonaVersion || null,
+          concession: r.concession || (conceded ? "narrow" : "none"),
+          userFeedback: r.userFeedback || null,
+          feedbackId: r.feedbackId || null,
+          feedbackReason: r.feedbackReason ?? null,
+          feedbackDraftReason: String(r.feedbackDraftReason || ""),
+          feedbackCreatedAt: r.feedbackCreatedAt || null,
+          feedbackUpdatedAt: r.feedbackUpdatedAt || null,
+          feedbackStatus: r.feedbackStatus || null,
+          reflectiveReview: !isRevoked && r.reflectiveReview ? deepSanitizeForCheckpoint(r.reflectiveReview) : null,
+          correctiveDialogue: !isRevoked && r.correctiveDialogue ? deepSanitizeForCheckpoint(r.correctiveDialogue) : null
+        };
+      })
     : [];
 
   return {
-    duelId: String(duel.duelId || ""),
+    duelId,
     philosopher: duel.philosopher ? deepSanitizeForCheckpoint(duel.philosopher) : null,
     topic: String(duel.topic || ""),
+    userThesis: String(duel.userThesis || ""),
     openingCritique: String(duel.openingCritique || ""),
     axioms: Array.isArray(duel.axioms) ? duel.axioms.slice(0, 12) : [],
     maxRounds: Number(duel.maxRounds) || 3,
     status: duel.status === "finished" ? "finished" : "active",
     verdict: duel.verdict ? deepSanitizeForCheckpoint(duel.verdict) : null,
+    createdAt: duel.createdAt || null,
+    personaVersion: duel.personaVersion || duel.philosopher?.personaVersion || null,
     rounds
   };
 }
@@ -229,8 +277,9 @@ export function evaluateNavigationGuard(state = {}) {
 }
 
 /**
- * Builds a minimal, versioned, checksum-protected checkpoint from app state.
- * Strictly excludes API keys, auth tokens, and cloud/training consent flags.
+ * Builds a complete, versioned, checksum-protected checkpoint from app state.
+ * Preserves SADE reasoning snapshot, dialogue/result state, and full Arena Duel contract.
+ * Strictly excludes API keys, auth/client tokens, and cloud/training consent flags.
  */
 export function buildSessionCheckpoint(state = {}, { storageScope = "session" } = {}) {
   const view = state?.view === "dialogue" || state?.view === "result" ? state.view : null;
@@ -240,6 +289,9 @@ export function buildSessionCheckpoint(state = {}, { storageScope = "session" } 
     ? state.transcript
     : (Array.isArray(state.history) ? state.history : []);
   const stage = Number(state.stage) || (Number(state.step) ? Number(state.step) + 1 : 1);
+  const revokedDuels = state.arenaDuelRevokedDuels && typeof state.arenaDuelRevokedDuels === "object"
+    ? deepSanitizeForCheckpoint(state.arenaDuelRevokedDuels)
+    : {};
 
   const payload = {
     view,
@@ -260,31 +312,48 @@ export function buildSessionCheckpoint(state = {}, { storageScope = "session" } 
     poleWeights: state.poleWeights ? deepSanitizeForCheckpoint(state.poleWeights) : null,
     axioms: Array.isArray(state.axioms) ? state.axioms.slice(0, 24) : [],
     contradictions: Array.isArray(state.contradictions) ? deepSanitizeForCheckpoint(state.contradictions.slice(0, 24)) : [],
+    tensionsDetected: Array.isArray(state.tensionsDetected) ? deepSanitizeForCheckpoint(state.tensionsDetected.slice(0, 24)) : [],
+    fallaciesDetected: Array.isArray(state.fallaciesDetected) ? deepSanitizeForCheckpoint(state.fallaciesDetected.slice(0, 24)) : [],
+    lastFallacyNote: state.lastFallacyNote ? deepSanitizeForCheckpoint(state.lastFallacyNote) : null,
     axiomSources: deepSanitizeForCheckpoint(state.axiomSources || {}),
     transcript: deepSanitizeForCheckpoint(transcript.slice(0, 20)),
     currentNode: state.currentNode ? deepSanitizeForCheckpoint(state.currentNode) : null,
     customDraft: String(state.customDraft || "").slice(0, 1200),
     confirmedPropositions: Array.isArray(state.confirmedPropositions)
-      ? deepSanitizeForCheckpoint(state.confirmedPropositions.slice(0, 24))
+      ? deepSanitizeForCheckpoint(state.confirmedPropositions.slice(0, 32))
       : [],
     derivedInferences: Array.isArray(state.derivedInferences)
-      ? deepSanitizeForCheckpoint(state.derivedInferences.slice(0, 24))
+      ? deepSanitizeForCheckpoint(state.derivedInferences.slice(0, 32))
       : [],
-    arenaCritiques: Array.isArray(state.arenaCritiques)
+    formalFindings: Array.isArray(state.formalFindings)
+      ? deepSanitizeForCheckpoint(state.formalFindings.slice(0, 32))
+      : [],
+    sadeSnapshot: sanitizeSadeSnapshotForCheckpoint(state.sadeSnapshot),
+    lastFollowUpHint: state.lastFollowUpHint ? deepSanitizeForCheckpoint(state.lastFollowUpHint) : null,
+    activeStrategyTurn: state.activeStrategyTurn ? deepSanitizeForCheckpoint(state.activeStrategyTurn) : null,
+    elenchusTriggered: state.elenchusTriggered ? deepSanitizeForCheckpoint(state.elenchusTriggered) : null,
+    adaptiveDeepeningUsed: Boolean(state.adaptiveDeepeningUsed),
+    adaptiveBonusStages: Number(state.adaptiveBonusStages) || 0,
+    adaptiveDeepeningOffer: state.adaptiveDeepeningOffer ? deepSanitizeForCheckpoint(state.adaptiveDeepeningOffer) : null,
+    lastLongRangeTension: state.lastLongRangeTension ? deepSanitizeForCheckpoint(state.lastLongRangeTension) : null,
+    portraitResult: state.portraitResult ? deepSanitizeForCheckpoint(state.portraitResult) : null,
+    hybridPortrait: state.hybridPortrait ? deepSanitizeForCheckpoint(state.hybridPortrait) : null,
+    selectedMapNodeIdx: Number.isFinite(state.selectedMapNodeIdx) ? state.selectedMapNodeIdx : 0,
+    resultRevealDone: Boolean(state.resultRevealDone),
+    philosopherRevealDone: Boolean(state.philosopherRevealDone),
+    arenaCritiques: Array.isArray(state.arenaCritiques) && state.arenaCritiques.length > 0
       ? deepSanitizeForCheckpoint(state.arenaCritiques.slice(0, 8))
-      : [],
-    activeArenaDuel: sanitizeDuelForCheckpoint(state.activeArenaDuel),
+      : null,
+    activeArenaDuel: sanitizeDuelForCheckpoint(state.activeArenaDuel, revokedDuels),
     arenaDuelDraft: String(state.arenaDuelDraft || "").slice(0, 600),
     arenaDuelKeepHistory: Boolean(state.arenaDuelKeepHistory),
     arenaDuelSubmittedIds: Array.isArray(state.arenaDuelSubmittedIds) ? state.arenaDuelSubmittedIds.slice(0, 30) : [],
-    arenaDuelRevokedDuels: state.arenaDuelRevokedDuels && typeof state.arenaDuelRevokedDuels === "object"
-      ? deepSanitizeForCheckpoint(state.arenaDuelRevokedDuels)
-      : {},
+    arenaDuelRevokedDuels: revokedDuels,
     arenaDuelHistory: state.arenaDuelHistory && typeof state.arenaDuelHistory === "object"
       ? Object.fromEntries(
           Object.entries(state.arenaDuelHistory)
             .slice(0, 6)
-            .map(([k, v]) => [k, sanitizeDuelForCheckpoint(v)])
+            .map(([k, v]) => [k, sanitizeDuelForCheckpoint(v, revokedDuels)])
             .filter(([, v]) => Boolean(v))
         )
       : {}
@@ -303,7 +372,7 @@ export function buildSessionCheckpoint(state = {}, { storageScope = "session" } 
 }
 
 /**
- * Validates schema version, checksum, age, structure, and absence of forbidden secrets.
+ * Validates schema version, checksum, age, structure, SADE snapshot, and absence of forbidden secrets.
  * Never throws on corrupt or legacy inputs.
  */
 export function validateSessionCheckpoint(raw, nowMs = Date.now()) {
@@ -318,7 +387,7 @@ export function validateSessionCheckpoint(raw, nowMs = Date.now()) {
     if (!parsed.payload || typeof parsed.payload !== "object") {
       return { valid: false, ok: false, reason: "missing_payload" };
     }
-    const { view, transcript, stage, maxSteps } = parsed.payload;
+    const { view, transcript, stage, maxSteps, sadeSnapshot } = parsed.payload;
     if (view !== "dialogue" && view !== "result") {
       return { valid: false, ok: false, reason: "invalid_view" };
     }
@@ -327,6 +396,16 @@ export function validateSessionCheckpoint(raw, nowMs = Date.now()) {
     }
     if (typeof stage !== "number" || stage < 1 || typeof maxSteps !== "number" || maxSteps < 1 || maxSteps > 12) {
       return { valid: false, ok: false, reason: "invalid_stage_bounds" };
+    }
+    if (sadeSnapshot !== undefined && sadeSnapshot !== null) {
+      if (
+        typeof sadeSnapshot !== "object" ||
+        !Array.isArray(sadeSnapshot.propositions) ||
+        typeof sadeSnapshot.sequence !== "number" ||
+        sadeSnapshot.sequence < 0
+      ) {
+        return { valid: false, ok: false, reason: "invalid_sade_snapshot" };
+      }
     }
     const savedAtMs = Date.parse(parsed.savedAt || "");
     if (Number.isNaN(savedAtMs) || nowMs - savedAtMs > SESSION_CHECKPOINT_MAX_AGE_MS || savedAtMs - nowMs > 60_000 * 5) {

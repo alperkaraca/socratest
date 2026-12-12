@@ -1261,6 +1261,11 @@ async function runE2E() {
       api.disableDevMode();
       api.setEngineMode("local");
       (document.getElementById("backHomeBtn") || document.getElementById("homeLogoBtn") || document.querySelector("header a, header button"))?.click();
+      await new Promise(r => setTimeout(r, 80));
+      const navGuardModal = document.getElementById("navGuardModal");
+      if (navGuardModal && !navGuardModal.classList.contains("hidden")) {
+        document.getElementById("navGuardDiscardLeaveBtn")?.click();
+      }
       await new Promise(r => setTimeout(r, 120));
 
       // E2E-20: Homepage visual preservation & dev Knowledge Lab hidden in normal mode

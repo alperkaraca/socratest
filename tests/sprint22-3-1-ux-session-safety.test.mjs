@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createBrowserSadeAdapter, buildPropositionDraft } from "../src/adapters/browser-engine.js";
+import { createArenaDuelSession, appendArenaDuelRound, computeArenaDuelVerdict } from "../src/experience/arena-duel.js";
 import path from "node:path";
 
 import {
@@ -353,4 +355,273 @@ test("15. browser-engine.js re-exports all session-safety helpers cleanly", () =
   for (const name of expected) {
     assert.ok(name in browserEngine, `browser-engine.js must export ${name}`);
   }
+});
+
+
+// =============================================================================
+// SPRINT 22.3.1 CLOSURE — SESSION RECOVERY INTEGRITY TESTS (16–21)
+// =============================================================================
+
+test("16. Full SADE symbolic snapshot round-trip produces identical inferences after reload", () => {
+  const storage = createMemoryStorage();
+  const d1 = buildPropositionDraft("Adalet eşitliktir.");
+  const d2 = buildPropositionDraft("Eşitlik özgürlüktür.");
+  const d3 = buildPropositionDraft("Adalet özgürlük değildir.");
+
+  // Continuous (un-reloaded) control session
+  const control = createBrowserSadeAdapter();
+  control.accept(d1, "Adalet eşitliktir.", "user");
+  control.accept(d2, "Eşitlik özgürlüktür.", "user");
+
+  // Checkpointed session up to stage 2
+  const preReload = createBrowserSadeAdapter();
+  preReload.accept(d1, "Adalet eşitliktir.", "user");
+  preReload.accept(d2, "Eşitlik özgürlüktür.", "user");
+
+  const saved = saveSessionCheckpoint(storage, {
+    view: "dialogue",
+    dialogueId: "dlg_sade_integrity_01",
+    stage: 3,
+    maxSteps: 5,
+    activeDomainLabel: "Adalet ve Özgürlük",
+    axiomSources: { egalitarian: { stage: 1, quote: "Adalet eşitliktir." } },
+    confirmedPropositions: preReload.analyze().propositions,
+    derivedInferences: preReload.analyze().inferences,
+    formalFindings: [{ type: "implication", summary: "adalet -> özgürlük" }],
+    tensionsDetected: [{ id: "t1", label: "Kapsam gerilimi" }],
+    fallaciesDetected: [],
+    customDraft: "Henüz göndermediğim 3. aşama taslağı",
+    portraitResult: { archetypeName: "Diyalektik Araştırmacı" },
+    sadeSnapshot: preReload.snapshot(),
+    transcript: [
+      { stage: 1, question: "S1", chosenLabel: "Adalet eşitliktir." },
+      { stage: 2, question: "S2", chosenLabel: "Eşitlik özgürlüktür." }
+    ],
+    currentNode: { question: "S3: Özgürlük sınırsız olabilir mi?", options: [] }
+  });
+
+  assert.equal(saved.ok, true);
+  assert.equal(saved.verified, true);
+
+  const loaded = loadSessionCheckpoint(storage);
+  assert.equal(loaded.ok, true);
+  const cp = loaded.checkpoint.payload;
+  assert.equal(cp.dialogueId, "dlg_sade_integrity_01");
+  assert.equal(cp.customDraft, "Henüz göndermediğim 3. aşama taslağı");
+  assert.equal(cp.axiomSources.egalitarian.stage, 1);
+  assert.equal(cp.formalFindings.length, 1);
+  assert.equal(cp.tensionsDetected.length, 1);
+  assert.equal(cp.portraitResult.archetypeName, "Diyalektik Araştırmacı");
+  assert.ok(cp.sadeSnapshot && Array.isArray(cp.sadeSnapshot.propositions));
+  assert.equal(cp.sadeSnapshot.propositions.length, 2);
+
+  // Restore into a brand-new SADE instance and add stage 3 claim to both
+  const recovered = createBrowserSadeAdapter();
+  recovered.restore(cp.sadeSnapshot);
+
+  control.accept(d3, "Adalet özgürlük değildir.", "user");
+  recovered.accept(d3, "Adalet özgürlük değildir.", "user");
+
+  const controlAnalysis = control.analyze();
+  const recoveredAnalysis = recovered.analyze();
+  assert.equal(recoveredAnalysis.propositions.length, controlAnalysis.propositions.length);
+  assert.deepEqual(
+    recoveredAnalysis.propositions.map(x => ({ id: x.id, quote: x.quote, polarity: x.polarity })),
+    controlAnalysis.propositions.map(x => ({ id: x.id, quote: x.quote, polarity: x.polarity }))
+  );
+  assert.deepEqual(recoveredAnalysis.inferences, controlAnalysis.inferences);
+  assert.deepEqual(recoveredAnalysis.relations, controlAnalysis.relations);
+});
+
+test("17. Corrupt sadeSnapshot inside checkpoint is rejected cleanly", () => {
+  const storage = createMemoryStorage();
+  const saved = saveSessionCheckpoint(storage, {
+    view: "dialogue",
+    stage: 2,
+    maxSteps: 5,
+    transcript: [{ stage: 1, chosenLabel: "A" }],
+    sadeSnapshot: { version: "sade-v1", sequence: 1, propositions: [], relations: [], rejected: [] }
+  });
+  assert.equal(saved.ok, true);
+
+  const tampered = JSON.parse(storage.getItem(SESSION_CHECKPOINT_SESSION_KEY));
+  tampered.payload.sadeSnapshot = { version: "sade-v1", sequence: -5, propositions: "not-an-array" };
+  const check = validateSessionCheckpoint(tampered);
+  assert.equal(check.valid, false);
+  assert.equal(check.reason, "invalid_sade_snapshot");
+});
+
+test("18. Arena Duel 2+1 round recovery preserves exact scores, evidence, tags, versions, and final verdict", () => {
+  const storage = createMemoryStorage();
+  const baseParams = {
+    philosopher: {
+      id: "kant",
+      name: "Immanuel Kant",
+      tradition: "Deontoloji",
+      stance: "Ödev ahlakı",
+      personaVersion: "kant-v2.1"
+    },
+    openingCritique: "Yalnızca sonuçlara bakarak ahlaki ilke kurulamaz; ödev evrensel olmalıdır.",
+    topic: "Ahlaki ödev ve sonuççuluk",
+    userThesis: "Bağlamsal Sorumluluk",
+    axioms: ["İnsan onuru araçsallaştırılamaz", "Acıyı azaltmak önemlidir"],
+    maxRounds: 3
+  };
+
+  const r1Input = {
+    turnId: "turn_r1",
+    userArgument: "Örneğin bir masumun hayatını kurtarmak için yalan söylemek gerektiğinde katı kural sonuçları görmezden gelir; burada istisna sınırı gerekir.",
+    philosopherReply: "İstisna kapısı açıldığında evrensel yasa çöker; peki hangi ölçüt keyfiliği önler?",
+    philosopherConceded: false,
+    sadeMoveType: "probe_assumption",
+    sadeNote: "Somut karşı-örnek ile katı ödev sınırını sorguladın.",
+    source: "gemini",
+    modelVersion: "gemini-2.5-flash",
+    promptVersion: "duel-p22-3"
+  };
+  const r2Input = {
+    turnId: "turn_r2",
+    userArgument: "Ödev ile sonuç arasında ayrım yapıyorum: temel hakları koruyan bir eşik koşulu koyduğumuzda keyfilik önlenir ve zarar azaltılır.",
+    philosopherReply: "Temel hak eşiği ilginç bir sınır çiziyor; ancak hakların kendisi de bir ödev ilkesine dayanmaz mı?",
+    philosopherConceded: false,
+    sadeMoveType: "clarify_distinction",
+    sadeNote: "Kavramsal ayrım ve eşik koşulu ile iddiayı daralttın.",
+    source: "gemini",
+    modelVersion: "gemini-2.5-flash",
+    promptVersion: "duel-p22-3"
+  };
+  const r3Input = {
+    turnId: "turn_r3",
+    userArgument: "Haklısın, temel hak eşiği ödev ilkesinden tamamen bağımsız değil; fakat uygulama düzeyinde somut zararı önleyen istisna kuralı dar kapsamda zorunludur.",
+    philosopherReply: "Uygulama düzeyindeki bu dar sınırda haklılık payın var; yine de evrensel ödev ilkesinin temeli korunmalıdır.",
+    philosopherConceded: true,
+    concededScope: "Uygulama düzeyinde temel hakları koruyan dar istisna sınırı",
+    sadeMoveType: "narrow_concession",
+    sadeNote: "Filozof dar kapsamlı uygulama sınırını kabul etti.",
+    source: "gemini",
+    modelVersion: "gemini-2.5-flash",
+    promptVersion: "duel-p22-3"
+  };
+
+  // Control path: 3 rounds continuously without reload
+  let controlDuel = createArenaDuelSession(baseParams);
+  controlDuel = appendArenaDuelRound(controlDuel, r1Input);
+  controlDuel = appendArenaDuelRound(controlDuel, r2Input);
+  const controlFinal = appendArenaDuelRound(controlDuel, r3Input);
+
+  // Reload path: 2 rounds -> checkpoint -> restore -> round 3
+  let preReloadDuel = createArenaDuelSession(baseParams);
+  preReloadDuel.duelId = controlDuel.duelId;
+  preReloadDuel = appendArenaDuelRound(preReloadDuel, r1Input);
+  preReloadDuel = appendArenaDuelRound(preReloadDuel, r2Input);
+  preReloadDuel.rounds[0].philosopherPersonaVersion = "kant-v2.1";
+  preReloadDuel.rounds[0].feedbackStatus = "saved";
+
+  const saved = saveSessionCheckpoint(storage, {
+    view: "result",
+    stage: 5,
+    maxSteps: 5,
+    transcript: [{ stage: 1, chosenLabel: "Ödev ve sonuç" }],
+    activeArenaDuel: preReloadDuel,
+    arenaDuelDraft: "3. tur taslağı"
+  });
+  assert.equal(saved.ok, true);
+
+  const loaded = loadSessionCheckpoint(storage);
+  assert.equal(loaded.ok, true);
+  const restoredDuel = loaded.checkpoint.payload.activeArenaDuel;
+
+  // Verify round 1 & 2 contract fields survived checkpoint untouched
+  assert.equal(restoredDuel.userThesis, "Bağlamsal Sorumluluk");
+  assert.equal(restoredDuel.rounds[0].dialecticalActivityScore, preReloadDuel.rounds[0].dialecticalActivityScore);
+  assert.equal(restoredDuel.rounds[0].moveScore, preReloadDuel.rounds[0].moveScore);
+  assert.deepEqual(restoredDuel.rounds[0].moveTags, preReloadDuel.rounds[0].moveTags);
+  assert.deepEqual(restoredDuel.rounds[0].moveLabels, preReloadDuel.rounds[0].moveLabels);
+  assert.equal(restoredDuel.rounds[0].userMoveType, preReloadDuel.rounds[0].userMoveType);
+  assert.equal(restoredDuel.rounds[0].sadeNote, preReloadDuel.rounds[0].sadeNote);
+  assert.equal(restoredDuel.rounds[0].modelVersion, "gemini-2.5-flash");
+  assert.equal(restoredDuel.rounds[0].promptVersion, "duel-p22-3");
+  assert.equal(restoredDuel.rounds[0].philosopherPersonaVersion, "kant-v2.1");
+  assert.equal(restoredDuel.rounds[0].feedbackStatus, "saved");
+  assert.equal(loaded.checkpoint.payload.arenaDuelDraft, "3. tur taslağı");
+
+  // Play round 3 after recovery and compare final verdicts
+  const recoveredFinal = appendArenaDuelRound(restoredDuel, r3Input);
+  assert.equal(recoveredFinal.status, "finished");
+  assert.equal(recoveredFinal.verdict.outcome, controlFinal.verdict.outcome);
+  assert.equal(recoveredFinal.verdict.dialecticalActivityScore, controlFinal.verdict.dialecticalActivityScore);
+  assert.equal(recoveredFinal.verdict.relevantRoundCount, controlFinal.verdict.relevantRoundCount);
+  assert.equal(recoveredFinal.verdict.philosopherConceded, controlFinal.verdict.philosopherConceded);
+  assert.deepEqual(recoveredFinal.verdict.movesUsed, controlFinal.verdict.movesUsed);
+  assert.deepEqual(recoveredFinal.verdict.evidenceQuotes, controlFinal.verdict.evidenceQuotes);
+  assert.deepEqual(computeArenaDuelVerdict(recoveredFinal), computeArenaDuelVerdict(controlFinal));
+});
+
+test("19. Revoked duel reflectiveReview & correctiveDialogue are scrubbed at checkpoint build time", () => {
+  const cp = buildSessionCheckpoint({
+    view: "result",
+    stage: 5,
+    maxSteps: 5,
+    transcript: [],
+    arenaDuelRevokedDuels: { duel_revoked_99: true },
+    activeArenaDuel: {
+      duelId: "duel_revoked_99",
+      philosopher: { id: "socrates", name: "Sokrates" },
+      status: "active",
+      maxRounds: 3,
+      rounds: [
+        {
+          round: 1,
+          turnId: "t1",
+          userArgument: "Ben bunu söylemedim.",
+          philosopherReply: "Öyleyse açıklayalım.",
+          reflectiveReview: { verdict: "supported_error" },
+          correctiveDialogue: { revisedReply: "Düzeltilmiş yanıt" }
+        }
+      ]
+    }
+  });
+  assert.equal(cp.payload.activeArenaDuel.rounds[0].reflectiveReview, null);
+  assert.equal(cp.payload.activeArenaDuel.rounds[0].correctiveDialogue, null);
+});
+
+test("20. clientDuelToken and arenaDuelAccessTokens are stripped on save and rejected if tampered", () => {
+  const storage = createMemoryStorage();
+  const saved = saveSessionCheckpoint(storage, {
+    view: "result",
+    stage: 5,
+    maxSteps: 5,
+    transcript: [],
+    arenaDuelAccessTokens: { duel_1: "super-secret-hex-token" },
+    clientDuelToken: "another-secret-token",
+    activeArenaDuel: {
+      duelId: "duel_1",
+      clientToken: "nested-secret",
+      philosopher: { id: "kant", name: "Kant" },
+      status: "active",
+      rounds: []
+    }
+  });
+  assert.equal(saved.ok, true);
+  const raw = storage.getItem(SESSION_CHECKPOINT_SESSION_KEY);
+  assert.ok(!raw.includes("super-secret-hex-token"));
+  assert.ok(!raw.includes("another-secret-token"));
+  assert.ok(!raw.includes("nested-secret"));
+
+  const tampered = JSON.parse(raw);
+  tampered.payload.clientDuelToken = "injected";
+  const check = validateSessionCheckpoint(tampered);
+  assert.equal(check.valid, false);
+  assert.equal(check.reason, "forbidden_sensitive_key_detected");
+});
+
+test("21. index.html closure wiring restores full SADE state, drafts, and honest post-reload token boundary", () => {
+  const html = INDEX_HTML;
+  assert.match(html, /function buildCheckpointStateSnapshot\(\)/);
+  assert.match(html, /sade\.restore\(cp\.sadeSnapshot\)/);
+  assert.match(html, /state\.dialogueId\s*=\s*cp\.dialogueId/);
+  assert.match(html, /state\.axiomSources\s*=/);
+  assert.match(html, /state\.customDraft\s*=\s*typeof cp\.customDraft/);
+  assert.match(html, /function scrubRevokedDuelLocalData\(duelId\)/);
+  assert.match(html, /missing_in_memory_token_after_reload/);
 });

@@ -27,6 +27,7 @@
     "eval:scientific:pilot": "node evaluation/scientific/experiment-runner.mjs --live --pilot --budget 30 --out evaluation/scientific-pilot-report.json",
     "eval:research:report": "node evaluation/scientific/report-generator.mjs",
     "test:e2e": "node tests/e2e-browser-s041.mjs",
+    "test:e2e:22-3-1": "node tests/e2e-browser-s22-3-1.mjs",
     "eval:experience": "node evaluation/scientific/experience-runner.mjs",
     "eval:scientific:v2": "node evaluation/scientific/experiment-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/scientific-v2-report.json",
     "eval:dialogue:v2": "node evaluation/scientific/dialogue-runner.mjs --dataset datasets/tr-scientific-generalization-v2.json --out evaluation/dialogue-v2-report.json",
