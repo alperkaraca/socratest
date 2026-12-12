@@ -502,7 +502,35 @@
       buildPhilosopherInsightMarkup,
       buildPhilosopherAffinityMarkup,
       buildReasoningDrawerMarkup,
-      bindReasoningDrawerActions
+      bindReasoningDrawerActions,
+      buildWelcomeViewMarkup,
+      buildFollowUpFeedbackMarkup,
+      buildDialogueReasoningProfileMarkup,
+      formatGuidedPreferenceMemoryStatus,
+      buildGuidedPreferenceMemoryMarkup,
+      updateGuidedPreferenceMemoryDom,
+      bindGuidedPreferenceMemoryControls,
+      buildGuidedFollowUpControlsMarkup,
+      applyGuidedFollowUpPreferenceSelection,
+      buildDialogueViewMarkup,
+      buildAuditableRelations,
+      buildArgumentMapMarkup,
+      buildTranscriptListMarkup,
+      buildPortraitHeroMarkup,
+      buildArenaQuickEntryMarkup,
+      buildAdaptiveDeepeningCardMarkup,
+      buildMaieuticSynthesisMarkup,
+      buildPrinciplesAndTensionsMarkup,
+      buildFinalQuestionMarkup,
+      buildPhilosophicalAffinitiesMarkup,
+      buildExplorationQuestionsMarkup,
+      buildJourneyLineageMarkup,
+      buildDevPortraitInspectorMarkup,
+      buildHonestSpectrumBarsMarkup,
+      buildAxiomPillsMarkup,
+      buildElenchusNoteMarkup,
+      buildDetailedAnalysisMarkup,
+      buildResultActionsMarkup
     } from "./src/adapters/browser-engine.js";
 
     const prefersReducedMotion = () => isReducedMotionPreferred(typeof window !== "undefined" ? window : null);
@@ -6744,1259 +6772,263 @@
     }
 
     function renderWelcome() {
-      const domainPills = OPENING_DILEMMAS.map(d => `
-        <button type="button" data-domain-id="${d.id}" class="domain-start-btn btn-ghost px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5">
-          <i data-lucide="${d.icon}" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
-          <span>${d.domain}</span>
-        </button>
-      `).join("");
-
-      return `
-        <section class="welcome-hero animate-stage text-center pt-4 sm:pt-8">
-          <div class="welcome-portrait relative w-32 h-32 sm:w-36 sm:h-36 mx-auto mb-7">
-            <svg class="orbital-ring absolute -inset-2.5 w-[calc(100%+20px)] h-[calc(100%+20px)]" viewBox="0 0 160 160" fill="none">
-              <circle cx="80" cy="80" r="76" stroke="var(--gold)" stroke-width="1" stroke-dasharray="4 7" opacity="0.65" />
-              <circle cx="80" cy="4" r="3" fill="var(--terracotta)" />
-            </svg>
-            <div class="w-full h-full rounded-full overflow-hidden border-2 shadow-lg relative z-10" style="border-color: var(--gold); background: var(--surface);">
-              <img src="${SOCRATEST_IMG}" alt="Socrates mermer büstü" class="w-full h-full object-cover" />
-            </div>
-          </div>
-
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.2em] font-semibold mb-4" style="background: var(--gold-soft); color: var(--gold);">
-            <span>ΓΝΩΘΙ ΣΕΑΥΤΟΝ · Kendini Bil</span>
-          </div>
-
-          <h1 class="font-serif-display text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] mb-4" style="color: var(--ink);">
-            Sorularla Düşünce Doğuran<br class="hidden sm:inline" /> Akılcı Diyalog
-          </h1>
-
-          <p class="welcome-intro max-w-xl mx-auto text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-secondary);">
-            Gündelik bir soruyla başla. Ne düşündüğünü yaz, Socrates de yanıtından yola çıkarak bir sonraki soruyu sorsun.
-          </p>
-
-          ${renderSessionRecoveryBanner()}
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
-            <button id="startGuidedBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center" aria-describedby="guidedStartHelp">
-              <span>Diyaloğa Başla</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-            <button id="toggleManualBoxBtn" type="button" class="btn-ghost px-6 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2 w-full sm:w-auto justify-center" style="border-color: var(--gold); color: var(--ink);">
-              <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
-              <span>Kendi Konunu Yaz</span>
-            </button>
-          </div>
-          <p id="guidedStartHelp" class="text-xs mb-5" style="color: var(--ink-secondary);">${state.privacyMode !== "full_local" ? "3 soru · Hibrit mod: soru ve portre için yapay zekâ servisine iletilir (gizlilikten yerel moda geçebilirsin)." : "3 soru · Yerel mod: yanıtların yalnızca bu tarayıcıda işlenir."}</p>
-          ${state.rememberedGuidedPreference ? renderGuidedPreferenceMemory() : ""}
-
-          <!-- Manuel Diyalog Konusu / Soru Kutusu -->
-          <div id="manualTopicPanel" class="${state.manualBoxOpen ? '' : 'hidden'} marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto mb-8 animate-stage">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <span class="text-xs uppercase tracking-[0.16em] font-semibold flex items-center gap-1.5" style="color: var(--terracotta);">
-                <i data-lucide="feather" class="w-3.5 h-3.5"></i>
-                <span>Socrates'e Kendi Konunu veya Sorunu Ver</span>
-              </span>
-              <span id="manualTopicCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
-            </div>
-            <p class="text-xs mb-3 leading-relaxed" style="color: var(--ink-muted);">
-              Bir felsefi soru sorabilir ya da tartışmak istediğin herhangi bir konuyu yazabilirsin. Socrates seçili <strong>${getActiveModeConfig().label} (${getActiveModeConfig().sub})</strong> akışını bu eksende şekillendirecek.
-            </p>
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
-              <label for="welcomePrivacyModeSelect" class="font-medium flex items-center gap-1.5" style="color: var(--ink-secondary);">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--olive);"></i>
-                <span>Çalışma Modu:</span>
-              </label>
-              <select id="welcomePrivacyModeSelect" class="rounded-lg border px-2 py-1 text-[11px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
-                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Konu ve yanıtlar soru üretimi için sunucuya gider)</option>
-                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme analizi yerel; diyalog sorusu hibrit)</option>
-                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel (Konu ve yanıtlar sunucuya gönderilmez)</option>
-              </select>
-            </div>
-            <p id="welcomeModeScopeNote" class="text-[11px] mb-3 leading-relaxed" style="color: var(--ink-muted);">
-              ${state.privacyMode === "full_local"
-                ? "Tamamen Yerel mod etkin: Yazdığın konu ve yanıtlar yalnızca tarayıcında işlenir, sunucuya gönderilmez."
-                : (state.privacyMode === "semantic_local"
-                    ? "Semantik Yalnızca Yerel mod etkin: Serbest yanıt önerme ayrıştırması tarayıcıda yapılır; diyalog sorusu üretimi için konu/yanıt hibrit servise gönderilebilir."
-                    : "Hibrit mod etkin: Seçtiğin konu ve yanıtlar soru üretimi için /api/socratest servisine gönderilir.")}
-            </p>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="manualTopicInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
-              <button id="startManualBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
-                <span>Başlat</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-
-          <details id="welcomeMoreOptions" class="max-w-2xl mx-auto mb-5" ${state.welcomeOptionsOpen ? "open" : ""}>
-            <summary class="cursor-pointer text-sm font-semibold rounded-xl px-3 py-2" style="color: var(--ink-secondary);">Diğer diyalog seçenekleri</summary>
-            <div class="mt-3">
-              <!-- Diyalog Modu Seçici -->
-              <div class="welcome-modes inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border mb-6" style="background: var(--surface); border-color: var(--border);">
-                ${DIALOGUE_MODES.map(m => `
-                  <button type="button" data-mode-id="${m.id}" class="dialogue-mode-btn px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all" style="${state.dialogueMode === m.id ? 'background: var(--terracotta); color: #FCF9F2;' : 'color: var(--ink-secondary);'}">
-                    <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
-                    <span>${m.label}</span>
-                    <span class="opacity-85 text-[10px]">· ${m.sub}</span>
-                  </button>
-                `).join("")}
-              </div>
-
-              <div class="flex justify-center mb-4">
-                <button id="startRandomBtn" type="button" class="btn-ghost px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center">
-                  <i data-lucide="sparkles" class="w-4 h-4"></i>
-                  <span>Rastgele Diyaloğa Başla</span>
-                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </button>
-              </div>
-
-              <div class="max-w-xl mx-auto mb-5 text-left">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
-                  <input id="followUpPilotOptIn" type="checkbox" aria-describedby="followUpPilotConsent" ${state.followUpPilotRequested ? "checked" : ""} />
-                  Bu diyalogda soru karşılaştırmasına katıl
-                </label>
-                <p id="followUpPilotConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
-                  Uygun bir takip sorusu rastgele seçilir. Katılım ve oy vermek isteğe bağlıdır. Pilot toplamları bu sekmede kalır.
-                </p>
-                <div id="followUpLearningConsentBlock" class="mt-2" ${state.followUpPilotRequested ? "" : "hidden"}>
-                  <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color: var(--ink-secondary);">
-                    <input id="followUpLearningOptIn" type="checkbox" aria-describedby="followUpLearningConsent"
-                      ${state.followUpLearningRequested ? "checked" : ""} />
-                    Bu pilotta öğrenme kaydı oluştur
-                  </label>
-                  <p id="followUpLearningConsent" class="text-xs mt-1" style="color: var(--ink-muted);">
-                    Gerekçe türü, sayısal özellikler, gösterilen soru türü ve oyun bu sekmede tutulur. Yanıt metnin öğrenme kaydına eklenmez.
-                  </p>
-                </div>
-              </div>
-
-              <div class="marble-card rounded-2xl p-5 sm:p-6 text-left max-w-2xl mx-auto">
-                <div class="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
-                  <span class="text-xs uppercase tracking-[0.16em] font-semibold" style="color: var(--ink-muted);">Veya Belirli Bir Konuyla Başla</span>
-                  <span id="welcomeModeStageBadge" class="text-xs font-medium" style="color: var(--ink-muted);">${getActiveModeConfig().sub}lı ${getActiveModeConfig().label}</span>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  ${domainPills}
-                </div>
-              </div>
-            </div>
-          </details>
-
-          ${state.devMode ? `
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto text-left">
-              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
-                <i data-lucide="git-branch" class="w-4 h-4 mb-2" style="color: var(--terracotta);"></i>
-                <div class="font-semibold text-sm mb-1">Hibrit Üretim</div>
-                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Cloudflare Workers üzerinde Gemini API ile tekrarsız sorular, çevrimdışında yerleşik yedek motor.</p>
-              </div>
-              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
-                <i data-lucide="scale" class="w-4 h-4 mb-2" style="color: var(--gold);"></i>
-                <div class="font-semibold text-sm mb-1">Elenchus Motoru</div>
-                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Önceki ilkelerinle çeliştiğinde algoritma mantıksal çelişki ile değer gerilimini ayrıştırır.</p>
-              </div>
-              <div class="p-4 rounded-xl border" style="background: var(--surface); border-color: var(--gold);">
-                <i data-lucide="compass" class="w-4 h-4 mb-2" style="color: var(--olive);"></i>
-                <div class="font-semibold text-sm mb-1">Düşünce Portresi</div>
-                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">6 felsefi eksende çok boyutlu vektör analizi, veri güveni ve argüman haritası çıkarılır.</p>
-              </div>
-            </div>
-            <div class="mt-4 flex justify-center">
-              <button id="s07OpenDevKnowledgeLabBtn" type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold transition-colors" style="border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08);">
-                Felsefi Bilgi Laboratuvarı & Ontoloji Grafı (?dev=1)
-              </button>
-            </div>
-          ` : ''}
-        </section>
-      `;
+      return buildWelcomeViewMarkup({
+        openingDilemmas: OPENING_DILEMMAS,
+        dialogueModes: DIALOGUE_MODES,
+        socratestImg: SOCRATEST_IMG,
+        activeModeConfig: getActiveModeConfig(),
+        privacyMode: state.privacyMode,
+        manualBoxOpen: state.manualBoxOpen,
+        welcomeOptionsOpen: state.welcomeOptionsOpen,
+        dialogueMode: state.dialogueMode,
+        followUpPilotRequested: state.followUpPilotRequested,
+        followUpLearningRequested: state.followUpLearningRequested,
+        devMode: state.devMode,
+        sessionRecoveryBannerHtml: renderSessionRecoveryBanner(),
+        guidedPreferenceMemoryHtml: state.rememberedGuidedPreference ? renderGuidedPreferenceMemory() : "",
+        escapeHtml
+      });
     }
 
     function renderFollowUpFeedback(node) {
-      if (!followUpFeedbackPath(node.adaptiveFollowUp) && !node.sadeTurnMeta) return "";
-
-      const rating = node.followUpRating;
-      const syncStatus = node.followUpSyncStatus || (rating ? (canReachBackend() ? "synced" : "local_only") : "idle");
-      const idleText = canReachBackend()
-        ? "Metinsiz geri bildirimin SADE'nin sonraki soruları daha iyi seçmesine yardımcı olur."
-        : "Geri bildirimin yalnızca bu cihazda kalır.";
-      let statusText = idleText;
-      if (syncStatus === "pending") {
-        statusText = "Cihazda kaydedildi · SADE havuzuna iletiliyor...";
-      } else if (syncStatus === "failed") {
-        statusText = "Cihazda kaydedildi · Sunucuya iletilemedi.";
-      } else if (syncStatus === "updated") {
-        statusText = rating
-          ? "Cihazda ve SADE havuzunda güncellendi (metinsiz)."
-          : "Oy geri alındı ve SADE havuzunda güncellendi.";
-      } else if (syncStatus === "synced") {
-        statusText = rating
-          ? "Cihazda ve SADE havuzunda kaydedildi (metinsiz)."
-          : idleText;
-      } else if (rating) {
-        statusText = "Geri bildirimin yalnızca bu cihaza kaydedildi.";
-      }
-      return `
-        <div class="mt-4 pt-3 border-t text-xs" style="border-color: var(--border); color: var(--ink-secondary);">
-          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Bu takip sorusu yararlı mıydı?">
-            <span>Bu soru yararlı mıydı?</span>
-            <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="helpful" aria-pressed="${rating === "helpful"}">Yararlı</button>
-            <button type="button" class="btn-ghost rounded-full px-3 py-2" data-follow-up-rating="unhelpful" aria-pressed="${rating === "unhelpful"}">Yararlı değil</button>
-          </div>
-          <p class="mt-1" id="followUpFeedbackStatus" aria-live="polite">${statusText}</p>
-        </div>
-      `;
+      return buildFollowUpFeedbackMarkup({
+        node,
+        hasFeedbackPath: Boolean(followUpFeedbackPath(node?.adaptiveFollowUp)),
+        canReachBackend: canReachBackend()
+      });
     }
 
     function renderDialogueReasoningProfile() {
       const profile = buildDialogueReasoningProfile(state.transcript);
-      if (!profile.length) return "";
-
-      return `
-        <details id="dialogueReasoningProfile" class="marble-card rounded-2xl p-4 sm:p-5 text-sm min-w-0" style="color: var(--ink-secondary);">
-          <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Bu diyalogdaki gerekçelerin</summary>
-          <div class="mt-3 space-y-3">
-            <p class="text-xs">Bu özet yalnızca bu diyalogdaki açık yazılı gerekçelerine dayanır.</p>
-            ${profile.map(group => `
-              <div>
-                <h3 class="font-semibold" style="color: var(--ink);">${group.label} · ${group.evidence.length} yanıt</h3>
-                ${!group.mixed && hasRecurringReasons(group.evidence) ? '<p class="mt-1 text-xs">Bu gerekçe türünü farklı adımlarda tekrar kullandın.</p>' : ""}
-                <ul class="mt-1 space-y-1">
-                  ${group.evidence.map(item => `
-                    <li class="text-xs break-words">
-                      <span class="font-semibold">${item.stage}. adım</span> · <q>${escapeHtml(item.quote)}</q>
-                    </li>
-                  `).join("")}
-                </ul>
-              </div>
-            `).join("")}
-          </div>
-        </details>
-      `;
-    }
-
-    function renderGuidedPreferenceMemory({ canRemember = false } = {}) {
-      return `
-        <div class="my-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style="color: var(--ink-secondary);">
-          ${canRemember ? `
-            <button id="rememberGuidedPreference" type="button" class="btn-ghost rounded-full px-3 py-2"
-              ${state.currentNode.guidedPreference ? "" : "hidden"}>Bu tercihi tarayıcıda hatırla</button>
-          ` : ""}
-          <span id="guidedPreferenceStatus" role="status">${guidedPreferenceMemoryStatus()}</span>
-          <button id="resetGuidedPreference" type="button" class="btn-ghost rounded-full px-3 py-2"
-            ${state.rememberedGuidedPreference ? "" : "hidden"}>Tercihi sıfırla</button>
-        </div>
-      `;
+      return buildDialogueReasoningProfileMarkup({
+        profile,
+        hasRecurringReasons,
+        escapeHtml
+      });
     }
 
     function guidedPreferenceMemoryStatus() {
-      const label = guidedPreferenceLabel(state.rememberedGuidedPreference);
-      return label ? `Sonraki sade diyaloglar için hatırlanan tercih · ${label}` : "";
+      return formatGuidedPreferenceMemoryStatus({
+        rememberedGuidedPreference: state.rememberedGuidedPreference,
+        guidedPreferenceLabel
+      });
+    }
+
+    function renderGuidedPreferenceMemory({ canRemember = false } = {}) {
+      return buildGuidedPreferenceMemoryMarkup({
+        canRemember,
+        currentGuidedPreference: state.currentNode?.guidedPreference || null,
+        rememberedGuidedPreference: state.rememberedGuidedPreference,
+        statusText: guidedPreferenceMemoryStatus(),
+        escapeHtml
+      });
     }
 
     function updateGuidedPreferenceMemoryUi(container, message = guidedPreferenceMemoryStatus()) {
-      const remember = container.querySelector("#rememberGuidedPreference");
-      const reset = container.querySelector("#resetGuidedPreference");
-      if (remember) {
-        const current = state.currentNode?.guidedPreference;
-        remember.hidden = !current || current === state.rememberedGuidedPreference;
-      }
-      if (reset) reset.hidden = !state.rememberedGuidedPreference;
-      const status = container.querySelector("#guidedPreferenceStatus");
-      if (status) status.textContent = message;
+      updateGuidedPreferenceMemoryDom(container, {
+        currentGuidedPreference: state.currentNode?.guidedPreference || null,
+        rememberedGuidedPreference: state.rememberedGuidedPreference,
+        message
+      });
     }
 
     function bindGuidedPreferenceMemory(container) {
-      const remember = container.querySelector("#rememberGuidedPreference");
-      const reset = container.querySelector("#resetGuidedPreference");
-      remember?.addEventListener("click", () => {
-        const preference = state.currentNode?.guidedPreference;
-        if (!guidedPreferenceLabel(preference)) return;
-        try {
-          localStorage.setItem(GUIDED_PREFERENCE_STORAGE_KEY, preference);
-        } catch {
-          updateGuidedPreferenceMemoryUi(container, "Tarayıcı bu tercihi saklayamadı.");
-          return;
-        }
-        state.rememberedGuidedPreference = preference;
-        updateGuidedPreferenceMemoryUi(container);
-        if (remember === document.activeElement) reset?.focus();
+      bindGuidedPreferenceMemoryControls(container, {
+        getCurrentPreference: () => state.currentNode?.guidedPreference || null,
+        getRememberedPreference: () => state.rememberedGuidedPreference,
+        onRemember: (preference) => {
+          state.rememberedGuidedPreference = preference;
+        },
+        onReset: () => {
+          state.rememberedGuidedPreference = null;
+          state.guidedDialoguePreference = null;
+        },
+        guidedPreferenceLabel,
+        storageKey: GUIDED_PREFERENCE_STORAGE_KEY,
+        storage: getLocalStorageSafe(window),
+        doc: document
       });
-      reset?.addEventListener("click", () => {
-        try {
-          localStorage.removeItem(GUIDED_PREFERENCE_STORAGE_KEY);
-        } catch {
-          updateGuidedPreferenceMemoryUi(container, "Tarayıcı kaydedilen tercihi silemedi.");
-          return;
-        }
-        state.rememberedGuidedPreference = null;
-        state.guidedDialoguePreference = null;
-        updateGuidedPreferenceMemoryUi(container, "Hatırlanan tercih sıfırlandı.");
-        if (reset === document.activeElement) {
-          const focusTarget = remember && !remember.hidden ? remember
-            : container.querySelector("#startGuidedBtn, [data-guided-preference]:enabled, #customAnswerInput");
-          focusTarget?.focus();
-        }
-      });
-      updateGuidedPreferenceMemoryUi(container);
     }
 
     function renderGuidedFollowUpControls(node) {
-      const variants = node.guidedBase?.variants;
-      if (!variants) return "";
-      const asked = getAskedDialogueQuestions();
-      return `
-        <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Takip sorusunu uyarlama">
-          ${GUIDED_FOLLOW_UP_PREFERENCES.map(({ id, label }) => `
-            <button type="button" class="btn-ghost rounded-full px-3 py-2 text-xs sm:text-sm font-semibold disabled:opacity-50"
-              data-guided-preference="${id}" aria-pressed="${node.guidedPreference === id}"
-              ${node.guidedPreference !== id && pickNonRepeatingQuestion([variants[id].question], asked) !== variants[id].question ? "disabled" : ""}>
-              ${label}
-            </button>
-          `).join("")}
-        </div>
-      `;
+      return buildGuidedFollowUpControlsMarkup({
+        node,
+        preferences: GUIDED_FOLLOW_UP_PREFERENCES,
+        askedQuestions: getAskedDialogueQuestions(),
+        pickNonRepeatingQuestion,
+        escapeHtml
+      });
     }
 
     function applyGuidedFollowUpPreference(container, button) {
-      const node = state.currentNode;
-      const base = node?.guidedBase;
-      const id = button.dataset.guidedPreference;
-      if (state.view !== "dialogue" || state.isLoading || !button.isConnected || !base?.variants
-        || !Object.hasOwn(base.variants, id)) return;
-      const preference = node.guidedPreference === id ? null : id;
-      const variant = preference ? base.variants[preference] : base;
-      if (pickNonRepeatingQuestion([variant.question], getAskedDialogueQuestions()) !== variant.question) return;
-
-      // Keep the answer draft and the original grounds while rephrasing the current question.
-      // Geçerli soruyu değiştirirken yanıt taslağını ve özgün dayanağı koru.
-      const adaptiveFollowUp = { ...base, ...variant };
-      state.currentNode = { ...node, question: variant.question, adaptiveFollowUp, guidedPreference: preference };
-      container.querySelector("#guidedQuestion").textContent = variant.question;
-      container.querySelector("#guidedFollowUpExplanation").textContent = variant.explanation;
-      const example = container.querySelector("#guidedFollowUpExample");
-      example.textContent = variant.hint || "";
-      example.hidden = !variant.hint;
-      updateGuidedPreferenceMemoryUi(container);
-      const asked = getAskedDialogueQuestions();
-      for (const choice of container.querySelectorAll("[data-guided-preference]")) {
-        const active = choice.dataset.guidedPreference === preference;
-        const question = base.variants[choice.dataset.guidedPreference].question;
-        choice.setAttribute("aria-pressed", String(active));
-        choice.disabled = !active && pickNonRepeatingQuestion([question], asked) !== question;
-      }
+      applyGuidedFollowUpPreferenceSelection(container, button, {
+        isDialogueView: state.view === "dialogue",
+        isLoading: state.isLoading,
+        currentNode: state.currentNode,
+        getAskedQuestions: getAskedDialogueQuestions,
+        pickNonRepeatingQuestion,
+        onUpdateNode: (nextNode) => {
+          state.currentNode = nextNode;
+        },
+        onUpdateMemoryUi: (targetContainer) => updateGuidedPreferenceMemoryUi(targetContainer)
+      });
     }
 
     function renderDialogue() {
       const consReport = computeConsistencyReport();
-      const consistency = consReport.score;
       const activeModeCfg = getActiveModeConfig();
-      const baseDisplayStages = getDialogueMode() === "devils_advocate" ? Math.max(5, state.stage) : activeModeCfg.stages.length;
-      const isExtraDeepeningTurn = Boolean(state.adaptiveDeepeningUsed && state.stage > baseDisplayStages);
-      const totalDisplayStages = Math.max(baseDisplayStages, state.stage);
-      const stageCounterLabel = isExtraDeepeningTurn
-        ? "Ek Derinleşme Turu"
-        : `${state.guidedDialogue ? "Soru" : "Aşama"} ${state.stage} / ${totalDisplayStages}`;
-
-      const stepperHTML = activeModeCfg.stages.map((st, idx) => {
-        const num = idx + 1;
-        const isDone = num < state.stage;
-        const isActive = num === state.stage;
-        const dotStyle = isActive
-          ? "background: var(--terracotta); color: #FCF9F2; border-color: var(--terracotta);"
-          : isDone
-            ? "background: var(--olive); color: #FCF9F2; border-color: var(--olive);"
-            : "background: var(--surface); color: var(--ink-muted); border-color: var(--border-strong);";
-        return `
-          <div class="flex items-center ${idx < activeModeCfg.stages.length - 1 ? 'flex-1' : ''}">
-            <div class="flex flex-col items-center gap-1">
-              <div class="w-7 h-7 rounded-full border text-xs font-serif-display font-bold flex items-center justify-center transition-all" style="${dotStyle}">
-                ${isDone ? '✓' : st.roman}
-              </div>
-              <span class="text-[10px] uppercase tracking-wider font-medium hidden sm:block" style="color: ${isActive ? 'var(--ink)' : 'var(--ink-muted)'};">${st.name}</span>
-            </div>
-            ${idx < activeModeCfg.stages.length - 1 ? `<div class="h-px flex-1 mx-2 transition-colors" style="background: ${isDone ? 'var(--olive)' : 'var(--border)'};"></div>` : ''}
-          </div>
-        `;
-      }).join("");
-
-      if (state.isLoading) {
-        return `
-          <section class="animate-stage">
-            <div class="mb-6">
-              <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">Hibrit motor hazırlanıyor...</span>
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">${stageCounterLabel}</span>
-              </div>
-              ${state.guidedDialogue ? "" : `<div class="flex items-center justify-between px-1">${stepperHTML}</div>`}
-            </div>
-
-            <div class="marble-card rounded-3xl p-10 sm:p-12 text-center">
-              <div class="w-16 h-16 rounded-full overflow-hidden border-2 mx-auto mb-4 thinking-pulse" style="border-color: var(--gold);">
-                <img src="${SOCRATEST_IMG}" alt="Socrates düşünüyor" class="w-full h-full object-cover" />
-              </div>
-              <h2 class="font-serif-display text-2xl sm:text-3xl font-semibold mb-2" style="color: var(--ink);">
-                Socrates ilkelerini tartıyor...
-              </h2>
-              <p class="text-xs sm:text-sm max-w-md mx-auto" style="color: var(--ink-muted);">
-                ${state.transcript.length > 0
-                  ? "Bu oturumdaki önceki yanıtların ışığında yeni bir Sokratik soru hazırlanıyor."
-                  : "Seçtiğin konu için ilk Sokratik soru hazırlanıyor."}
-              </p>
-            </div>
-          </section>
-        `;
-      }
-
       const node = state.currentNode;
-      if (!node) return "";
-
-      const reflectionHTML = node.reflection ? `
-        <div class="mb-5 p-4 sm:p-5 rounded-2xl border flex items-start gap-3.5" style="background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface)); border-color: var(--border);">
-          <div class="w-10 h-10 rounded-full overflow-hidden border shrink-0 mt-0.5" style="border-color: var(--gold);">
-            <img src="${SOCRATEST_IMG}" alt="Socrates" class="w-full h-full object-cover" />
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <span class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Socrates'in Çıkarımı</span>
-              ${node.elenchusBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">ÇELİŞKİ TESPİTİ</span>` : ''}
-            </div>
-            <p class="text-sm leading-relaxed" style="color: var(--ink);">${escapeHtml(node.reflection)}</p>
-            ${node.elenchusBadge ? `
-              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-                  <span class="block text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--ink-muted);">1. Kabul Edilen İlke</span>
-                  <span style="color: var(--ink);">${node.elenchusBadge.a}</span>
-                </div>
-                <div class="p-2.5 rounded-xl border" style="background: var(--surface); border-color: var(--terracotta);">
-                  <span class="block text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--terracotta);">2. Gerilim Yaratan İlke</span>
-                  <span style="color: var(--ink);">${node.elenchusBadge.b}</span>
-                </div>
-              </div>
-            ` : ''}
-            ${state.lastFallacyNote ? `
-              <div class="mt-3 p-3 rounded-xl border text-xs" style="background: var(--surface); border-color: var(--gold);">
-                <div class="flex items-center gap-1.5 font-semibold mb-0.5" style="color: var(--gold);">
-                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
-                  <span>Mantık & Safsata Notu: ${state.lastFallacyNote.name}</span>
-                </div>
-                <p style="color: var(--ink-secondary);">${state.lastFallacyNote.explanation}</p>
-              </div>
-            ` : ''}
-            ${state.lastFollowUpHint ? `
-              <div class="mt-3 p-3 rounded-xl border text-xs" style="background: var(--surface); border-color: var(--terracotta);">
-                <div class="flex items-center gap-1.5 font-semibold mb-0.5" style="color: var(--terracotta);">
-                  <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-                  <span>Sokratik Takip İpucu</span>
-                </div>
-                <p style="color: var(--ink-secondary);">${state.lastFollowUpHint.prompt}</p>
-              </div>
-            ` : ''}
-          </div>
-        </div>
-      ` : "";
-
-      const optionsHTML = node.options.map((opt, idx) => `
-        <button type="button" data-option-index="${idx}" class="choice-card w-full text-left p-4 sm:p-5 rounded-2xl flex items-start gap-3.5 group">
-          <span class="greek-badge w-8 h-8 rounded-full flex items-center justify-center font-serif-display text-lg font-bold shrink-0 mt-0.5 transition-colors">
-            ${GREEK_LETTERS[idx] || (idx + 1)}
-          </span>
-          <div class="flex-1 min-w-0">
-            <div class="font-medium text-sm sm:text-[15px] leading-snug mb-1" style="color: var(--ink);">${escapeHtml(opt.label)}</div>
-            ${opt.sub ? `<div class="text-xs sm:text-[13px] leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(opt.sub)}</div>` : ''}
-          </div>
-          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 mt-1.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" style="color: var(--terracotta);"></i>
-        </button>
-      `).join("");
-
-      const sourceBadge = state.devMode
-        ? (state.activeSource === "gemini"
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">Gemini Hibrit</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">Yerleşik Motor</span>`)
+      const knowledgeNotesHtml = (!state.isLoading && node && !state.guidedDialogue)
+        ? s07Knowledge.renderDialogueKnowledgeNotesHTML(
+            (state.transcript && state.transcript.length
+              ? (state.transcript[state.transcript.length - 1].rawText || state.transcript[state.transcript.length - 1].chosenLabel)
+              : "") || state.customTopic || (node && node.question) || "",
+            state.lastKnowledgePlan?.knowledgeTurn || null
+          )
         : "";
 
-      return `
-        <section class="animate-stage">
-          <div class="mb-6">
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div class="flex items-center gap-2">
-                ${state.stage > 1 ? `
-                  <button id="stepBackBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                    <span>Önceki Adım</span>
-                  </button>
-                ` : state.guidedDialogue ? "" : `
-                  <button id="shuffleQuestionBtn" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
-                    <i data-lucide="shuffle" class="w-3.5 h-3.5" style="color: var(--terracotta);"></i>
-                    <span>Rastgele Soru Değiştir</span>
-                  </button>
-                `}
-              </div>
-              <div class="flex items-center gap-2 flex-wrap justify-end">
-                ${sourceBadge}
-                ${getDialogueMode() === "devils_advocate" ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">Devil's Advocate</span>` : ''}
-                ${getDialogueMode() === "devils_advocate" && state.stage >= 4 ? `
-                  <button id="finishEarlyTopBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-all hover:opacity-90 flex items-center gap-1" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
-                    <span>Senteze Geç</span>
-                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                  </button>
-                ` : ''}
-                <span class="text-xs font-medium" style="color: var(--ink-muted);">${stageCounterLabel}</span>
-              </div>
-            </div>
-
-            ${state.guidedDialogue ? "" : `<div class="flex items-center justify-between px-1">${stepperHTML}</div>`}
-          </div>
-
-          ${reflectionHTML}
-
-          <div class="marble-card rounded-3xl p-6 sm:p-8 mb-5">
-            ${state.guidedDialogue ? "" : `<div class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold mb-3" style="color: var(--terracotta);">
-              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--terracotta);"></span>
-              <span>${node.tag}</span>
-            </div>`}
-
-            <h2 ${state.guidedDialogue ? 'id="guidedQuestion" aria-live="polite"' : ""} class="font-serif-display text-2xl sm:text-[32px] font-semibold leading-[1.24] tracking-tight mb-3" style="color: var(--ink);">
-              ${escapeHtml(node.question)}
-            </h2>
-
-            ${node.context ? `<p class="text-xs sm:text-sm italic leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(node.context)}</p>` : ''}
-            ${node.guidedBase ? `
-              <p id="guidedFollowUpExample" class="mt-2 text-sm leading-relaxed" style="color: var(--ink-secondary);"
-                ${node.adaptiveFollowUp.hint ? "" : "hidden"}>${escapeHtml(node.adaptiveFollowUp.hint || "")}</p>
-              ${renderGuidedFollowUpControls(node)}
-              ${node.guidedBase.variants || state.rememberedGuidedPreference
-                ? renderGuidedPreferenceMemory({ canRemember: Boolean(node.guidedBase.variants) }) : ""}
-            ` : ""}
-            ${node.adaptiveFollowUp ? `
-              <details id="adaptiveFollowUpReason" class="mt-3 text-sm" style="color: var(--ink-secondary);">
-                <summary class="cursor-pointer font-semibold" style="color: var(--ink);">Neden bu soru?</summary>
-                ${node.adaptiveFollowUp.sources ? `
-                  <ul class="mt-2 space-y-1">
-                    ${node.adaptiveFollowUp.sources.map(source => `
-                      <li class="border-l-2 pl-3 break-words" style="border-color: var(--gold);">
-                        <span class="font-semibold">${source.stage}. adım</span> · <q>${escapeHtml(source.quote)}</q>
-                      </li>
-                    `).join("")}
-                  </ul>
-                ` : node.adaptiveFollowUp.quote ? `
-                  <blockquote class="mt-2 border-l-2 pl-3" style="border-color: var(--gold);">
-                    <span class="font-semibold">Yanıtındaki gerekçe</span> · <q>${escapeHtml(node.adaptiveFollowUp.quote)}</q>
-                  </blockquote>
-                ` : ''}
-                <p ${node.guidedBase ? 'id="guidedFollowUpExplanation"' : ""} class="mt-2">${escapeHtml(node.adaptiveFollowUp.explanation)}</p>
-              </details>
-            ` : ''}
-            ${renderFollowUpFeedback(node)}
-          </div>
-
-          ${optionsHTML ? `<div class="space-y-3 mb-5">
-            ${optionsHTML}
-          </div>` : ""}
-
-          <!-- Serbest Tartışma Kutusu -->
-          <div class="marble-card rounded-2xl p-4 sm:p-5 mb-6">
-            ${state.guidedDialogue ? "" : s07Knowledge.renderDialogueKnowledgeNotesHTML((state.transcript && state.transcript.length ? (state.transcript[state.transcript.length - 1].rawText || state.transcript[state.transcript.length - 1].chosenLabel) : "") || state.customTopic || (state.currentNode && state.currentNode.question) || "", state.lastKnowledgePlan?.knowledgeTurn || null)}
-            <div class="flex items-center justify-between gap-2 mb-2.5 mt-3">
-              <div class="flex items-center gap-2">
-                <span class="greek-badge w-6 h-6 rounded-full flex items-center justify-center font-serif-display text-sm font-bold">Ω</span>
-                <span class="text-xs font-semibold uppercase tracking-[0.14em]" style="color: var(--ink-secondary);">${optionsHTML ? "Veya Kendi Düşünceni Yaz" : "Kendi Yanıtını Yaz"}</span>
-              </div>
-              <span id="customCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 280</span>
-            </div>
-            ${state.guidedDialogue ? "" : `<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-2.5 py-1.5 rounded-xl border text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">
-              <label for="privacyModeSelect" class="font-medium flex items-center gap-1.5" style="color: var(--ink-secondary);">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--olive);"></i>
-                <span>Gizlilik & Çalışma Modu:</span>
-              </label>
-              <select id="privacyModeSelect" class="rounded-lg border px-2 py-1 text-[11px] focus:outline-none" style="background: var(--surface); border-color: var(--border); color: var(--ink);">
-                <option value="hybrid" ${state.privacyMode === "hybrid" ? "selected" : ""}>Hibrit (Semantik + Diyalog sunucu destekli)</option>
-                <option value="semantic_local" ${state.privacyMode === "semantic_local" ? "selected" : ""}>Semantik Yalnızca Yerel (Önerme analizi yerel; diyalog hibrit)</option>
-                <option value="full_local" ${state.privacyMode === "full_local" ? "selected" : ""}>Tamamen Yerel (Metin sunucuya gönderilmez)</option>
-              </select>
-            </div>
-            <p id="dialogueModeScopeNote" class="text-[11px] mb-2.5 leading-relaxed" style="color: var(--ink-muted);">
-              ${state.privacyMode === "full_local"
-                ? "Tamamen Yerel mod: Bu adımdaki serbest yanıtın ve sonraki soru üretimi yalnızca tarayıcında işlenir; metin sunucuya gönderilmez."
-                : (state.privacyMode === "semantic_local"
-                    ? "Semantik Yalnızca Yerel mod: Önerme ayrıştırması tarayıcıda yapılır (sunucuya gitmez); ancak sonraki diyalog sorusu için yanıt hibrit servise gönderilebilir."
-                    : "Hibrit mod: Metnin hem önerme netleştirme hem de sonraki Sokratik soru üretimi için sunucuya gönderilebilir.")}
-            </p>`}
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="customAnswerInput" aria-label="Yanıtın" rows="2" maxlength="280" placeholder="${state.guidedDialogue && state.stage === 1 ? "Bence … çünkü …" : optionsHTML ? "Şıklar düşünceni tam yansıtmıyorsa kendi argümanını buraya yaz..." : "Bu soruya kendi cümlelerinle yanıt ver..."}" class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${state.pendingOmegaDraft ? escapeHtml(state.pendingOmegaDraft.rawText) : escapeHtml(state.customDraft || '')}</textarea>
-              <div class="flex sm:flex-col gap-2 shrink-0 sm:self-end">
-                ${state.guidedDialogue ? "" : `<button id="previewDraftBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style="border-color: var(--gold); color: var(--ink);" title="Cümlenin kapsamını ve anlamını göndermeden önce kontrol et">
-                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
-                  <span>Önermeyi Netleştir</span>
-                </button>`}
-                <button id="submitCustomBtn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
-                  <span>Yanıtla</span>
-                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-            ${state.pendingOmegaDraft && Array.isArray(state.pendingOmegaDraft.claims) ? `
-              <div id="omegaDraftReviewCard" class="mt-3 p-4 sm:p-5 rounded-2xl border space-y-3.5 animate-stage" style="background: var(--bg); border-color: var(--gold);">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div class="text-xs font-semibold flex items-center gap-1.5 mb-1" style="color: var(--gold);">
-                      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                      <span>Seni doğru anladığımdan emin olalım (${state.pendingOmegaDraft.claims.length} ${state.pendingOmegaDraft.claims.length > 1 ? 'ayrı iddia' : 'iddia'})</span>
-                    </div>
-                    <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
-                      ${escapeHtml(state.pendingOmegaDraft.summaryTr || summarizeSemanticDraftsTr(state.pendingOmegaDraft.claims))}
-                    </p>
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="semanticSourceBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border" style="${state.pendingOmegaDraft.provider === 'gemini' ? 'background: var(--olive-soft); border-color: var(--olive); color: var(--olive);' : 'background: var(--surface); border-color: var(--border-strong); color: var(--ink-secondary);'}">
-                      ${state.pendingOmegaDraft.isLoadingSemantic ? 'Gemini Semantik Analiz bekleniyor…' : escapeHtml(state.pendingOmegaDraft.sourceLabel || 'Yerel Semantik Yedek')}
-                    </span>
-                  </div>
-                </div>
-                ${state.pendingOmegaDraft.isFallback && state.pendingOmegaDraft.fallbackDetail ? `
-                  <div class="text-[11px] px-3 py-1.5 rounded-lg border" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
-                    ${escapeHtml(state.pendingOmegaDraft.fallbackDetail)}
-                  </div>
-                ` : ''}
-                <div class="space-y-3">
-                  ${state.pendingOmegaDraft.claims.map((claim, idx) => `
-                    <div class="p-3 rounded-xl border space-y-2.5" style="background: var(--surface); border-color: var(--border);">
-                      <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="flex items-center gap-2 cursor-pointer text-[11px] font-semibold" style="color: var(--terracotta);">
-                          <input id="draftIncludeCheckbox_${idx}" type="checkbox" class="draft-include-checkbox rounded" data-claim-idx="${idx}" ${claim.included !== false ? "checked" : ""} />
-                          <span class="uppercase tracking-[0.12em] text-[10px] font-bold">İddia ${idx + 1}</span>
-                        </label>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-                            ${escapeHtml(SEMANTIC_CATEGORY_LABELS_TR[claim.semanticCategory] || "Önerme")}
-                          </span>
-                          ${claim.kind === "unformalized" ? `
-                            <span class="px-2 py-0.5 rounded-full text-[10px] border" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
-                              Biçimsel çıkarıma katılmaz
-                            </span>
-                          ` : ''}
-                        </div>
-                      </div>
-                      <p class="text-xs italic leading-relaxed" style="color: var(--ink);">“${escapeHtml(claim.quote)}”</p>
-                      ${claim.fuzzyCandidate && claim.fuzzyCandidate.isFuzzyCandidate ? `
-                        <div data-fuzzy-draft-card="true" class="p-2.5 rounded-xl border text-[11px] space-y-2" style="background: var(--gold-soft); border-color: var(--olive); color: var(--ink);">
-                          <div class="font-semibold">Dereceli Kavram Netleştirmesi (${escapeHtml(claim.fuzzyCandidate.targetConceptLabel || claim.fuzzyCandidate.targetConcept || "Kavram")} · Bağlam: ${escapeHtml(claim.fuzzyCandidate.context || "genel")})</div>
-                          <p class="leading-relaxed">${escapeHtml(claim.fuzzyCandidate.clarificationQuestionTr || "Bu kavramın farklı koşullarda kısmen gerçekleşebileceğini mi düşünüyorsun?")}</p>
-                          <div class="space-y-1">
-                            <label for="draftFuzzyQualitative_${idx}" class="block text-[10px] font-semibold">Nitel değerlendirme (sayısal atama yapmaz):</label>
-                            <select id="draftFuzzyQualitative_${idx}" data-fuzzy-qualitative-select="true" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
-                              <option value="skip">Seçmeden devam et (sayısal modelleme yok)</option>
-                              <option value="degrees_exist">Evet, bu kavramın dereceleri vardır.</option>
-                              <option value="depends_on_context">Koşullara göre değişir.</option>
-                              <option value="binary_reject">Hayır, ya vardır ya yoktur (dereceli adayı reddet).</option>
-                              <option value="unsure">Henüz emin değilim.</option>
-                              <option value="own_explanation">Kendi açıklamamı yapmak istiyorum.</option>
-                            </select>
-                          </div>
-                          <details class="pt-1" data-formal-details="true">
-                            <summary class="cursor-pointer select-none font-medium text-[10px]" style="color: var(--ink-secondary);">İsteğe bağlı sayısal derece ayrıntısı (0–1)</summary>
-                            <div class="mt-2 space-y-2">
-                              <label class="flex items-center gap-1.5 cursor-pointer font-medium">
-                                <input id="draftEnableFuzzyNumeric_${idx}" type="checkbox" />
-                                <span>Bu bağlam için kendi derece değerimi (0–1) onaylayarak ekle</span>
-                              </label>
-                              <div id="draftFuzzyNumericFields_${idx}" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                <div>
-                                  <label for="draftFuzzyContext_${idx}" class="block text-[10px] font-semibold">Bağlam etiketi</label>
-                                  <input id="draftFuzzyContext_${idx}" type="text" maxlength="48" value="${escapeHtml(claim.fuzzyCandidate.context || claim.scope || "düşünsel")}" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                                </div>
-                                <div>
-                                  <label for="draftFuzzyDegree_${idx}" class="block text-[10px] font-semibold">Üyelik derecesi (0.00 – 1.00, boş bırakılabilir)</label>
-                                  <input id="draftFuzzyDegree_${idx}" type="number" min="0" max="1" step="0.05" placeholder="Örn: 0.80" class="w-full rounded-lg border px-2 py-1 text-xs" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                                </div>
-                              </div>
-                            </div>
-                          </details>
-                        </div>
-                      ` : (claim.formalAstCandidate && claim.formalAstCandidate.ast ? `
-                        <details class="p-2.5 rounded-xl border text-[11px]" data-formal-details="true" style="background: var(--bg); border-color: var(--border);">
-                          <summary class="cursor-pointer select-none font-medium" style="color: var(--ink-secondary);">Biçimsel temsil ve SADE ayrıntıları (isteğe bağlı)</summary>
-                          <div class="mt-2 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                              <span class="font-semibold" style="color: var(--olive);">Biçimsel Mantık Önizlemesi (${escapeHtml(claim.formalAstCandidate.logicType)})</span>
-                              <code class="text-[10px] px-1.5 py-0.5 rounded border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${escapeHtml(claim.formalAstCandidate.formula)}</code>
-                            </div>
-                            <p class="leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(claim.formalAstCandidate.explanationTr || "")}</p>
-                            <label class="flex items-center gap-1.5 cursor-pointer font-medium" style="color: var(--ink);">
-                              <input id="draftConfirmAstCheckbox_${idx}" type="checkbox" ${claim.confirmFormalAst !== false ? "checked" : ""} />
-                              <span>Bu biçimsel mantık temsilini onaylıyorum (SADE çoklu-mantık çıkarımına katılsın)</span>
-                            </label>
-                          </div>
-                        </details>
-                      ` : (claim.kind === "unformalized" && claim.formalizationReason ? `
-                        <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">
-                          ${escapeHtml(claim.formalizationReason)}
-                        </p>
-                      ` : ''))}
-                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div class="space-y-1">
-                          <label for="draftScopeInput_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">1. Hangi durum için geçerli?</label>
-                          <input id="draftScopeInput_${idx}" type="text" maxlength="50" value="${escapeHtml(claim.scope)}" placeholder="Örn: genel, baskı altında, iş..." class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                          <div class="flex flex-wrap gap-1">
-                            <button type="button" data-claim-idx="${idx}" data-scope-preset="genel" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Her zaman</button>
-                            <button type="button" data-claim-idx="${idx}" data-scope-preset="belirsiz" class="draft-scope-preset px-2 py-0.5 rounded-full text-[10px] border transition-colors" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);">Duruma göre</button>
-                          </div>
-                        </div>
-                        <div class="space-y-1">
-                          <label for="draftModalitySelect_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">2. Bu cümleyle ne yapıyorsun?</label>
-                          <select id="draftModalitySelect_${idx}" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
-                            <option value="descriptive" ${claim.modality === "descriptive" ? "selected" : ""}>Olan bir durumu anlatıyorum</option>
-                            <option value="normative" ${claim.modality === "normative" ? "selected" : ""}>Olması gereken bir kural koyuyorum</option>
-                            <option value="evaluative" ${claim.modality === "evaluative" ? "selected" : ""}>İyi / kötü diye değer biçiyorum</option>
-                          </select>
-                        </div>
-                        <div class="space-y-1">
-                          <label for="draftPolaritySelect_${idx}" class="block font-semibold text-[11px]" style="color: var(--ink);">3. Yargının yönü ne?</label>
-                          <select id="draftPolaritySelect_${idx}" class="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);">
-                            <option value="affirmative" ${!claim.negated ? "selected" : ""}>Olumlu — bunu savunuyorum</option>
-                            <option value="negated" ${claim.negated ? "selected" : ""}>Olumsuz — buna karşı çıkıyorum</option>
-                          </select>
-                        </div>
-                      </div>
-                      <details class="text-[11px] pt-1" style="color: var(--ink-muted);">
-                        <summary class="cursor-pointer select-none font-medium" style="color: var(--ink-secondary);">Teknik semantik ayrıntılar (isteğe bağlı)</summary>
-                        <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2 rounded-lg border text-[10px]" style="background: var(--bg); border-color: var(--border);">
-                          <div><strong>Tür:</strong> ${escapeHtml(claim.kind || "unformalized")}</div>
-                          <div><strong>Durum:</strong> ${escapeHtml(claim.formalizationStatus || "formalized")}</div>
-                          <div><strong>Konuşmacı:</strong> ${escapeHtml(claim.speaker || "user")}${claim.attribution ? ` (${escapeHtml(claim.attribution)})` : ""}</div>
-                          <div><strong>Niceleyici:</strong> ${escapeHtml(claim.quantifier || "unspecified")}</div>
-                          <div><strong>Olumsuzlama:</strong> ${escapeHtml(claim.negationScope || "none")}</div>
-                          <div><strong>Epistemik:</strong> ${escapeHtml(claim.epistemicStatus || "certain")}</div>
-                          <div><strong>Zaman:</strong> ${escapeHtml(claim.temporalContext || "genel")}</div>
-                          <div><strong>Durum Bağlamı:</strong> ${escapeHtml(claim.situationalContext || "genel")}</div>
-                          <div><strong>Atom:</strong> <code>${escapeHtml(claim.atom || "—")}</code></div>
-                        </div>
-                      </details>
-                    </div>
-                  `).join("")}
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]" style="color: var(--ink-muted);">
-                  <label class="flex items-center gap-1.5 cursor-pointer">
-                    <input id="semanticLocalOnlyToggle" type="checkbox" ${state.semanticLocalOnly ? "checked" : ""} />
-                    <span>Önerme ayrıştırmasını yalnızca bu cihazda yap (önizleme metni sunucuya gönderilmez)</span>
-                  </label>
-                </div>
-                ${state.pendingOmegaDraft.stale ? `
-                  <div class="text-[11px] px-3 py-1.5 rounded-lg border" style="background: var(--gold-soft); border-color: var(--gold); color: var(--ink);">
-                    Metin değişti — onayladığında taslak güncel metne göre yenilenecektir.
-                  </div>
-                ` : ''}
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                  <button id="cancelDraftBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium">Vazgeç</button>
-                  <button id="skipFormalSendBtn" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium" style="border-color: var(--border-strong); color: var(--ink-secondary);">Biçimsel Analiz Olmadan Gönder</button>
-                  <button id="confirmDraftSendBtn" type="button" class="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                    <span>Seçilenleri Onayla ve Gönder</span>
-                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              </div>
-            ` : ''}
-          </div>
-
-          ${state.guidedDialogue ? "" : `
-          ${renderDialogueReasoningProfile()}
-
-          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
-            <div class="flex items-center gap-3 flex-wrap">
-              <span class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full" style="background: var(--olive);"></span>
-                <span>Tutarlılık: <strong style="color: var(--ink);">%${consistency}</strong></span>
-              </span>
-              <span>·</span>
-              <span>Çıkarılan Aksiyom: <strong style="color: var(--ink);">${state.axioms.length}</strong></span>
-              ${state.tensionsDetected.length ? `
-                <span>·</span>
-                <span style="color: var(--terracotta);">Gerilim: <strong>${state.tensionsDetected.length}</strong></span>
-              ` : ''}
-            </div>
-            <div class="flex items-center gap-3">
-              ${getDialogueMode() === "devils_advocate" && state.stage >= 4 ? `
-                <button id="finishEarlyBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold border transition-colors" style="background: var(--olive-soft); border-color: var(--olive); color: var(--olive);">
-                  Senteze Geç →
-                </button>
-              ` : ''}
-              <button id="inlineInspectBtn" type="button" class="font-medium underline underline-offset-4 hover:opacity-80" style="color: var(--gold);">
-                Algoritma analizini gör
-              </button>
-            </div>
-          </div>`}
-        </section>
-      `;
+      return buildDialogueViewMarkup({
+        consistency: consReport.score,
+        activeModeStages: activeModeCfg.stages,
+        dialogueMode: getDialogueMode(),
+        stage: state.stage,
+        adaptiveDeepeningUsed: state.adaptiveDeepeningUsed,
+        guidedDialogue: state.guidedDialogue,
+        isLoading: state.isLoading,
+        hasTranscript: state.transcript.length > 0,
+        node,
+        socratestImg: SOCRATEST_IMG,
+        greekLetters: GREEK_LETTERS,
+        devMode: state.devMode,
+        activeSource: state.activeSource,
+        lastFallacyNote: state.lastFallacyNote,
+        lastFollowUpHint: state.lastFollowUpHint,
+        rememberedGuidedPreference: state.rememberedGuidedPreference,
+        privacyMode: state.privacyMode,
+        customDraft: state.customDraft,
+        pendingOmegaDraft: state.pendingOmegaDraft,
+        semanticLocalOnly: state.semanticLocalOnly,
+        semanticCategoryLabelsTr: SEMANTIC_CATEGORY_LABELS_TR,
+        summarizeSemanticDraftsTr,
+        axiomsCount: state.axioms.length,
+        tensionsCount: state.tensionsDetected.length,
+        guidedFollowUpControlsHtml: node?.guidedBase ? renderGuidedFollowUpControls(node) : "",
+        guidedPreferenceMemoryHtml: node?.guidedBase && (node.guidedBase.variants || state.rememberedGuidedPreference)
+          ? renderGuidedPreferenceMemory({ canRemember: Boolean(node.guidedBase.variants) })
+          : "",
+        followUpFeedbackHtml: node ? renderFollowUpFeedback(node) : "",
+        knowledgeNotesHtml,
+        reasoningProfileHtml: state.guidedDialogue ? "" : renderDialogueReasoningProfile(),
+        escapeHtml
+      });
     }
 
     function renderResult() {
-      const archetype = computeArchetype();
       const consReport = computeConsistencyReport();
       const consistency = consReport.score;
       const radarSVG = buildRadarSVG(state.vectors);
-
-      const spectrumBars = AXES.map(ax => {
-        const prof = getAxisProfile(ax);
-        const pct = Math.round(((prof.val + 100) / 200) * 100);
-        return `
-          <div>
-            <div class="flex items-center justify-between gap-2 text-xs mb-1">
-              <span style="color: var(--ink-muted);">${ax.neg}</span>
-              <span class="font-semibold text-center ${prof.isCompatibilist ? 'px-2 py-0.5 rounded-full text-[11px]' : ''}" style="${prof.isCompatibilist ? 'background: var(--olive-soft); color: var(--olive);' : 'color: var(--ink);'}">${prof.label}</span>
-              <span style="color: var(--ink-muted);">${ax.pos}</span>
-            </div>
-            <div class="h-2 rounded-full relative overflow-hidden" style="background: var(--bg-accent);">
-              <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
-              ${prof.isCompatibilist ? `<div class="absolute top-0 bottom-0 left-1/4 right-1/4 opacity-35 rounded-full" style="background: var(--olive);"></div>` : ''}
-              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: ${prof.isCompatibilist ? 'var(--olive)' : 'var(--terracotta)'};"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      const groundedAxioms = state.axioms.filter(ax => state.axiomSources[ax] && state.axiomSources[ax].quote);
-      const axiomPills = groundedAxioms.slice(0, 6).map(ax => {
-        const src = state.axiomSources[ax];
-        return `
-        <details class="px-3 py-2 rounded-xl border text-xs leading-snug" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-          <summary class="cursor-pointer flex items-center justify-between gap-2 list-none">
-            <span class="flex items-start gap-2"><span style="color: var(--gold);">◆</span><span>${escapeHtml(AXIOM_LABELS[ax] || ax)}</span></span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] shrink-0" style="background: var(--gold-soft); color: var(--gold);">Sistem yorumu · Dayanak</span>
-          </summary>
-          <div class="mt-2 pt-2 border-t text-[11px] space-y-1" style="border-color: var(--border); color: var(--ink-muted);">
-            <div><strong>Kaynak adım:</strong> ${escapeHtml(src.stageLabel || "Diyalog yanıtı")}</div>
-            <div><strong>İlgili yanıtın:</strong> “${escapeHtml(src.quote)}”</div>
-          </div>
-        </details>
-      `;
-      }).join("");
-
-      const tensionSummaryBadges = state.tensionsDetected.map(t => {
-        const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold mr-1.5 mt-1.5" style="background: ${meta.bg}; color: ${meta.color};">${meta.short}: ${t.title}</span>`;
-      }).join("");
-      const elenchusParts = [];
-      if (consReport.formalContradictionCount > 0) {
-        elenchusParts.push(`<strong>${consReport.formalContradictionCount} doğrulanmış SADE çelişkisi</strong>`);
-      }
-      if (consReport.axiomTensionCount > 0) {
-        elenchusParts.push(`<strong>${consReport.axiomTensionCount} sezgisel aksiyom gerilimi</strong>`);
-      }
-      if (consReport.contextualNuanceCount > 0) {
-        elenchusParts.push(`<strong>${consReport.contextualNuanceCount} bağlam farkı / kapsam nüansı</strong> (çelişki sayılmaz)`);
-      }
-      const elenchusNote = elenchusParts.length > 0
-        ? `Diyalogda ${elenchusParts.join(", ")} ayrıştırıldı. <span class="opacity-75">(Tutarlılık yüzdesi sezgisel göstergedir.)</span>${tensionSummaryBadges ? `<div class="mt-1">${tensionSummaryBadges}</div>` : ''}`
-        : `Diyalog boyunca onaylı önermeler ve temel aksiyomlar arasında açık bir çelişki oluşmadı. <span class="opacity-75">(Tutarlılık yüzdesi sezgisel göstergedir.)</span>`;
-
-      const safeMapIdx = clamp(state.selectedMapNodeIdx || 0, 0, Math.max(0, state.transcript.length - 1));
-      const selectedStep = state.transcript[safeMapIdx] || null;
-      const selectedEffectsHTML = selectedStep && selectedStep.effects
-        ? AXES.map(ax => {
-            const d = selectedStep.effects[ax.key] || 0;
-            if (!d) return "";
-            const pole = d > 0 ? ax.pos : ax.neg;
-            return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium border" style="background: var(--surface); border-color: var(--border); color: var(--ink);">${d > 0 ? '+' : ''}${d} ${pole}</span>`;
-          }).filter(Boolean).join("")
-        : "";
-
-      const formalContradictionCount = consReport.formalContradictionCount;
-      const totalLogicalContradictions = consReport.logicalCount;
-      const mapHeaderBadges = [];
-      if (totalLogicalContradictions > 0) {
-        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--terracotta-soft); color: var(--terracotta);">${totalLogicalContradictions} Mantıksal Çelişki</span>`);
-      }
-      if (consReport.nuanceCount > 0) {
-        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${consReport.nuanceCount} Değer/Bağlam Gerilimi</span>`);
-      }
-      if (state.fallaciesDetected.length > 0) {
-        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">${state.fallaciesDetected.length} Safsata Notu</span>`);
-      } else {
-        mapHeaderBadges.push(`<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${totalLogicalContradictions === 0 ? 'Tutarlı Akıl Yürütme · Safsata Yok' : 'Safsata Yok'}</span>`);
-      }
-
-      const auditableRelations = [
-        ...state.formalFindings.map(f => ({
-          id: f.id,
-          kind: "formal",
-          badge: f.typeLabel,
-          isContradiction: f.type === "contradicts",
-          title: f.type === "contradicts" ? "Onaylanan İki Önerme Arasında Çelişki" : (f.type === "context_difference" ? "Bağlam Farkı (Çelişki Değil)" : "Kapsam Belirsizliği"),
-          sourceA: f.propA,
-          sourceB: f.propB,
-          rationale: f.rationale,
-          editable: true
-        })),
-        ...state.tensionsDetected.map(t => {
-          const meta = TAXONOMY_META[t.taxonomy] || TAXONOMY_META.value_tension;
-          return {
-            id: `tension_${t.id}`,
-            kind: "axiom",
-            badge: meta.short,
-            isContradiction: t.taxonomy === "logical_contradiction",
-            title: t.title,
-            sourceA: {
-              stageLabel: (t.sourceA && t.sourceA.stageLabel) || "Aksiyom A",
-              quote: (t.sourceA && t.sourceA.quote) || (AXIOM_LABELS[t.a] || t.a),
-              scope: (t.sourceA && t.sourceA.confirmedScopes && t.sourceA.confirmedScopes.length) ? t.sourceA.confirmedScopes.join(", ") : "genel",
-              axiomLabel: AXIOM_LABELS[t.a] || t.a
-            },
-            sourceB: {
-              stageLabel: (t.sourceB && t.sourceB.stageLabel) || "Aksiyom B",
-              quote: (t.sourceB && t.sourceB.quote) || (AXIOM_LABELS[t.b] || t.b),
-              scope: (t.sourceB && t.sourceB.confirmedScopes && t.sourceB.confirmedScopes.length) ? t.sourceB.confirmedScopes.join(", ") : "genel",
-              axiomLabel: AXIOM_LABELS[t.b] || t.b
-            },
-            rationale: t.taxonomy === "logical_contradiction"
-              ? `Bu iki yanıttan çıkarılan ilkeler (“${AXIOM_LABELS[t.a] || t.a}” ve “${AXIOM_LABELS[t.b] || t.b}”) aynı kapsamda birlikte doğru olamaz.`
-              : `Bu iki yanıt farklı değer öncelikleri arasında felsefi bir gerilim oluşturuyor; kesin bir mantıksal çelişki değil, bilinçli bir denge alanıdır.`,
-            editable: false
-          };
-        })
-      ];
-
-      const relationsInspectorHTML = auditableRelations.length ? `
-        <div class="mt-4 pt-4 border-t space-y-2.5" style="border-color: var(--border);">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[11px] uppercase tracking-[0.14em] font-bold" style="color: var(--ink-secondary);">Tespit Edilen İlişkiler ve Çelişki Gerekçeleri</span>
-            <span class="text-[10px]" style="color: var(--ink-muted);">İki kaynak cümleyi yan yana görmek için tıkla</span>
-          </div>
-          ${auditableRelations.map(rel => {
-            const isOpen = state.openRelationId === rel.id;
-            return `
-              <div class="rounded-2xl border overflow-hidden" style="background: var(--bg); border-color: ${rel.isContradiction ? 'color-mix(in srgb, var(--terracotta) 40%, var(--border))' : 'var(--border)'};">
-                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: ${rel.isContradiction ? 'var(--terracotta-soft)' : 'var(--gold-soft)'}; color: ${rel.isContradiction ? 'var(--terracotta)' : 'var(--gold)'};">${rel.badge}</span>
-                    <span class="text-xs font-semibold" style="color: var(--ink);">${rel.title}</span>
-                  </div>
-                  <button type="button" data-relation-id="${rel.id}" class="toggle-relation-btn text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors" style="background: var(--surface); border-color: var(--border-strong); color: var(--terracotta);">
-                    ${isOpen ? 'Kapat' : (rel.isContradiction ? 'Neden çelişki? · İncele' : 'Bu ilişkiyi incele')}
-                  </button>
-                </div>
-                ${isOpen ? `
-                  <div class="px-3.5 pb-3.5 pt-2 border-t space-y-3 text-xs" style="border-color: var(--border);">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 1 · ${rel.sourceA.stageLabel}</div>
-                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${escapeHtml(rel.sourceA.quote)}”</p>
-                        <div class="flex flex-wrap gap-1.5 text-[10px]">
-                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(rel.sourceA.scope)}</span>
-                          ${rel.sourceA.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceA.axiomLabel}</span>` : ''}
-                        </div>
-                        ${rel.editable ? `
-                          <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
-                            <input type="text" data-edit-prop-id="${rel.sourceA.id}" value="${escapeHtml(rel.sourceA.scope)}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                            <button type="button" data-save-prop-id="${rel.sourceA.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
-                          </div>
-                        ` : ''}
-                      </div>
-                      <div class="p-3 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
-                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--gold);">Kaynak 2 · ${rel.sourceB.stageLabel}</div>
-                        <p class="italic leading-relaxed mb-1.5" style="color: var(--ink);">“${escapeHtml(rel.sourceB.quote)}”</p>
-                        <div class="flex flex-wrap gap-1.5 text-[10px]">
-                          <span class="px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(rel.sourceB.scope)}</span>
-                          ${rel.sourceB.axiomLabel ? `<span class="px-2 py-0.5 rounded-full border" style="border-color: var(--border); color: var(--ink-muted);">İlke: ${rel.sourceB.axiomLabel}</span>` : ''}
-                        </div>
-                        ${rel.editable ? `
-                          <div class="mt-2 pt-2 border-t flex items-center gap-1.5" style="border-color: var(--border);">
-                            <input type="text" data-edit-prop-id="${rel.sourceB.id}" value="${escapeHtml(rel.sourceB.scope)}" class="revise-scope-input flex-1 rounded-lg border px-2 py-1 text-[11px]" style="background: var(--bg); border-color: var(--border); color: var(--ink);" />
-                            <button type="button" data-save-prop-id="${rel.sourceB.id}" class="save-scope-btn px-2 py-1 rounded-lg text-[10px] font-semibold" style="background: var(--terracotta); color: #FCF9F2;">Güncelle</button>
-                          </div>
-                        ` : ''}
-                      </div>
-                    </div>
-                    <p class="leading-relaxed" style="color: var(--ink-secondary);"><strong>Gerekçe:</strong> ${escapeHtml(rel.rationale)}</p>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join("")}
-        </div>
-      ` : "";
-
-      const argumentMapHTML = state.transcript.length ? `
-        <div class="marble-card rounded-3xl p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
-            <div>
-              <h2 class="font-serif-display text-xl sm:text-2xl font-bold flex items-center gap-2">
-                <i data-lucide="git-branch" class="w-4 h-4" style="color: var(--terracotta);"></i>
-                <span>Argüman Haritası</span>
-              </h2>
-              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Tezinden senteze giden akıl yürütme zinciri — vektör etkisini ve onaylı önermeleri görmek için bir düğüme tıkla.</p>
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              ${mapHeaderBadges.join("")}
-            </div>
-          </div>
-
-          <div class="space-y-2.5">
-            ${state.transcript.map((item, idx) => {
-              const isSelected = idx === safeMapIdx;
-              const propBadge = Array.isArray(item.confirmedPropositions) && item.confirmedPropositions.length
-                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${item.confirmedPropositions.length} Onaylı Önerme</span>`
-                : "";
-              return `
-                <div class="relative">
-                  <button type="button" data-map-idx="${idx}" class="arg-map-node w-full text-left p-3.5 rounded-2xl border transition-all" style="background: ${isSelected ? 'color-mix(in srgb, var(--gold-soft) 60%, var(--surface))' : 'var(--bg)'}; border-color: ${isSelected ? 'var(--terracotta)' : 'var(--border)'};">
-                    <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                      <span class="text-[10px] uppercase tracking-[0.16em] font-bold" style="color: ${isSelected ? 'var(--terracotta)' : 'var(--gold)'};">${item.stageLabel}</span>
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        ${propBadge}
-                        ${item.fallacy ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--gold-soft); color: var(--gold);">⚠ ${item.fallacy.name}</span>` : ''}
-                        ${!propBadge ? (item.inferredAxioms || []).slice(0, 1).map(ax => `<span class="px-2 py-0.5 rounded-full text-[10px]" style="background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);">${ax.length > 38 ? ax.slice(0, 35) + '...' : ax}</span>`).join("") : ''}
-                      </div>
-                    </div>
-                    <div class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--ink);">${escapeHtml(item.chosenLabel)}</div>
-                  </button>
-                  ${idx < state.transcript.length - 1 ? `<div class="h-3 w-px mx-auto" style="background: var(--gold);"></div>` : ''}
-                </div>
-              `;
-            }).join("")}
-          </div>
-
-          ${selectedStep ? `
-            <div class="mt-4 p-3.5 rounded-2xl border text-xs" style="background: var(--bg); border-color: var(--border);">
-              <div class="font-semibold uppercase tracking-wider text-[10px] mb-1.5" style="color: var(--gold);">Seçili Düğüm Analizi · ${selectedStep.stageLabel}</div>
-              <p class="mb-2" style="color: var(--ink-secondary);"><strong>Soru:</strong> ${escapeHtml(selectedStep.question)}</p>
-              ${Array.isArray(selectedStep.confirmedPropositions) && selectedStep.confirmedPropositions.length ? `
-                <div class="mb-2.5 space-y-1.5">
-                  <div class="text-[10px] uppercase tracking-wider font-semibold" style="color: var(--olive);">Onayladığın Önermeler</div>
-                  ${selectedStep.confirmedPropositions.map(cp => `
-                    <div class="px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 flex-wrap" style="background: var(--surface); border-color: var(--border);">
-                      <span class="italic" style="color: var(--ink);">“${escapeHtml(cp.quote)}”</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full" style="background: var(--gold-soft); color: var(--gold);">Kapsam: ${escapeHtml(cp.scope)} · ${MODALITY_LABELS_TR[cp.modality] || cp.modality}</span>
-                    </div>
-                  `).join("")}
-                </div>
-              ` : ''}
-              ${selectedEffectsHTML ? `<div class="flex flex-wrap gap-1.5 mb-2">${selectedEffectsHTML}</div>` : ''}
-              ${selectedStep.inferredAxioms && selectedStep.inferredAxioms.length ? `<p class="text-[11px]" style="color: var(--ink-muted);"><strong>Eksen / Aksiyom Eşleşmesi:</strong> ${selectedStep.inferredAxioms.join(" · ")}</p>` : ''}
-              ${selectedStep.fallacy ? `<p class="mt-1.5" style="color: var(--terracotta);"><strong>Mantık Notu (${selectedStep.fallacy.name}):</strong> ${selectedStep.fallacy.explanation}</p>` : ''}
-            </div>
-          ` : ''}
-
-          ${state.derivedInferences.length ? `
-            <div class="mt-4 pt-4 border-t space-y-2" style="border-color: var(--border);">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] uppercase tracking-[0.14em] font-bold" style="color: var(--olive);">SADE Sembolik Çıkarımları ve Öncül İzleri</span>
-                <span class="text-[10px]" style="color: var(--ink-muted);">Yalnızca onaylı önermelerden deterministik çıkarım</span>
-              </div>
-              ${state.derivedInferences.map(inf => {
-                const byId = new Map((state.sadeGraph.nodes || []).map(n => [n.id, n]));
-                const premiseLabels = (inf.proof || []).map(pid => {
-                  const pn = byId.get(pid);
-                  return pn ? `${pid}: “${escapeHtml(pn.quote || pn.statement)}”` : escapeHtml(pid);
-                });
-                return `
-                  <div class="p-3 rounded-2xl border text-xs space-y-1.5" style="background: color-mix(in srgb, var(--olive-soft) 50%, var(--surface)); border-color: color-mix(in srgb, var(--olive) 35%, var(--border));">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                      <span class="font-semibold" style="color: var(--olive);">Türetilen (${escapeHtml(inf.id)}): ${escapeHtml(inf.statement)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--surface); color: var(--olive); border: 1px solid var(--border);">${escapeHtml(RULE_LABELS_TR[inf.ruleId] || inf.ruleId)}</span>
-                    </div>
-                    <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Öncül İzi:</strong> ${premiseLabels.join(" + ")}</div>
-                    <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${escapeHtml(inf.scope)} · Kip: ${escapeHtml(MODALITY_LABELS_TR[inf.modality] || inf.modality)} · Statü: Türetilmiş (derived)</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          ` : ''}
-
-          ${relationsInspectorHTML}
-        </div>
-      ` : "";
-
-      const transcriptHTML = state.transcript.map(item => `
-        <div class="p-4 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
-          <div class="text-[10px] uppercase tracking-[0.16em] font-semibold mb-1" style="color: var(--gold);">${item.stageLabel}</div>
-          <div class="font-serif-display text-lg font-semibold leading-snug mb-2" style="color: var(--ink);">${escapeHtml(item.question)}</div>
-          <div class="text-xs sm:text-sm font-medium mb-1" style="color: var(--terracotta);">→ ${escapeHtml(item.chosenLabel)}</div>
-          ${item.inferredAxioms.length ? `<div class="text-[11px]" style="color: var(--ink-muted);">Çıkarım: ${item.inferredAxioms.join(" · ")}</div>` : ''}
-        </div>
-      `).join("");
-
       const portraitRes = state.portraitResult || buildCurrentPortraitResult();
       const portrait = portraitRes.portrait;
       const portraitValidation = portraitRes.validation || { valid: true, errors: [] };
       const journey = buildLocalJourneyLineage(state.savedArchive, state.dialogueId);
-      const axisCoverageMap = new Map(((portrait.axisCoverage && portrait.axisCoverage.axes) || []).map(a => [a.key, a]));
 
-      const honestSpectrumBars = AXES.map(ax => {
-        const cov = axisCoverageMap.get(ax.key);
-        const isExplored = cov ? cov.status === "explored" : (Math.abs(state.vectors[ax.key] || 0) >= 12);
-        if (!isExplored) {
-          return `
-            <div>
-              <div class="flex items-center justify-between gap-2 text-xs mb-1">
-                <span style="color: var(--ink-muted);">${ax.neg}</span>
-                <span class="text-[11px] italic" style="color: var(--ink-muted);">Bu eksen henüz yeterince sorgulanmadı.</span>
-                <span style="color: var(--ink-muted);">${ax.pos}</span>
-              </div>
-              <div class="h-2 rounded-full relative overflow-hidden border border-dashed" style="background: var(--bg); border-color: var(--border-strong);"></div>
-            </div>
-          `;
-        }
-        const prof = getAxisProfile(ax);
-        const pct = Math.round(((prof.val + 100) / 200) * 100);
-        return `
-          <div>
-            <div class="flex items-center justify-between gap-2 text-xs mb-1">
-              <span style="color: var(--ink-muted);">${ax.neg}</span>
-              <span class="font-semibold text-center ${prof.isCompatibilist ? 'px-2 py-0.5 rounded-full text-[11px]' : ''}" style="${prof.isCompatibilist ? 'background: var(--olive-soft); color: var(--olive);' : 'color: var(--ink);'}">${prof.label}</span>
-              <span style="color: var(--ink-muted);">${ax.pos}</span>
-            </div>
-            <div class="h-2 rounded-full relative overflow-hidden" style="background: var(--bg-accent);">
-              <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border-strong);"></div>
-              ${prof.isCompatibilist ? `<div class="absolute top-0 bottom-0 left-1/4 right-1/4 opacity-35 rounded-full" style="background: var(--olive);"></div>` : ''}
-              <div class="absolute top-0 bottom-0 w-3 h-3 -mt-0.5 rounded-full shadow transition-all" style="left: calc(${pct}% - 6px); background: ${prof.isCompatibilist ? 'var(--olive)' : 'var(--terracotta)'};"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      const safeMapIdx = clamp(state.selectedMapNodeIdx || 0, 0, Math.max(0, state.transcript.length - 1));
+      const selectedStep = state.transcript[safeMapIdx] || null;
+      const auditableRelations = buildAuditableRelations({
+        formalFindings: state.formalFindings,
+        tensionsDetected: state.tensionsDetected,
+        taxonomyMeta: TAXONOMY_META,
+        axiomLabels: AXIOM_LABELS
+      });
 
-      const renderClaimWithVoice = (claim) => {
-        const isEvOpen = state.openEvidenceClaimId === claim.claimId;
-        const isCorrOpen = state.openCorrectionClaimId === claim.claimId;
-        const statusLabel = claim.isTentative ? "Geçici yorum" : "Doğrulanmış ifade";
-        return `
-          <div class="p-4 rounded-2xl border space-y-2.5" style="background: var(--bg); border-color: var(--border);">
-            <div class="flex items-start justify-between gap-2 flex-wrap">
-              <p class="text-sm leading-relaxed font-medium flex-1" style="color: var(--ink);">${escapeHtml(claim.textTr)}</p>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style="background: ${claim.isTentative ? 'var(--gold-soft)' : 'var(--olive-soft)'}; color: ${claim.isTentative ? 'var(--gold)' : 'var(--olive)'};">${statusLabel}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 text-[11px]">
-              <button type="button" data-evidence-claim="${escapeHtml(claim.claimId)}" class="toggle-evidence-btn font-semibold hover:underline" style="color: var(--gold);" aria-expanded="${isEvOpen ? 'true' : 'false'}">
-                ${isEvOpen ? 'Dayanağı gizle' : 'Bu çıkarıma nasıl ulaştık?'}
-              </button>
-              <button type="button" data-correct-claim="${escapeHtml(claim.claimId)}" class="toggle-correction-btn hover:underline" style="color: var(--ink-muted);" aria-expanded="${isCorrOpen ? 'true' : 'false'}">
-                Bu yorum beni tam yansıtmıyor
-              </button>
-            </div>
-            ${isEvOpen ? `
-              <div class="p-3 rounded-xl border text-xs space-y-1.5" style="background: var(--surface); border-color: var(--border);">
-                ${claim.supportingQuote ? `
-                  ${claim.supportingQuestion ? `<div style="color: var(--ink-muted);"><strong>İlgili soru:</strong> ${escapeHtml(claim.supportingQuestion)}</div>` : ''}
-                  <div style="color: var(--ink);"><strong>Senin sözün:</strong> “${escapeHtml(claim.supportingQuote)}”</div>
-                  <div class="text-[11px]" style="color: var(--ink-secondary);"><strong>Bağlantı:</strong> Bu ifade, yukarıdaki ${escapeHtml(claim.relevantContext || 'diyalog yanıtın')} esas alınarak oluşturuldu · <strong>Durum:</strong> ${statusLabel}</div>
-                ` : `
-                  <div style="color: var(--ink-muted);">Bu ifade için doğrudan yanıt dayanağı kaydedilmemiş; bu nedenle kesin kullanıcı görüşü olarak değil sistem yorumu olarak değerlendirilmelidir.</div>
-                `}
-              </div>
-            ` : ''}
-            ${isCorrOpen ? `
-              <div class="p-3.5 rounded-xl border space-y-2.5 text-xs" style="background: var(--surface); border-color: var(--gold);">
-                <div class="font-semibold" style="color: var(--ink);">Bu yorumu nasıl güncellemek istersin?</div>
-                <textarea data-correction-input="${escapeHtml(claim.claimId)}" rows="2" class="w-full rounded-xl border px-3 py-2 text-xs focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);" placeholder="Kendi ifadeni veya açıklamanı yaz...">${escapeHtml(claim.textTr)}</textarea>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" data-corr-action="edit_statement" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-primary px-3 py-1.5 rounded-full text-[11px] font-semibold">İfadeyi düzelt</button>
-                  <button type="button" data-corr-action="add_user_note" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold">Kendi açıklamamı ekle</button>
-                  <button type="button" data-corr-action="remove_interpretation" data-corr-target="${escapeHtml(claim.statementId || claim.claimId)}" data-corr-claim="${escapeHtml(claim.claimId)}" data-corr-orig="${escapeHtml(claim.supportingQuote || claim.textTr)}" data-corr-sys="${escapeHtml(claim.textTr)}" class="portrait-corr-submit-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold" style="color: var(--terracotta);">Bu yorumu kaldır</button>
-                  <button type="button" data-probe-topic="${escapeHtml(claim.textTr)}" class="portrait-probe-further-btn btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold">Biraz daha sorgula</button>
-                </div>
-              </div>
-            ` : ''}
-          </div>
-        `;
-      };
+      const argumentMapHTML = buildArgumentMapMarkup({
+        transcript: state.transcript,
+        safeMapIdx,
+        selectedStep,
+        axes: AXES,
+        consReport,
+        fallaciesDetected: state.fallaciesDetected,
+        derivedInferences: state.derivedInferences,
+        sadeGraph: state.sadeGraph,
+        auditableRelations,
+        openRelationId: state.openRelationId,
+        modalityLabelsTr: MODALITY_LABELS_TR,
+        ruleLabelsTr: RULE_LABELS_TR,
+        escapeHtml
+      });
 
-      const affinityCardsHTML = (portrait.philosophicalAffinities && portrait.philosophicalAffinities.length > 0)
-        ? `
-          <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="philosophicalAffinitiesSection">
-            <div>
-              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Düşünsel Yakınlıkların</div>
-              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Hangi Filozoflarla Ortak Bir Zemin Paylaşıyorsun?</h2>
-              <p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-muted);">Bu yakınlıklar bir kimlik etiketi veya kesin olasılık ölçümü değil; yalnızca bu diyalogda ifade ettiğin kavramlara dayalı düşünsel benzeşimlerdir.</p>
-              <p id="affinityComparisonMethodNote" class="text-[11px] mt-1 leading-relaxed" style="color: var(--ink-muted);">Fark notu: Bu kartlar 6 eksenli genel düşünsel profiline dayanır; yukarıdaki <strong>Kaynak Destekli Felsefi Karşılaştırma</strong> ise doğrudan metin ve kavram eşleşmesi yaptığı için farklı filozoflar gösterebilir.</p>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, portrait.philosophicalAffinities.length)} gap-4">
-              ${portrait.philosophicalAffinities.map(aff => {
-                const initials = aff.philosopherName.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-                return `
-                  <article class="p-5 rounded-2xl border flex flex-col justify-between gap-3.5" style="background: var(--bg); border-color: var(--border);">
-                    <div class="space-y-2.5">
-                      <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 shrink-0 flex items-center justify-center relative" style="border-color: var(--gold); background: var(--gold-soft);">
-                          <img src="${SOCRATEST_IMG}" alt="${escapeHtml(aff.philosopherName)} portre simgesi" class="w-full h-full object-cover opacity-25 absolute inset-0" />
-                          <span class="font-serif-display font-bold text-sm relative z-10" style="color: var(--ink);">${escapeHtml(initials)}</span>
-                        </div>
-                        <div>
-                          <h3 class="font-serif-display text-lg font-bold leading-tight" style="color: var(--ink);">${escapeHtml(aff.philosopherName)}</h3>
-                          <div class="text-[11px]" style="color: var(--ink-muted);">${escapeHtml(aff.tradition || aff.era)}</div>
-                        </div>
-                      </div>
-                      <div class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--olive-soft); color: var(--olive);">${escapeHtml(aff.affinityBandTr)}</div>
-                      <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(aff.briefSimilarityTr)}</p>
-                      ${aff.briefDifferenceTr ? `<p class="text-[11px] leading-relaxed italic" style="color: var(--ink-muted);">${escapeHtml(aff.briefDifferenceTr)}</p>` : ''}
-                    </div>
-                    <button type="button" data-philosopher-id="${escapeHtml(aff.philosopherId)}" class="open-philosopher-btn text-left text-xs font-semibold inline-flex items-center gap-1.5 pt-2 border-t hover:underline" style="border-color: var(--border); color: var(--terracotta);">
-                      <span>Benzerliklerimizi ve farklılıklarımızı keşfet</span>
-                      <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </article>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `
-        : `
-          <div class="marble-card rounded-3xl p-5 sm:p-6" id="philosophicalAffinitiesSection">
-            <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Düşünsel Yakınlıkların</div>
-            <p class="text-sm leading-relaxed" style="color: var(--ink-secondary);">Bu oturumda güvenilir bir filozof yakınlığı kuracak kadar doğrulanmış kişisel görüş birikmedi. Zorlama bir eşleştirme yapmak yerine bu bölümü bilinçli olarak sade bıraktık.</p>
-          </div>
-        `;
+      const transcriptHTML = buildTranscriptListMarkup({
+        transcript: state.transcript,
+        escapeHtml
+      });
 
-      const explorationHTML = (portrait.explorationQuestions && portrait.explorationQuestions.length > 0) ? `
-        <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="explorationEngineSection">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Keşfedilmeyi Bekleyen Düşüncelerin</div>
-              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Bu Diyalogdan Doğan Yeni Sorular</h2>
-            </div>
-            <label class="inline-flex items-center gap-2 text-xs cursor-pointer select-none px-3 py-1.5 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-              <input id="contextTransferOptInCheckbox" type="checkbox" ${state.contextTransferOptIn ? 'checked' : ''} class="socratest-checkbox" />
-              <span>Önceki diyalogdaki ilgili düşüncelerimi de kullan.</span>
-            </label>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, portrait.explorationQuestions.length)} gap-4">
-            ${portrait.explorationQuestions.map((q, idx) => `
-              <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
-                <div class="space-y-1.5">
-                  <div class="text-[10px] uppercase tracking-[0.16em] font-bold" style="color: var(--gold);">${escapeHtml(q.titleTr || q.originatingConcept)}</div>
-                  <p class="font-serif-display text-lg font-semibold leading-snug" style="color: var(--ink);">“${escapeHtml(q.questionText)}”</p>
-                  <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">${escapeHtml(q.rationaleTr)}</p>
-                </div>
-                <button type="button" data-explore-idx="${idx}" class="explore-question-launch-btn btn-ghost px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 self-start" style="border-color: var(--gold); color: var(--ink);">
-                  <span>${escapeHtml(q.actionLabelTr || 'Bu konuyu keşfet')}</span>
-                  <i data-lucide="arrow-right" class="w-3.5 h-3.5" style="color: var(--gold);"></i>
-                </button>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      ` : "";
+      const honestSpectrumBars = buildHonestSpectrumBarsMarkup({
+        axes: AXES,
+        vectors: state.vectors,
+        axisCoverage: portrait.axisCoverage,
+        getAxisProfile,
+        escapeHtml
+      });
 
-      const finalQuestionHTML = portrait.finalQuestion ? `
-        <div class="marble-card rounded-3xl p-6 sm:p-8 text-center space-y-4" id="socratesFinalQuestionSection" style="background: color-mix(in srgb, var(--gold-soft) 35%, var(--surface));">
-          <div class="text-[11px] uppercase tracking-[0.2em] font-semibold" style="color: var(--gold);">${escapeHtml(portrait.finalQuestion.headingTr)}</div>
-          <blockquote id="socratesFinalQuestionText" class="font-serif-display italic text-xl sm:text-2xl leading-relaxed max-w-2xl mx-auto" style="color: var(--ink);">
-            “${escapeHtml(state.hybridPortrait?.closingQuestion || portrait.finalQuestion.questionText)}”
-          </blockquote>
-          <p class="text-[11px] max-w-xl mx-auto" style="color: var(--ink-muted);">${escapeHtml(portrait.finalQuestion.disclaimerTr)}</p>
-          <div class="pt-1">
-            <button id="launchFinalQuestionBtn" type="button" class="btn-primary px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
-              <i data-lucide="compass" class="w-4 h-4"></i>
-              <span>${escapeHtml(portrait.finalQuestion.actionLabelTr)}</span>
-            </button>
-          </div>
-        </div>
-      ` : "";
+      const axiomPills = buildAxiomPillsMarkup({
+        axioms: state.axioms,
+        axiomSources: state.axiomSources,
+        axiomLabels: AXIOM_LABELS,
+        escapeHtml
+      });
 
-      const journeyHTML = journey.hasJourneyConnections ? `
-        <div class="marble-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center gap-2 text-xs" id="philosophicalJourneySection">
-          <span class="font-semibold uppercase tracking-wider text-[10px]" style="color: var(--gold);">Bu diyalogdan doğan keşifler:</span>
-          ${journey.ancestors.map(a => `<span class="px-2.5 py-1 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">${escapeHtml(a.topic)}</span><span style="color: var(--gold);">→</span>`).join("")}
-          <span class="px-2.5 py-1 rounded-full font-semibold" style="background: var(--olive-soft); color: var(--olive);">${escapeHtml(portrait.topic)}</span>
-          ${journey.children.map(c => `<span style="color: var(--gold);">→</span><span class="px-2.5 py-1 rounded-full border" style="background: var(--bg); border-color: var(--border); color: var(--ink);">${escapeHtml(c.topic)}</span>`).join("")}
-        </div>
-      ` : "";
+      const elenchusNote = buildElenchusNoteMarkup({
+        consReport,
+        tensionsDetected: state.tensionsDetected,
+        taxonomyMeta: TAXONOMY_META,
+        escapeHtml
+      });
+
+      const heroHTML = buildPortraitHeroMarkup({
+        portrait,
+        hybridPortrait: state.hybridPortrait,
+        isSynthesizingPortrait: state.isSynthesizingPortrait,
+        socratestImg: SOCRATEST_IMG,
+        followUpPilotReportHtml: state.followUpPilot ? renderFollowUpPilotResultReport() : "",
+        escapeHtml
+      });
+
+      const maieuticHTML = buildMaieuticSynthesisMarkup({
+        portrait,
+        hybridPortrait: state.hybridPortrait,
+        openEvidenceClaimId: state.openEvidenceClaimId,
+        openCorrectionClaimId: state.openCorrectionClaimId,
+        escapeHtml
+      });
+
+      const principlesAndTensionsHTML = buildPrinciplesAndTensionsMarkup({
+        portrait,
+        escapeHtml
+      });
+
+      const finalQuestionHTML = buildFinalQuestionMarkup({
+        portrait,
+        hybridPortrait: state.hybridPortrait,
+        escapeHtml
+      });
+
+      const affinityCardsHTML = buildPhilosophicalAffinitiesMarkup({
+        portrait,
+        socratestImg: SOCRATEST_IMG,
+        escapeHtml
+      });
+
+      const explorationHTML = buildExplorationQuestionsMarkup({
+        portrait,
+        contextTransferOptIn: state.contextTransferOptIn,
+        escapeHtml
+      });
+
+      const journeyHTML = buildJourneyLineageMarkup({
+        journey,
+        topic: portrait.topic,
+        escapeHtml
+      });
 
       const sprint06ContinuityHTML = s06Memory.renderResultContinuityBlock({
         currentDialogueId: state.dialogueId,
@@ -8004,156 +7036,52 @@
         currentConcepts: (portraitRes?.evidence?.observedConcepts || []).map(c => c.labelTr || c.key)
       });
 
-      const devInspectorHTML = state.devMode ? `
-        <div class="marble-card rounded-3xl p-5 sm:p-6 border-2" id="devPortraitEvidenceInspector" style="border-color: var(--gold);">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <div>
-              <div class="text-[10px] uppercase tracking-[0.18em] font-bold" style="color: var(--gold);">Geliştirici Modu · Portre Kanıt Denetçisi</div>
-              <div class="text-xs" style="color: var(--ink-muted);">Provenance: ${escapeHtml(portrait.generationProvenance.mode)} · Rev: ${portrait.reasoningRevision} · Doğrulama: ${portraitValidation.valid ? 'GEÇTİ' : 'HATA: ' + escapeHtml(portraitValidation.errors.join(', '))}</div>
-            </div>
-          </div>
-          <div class="space-y-2 text-[11px] font-mono">
-            ${(portrait.confirmedPositions || []).map(p => `
-              <div class="p-2.5 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
-                <div><strong>${escapeHtml(p.claimId)}</strong> | cat=${escapeHtml(p.epistemicCategory)} | attr=${escapeHtml(p.attribution)} | rev=${p.sourceRevision} | ev=[${escapeHtml((p.supportingStatementIds || []).join(', '))}]</div>
-                <div style="color: var(--ink-secondary);">${escapeHtml(p.textTr)}</div>
-              </div>
-            `).join("") || '<div style="color: var(--ink-muted);">Doğrulanmış kişisel konum kaydı yok.</div>'}
-          </div>
-        </div>
-      ` : "";
+      const knowledgeEnrichmentHTML = s07Knowledge.renderResultKnowledgeEnrichmentHTML(
+        portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({
+          statementId: `tr_${idx + 1}`,
+          text: t.rawText || t.chosenLabel || "",
+          confirmed: true,
+          status: "confirmed",
+          attribution: "user"
+        }))
+      );
+
+      const detailedAnalysisHTML = buildDetailedAnalysisMarkup({
+        detailedAnalysisExpanded: state.detailedAnalysisExpanded,
+        radarSvg: radarSVG,
+        honestSpectrumBarsHtml: honestSpectrumBars,
+        portrait,
+        consistency,
+        resultRevealDone: state.resultRevealDone,
+        axiomsCount: state.axioms.length,
+        consReport,
+        axiomPillsHtml: axiomPills,
+        elenchusNoteHtml: elenchusNote,
+        argumentMapHtml: argumentMapHTML,
+        corpusWorks: getRelevantCorpusWorks(),
+        transcriptHtml: transcriptHTML,
+        transcriptCount: state.transcript.length,
+        safeUrl,
+        escapeHtml
+      });
+
+      const devInspectorHTML = buildDevPortraitInspectorMarkup({
+        devMode: state.devMode,
+        portrait,
+        portraitValidation,
+        escapeHtml
+      });
 
       return `
         <section class="animate-stage space-y-6" id="philosophicalPortraitResult">
-          <!-- 1. Senin Felsefi Portren (Primary Result Hero) -->
-          <div class="marble-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-              <div class="w-24 h-24 rounded-full overflow-hidden border-2 shrink-0 shadow-md" style="border-color: var(--gold); width: 6rem; height: 6rem; overflow: hidden;">
-                <img src="${SOCRATEST_IMG}" alt="Socrates" class="w-full h-full object-cover" style="width: 100%; height: 100%; object-fit: cover;" />
-              </div>
-              <div class="text-center sm:text-left flex-1 space-y-2.5">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold" style="background: var(--gold-soft); color: var(--gold);">
-                  <span>Senin Felsefi Portren</span>
-                  <span>·</span>
-                  <span>${escapeHtml(portrait.topic)}</span>
-                </div>
-                <h1 id="portraitMainTitle" class="font-serif-display text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--ink);">
-                  ${escapeHtml(state.hybridPortrait?.portraitTitle || portrait.portraitTitle)}
-                </h1>
-                <div class="inline-flex items-center gap-1.5 text-[11px] font-medium" style="color: var(--ink-muted);">
-                  <span id="portraitSourceBadge">${state.hybridPortrait ? "SADE kanıtları · Gemini özgün sentezi" : (state.isSynthesizingPortrait ? "SADE kanıtları · Özgün sentez hazırlanıyor..." : "SADE yerel kanıt sentezi")}</span>
-                </div>
-                ${state.followUpPilot ? renderFollowUpPilotResultReport() : ""}
-                <p id="portraitMainSummary" class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">
-                  ${escapeHtml(state.hybridPortrait?.portraitSummary || portrait.portraitSummary)}
-                </p>
-                ${portrait.uncertaintyWarnings && portrait.uncertaintyWarnings.length ? `
-                  <div class="p-3 rounded-2xl border text-xs leading-relaxed text-left" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-muted);">
-                    ${portrait.uncertaintyWarnings.map(w => `<div>• ${escapeHtml(w.messageTr)}</div>`).join("")}
-                  </div>
-                ` : ''}
-                <p class="text-[11px] italic pt-1" style="color: var(--ink-muted);">${escapeHtml(portrait.disagreementNoticeTr)}</p>
-              </div>
-            </div>
-          </div>
-
-          <div id="arenaQuickEntryCard" class="marble-card rounded-3xl p-4 sm:p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background: var(--surface); border-color: var(--border-strong);">
-            <div class="space-y-1">
-              <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--terracotta);">FİLOZOFLAR ARENASI · 3 TURLUK SINAŞMA</div>
-              <h3 class="font-serif-display text-lg font-bold" style="color: var(--ink);">Görüşünü bir filozofla sına.</h3>
-              <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">Dört farklı gelenekten filozofun açılış itirazını oku, birini seç ve üç turda karşı argümanını savun.</p>
-            </div>
-            <button type="button" id="jumpToArenaBtn" class="btn-primary rounded-full px-4 py-2 text-xs font-semibold shrink-0 self-start sm:self-center">
-              Arenaya Git →
-            </button>
-          </div>
-
-          ${state.adaptiveDeepeningOffer?.shouldOffer ? `
-            <div id="adaptiveDeepeningCard" class="marble-card rounded-3xl p-5 sm:p-6 border space-y-3" style="background: color-mix(in srgb, var(--gold-soft) 24%, var(--surface)); border-color: var(--gold);">
-              <div class="flex items-start justify-between gap-4 flex-wrap">
-                <div class="space-y-1.5 flex-1 min-w-[220px]">
-                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">SADE · ADAPTİF DERİNLEŞME (+1 TUR)</div>
-                  <h3 class="font-serif-display text-lg sm:text-xl font-bold" style="color: var(--ink);">${escapeHtml(state.adaptiveDeepeningOffer.invitationTitleTr)}</h3>
-                  <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(state.adaptiveDeepeningOffer.invitationBodyTr)}</p>
-                </div>
-                <button type="button" id="adaptiveDeepeningBtn" class="btn-primary rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold shrink-0 self-center">
-                  ${escapeHtml(state.adaptiveDeepeningOffer.buttonLabelTr)}
-                </button>
-              </div>
-            </div>
-          ` : ""}
-
-          <!-- 2. Diyalogda Kendin Hakkında Ne Keşfettin? (Maieutic Synthesis + User Voice) -->
-          <div class="marble-card rounded-3xl p-6 sm:p-7 space-y-4" id="maieuticSynthesisSection">
-            <div>
-              <div class="text-[11px] uppercase tracking-[0.18em] font-semibold mb-1" style="color: var(--gold);">Diyalogda Kendin Hakkında Ne Keşfettin?</div>
-              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold" style="color: var(--ink);">Düşüncelerinin Diyalog Boyunca Gelişimi</h2>
-            </div>
-            <p id="maieuticNarrativeText" class="text-sm sm:text-base leading-relaxed" style="color: var(--ink-secondary);">${escapeHtml(state.hybridPortrait?.maieuticSynthesis || portrait.maieuticNarrativeTr)}</p>
-
-            ${portrait.philosophicalStrengths && portrait.philosophicalStrengths.length ? `
-              <div class="pt-2 space-y-2">
-                <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--olive);">Gözlemlenen Sorgulama Biçimleri</div>
-                <ul class="space-y-1.5 text-sm" style="color: var(--ink-secondary);">
-                  ${portrait.philosophicalStrengths.map(s => `<li class="flex items-start gap-2"><span style="color: var(--olive);">◆</span><span>${escapeHtml(s.textTr)}</span></li>`).join("")}
-                </ul>
-              </div>
-            ` : ''}
-
-            ${portrait.confirmedPositions && portrait.confirmedPositions.length ? `
-              <div class="pt-3 space-y-3" id="confirmedPositionsVoiceSection">
-                <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--gold);">Düşüncelerinin Dayanakları (Kendi İfadelerin)</div>
-                ${portrait.confirmedPositions.slice(0, 5).map(renderClaimWithVoice).join("")}
-              </div>
-            ` : ''}
-          </div>
-
-          <!-- 3. İlkeler, Gerilimler ve Açık Meseleler (Only when evidence exists) -->
-          ${(portrait.reasoningPrinciples.length || portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length) ? `
-            <div id="principlesAndTensionsGrid" class="grid grid-cols-1 ${(portrait.reasoningPrinciples.length && (portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length)) ? 'md:grid-cols-2' : ''} gap-5">
-              ${portrait.reasoningPrinciples.length ? `
-                <div class="marble-card rounded-3xl p-5 sm:p-6 space-y-3">
-                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--gold);">Düşüncelerini Hangi İlkeler Yönlendiriyor?</div>
-                  <div class="space-y-2.5">
-                    ${portrait.reasoningPrinciples.map(p => `
-                      <div class="p-3.5 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="background: var(--bg); border-color: var(--border); color: var(--ink-secondary);">
-                        ${escapeHtml(p.textTr)}
-                      </div>
-                    `).join("")}
-                  </div>
-                </div>
-              ` : ''}
-
-              ${(portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length) ? `
-                <div class="marble-card rounded-3xl p-5 sm:p-6 space-y-3">
-                  <div class="text-[11px] uppercase tracking-[0.16em] font-semibold" style="color: var(--terracotta);">Düşünsel Gerilimlerin ve Açık Meselelerin</div>
-                  <div class="space-y-2.5">
-                    ${portrait.philosophicalTensions.map(t => `
-                      <div class="p-3.5 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="background: var(--bg); border-color: ${t.isFormalContradiction ? 'var(--terracotta)' : 'var(--border)'}; color: var(--ink-secondary);">
-                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: ${t.isFormalContradiction ? 'var(--terracotta)' : 'var(--gold)'};">${t.isFormalContradiction ? 'Doğrulanmış Biçimsel Çelişki' : 'Değer Gerilimi / Açık Soru (Hata Değil)'}</div>
-                        ${escapeHtml(t.textTr)}
-                      </div>
-                    `).join("")}
-                    ${portrait.hypotheticalInterpretations.map(h => `
-                      <div class="p-3.5 rounded-2xl border border-dashed text-xs leading-relaxed" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-muted);">
-                        <div class="text-[10px] uppercase tracking-wider font-bold mb-1" style="color: var(--ink-muted);">Varsayımsal İfade (Kişisel İnanç Olarak Kaydedilmedi)</div>
-                        ${escapeHtml(h.textTr)}
-                      </div>
-                    `).join("")}
-                  </div>
-                </div>
-              ` : ''}
-            </div>
-          ` : ''}
-
-          <!-- 4. Sokrates'in Sana Bıraktığı Son Soru (Primary Open Question & Next Action) -->
+          ${heroHTML}
+          ${buildArenaQuickEntryMarkup()}
+          ${buildAdaptiveDeepeningCardMarkup({ adaptiveDeepeningOffer: state.adaptiveDeepeningOffer, escapeHtml })}
+          ${maieuticHTML}
+          ${principlesAndTensionsHTML}
           ${finalQuestionHTML}
-
-          <!-- 5. Filozoflarla Karşılaştırma: Kaynaklı Karşılaştırma & Düşünsel Yakınlıklar -->
-          ${s07Knowledge.renderResultKnowledgeEnrichmentHTML(portraitRes?.evidence?.confirmedUserStatements || (state.transcript || []).map((t, idx) => ({ statementId: `tr_${idx + 1}`, text: t.rawText || t.chosenLabel || "", confirmed: true, status: "confirmed", attribution: "user" })))}
+          ${knowledgeEnrichmentHTML}
           ${affinityCardsHTML}
-
-          <!-- 6. Keşfedilmeyi Bekleyen Düşüncelerin, Yolculuk ve Akıl Yürütme Profili -->
           ${explorationHTML}
           ${journeyHTML}
           ${sprint06ContinuityHTML}
@@ -8432,136 +7360,9 @@
               </div>
 
 
-          <!-- 7. Ayrıntılı Düşünce Analizi (Collapsed by Default, §20) -->
-          <div class="marble-card rounded-3xl overflow-hidden" id="detailedAnalysisContainer">
-            <button id="toggleDetailedAnalysisBtn" type="button" aria-expanded="${state.detailedAnalysisExpanded ? 'true' : 'false'}" class="w-full px-6 py-5 flex items-center justify-between gap-4 text-left transition-colors hover:opacity-90">
-              <div>
-                <h2 class="font-serif-display text-xl sm:text-2xl font-bold" style="color: var(--ink);">Ayrıntılı Düşünce Analizi</h2>
-                <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Felsefi eksenler, düşünce haritası ve akıl yürütme ayrıntıları.</p>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-semibold border shrink-0" style="background: var(--bg); border-color: var(--border-strong); color: var(--ink-secondary);">
-                ${state.detailedAnalysisExpanded ? 'Gizle' : 'İncele'}
-              </span>
-            </button>
-
-            <div id="detailedAnalysisBody" class="${state.detailedAnalysisExpanded ? '' : 'hidden'} px-5 sm:px-6 pb-6 pt-2 space-y-5 border-t" style="border-color: var(--border);">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3">
-                <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
-                  <div class="flex items-center justify-between mb-2">
-                    <h3 class="font-serif-display text-xl font-bold">6 Eksenli Düşünce Pusulası</h3>
-                    <i data-lucide="compass" class="w-4 h-4" style="color: var(--gold);"></i>
-                  </div>
-                  ${radarSVG}
-                  <div class="space-y-3 mt-3">
-                    ${honestSpectrumBars}
-                  </div>
-                  ${portrait.axisCoverage && portrait.axisCoverage.unexploredNoticeTr ? `<p class="text-[11px] mt-3 italic" style="color: var(--ink-muted);">${escapeHtml(portrait.axisCoverage.unexploredNoticeTr)}</p>` : ''}
-                </div>
-
-                <div class="p-5 rounded-2xl border flex flex-col justify-between gap-4" style="background: var(--bg); border-color: var(--border);">
-                  <div>
-                    <div class="flex items-center justify-between mb-3">
-                      <h3 class="font-serif-display text-xl font-bold">Eksen Eğilimleri (Sistem Yorumu) &amp; Sezgisel Tutarlılık</h3>
-                      <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--terracotta);"></i>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3 mb-4 p-3 rounded-2xl border" style="background: var(--surface); border-color: var(--border);">
-                      <div>
-                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Sezgisel Tutarlılık</div>
-                        <div id="consistencyCounterValue" data-target="${consistency}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--olive);">%${state.resultRevealDone ? consistency : 0}</div>
-                        <div class="text-[10px]" style="color: var(--ink-muted);">Kapsam: ${portrait.axisCoverage ? portrait.axisCoverage.exploredCount : 0}/6 eksen</div>
-                      </div>
-                      <div>
-                        <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Kayıtlı Aksiyom</div>
-                        <div id="axiomCounterValue" data-target="${state.axioms.length}" class="stat-counter-value font-serif-display text-2xl font-bold" style="color: var(--ink);">${state.resultRevealDone ? state.axioms.length : 0}</div>
-                        <div class="text-[10px]" style="color: var(--ink-muted);">Doğrulanmış çelişki: ${consReport.formalContradictionCount}</div>
-                      </div>
-                    </div>
-                    <div class="space-y-2 mb-4">
-                      ${axiomPills || '<p class="text-xs" style="color: var(--ink-muted);">Aksiyom kaydı bulunamadı.</p>'}
-                    </div>
-                    <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="background: var(--gold-soft); border-color: var(--border); color: var(--ink);">
-                      <div class="font-semibold uppercase tracking-wider text-[10px] mb-1" style="color: var(--gold);">Elenchus Değerlendirmesi</div>
-                      ${elenchusNote}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              ${argumentMapHTML}
-
-              <!-- Birincil Felsefi Kaynaklar -->
-              <div class="p-5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
-                <h3 class="font-serif-display text-xl font-bold flex items-center gap-2 mb-3">
-                  <i data-lucide="library" class="w-4 h-4" style="color: var(--gold);"></i>
-                  <span>Duruşunla Örtüşen Birincil Eserler</span>
-                </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  ${getRelevantCorpusWorks().map(w => `
-                    <div class="p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5" style="background: var(--surface); border-color: var(--border);">
-                      <div>
-                        <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--gold);">${w.author} · ${w.era}</div>
-                        <div class="font-serif-display text-base font-bold leading-snug mb-1.5" style="color: var(--ink);">${w.work}</div>
-                        <p class="text-[11px] leading-relaxed" style="color: var(--ink-muted);">${w.note}</p>
-                      </div>
-                      ${w.url ? `<a href="${safeUrl(w.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-1" style="color: var(--terracotta);"><span>${w.sourceLabel || 'Kaynağı Oku'}</span></a>` : ''}
-                    </div>
-                  `).join("")}
-                </div>
-              </div>
-
-              <details class="p-4 rounded-2xl border group" style="background: var(--bg); border-color: var(--border);">
-                <summary class="cursor-pointer list-none flex items-center justify-between font-serif-display text-lg font-bold select-none">
-                  <span class="flex items-center gap-2">
-                    <i data-lucide="book-open" class="w-4 h-4" style="color: var(--gold);"></i>
-                    <span>Diyalog Dökümü (${state.transcript.length} Aşama)</span>
-                  </span>
-                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180" style="color: var(--ink-muted);"></i>
-                </summary>
-                <div class="mt-4 space-y-3">
-                  ${transcriptHTML}
-                </div>
-              </details>
-            </div>
-          </div>
-
+          ${detailedAnalysisHTML}
           ${devInspectorHTML}
-
-          <!-- 8. Arşiv ve Gezinme Eylemleri -->
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button id="newRandomBtn" type="button" class="btn-primary px-6 py-3 rounded-full text-sm font-semibold flex items-center gap-2">
-              <i data-lucide="shuffle" class="w-4 h-4"></i>
-              <span>Yeni Rastgele Diyalog</span>
-            </button>
-            <button id="resultManualToggleBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-semibold flex items-center gap-2" style="border-color: var(--gold); color: var(--ink);">
-              <i data-lucide="feather" class="w-4 h-4" style="color: var(--gold);"></i>
-              <span>Kendi Konunu / Sorunu Sor</span>
-            </button>
-            <button id="copyResultBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2">
-              <i data-lucide="copy" class="w-4 h-4"></i>
-              <span>Portreyi Kopyala</span>
-            </button>
-            <button id="backHomeBtn" type="button" class="btn-ghost px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2">
-              <i data-lucide="home" class="w-4 h-4"></i>
-              <span>Ana Sayfa</span>
-            </button>
-          </div>
-
-          <div id="resultManualPanel" class="hidden marble-card rounded-2xl p-5 sm:p-6 text-left animate-stage">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <span class="text-xs uppercase tracking-[0.16em] font-semibold flex items-center gap-1.5" style="color: var(--terracotta);">
-                <i data-lucide="feather" class="w-3.5 h-3.5"></i>
-                <span>Socrates'e Yeni Konu veya Soru Ver</span>
-              </span>
-              <span id="resultManualCharCount" class="text-[11px]" style="color: var(--ink-muted);">0 / 260</span>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <textarea id="resultManualInput" rows="2" maxlength="260" placeholder="Örn: Yapay zekâ bilinç kazanırsa hakları olmalı mı? veya 'Yalnızlık ve başarı'..." class="flex-1 rounded-xl border px-3.5 py-2.5 text-sm resize-none focus:outline-none" style="background: var(--bg); border-color: var(--border); color: var(--ink);"></textarea>
-              <button id="resultManualStartBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
-                <span>Başlat</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
+          ${buildResultActionsMarkup()}
         </section>
       `;
     }

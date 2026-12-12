@@ -13,7 +13,11 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const INDEX_HTML = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const INDEX_HTML = [
+  fs.readFileSync(path.join(ROOT, "index.html"), "utf8"),
+  fs.readFileSync(path.join(ROOT, "src/ui/welcome-view.js"), "utf8"),
+  fs.readFileSync(path.join(ROOT, "src/ui/dialogue-view.js"), "utf8")
+].join("\n");
 const S06_UI_JS = fs.readFileSync(path.join(ROOT, "src/adapters/sprint06-ui-controller.js"), "utf8");
 
 test("P0-1.1: applySadeStrategyToDialogueNode atomik olarak soru, şık, etiket ve yardımcı bağlamı birlikte günceller (yerel, hibrit, yedek)", () => {

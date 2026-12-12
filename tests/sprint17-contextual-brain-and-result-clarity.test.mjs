@@ -219,6 +219,7 @@ test("S17-5: Sonuç ekranı üst akışı sadeleşir ve iki filozof karşılaşt
   const fs = await import("node:fs");
   const s07Src = fs.readFileSync(path.join(repoRoot, "src/adapters/sprint07-ui-controller.js"), "utf8");
   const indexSrc = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const resultSectionsSrc = fs.readFileSync(path.join(repoRoot, "src/ui/result-sections.js"), "utf8");
   assert.ok(s07Src.includes('id="s07ComparisonMethodNote"'), "Kaynaklı karşılaştırma fark notu mevcut olmalı");
-  assert.ok(indexSrc.includes('id="affinityComparisonMethodNote"'), "Düşünsel yakınlık fark notu mevcut olmalı");
+  assert.ok((indexSrc + "\n" + resultSectionsSrc).includes('id="affinityComparisonMethodNote"'), "Düşünsel yakınlık fark notu mevcut olmalı");
 });

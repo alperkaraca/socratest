@@ -301,9 +301,10 @@ test("8. functions/api/socratest.js sadeStrategy yönergesini ve index.html canl
   assert.ok(apiSrc.includes("KRİTİK SADE STRATEJİ KURALI"), "Worker promptu SADE sorusunu koruma kuralını içermeli");
 
   const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  const dialogueViewSrc = fs.readFileSync(path.join(REPO_ROOT, "src/ui/dialogue-view.js"), "utf8");
   assert.ok(htmlSrc.includes("resolveLiveStrategyForNextTurn"), "index.html canlı strateji çözümleyiciyi içermeli");
   assert.ok(htmlSrc.includes("finalizeNextDialogueNode"), "index.html nihai düğüm uygulayıcıyı içermeli");
-  assert.ok(htmlSrc.includes("data-fuzzy-draft-card"), "index.html bulanık taslak kartını içermeli");
+  assert.ok((htmlSrc + "\n" + dialogueViewSrc).includes("data-fuzzy-draft-card"), "diyalog sunumu bulanık taslak kartını içermeli");
   assert.ok(htmlSrc.includes("data-lab-snapshot-compare"), "index.html anlık karşılaştırma kartını içermeli");
   assert.ok(htmlSrc.includes("data-lab-mamdani-card"), "index.html ayrılmış Mamdani kartını içermeli");
   assert.ok(htmlSrc.includes("data-lab-import-preview"), "index.html açık aktarım önizlemesini içermeli");

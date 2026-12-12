@@ -740,3 +740,58 @@ export {
   buildReasoningDrawerMarkup,
   bindReasoningDrawerActions
 } from "../ui/reasoning-drawer.js";
+
+export {
+  buildWelcomeViewMarkup
+} from "../ui/welcome-view.js";
+
+export {
+  buildFollowUpFeedbackMarkup,
+  buildDialogueReasoningProfileMarkup
+} from "../ui/dialogue-profile.js";
+
+export {
+  formatGuidedPreferenceMemoryStatus,
+  buildGuidedPreferenceMemoryMarkup,
+  updateGuidedPreferenceMemoryDom,
+  bindGuidedPreferenceMemoryControls,
+  buildGuidedFollowUpControlsMarkup,
+  applyGuidedFollowUpPreferenceSelection
+} from "../ui/guided-dialogue-controls.js";
+
+export {
+  buildDialogueStepperMarkup,
+  buildDialogueLoadingMarkup,
+  buildDialogueReflectionMarkup,
+  buildOmegaDraftReviewMarkup,
+  buildDialogueViewMarkup
+} from "../ui/dialogue-view.js";
+
+export {
+  buildAuditableRelations,
+  buildRelationsInspectorMarkup,
+  buildArgumentMapMarkup,
+  buildTranscriptListMarkup
+} from "../ui/result-argument-map.js";
+
+export {
+  buildPortraitHeroMarkup,
+  buildArenaQuickEntryMarkup,
+  buildAdaptiveDeepeningCardMarkup,
+  buildClaimWithVoiceMarkup,
+  buildMaieuticSynthesisMarkup,
+  buildPrinciplesAndTensionsMarkup,
+  buildFinalQuestionMarkup
+} from "../ui/result-portrait.js";
+
+export {
+  buildPhilosophicalAffinitiesMarkup,
+  buildExplorationQuestionsMarkup,
+  buildJourneyLineageMarkup,
+  buildDevPortraitInspectorMarkup,
+  buildHonestSpectrumBarsMarkup,
+  buildAxiomPillsMarkup,
+  buildElenchusNoteMarkup,
+  buildDetailedAnalysisMarkup,
+  buildResultActionsMarkup
+} from "../ui/result-sections.js";

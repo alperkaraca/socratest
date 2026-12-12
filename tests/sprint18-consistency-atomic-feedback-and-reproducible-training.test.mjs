@@ -236,8 +236,9 @@ test("S18-6: Tekrarlanabilir brain:train aynı tekil sinyallerle iki kez çalı�
 
 test("S18-7: Oy gönderimi başarısız olduğunda ekran yeniden çizilse bile 'Sunucuya iletilemedi' durumu korunur", () => {
   const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  const dialogueProfileSrc = fs.readFileSync(path.join(REPO_ROOT, "src/ui/dialogue-profile.js"), "utf8");
   assert.ok(
-    htmlSrc.includes("node.followUpSyncStatus") && htmlSrc.includes('syncStatus === "failed"'),
+    (htmlSrc + "\n" + dialogueProfileSrc).includes("node.followUpSyncStatus") && (htmlSrc + "\n" + dialogueProfileSrc).includes('syncStatus === "failed"'),
     "renderFollowUpFeedback kalıcı node.followUpSyncStatus durumunu okumalı"
   );
   assert.ok(

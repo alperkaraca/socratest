@@ -58,13 +58,13 @@ test("S17.1-2: sanitizeAnswerAnalysisEffects & Axioms drop <6 noise deltas, cap 
 });
 
 test("S17.1-3: Principles/Tensions grid spans full width when only tensions exist and uses 2 columns when both exist", () => {
-  const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  const portraitUiSrc = fs.readFileSync(path.join(REPO_ROOT, "src/ui/result-portrait.js"), "utf8");
   assert.ok(
-    htmlSrc.includes('id="principlesAndTensionsGrid"'),
+    portraitUiSrc.includes('id="principlesAndTensionsGrid"'),
     "principlesAndTensionsGrid kimliği tanımlı olmalı"
   );
   assert.ok(
-    htmlSrc.includes("(portrait.reasoningPrinciples.length && (portrait.philosophicalTensions.length || portrait.hypotheticalInterpretations.length)) ? 'md:grid-cols-2' : ''"),
+    portraitUiSrc.includes('(principles.length && (tensions.length || hypotheticals.length)) ? "md:grid-cols-2" : ""'),
     "Tek kart kaldığında md:grid-cols-2 kaldırılıp tam genişlik kullanılmalı"
   );
 });
@@ -92,12 +92,14 @@ test("S17.1-5: Journey copy stays coherent when related memories exist and check
   );
 
   const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  const resultSectionsSrc = fs.readFileSync(path.join(REPO_ROOT, "src/ui/result-sections.js"), "utf8");
   const cssSrc = fs.existsSync(path.join(REPO_ROOT, "styles/socratest.css"))
     ? fs.readFileSync(path.join(REPO_ROOT, "styles/socratest.css"), "utf8")
     : "";
   assert.ok((htmlSrc + "\n" + cssSrc).includes(".socratest-checkbox"), "Koyu tema uyumlu checkbox CSS kuralı tanımlı olmalı");
   assert.ok(
-    htmlSrc.includes('id="contextTransferOptInCheckbox"') && htmlSrc.includes('class="socratest-checkbox"'),
+    (htmlSrc + "\n" + resultSectionsSrc).includes('id="contextTransferOptInCheckbox"') &&
+      (htmlSrc + "\n" + resultSectionsSrc).includes('class="socratest-checkbox"'),
     "contextTransferOptInCheckbox özel koyu tema sınıfını kullanmalı"
   );
 });
