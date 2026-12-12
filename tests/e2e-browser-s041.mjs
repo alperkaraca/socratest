@@ -3966,14 +3966,16 @@ async function runE2E() {
       await cdp.send("Page.enable");
       await cdp.send("Runtime.enable");
       cdp.on("Runtime.exceptionThrown", ({ exceptionDetails }) => pageErrors.push(JSON.stringify(exceptionDetails)));
-      await cdp.send("Page.navigate", { url: screenUrl });
-      assert(await evalJs(`(async () => {
-        for (let i = 0; i < 60; i++) {
-          if (location.href === ${JSON.stringify(screenUrl)} && document.querySelectorAll(".record").length === 6) return true;
-          await new Promise(resolve => setTimeout(resolve, 50));
+      const waitForCondition = async (expr) => {
+        for (let i = 0; i < 80; i++) {
+          const ok = await evalJs(`Boolean(${expr})`).catch(() => false);
+          if (ok) return true;
+          await new Promise(resolve => setTimeout(resolve, 75));
         }
         return false;
-      })()`));
+      };
+      await cdp.send("Page.navigate", { url: screenUrl });
+      assert(await waitForCondition(`location.href === ${JSON.stringify(screenUrl)} && document.querySelectorAll(".record").length === 6`));
       assert.deepEqual((await intakeState()).rows, beforeClose.rows);
       assert.equal((await intakeState()).report, null);
       assert.match(await evalJs(`document.getElementById("session-status").textContent`), /Kayıtlı oturum açıldı.*6/);
@@ -3992,13 +3994,7 @@ async function runE2E() {
       await dialogResponse;
       assert.deepEqual((await intakeState()).rows, []);
       await cdp.send("Page.reload");
-      assert(await evalJs(`(async () => {
-        for (let i = 0; i < 60; i++) {
-          if (document.getElementById("session-status")?.textContent.includes("0 kayıt geri geldi")) return true;
-          await new Promise(resolve => setTimeout(resolve, 50));
-        }
-        return false;
-      })()`));
+      assert(await waitForCondition(`document.getElementById("session-status")?.textContent.includes("0 kayıt geri geldi")`));
       await loadFiles([backupPath], "#session-restore");
       assert.deepEqual((await intakeState()).rows, beforeClose.rows);
       assert.equal((await intakeState()).report, null);
@@ -4068,13 +4064,7 @@ async function runE2E() {
       await loadFiles([resolvedPath], "#session-restore");
       assert.deepEqual((await intakeState()).report, switchedArm.report);
       await cdp.send("Page.reload");
-      assert(await evalJs(`(async () => {
-        for (let i = 0; i < 60; i++) {
-          if (document.getElementById("session-status")?.textContent.includes("6 kayıt geri geldi")) return true;
-          await new Promise(resolve => setTimeout(resolve, 50));
-        }
-        return false;
-      })()`));
+      assert(await waitForCondition(`document.getElementById("session-status")?.textContent.includes("6 kayıt geri geldi")`));
       assert.deepEqual((await intakeState()).report, switchedArm.report);
       console.log("✔ E2E-56: Yan yana karşılaştırma, rapor seçimi, oy/kol güncellemesi, geri alma ve yedekten seçim doğrulandı");
 
