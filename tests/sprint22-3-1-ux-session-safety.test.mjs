@@ -23,6 +23,10 @@ import * as browserEngine from "../src/adapters/browser-engine.js";
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const INDEX_HTML = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+const STYLES_CSS = fs.existsSync(path.join(REPO_ROOT, "styles/socratest.css"))
+  ? fs.readFileSync(path.join(REPO_ROOT, "styles/socratest.css"), "utf8")
+  : "";
+const INDEX_AND_STYLES = INDEX_HTML + "\n" + STYLES_CSS;
 
 function createMemoryStorage({ throwOnSet = false, corruptOnRead = false } = {}) {
   const store = new Map();
@@ -310,11 +314,11 @@ test("11. Corrupt, tampered, legacy-schema, secret-bearing, or expired checkpoin
 
 test("12. Sticky navbar root-cause fix: overflow-x: clip on html/body, sticky header (not fixed), scroll shadow", () => {
   assert.equal(INDEX_HTML.includes("overflow-x-hidden"), false, "body must not use overflow-x-hidden which breaks position: sticky");
-  assert.equal(/html,\s*body\s*\{[^}]*overflow-x:\s*hidden/.test(INDEX_HTML), false, "html, body must not use overflow-x: hidden");
-  assert.ok(INDEX_HTML.includes("overflow-x: clip;"), "CSS must use overflow-x: clip");
+  assert.equal(/html,\s*body\s*\{[^}]*overflow-x:\s*hidden/.test(INDEX_AND_STYLES), false, "html, body must not use overflow-x: hidden");
+  assert.ok(INDEX_AND_STYLES.includes("overflow-x: clip;"), "CSS must use overflow-x: clip");
   assert.ok(INDEX_HTML.includes("overflow-x-clip"), "body class must use overflow-x-clip");
   assert.ok(INDEX_HTML.includes('id="siteHeader" class="site-header sticky top-0 z-30'), "header must remain position: sticky top-0 z-30");
-  assert.ok(INDEX_HTML.includes("header.site-header.is-scrolled"), "sticky header must define subtle scroll shadow");
+  assert.ok(INDEX_AND_STYLES.includes("header.site-header.is-scrolled"), "sticky header must define subtle scroll shadow");
 });
 
 test("13. Single-row desktop navbar and preserved mobile menu (<640px)", () => {

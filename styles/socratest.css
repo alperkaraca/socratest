@@ -1,0 +1,345 @@
+/* SocraTest — Extracted Frontend Stylesheet (Phase 1 Modularization) */
+:root {
+  --bg: #F6F1E7;
+  --bg-accent: #EDE4D3;
+  --surface: #FCF9F2;
+  --surface-hover: #F5EFE2;
+  --border: #E2D7C3;
+  --border-strong: #CBBBA0;
+  --ink: #1F1C18;
+  --ink-secondary: #5B5246;
+  --ink-muted: #847868;
+  --terracotta: #B64F31;
+  --terracotta-hover: #9B3F25;
+  --terracotta-soft: rgba(182, 79, 49, 0.10);
+  --gold: #A9823E;
+  --gold-soft: rgba(169, 130, 62, 0.13);
+  --olive: #4B634E;
+  --olive-soft: rgba(75, 99, 78, 0.12);
+  --shadow-sm: 0 2px 10px rgba(31, 28, 24, 0.04);
+  --shadow-md: 0 12px 34px rgba(31, 28, 24, 0.07);
+  --shadow-lg: 0 22px 54px rgba(31, 28, 24, 0.10);
+}
+
+html.dark {
+  --bg: #151311;
+  --bg-accent: #1E1B17;
+  --surface: #1D1A16;
+  --surface-hover: #26221C;
+  --border: #312B23;
+  --border-strong: #4A4135;
+  --ink: #F2ECE0;
+  --ink-secondary: #C5BAA8;
+  --ink-muted: #8E8271;
+  --terracotta: #D96B4B;
+  --terracotta-hover: #E57D5E;
+  --terracotta-soft: rgba(217, 107, 75, 0.15);
+  --gold: #CCA35A;
+  --gold-soft: rgba(204, 163, 90, 0.16);
+  --olive: #7AA07E;
+  --olive-soft: rgba(122, 160, 126, 0.16);
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: clip;
+  transition: background-color 0.35s ease, color 0.35s ease;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-accent), transparent 70%),
+    radial-gradient(circle at 90% 85%, var(--gold-soft), transparent 45%);
+}
+
+.font-serif-display {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+.marble-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.choice-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease,
+              background-color 0.24s ease,
+              box-shadow 0.24s ease;
+}
+
+.choice-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--terracotta);
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.choice-card:active {
+  transform: translateY(0px) scale(0.995);
+}
+
+.choice-card:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--terracotta);
+  color: #FCF9F2;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.2s ease,
+              box-shadow 0.2s ease;
+  box-shadow: 0 8px 22px rgba(182, 79, 49, 0.24);
+}
+
+.btn-primary:hover {
+  background: var(--terracotta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(182, 79, 49, 0.32);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+[data-guided-preference][aria-pressed="true"] {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-stage {
+  animation: fadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.orbital-ring {
+  animation: slowSpin 42s linear infinite;
+}
+
+@keyframes pulseGentle {
+  0%, 100% { opacity: 0.45; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+.thinking-pulse {
+  animation: pulseGentle 1.8s ease-in-out infinite;
+}
+
+.stat-counter-value {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes bustGlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes chipReveal {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.philosopher-preloader {
+  position: relative;
+  overflow: hidden;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+  background: color-mix(in srgb, var(--gold-soft) 60%, transparent);
+  display: flex;
+  align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.philosopher-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding-right: 14px;
+  animation: bustGlide 2.8s linear infinite;
+  will-change: transform;
+}
+
+.philosopher-bust-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, transparent);
+  background: color-mix(in srgb, var(--surface) 82%, var(--gold-soft));
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.philosopher-bust-badge.accent {
+  color: var(--terracotta);
+  border-color: color-mix(in srgb, var(--terracotta) 36%, transparent);
+  background: color-mix(in srgb, var(--surface) 82%, var(--terracotta-soft));
+}
+
+.philosopher-chip-reveal {
+  opacity: 0;
+  animation: chipReveal 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .philosopher-marquee-track {
+    animation: none;
+  }
+  .philosopher-chip-reveal {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+.greek-badge {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid rgba(169, 130, 62, 0.28);
+}
+
+.choice-card:hover .greek-badge {
+  background: var(--terracotta);
+  color: #FCF9F2;
+  border-color: var(--terracotta);
+}
+
+.drawer-backdrop {
+  background: rgba(20, 17, 14, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.meander-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--terracotta), var(--gold), transparent);
+  opacity: 0.45;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+  html, body { overflow-x: clip; max-width: 100%; }
+
+header.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+header.site-header.is-scrolled {
+  box-shadow: 0 6px 22px -12px rgba(24, 18, 12, 0.26);
+}
+html.dark header.site-header.is-scrolled {
+  box-shadow: 0 8px 26px -12px rgba(0, 0, 0, 0.62);
+}
+
+.site-header-inner:has(#openConceptLabBtn:not(.hidden)) {
+  max-width: 82rem;
+}
+
+@media (min-width: 640px) and (max-height: 740px) {
+  #appMain:has(.welcome-hero) { padding-top: 1rem; }
+  #appMain .welcome-hero { padding-top: 0; }
+  .welcome-hero .welcome-portrait { width: 6rem; height: 6rem; margin-bottom: 1.25rem; }
+  .welcome-hero h1 { font-size: clamp(2rem, min(6.5vh, 5vw), 3.25rem); }
+  .welcome-hero .welcome-intro { margin-bottom: 1.25rem; }
+  .welcome-hero .welcome-modes { margin-bottom: 1rem; }
+}
+
+[data-follow-up-rating][aria-pressed="true"] {
+  background: var(--gold-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.socratest-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.socratest-checkbox:checked {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.socratest-checkbox:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #1C1814;
+  border-bottom: 2px solid #1C1814;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+.socratest-checkbox:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

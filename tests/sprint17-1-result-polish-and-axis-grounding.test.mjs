@@ -92,7 +92,10 @@ test("S17.1-5: Journey copy stays coherent when related memories exist and check
   );
 
   const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
-  assert.ok(htmlSrc.includes(".socratest-checkbox"), "Koyu tema uyumlu checkbox CSS kuralı tanımlı olmalı");
+  const cssSrc = fs.existsSync(path.join(REPO_ROOT, "styles/socratest.css"))
+    ? fs.readFileSync(path.join(REPO_ROOT, "styles/socratest.css"), "utf8")
+    : "";
+  assert.ok((htmlSrc + "\n" + cssSrc).includes(".socratest-checkbox"), "Koyu tema uyumlu checkbox CSS kuralı tanımlı olmalı");
   assert.ok(
     htmlSrc.includes('id="contextTransferOptInCheckbox"') && htmlSrc.includes('class="socratest-checkbox"'),
     "contextTransferOptInCheckbox özel koyu tema sınıfını kullanmalı"

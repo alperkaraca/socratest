@@ -100,6 +100,13 @@ export function buildStandaloneHtml(repoRoot = REPO_ROOT) {
     imports["@socratest/" + rel] = dataUrl;
   }
 
+  // Inline local ./styles/*.css stylesheets so offline Page.setDocumentContent matches HTTP serving
+  html = html.replace(/<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']\.\/(styles\/[^"']+)["'][^>]*>/gi, (match, relCss) => {
+    const cssFile = path.join(repoRoot, relCss);
+    if (!fs.existsSync(cssFile)) return match;
+    return `<style>\n${fs.readFileSync(cssFile, "utf8")}\n</style>`;
+  });
+
   // Rewrite ./src/... imports in index.html to bare @socratest/src/... specifiers
   html = html.replace(/(from\s+["']|import\s*\(\s*["'])\.\/(src\/[^"']+)(["'])/g, "$1@socratest/$2$3");
 

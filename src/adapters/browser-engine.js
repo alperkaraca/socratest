@@ -688,3 +688,30 @@ export {
   buildUserContributionCandidate,
   transitionContributionStatus
 } from "../strategy/user-contribution-intelligence.js";
+
+export {
+  clamp,
+  prefersReducedMotion,
+  getSessionStorageSafe,
+  getLocalStorageSafe,
+  showToast,
+  refreshIcons,
+  fallbackCopy,
+  buildRadarSvgMarkup,
+  renderPhilosopherBustPreloader,
+  renderMatchedPhilosopherChips
+} from "../ui/dom-helpers.js";
+
+export {
+  THEME_STORAGE_KEY,
+  readSavedDarkTheme,
+  syncThemeIcon,
+  applyDarkThemeToDom,
+  bindStickyHeaderScroll,
+  bindMobileNavMenu
+} from "../ui/theme-nav.js";
+
+export {
+  collectUnsavedDraftText,
+  bindNavGuardModalButtons
+} from "../ui/session-safety-ui.js";
