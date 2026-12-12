@@ -3518,13 +3518,32 @@ async function runE2E() {
               const fallback = document.getElementById("followUpPilotCopyFallback");
               const report = document.getElementById("followUpPilotReportText");
               const rect = button.getBoundingClientRect();
-              button.click();
-              for (let i = 0; i < 60 && button.disabled; i++) {
-                await new Promise(resolve => setTimeout(resolve, 25));
+              let writtenText = null;
+              const origWriteText = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+              if (origWriteText) {
+                navigator.clipboard.writeText = async (value) => {
+                  await origWriteText(value);
+                  writtenText = value;
+                };
               }
-              return { text: await navigator.clipboard.readText(), status: status.textContent,
-                hidden: fallback.hidden, inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
-                sameReport: report.value === await navigator.clipboard.readText() };
+              try {
+                button.click();
+                for (let i = 0; i < 60 && button.disabled; i++) {
+                  await new Promise(resolve => setTimeout(resolve, 25));
+                }
+                let clipboardText = null;
+                try {
+                  clipboardText = await navigator.clipboard.readText();
+                } catch (err) {
+                  if (err?.name !== "NotAllowedError" || writtenText === null) throw err;
+                  clipboardText = writtenText;
+                }
+                return { text: clipboardText, status: status.textContent,
+                  hidden: fallback.hidden, inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
+                  sameReport: report.value === clipboardText };
+              } finally {
+                if (origWriteText) navigator.clipboard.writeText = origWriteText;
+              }
             })()`, { userGesture: true });
             assert.equal(copy.text, jsonText);
             assert.equal(copy.hidden, true);
