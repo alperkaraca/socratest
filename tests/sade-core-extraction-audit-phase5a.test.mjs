@@ -415,36 +415,92 @@ test("P5A-PARITY-3: Standalone Core vs SocraTest createBrowserSadeAdapter({ loca
   assert.equal(results.filter((r) => r.status === "PASS").length, 5);
 });
 
-test("P5A-ARCH-4: Transitive closure of src/core/session.js has zero browser/server/UI/product imports and zero circular dependencies", () => {
+test("P5A-ARCH-4: Transitive closure of src/core/session.js has zero browser/Node/product imports and zero DFS cycles across Core and all src/", () => {
   const importRe = /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
-  const visited = new Set();
-  const queue = ["src/core/session.js"];
 
-  while (queue.length > 0) {
-    const rel = queue.shift();
-    if (visited.has(rel)) continue;
-    visited.add(rel);
+  // Helper: collect all local relative dependencies of a module
+  const getDeps = (rel) => {
     const full = path.join(REPO_ROOT, rel);
-    const src = fs.readFileSync(full, "utf8");
-    const stripped = src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
-
-    // Zero browser/network globals in session.js closure
-    for (const forbidden of [/\bwindow\b/, /\bdocument\b/, /\blocalStorage\b/, /\bsessionStorage\b/, /\bfetch\s*\(/]) {
-      assert.equal(forbidden.test(stripped), false, `${rel} must not reference ${forbidden}`);
-    }
-
-    for (const m of src.matchAll(importRe)) {
+    const code = fs.readFileSync(full, "utf8");
+    const deps = [];
+    for (const m of code.matchAll(importRe)) {
       const spec = m[1];
       if (!spec.startsWith(".")) continue;
-      const dep = path.normalize(path.join(path.dirname(rel), spec));
+      deps.push(path.normalize(path.join(path.dirname(rel), spec)));
+    }
+    return { code, deps };
+  };
+
+  // True DFS recursion-stack cycle detector (0=unvisited, 1=visiting, 2=visited)
+  const detectCyclesFrom = (entryPoints, onVisitNode = null) => {
+    const color = new Map();
+    const stack = [];
+    const cycles = [];
+
+    const dfs = (rel) => {
+      color.set(rel, 1);
+      stack.push(rel);
+      const { code, deps } = getDeps(rel);
+      if (onVisitNode) onVisitNode(rel, code, deps);
+      for (const dep of deps) {
+        const c = color.get(dep) || 0;
+        if (c === 1) {
+          const cycleStart = stack.indexOf(dep);
+          cycles.push([...stack.slice(cycleStart), dep]);
+        } else if (c === 0) {
+          dfs(dep);
+        }
+      }
+      stack.pop();
+      color.set(rel, 2);
+    };
+
+    for (const entry of entryPoints) {
+      if ((color.get(entry) || 0) === 0) dfs(entry);
+    }
+    return { visited: color, cycles };
+  };
+
+  // 1. Check src/core/session.js transitive closure for purity + zero cycles
+  const coreCheck = detectCyclesFrom(["src/core/session.js"], (rel, code, deps) => {
+    const stripped = code.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+    for (const forbidden of [
+      /\bwindow\b/,
+      /\bdocument\b/,
+      /\blocalStorage\b/,
+      /\bsessionStorage\b/,
+      /\bfetch\s*\(/,
+      /\bprocess\b/,
+      /\bcrypto\b/
+    ]) {
+      assert.equal(forbidden.test(stripped), false, `${rel} must not reference ${forbidden}`);
+    }
+    for (const dep of deps) {
       assert.equal(
-        /^src\/(ui|controllers|server|experience|memory|knowledge|adapters)\//.test(dep),
+        /^src\/(ui|controllers|server|experience|memory|knowledge|adapters|data)\//.test(dep),
         false,
         `Core closure ${rel} must not depend on ${dep}`
       );
-      if (!visited.has(dep)) queue.push(dep);
     }
-  }
+  });
 
-  assert.ok(visited.size >= 45, `Expected full SADE Core closure (>=45 modules), got ${visited.size}`);
+  assert.equal(coreCheck.cycles.length, 0, `Circular imports in Core closure: ${JSON.stringify(coreCheck.cycles)}`);
+  assert.ok(coreCheck.visited.size >= 45, `Expected full SADE Core closure (>=45 modules), got ${coreCheck.visited.size}`);
+
+  // 2. Check ALL modules under src/ for circular dependencies via true DFS recursion stack
+  const walkSrc = (dir) => {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walkSrc(full));
+      else if (entry.name.endsWith(".js") || entry.name.endsWith(".mjs")) {
+        out.push(path.relative(REPO_ROOT, full));
+      }
+    }
+    return out;
+  };
+  const allSrcFiles = walkSrc(path.join(REPO_ROOT, "src"));
+  const fullSrcCheck = detectCyclesFrom(allSrcFiles);
+  assert.equal(fullSrcCheck.cycles.length, 0, `Circular imports detected in src/: ${JSON.stringify(fullSrcCheck.cycles)}`);
+  assert.ok(allSrcFiles.length >= 60, `Expected >=60 modules in src/, got ${allSrcFiles.length}`);
 });
