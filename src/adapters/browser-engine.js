@@ -658,3 +658,16 @@ export {
   generateCorrectiveDialogueCandidate,
   validateCorrectiveDialogueResult
 } from "../strategy/corrective-dialogue.js";
+
+export {
+  SESSION_CHECKPOINT_SCHEMA_VERSION,
+  SESSION_CHECKPOINT_SESSION_KEY,
+  SESSION_CHECKPOINT_PERSISTENT_KEY,
+  evaluateNavigationGuard,
+  buildSessionCheckpoint,
+  validateSessionCheckpoint,
+  saveSessionCheckpoint,
+  loadSessionCheckpoint,
+  clearSessionCheckpoint,
+  describeCheckpointSummaryTr
+} from "../experience/session-safety.js";

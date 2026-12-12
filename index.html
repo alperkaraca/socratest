@@ -66,7 +66,7 @@
       background-color: var(--bg);
       color: var(--ink);
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: clip;
       transition: background-color 0.35s ease, color 0.35s ease;
       background-image:
         radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-accent), transparent 70%),
@@ -292,10 +292,20 @@
       background: var(--border-strong);
       border-radius: 999px;
     }
-      html, body { overflow-x: hidden; max-width: 100%; }
+      html, body { overflow-x: clip; max-width: 100%; }
+
+    header.site-header {
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    header.site-header.is-scrolled {
+      box-shadow: 0 6px 22px -12px rgba(24, 18, 12, 0.26);
+    }
+    html.dark header.site-header.is-scrolled {
+      box-shadow: 0 8px 26px -12px rgba(0, 0, 0, 0.62);
+    }
 
     .site-header-inner:has(#openConceptLabBtn:not(.hidden)) {
-      max-width: 88rem;
+      max-width: 82rem;
     }
 
     @media (min-width: 640px) and (max-height: 740px) {
@@ -345,13 +355,13 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-hidden">
+<body class="antialiased selection:bg-[#B64F31]/20 flex flex-col overflow-x-clip">
 
   <div class="meander-line w-full"></div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--border);">
-    <div class="site-header-inner max-w-4xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
+  <header id="siteHeader" class="site-header sticky top-0 z-30 backdrop-blur-md border-b" style="background: color-mix(in srgb, var(--bg) 86%, transparent); border-color: var(--border);">
+    <div class="site-header-inner max-w-6xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none min-w-0 shrink-0">
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border shrink-0 transition-transform duration-300 group-hover:scale-105" style="border-color: var(--gold); background: var(--surface);">
           <img src="assets/socratest-bust.jpg" alt="Socrates büstü" class="w-full h-full object-cover" />
@@ -362,20 +372,20 @@
         </div>
       </button>
 
-      <nav class="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 whitespace-nowrap" aria-label="Ana gezinme">
-        <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Kavram Laboratuvarı (Yalnızca Geliştirici Modu)">
+      <nav class="flex min-w-0 flex-nowrap items-center justify-end gap-1 sm:gap-1.5 lg:gap-2 whitespace-nowrap" aria-label="Ana gezinme">
+        <button id="openConceptLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5 shrink-0" data-dev-only="true" title="Kavram Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color: var(--olive);"></i>
-          <span class="hidden sm:inline">Kavram Lab</span>
+          <span class="hidden xl:inline">Kavram Lab</span>
         </button>
 
-        <button id="openScientificLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Bilimsel Değerlendirme Laboratuvarı (Yalnızca Geliştirici Modu)">
+        <button id="openScientificLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5 shrink-0" data-dev-only="true" title="Bilimsel Değerlendirme Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="flask-conical" class="w-4 h-4" style="color: var(--terracotta);"></i>
-          <span class="hidden sm:inline">Bilimsel Lab</span>
+          <span class="hidden xl:inline">Bilimsel Lab</span>
         </button>
 
-        <button id="openMemoryLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5" data-dev-only="true" title="Felsefi Hafıza Laboratuvarı (Yalnızca Geliştirici Modu)">
+        <button id="openMemoryLabBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden items-center gap-1.5 shrink-0" data-dev-only="true" title="Felsefi Hafıza Laboratuvarı (Yalnızca Geliştirici Modu)">
           <i data-lucide="network" class="w-4 h-4" style="color: var(--gold);"></i>
-          <span class="hidden sm:inline">Hafıza Lab</span>
+          <span class="hidden xl:inline">Hafıza Lab</span>
         </button>
 
         <button id="openReasoningBtn" type="button" class="btn-ghost px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Akıl yürütme motorunu incele" aria-label="Akıl Günlüğü">
@@ -399,9 +409,9 @@
           <span class="hidden md:inline">Hafızam</span>
         </button>
 
-        <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5" title="Önceki diyaloglar" aria-label="Diyalog Arşivi">
+        <button id="openHistoryBtn" type="button" class="btn-ghost px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium hidden sm:flex items-center gap-1.5 shrink-0" title="Önceki diyaloglar" aria-label="Diyalog Arşivi">
           <i data-lucide="scroll-text" class="w-4 h-4" style="color: var(--gold);"></i>
-          <span class="hidden sm:inline">Arşiv</span>
+          <span class="hidden md:inline">Arşiv</span>
         </button>
 
         <button id="themeToggleBtn" type="button" class="btn-ghost w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0" title="Temayı değiştir" aria-label="Temayı değiştir">
@@ -447,6 +457,28 @@
   </header>
 
   <!-- Main Workspace -->
+  <!-- Sprint 22.3.1: Accessible Navigation Guard Modal -->
+  <div id="navGuardModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="navGuardTitle" aria-describedby="navGuardDesc">
+    <div id="navGuardBackdrop" class="fixed inset-0 bg-black/55 backdrop-blur-sm"></div>
+    <div class="marble-card relative z-10 w-full max-w-md rounded-3xl p-6 shadow-2xl animate-stage">
+      <div class="flex items-start gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background: var(--gold-soft); color: var(--terracotta);">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="navGuardTitle" class="font-serif-display text-2xl font-bold leading-snug" style="color: var(--ink);">Diyalogdan ayrılmak istiyor musun?</h2>
+          <p id="navGuardDesc" class="text-xs sm:text-sm leading-relaxed mt-1.5" style="color: var(--ink-secondary);">Devam eden düşünsel akışın veya kaydedilmemiş taslağın bulunuyor.</p>
+        </div>
+      </div>
+      <p id="navGuardDetail" class="text-xs leading-relaxed mb-5 px-3 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border); color: var(--ink-muted);"></p>
+      <div class="flex flex-col gap-2">
+        <button id="navGuardContinueBtn" type="button" class="btn-primary w-full px-4 py-2.5 rounded-full text-sm font-semibold justify-center">Diyaloğa devam et</button>
+        <button id="navGuardSaveLeaveBtn" type="button" class="btn-ghost w-full px-4 py-2.5 rounded-full text-sm font-medium justify-center" style="border-color: var(--gold); color: var(--ink);">Kaydet ve ayrıl</button>
+        <button id="navGuardDiscardLeaveBtn" type="button" class="btn-ghost w-full px-4 py-2.5 rounded-full text-sm font-medium justify-center" style="color: var(--terracotta);">Kaydetmeden ayrıl</button>
+      </div>
+    </div>
+  </div>
+
   <main id="appMain" class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-16 flex-1"></main>
 
   <!-- Classical Editorial Footer -->
@@ -766,7 +798,17 @@
       detectTurkishTerminationRequest,
       validatePortraitOutput,
       createSprint06MemoryController,
-      createSprint07KnowledgeController
+      createSprint07KnowledgeController,
+      SESSION_CHECKPOINT_SCHEMA_VERSION,
+      SESSION_CHECKPOINT_SESSION_KEY,
+      SESSION_CHECKPOINT_PERSISTENT_KEY,
+      evaluateNavigationGuard,
+      buildSessionCheckpoint,
+      validateSessionCheckpoint,
+      saveSessionCheckpoint,
+      loadSessionCheckpoint,
+      clearSessionCheckpoint,
+      describeCheckpointSummaryTr
     } from "./src/adapters/browser-engine.js";
 
     /* =========================================================================
@@ -5711,6 +5753,9 @@
         if (!state.arenaDuelHistory) state.arenaDuelHistory = {};
         state.arenaDuelHistory[key] = duel;
       }
+      if (typeof syncSessionCheckpointNow === "function") {
+        syncSessionCheckpointNow({ syncPersistentIfPresent: true });
+      }
     }
 
     async function patchArenaDuelFeedbackNow(eventId, feedbackValue, feedbackReason, consentSeq, duelId, feedbackId = null) {
@@ -6319,6 +6364,9 @@
             r.correctiveDialogue = null;
             r.correctiveDialogueLoading = false;
           }
+          if (typeof syncSessionCheckpointNow === "function") {
+            syncSessionCheckpointNow({ syncPersistentIfPresent: true });
+          }
           showToast("Bu düelloya ait paylaşılan metin kayıtları silindi.");
           render();
           return { ok: true, status: res.status };
@@ -6587,6 +6635,337 @@
        RENDER VIEWS
        ========================================================================= */
 
+
+    // =========================================================================
+    // SPRINT 22.3.1 — UX & SESSION SAFETY (NAVIGATION GUARD + CHECKPOINT RECOVERY)
+    // =========================================================================
+    let navGuardPendingAction = null;
+    let navGuardTriggerEl = null;
+    let navGuardHistoryArmed = false;
+    let navGuardIgnoreNextPop = false;
+    let beforeUnloadBound = false;
+
+    function getSessionStorageSafe() {
+      try { return window.sessionStorage; } catch (_) { return null; }
+    }
+
+    function getLocalStorageSafe() {
+      try { return window.localStorage; } catch (_) { return null; }
+    }
+
+    function getCurrentNavigationGuardState() {
+      const customInput = document.getElementById('customAnswerInput');
+      const duelInput = document.getElementById('arenaDuelInput');
+      const manualInput = document.getElementById('manualTopicInput');
+      const feedbackTextarea = typeof document.querySelector === 'function' ? document.querySelector('.arena-duel-fb-reason-input, [data-feedback-reason-input]') : null;
+      const unsavedDraftText = [
+        customInput && customInput.value ? customInput.value.trim() : '',
+        duelInput && duelInput.value ? duelInput.value.trim() : '',
+        state.manualBoxOpen && manualInput && manualInput.value ? manualInput.value.trim() : '',
+        feedbackTextarea && feedbackTextarea.value ? feedbackTextarea.value.trim() : ''
+      ].find(Boolean) || '';
+      return evaluateNavigationGuard({
+        ...state,
+        unsavedDraftText
+      });
+    }
+
+    function handleBeforeUnloadEvent(event) {
+      const guard = getCurrentNavigationGuardState();
+      if (!guard.shouldWarn) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+
+    function updateBeforeUnloadBinding() {
+      const guard = getCurrentNavigationGuardState();
+      if (guard.shouldWarn && !beforeUnloadBound) {
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('beforeunload', handleBeforeUnloadEvent);
+          beforeUnloadBound = true;
+        }
+      } else if (!guard.shouldWarn && beforeUnloadBound) {
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+          window.removeEventListener('beforeunload', handleBeforeUnloadEvent);
+        }
+        beforeUnloadBound = false;
+      }
+    }
+
+    function armProtectedHistoryEntryIfNeeded() {
+      const guard = getCurrentNavigationGuardState();
+      if (guard.shouldWarn && !navGuardHistoryArmed) {
+        try {
+          window.history.pushState({ socratestGuard: true, view: state.view }, '');
+          navGuardHistoryArmed = true;
+        } catch (_) {}
+      } else if (!guard.shouldWarn && navGuardHistoryArmed && state.view === 'welcome') {
+        navGuardHistoryArmed = false;
+      }
+    }
+
+    function syncSessionCheckpointNow({ syncPersistentIfPresent = false } = {}) {
+      const ss = getSessionStorageSafe();
+      const ls = getLocalStorageSafe();
+      updateBeforeUnloadBinding();
+      armProtectedHistoryEntryIfNeeded();
+
+      if (state.view === 'welcome') {
+        return { ok: true, skipped: 'welcome' };
+      }
+
+      const guard = getCurrentNavigationGuardState();
+      const hasResumableWork = guard.shouldWarn || (state.view === 'result' && Boolean(state.activeArenaDuel));
+      if (hasResumableWork && ss) {
+        saveSessionCheckpoint(ss, state, SESSION_CHECKPOINT_SESSION_KEY, { storageScope: 'session' });
+      } else if (!guard.shouldWarn && state.view === 'result' && ss) {
+        clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
+      }
+
+      if (syncPersistentIfPresent && ls) {
+        const existingPersistent = loadSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
+        if (existingPersistent && existingPersistent.ok) {
+          saveSessionCheckpoint(ls, state, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' });
+        }
+      }
+      return { ok: true };
+    }
+
+    function getAvailableRecoveryCheckpoint() {
+      const ss = getSessionStorageSafe();
+      if (ss) {
+        const res = loadSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
+        if (res && res.ok && res.checkpoint) {
+          return { source: 'session', checkpoint: res.checkpoint };
+        }
+      }
+      const ls = getLocalStorageSafe();
+      if (ls) {
+        const res = loadSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
+        if (res && res.ok && res.checkpoint) {
+          return { source: 'persistent', checkpoint: res.checkpoint };
+        }
+      }
+      return null;
+    }
+
+    function clearAllSessionCheckpoints() {
+      const ss = getSessionStorageSafe();
+      const ls = getLocalStorageSafe();
+      if (ss) clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
+      if (ls) clearSessionCheckpoint(ls, SESSION_CHECKPOINT_PERSISTENT_KEY);
+    }
+
+    function restoreSessionCheckpoint(checkpoint) {
+      const check = validateSessionCheckpoint(checkpoint);
+      if (!check.ok || !check.checkpoint) {
+        clearAllSessionCheckpoints();
+        showToast('Kayıtlı oturum geçersiz olduğu için temizlendi.');
+        render();
+        return false;
+      }
+      const cp = check.checkpoint.payload || check.checkpoint;
+      clearResultRevealTimers();
+      state.view = cp.view === 'result' ? 'result' : 'dialogue';
+      state.stage = cp.stage || 1;
+      state.dialogueMode = cp.dialogueMode || 'classic';
+      state.activeDomainLabel = cp.activeDomainLabel || 'Rastgele';
+      state.openingTopicLabel = cp.openingTopicLabel || '';
+      state.topicShiftNote = cp.topicShiftNote || '';
+      state.customTopic = cp.customTopic || '';
+      state.lastDilemmaId = cp.lastDilemmaId || null;
+      state.currentDilemma = cp.currentDilemma || null;
+      state.currentNode = cp.currentNode || null;
+      state.transcript = Array.isArray(cp.transcript) ? cp.transcript : [];
+      state.axioms = Array.isArray(cp.axioms) ? cp.axioms : [];
+      state.contradictions = Array.isArray(cp.contradictions) ? cp.contradictions : [];
+      if (cp.vectors && typeof cp.vectors === 'object') {
+        state.vectors = { ...state.vectors, ...cp.vectors };
+      }
+      if (cp.poleWeights && typeof cp.poleWeights === 'object') {
+        state.poleWeights = cp.poleWeights;
+      }
+      state.arenaCritiques = Array.isArray(cp.arenaCritiques) ? cp.arenaCritiques : [];
+      state.activeArenaDuel = cp.activeArenaDuel || null;
+      state.arenaDuelHistory = cp.arenaDuelHistory && typeof cp.arenaDuelHistory === 'object' ? cp.arenaDuelHistory : {};
+      state.arenaDuelKeepHistory = Boolean(cp.arenaDuelKeepHistory);
+      state.arenaDuelSubmittedIds = Array.isArray(cp.arenaDuelSubmittedIds) ? cp.arenaDuelSubmittedIds : [];
+      state.arenaDuelRevokedDuels = cp.arenaDuelRevokedDuels && typeof cp.arenaDuelRevokedDuels === 'object' ? cp.arenaDuelRevokedDuels : {};
+      // CRITICAL: Restoring a local checkpoint NEVER grants cloud learning or training consent
+      state.arenaDuelTextConsent = false;
+      state.followUpLearningRequested = false;
+      state.isLoading = false;
+
+      if (state.view === 'dialogue' && !state.currentNode && state.currentDilemma) {
+        state.currentNode = state.currentDilemma;
+      }
+
+      render();
+      renderReasoningDrawer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Kaldığın yerden devam ediyorsun.');
+      return true;
+    }
+
+    function renderSessionRecoveryBanner() {
+      const recovered = getAvailableRecoveryCheckpoint();
+      if (!recovered) return '';
+      const summaryText = describeCheckpointSummaryTr(recovered.checkpoint);
+      return (
+        '<div id="sessionRecoveryBanner" class="marble-card rounded-2xl p-4 sm:p-5 text-left max-w-xl mx-auto mb-6 border animate-stage" style="border-color: var(--gold);">' +
+          '<div class="flex items-start gap-3">' +
+            '<div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--gold-soft); color: var(--gold);">' +
+              '<i data-lucide="rotate-ccw" class="w-4 h-4"></i>' +
+            '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<p class="text-sm font-semibold leading-snug" style="color: var(--ink);">Yarım kalan düşünsel yolculuğun bulundu. Devam etmek ister misin?</p>' +
+              '<p class="text-xs mt-1 leading-relaxed" style="color: var(--ink-secondary);">' + escapeHtml(summaryText) + '</p>' +
+              '<div class="flex flex-wrap items-center gap-2 mt-3">' +
+                '<button id="resumeCheckpointBtn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5">' +
+                  '<i data-lucide="play" class="w-3.5 h-3.5"></i>' +
+                  '<span>Kaldığın yerden devam et</span>' +
+                '</button>' +
+                '<button id="discardCheckpointBtn" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-medium" style="color: var(--terracotta);">' +
+                  '<span>Kaydı sil</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function openNavGuardModal(guard, onLeaveConfirmed) {
+      const modal = document.getElementById('navGuardModal');
+      if (!modal) {
+        onLeaveConfirmed({ mode: 'discard' });
+        return;
+      }
+      navGuardTriggerEl = document.activeElement;
+      navGuardPendingAction = onLeaveConfirmed;
+      const descEl = document.getElementById('navGuardDesc');
+      const detailEl = document.getElementById('navGuardDetail');
+      if (descEl) {
+        descEl.textContent = guard.reasonTr || 'Devam eden düşünsel akışın bulunuyor.';
+      }
+      if (detailEl) {
+        detailEl.textContent = guard.detailTr || 'Ayrılmadan önce mevcut oturumu yalnızca bu cihaza kaydedebilir ya da kaydetmeden çıkabilirsin.';
+      }
+      modal.classList.remove('hidden');
+      refreshIcons();
+      const continueBtn = document.getElementById('navGuardContinueBtn');
+      if (continueBtn) continueBtn.focus();
+    }
+
+    function closeNavGuardModal({ restoreFocus = true } = {}) {
+      const modal = document.getElementById('navGuardModal');
+      if (modal) modal.classList.add('hidden');
+      navGuardPendingAction = null;
+      if (restoreFocus && navGuardTriggerEl && typeof navGuardTriggerEl.focus === 'function') {
+        navGuardTriggerEl.focus();
+      }
+      navGuardTriggerEl = null;
+    }
+
+    function executeHomeNavigation({ clearCheckpoints = false } = {}) {
+      clearResultRevealTimers();
+      if (typeof invalidateActiveArenaDuelRequest === 'function') {
+        invalidateActiveArenaDuelRequest();
+      }
+      if (clearCheckpoints) {
+        clearAllSessionCheckpoints();
+      } else {
+        const ss = getSessionStorageSafe();
+        if (ss) clearSessionCheckpoint(ss, SESSION_CHECKPOINT_SESSION_KEY);
+      }
+      state.view = 'welcome';
+      state.isLoading = false;
+      navGuardHistoryArmed = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function requestSafeNavigationToHome({ trigger = 'button' } = {}) {
+      const guard = getCurrentNavigationGuardState();
+      if (!guard.shouldWarn) {
+        executeHomeNavigation({ clearCheckpoints: false });
+        return { guarded: false };
+      }
+
+      openNavGuardModal(guard, ({ mode }) => {
+        if (mode === 'continue') {
+          if (trigger === 'popstate' && !navGuardHistoryArmed) {
+            try {
+              window.history.pushState({ socratestGuard: true, view: state.view }, '');
+              navGuardHistoryArmed = true;
+            } catch (_) {}
+          }
+          return;
+        }
+        if (mode === 'save_and_leave') {
+          const ls = getLocalStorageSafe();
+          const saved = ls
+            ? saveSessionCheckpoint(ls, state, SESSION_CHECKPOINT_PERSISTENT_KEY, { storageScope: 'persistent' })
+            : { ok: false, verified: false, reason: 'storage_unavailable' };
+          if (!saved.ok || !saved.verified) {
+            showToast('Oturum bu cihaza kaydedilemedi (tarayıcı depolaması kısıtlı olabilir). Diyalogda kalındı.');
+            return;
+          }
+          executeHomeNavigation({ clearCheckpoints: false });
+          showToast('Oturum bu cihaza güvenle kaydedildi. İstediğinde devam edebilirsin.');
+          return;
+        }
+        executeHomeNavigation({ clearCheckpoints: true });
+      });
+      return { guarded: true, guard };
+    }
+
+    function initSessionSafetyAndStickyHeader() {
+      document.getElementById("navGuardContinueBtn")?.addEventListener("click", () => {
+        const pending = navGuardPendingAction;
+        closeNavGuardModal({ restoreFocus: true });
+        if (pending) pending({ mode: "continue" });
+      });
+      document.getElementById("navGuardBackdrop")?.addEventListener("click", () => {
+        const pending = navGuardPendingAction;
+        closeNavGuardModal({ restoreFocus: true });
+        if (pending) pending({ mode: "continue" });
+      });
+      document.getElementById("navGuardSaveLeaveBtn")?.addEventListener("click", () => {
+        const pending = navGuardPendingAction;
+        closeNavGuardModal({ restoreFocus: false });
+        if (pending) pending({ mode: "save_and_leave" });
+      });
+      document.getElementById("navGuardDiscardLeaveBtn")?.addEventListener("click", () => {
+        const pending = navGuardPendingAction;
+        closeNavGuardModal({ restoreFocus: false });
+        if (pending) pending({ mode: "discard" });
+      });
+      if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+        window.addEventListener("popstate", () => {
+          if (navGuardIgnoreNextPop) {
+            navGuardIgnoreNextPop = false;
+            return;
+          }
+          navGuardHistoryArmed = false;
+          const guard = getCurrentNavigationGuardState();
+          if (guard.shouldWarn) {
+            requestSafeNavigationToHome({ trigger: "popstate" });
+          } else if (state.view !== "welcome") {
+            executeHomeNavigation({ clearCheckpoints: false });
+          }
+        });
+        const siteHeaderEl = document.getElementById("siteHeader");
+        const syncHeaderScrollState = () => {
+          if (siteHeaderEl) {
+            siteHeaderEl.classList.toggle("is-scrolled", (window.scrollY || 0) > 8);
+          }
+        };
+        window.addEventListener("scroll", syncHeaderScrollState, { passive: true });
+        syncHeaderScrollState();
+      }
+    }
+
     function renderWelcome() {
       const domainPills = OPENING_DILEMMAS.map(d => `
         <button type="button" data-domain-id="${d.id}" class="domain-start-btn btn-ghost px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5">
@@ -6619,6 +6998,7 @@
             Gündelik bir soruyla başla. Ne düşündüğünü yaz, Socrates de yanıtından yola çıkarak bir sonraki soruyu sorsun.
           </p>
 
+          ${renderSessionRecoveryBanner()}
           <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-3">
             <button id="startGuidedBtn" type="button" class="btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold flex items-center gap-2.5 w-full sm:w-auto justify-center" aria-describedby="guidedStartHelp">
               <span>Diyaloğa Başla</span>
@@ -9141,6 +9521,15 @@
         learningOptIn.addEventListener("change", event => {
           state.followUpLearningRequested = state.followUpPilotRequested && event.target.checked;
         });
+        document.getElementById("resumeCheckpointBtn")?.addEventListener("click", () => {
+          const recovered = getAvailableRecoveryCheckpoint();
+          if (recovered) restoreSessionCheckpoint(recovered.checkpoint);
+        });
+        document.getElementById("discardCheckpointBtn")?.addEventListener("click", () => {
+          clearAllSessionCheckpoints();
+          render();
+          showToast("Yarım kalan oturum kaydı silindi.");
+        });
         document.getElementById("startGuidedBtn")?.addEventListener("click", startGuidedDialogue);
         const moreOptions = document.getElementById("welcomeMoreOptions");
         moreOptions?.addEventListener("toggle", () => {
@@ -9506,10 +9895,7 @@
         if (copyBtn) copyBtn.addEventListener("click", copyResultSummary);
         const homeBtn = document.getElementById("backHomeBtn");
         if (homeBtn) homeBtn.addEventListener("click", () => {
-          clearResultRevealTimers();
-          state.view = "welcome";
-          render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          requestSafeNavigationToHome({ trigger: "backHomeBtn" });
         });
         const resManualToggle = document.getElementById("resultManualToggleBtn");
         const resManualPanel = document.getElementById("resultManualPanel");
@@ -9628,6 +10014,7 @@
         });
       }
 
+      syncSessionCheckpointNow();
       refreshIcons();
     }
 
@@ -9831,10 +10218,10 @@
       updateThemeIcon();
 
       document.getElementById("brandHomeBtn").addEventListener("click", () => {
-        state.view = "welcome";
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        requestSafeNavigationToHome({ trigger: "brandHomeBtn" });
       });
+
+      initSessionSafetyAndStickyHeader();
 
       document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
       document.getElementById("openReasoningBtn").addEventListener("click", openReasoningDrawer);
@@ -10874,6 +11261,12 @@
         renderApp: render,
         goHome: () => { state.view = "welcome"; render(); },
         renderWelcome,
+        getCurrentNavigationGuardState,
+        syncSessionCheckpointNow,
+        getAvailableRecoveryCheckpoint,
+        restoreSessionCheckpoint,
+        clearAllSessionCheckpoints,
+        requestSafeNavigationToHome,
         renderDialogue,
         getMaxStages,
         saveArchiveToStorage,
@@ -11091,6 +11484,13 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const navGuardEl = document.getElementById("navGuardModal");
+          if (navGuardEl && !navGuardEl.classList.contains("hidden")) {
+            const pending = navGuardPendingAction;
+            closeNavGuardModal({ restoreFocus: true });
+            if (pending) pending({ mode: "continue" });
+            return;
+          }
           if (state.pendingOmegaDraft) {
             cancelOmegaDraft();
             return;
