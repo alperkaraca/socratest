@@ -887,3 +887,52 @@ export {
 export {
   createBrowserBootstrap
 } from "./browser-bootstrap.js";
+
+// Phase 5B — Static Data Catalogs (product layer)
+export {
+  AXES,
+  TAXONOMY_META,
+  MODE_ICONS,
+  GREEK_LETTERS,
+  STAGE_NAMES
+} from "../data/dialogue-taxonomy.js";
+
+export {
+  PHILOSOPHICAL_CORPUS
+} from "../data/philosophical-corpus.js";
+
+export {
+  AXIOM_LABELS,
+  CONTRADICTION_RULES
+} from "../data/axiom-rules.js";
+
+export {
+  OPENING_DILEMMAS,
+  STAGE3_EXPERIMENTS,
+  DEVILS_ADVOCATE,
+  STAGE5_SYNTHESIS
+} from "../data/dialogue-scenarios.js";
+
+export {
+  ARCHETYPES
+} from "../data/archetypes.js";
+
+export {
+  PHILOSOPHERS_POOL
+} from "../data/philosophers.js";
+
+// Phase 5B — Pure Domain Helpers (product layer)
+export {
+  detectLocalFallacy
+} from "../experience/local-fallacy-detector.js";
+
+export {
+  matchClosestPhilosophers,
+  computeArchetype
+} from "../experience/philosopher-matching.js";
+
+export {
+  detectTensions,
+  computeChoiceEffects,
+  computeConsistencyReport
+} from "../experience/dialogue-scoring.js";
