@@ -50,10 +50,13 @@ import {
   getStageMeta
 } from "../core/dialogue-config.js";
 import {
-  LocalSemanticProvider,
-  splitIntoSemanticClauses,
-  buildLocalSemanticDraft
+  LocalSemanticProvider
 } from "../semantic/local-semantic-provider.js";
+import {
+  splitIntoClaims,
+  buildPropositionDraft,
+  buildClaimDrafts
+} from "../semantic/local-drafts.js";
 import { GeminiSemanticProvider } from "../semantic/gemini-semantic-provider.js";
 import {
   validateAndGroundSemanticOutput,
@@ -291,29 +294,11 @@ export function safeUrl(url) {
   return "";
 }
 
-const defaultLocalSemanticProvider = LocalSemanticProvider;
-
-export function splitIntoClaims(rawText) {
-  return splitIntoSemanticClauses(rawText);
-}
-
-/**
- * Conservative Turkish draft extraction (candidate proposal only — never accepted
- * until explicit user review & session.accept()).
- * Delegates to LocalSemanticProvider so local and Gemini paths share the same
- * Canonical Semantic Knowledge Model v2 & validation boundary.
- */
-export function buildPropositionDraft(rawText) {
-  return buildLocalSemanticDraft(rawText, rawText);
-}
-
-export function buildClaimDrafts(rawText) {
-  const result = defaultLocalSemanticProvider.extract(rawText);
-  return result.drafts.map((draft, idx) => ({
-    ...draft,
-    draftIndex: idx
-  }));
-}
+export {
+  splitIntoClaims,
+  buildPropositionDraft,
+  buildClaimDrafts
+};
 
 export function createBrowserSadeAdapter(options = {}) {
   const session = createSession();
