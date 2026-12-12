@@ -289,11 +289,12 @@ async function runE2E() {
       }
     });
 
-    const evalJs = async (expression) => {
+    const evalJs = async (expression, { userGesture = false } = {}) => {
       const res = await cdp.send("Runtime.evaluate", {
         expression,
         awaitPromise: true,
-        returnByValue: true
+        returnByValue: true,
+        userGesture
       });
       if (res.exceptionDetails) {
         throw new Error(`JS Eval error: ${res.exceptionDetails.text} ${res.exceptionDetails.exception?.description || ""}`);
@@ -3445,10 +3446,22 @@ async function runE2E() {
         })()`);
         assert.equal(pilotFlow.inResult, true);
         assert.equal(pilotFlow.resultHiddenDuringDialogue, true);
+        const clipboardOrigin = new URL(feedbackOrigin).origin;
+        await cdp.send("Page.bringToFront").catch(() => {});
         await cdp.send("Browser.grantPermissions", {
-          origin: new URL(feedbackOrigin).origin,
+          origin: clipboardOrigin,
           permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"]
         });
+        await cdp.send("Browser.setPermission", {
+          origin: clipboardOrigin,
+          permission: { name: "clipboard-read" },
+          setting: "granted"
+        }).catch(() => {});
+        await cdp.send("Browser.setPermission", {
+          origin: clipboardOrigin,
+          permission: { name: "clipboard-write" },
+          setting: "granted"
+        }).catch(() => {});
         for (const [label, width, height, mobile] of [
           ["masaüstü", 1280, 800, false], ["mobil", 390, 844, true]
         ]) {
@@ -3512,7 +3525,7 @@ async function runE2E() {
               return { text: await navigator.clipboard.readText(), status: status.textContent,
                 hidden: fallback.hidden, inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
                 sameReport: report.value === await navigator.clipboard.readText() };
-            })()`);
+            })()`, { userGesture: true });
             assert.equal(copy.text, jsonText);
             assert.equal(copy.hidden, true);
             assert.equal(copy.inViewport, true);
