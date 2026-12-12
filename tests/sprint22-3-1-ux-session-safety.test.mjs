@@ -626,6 +626,8 @@ test("21. index.html closure wiring restores full SADE state, drafts, and honest
   assert.match(html, /state\.dialogueId\s*=\s*cp\.dialogueId/);
   assert.match(html, /state\.axiomSources\s*=/);
   assert.match(html, /state\.customDraft\s*=\s*typeof cp\.customDraft/);
-  assert.match(html, /function scrubRevokedDuelLocalData\(duelId\)/);
-  assert.match(html, /missing_in_memory_token_after_reload/);
+  const learningCtrl = fs.readFileSync("src/controllers/arena-learning-controller.js", "utf8");
+  assert.match(html, /scrubRevokedDuelLocalData/);
+  assert.match(learningCtrl, /function scrubRevokedDuelLocalData\(duelId\)/);
+  assert.match(learningCtrl, /missing_in_memory_token_after_reload/);
 });

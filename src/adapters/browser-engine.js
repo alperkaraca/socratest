@@ -795,3 +795,37 @@ export {
   buildDetailedAnalysisMarkup,
   buildResultActionsMarkup
 } from "../ui/result-sections.js";
+
+export {
+  buildUserContributionControlsMarkup
+} from "../ui/user-contribution-view.js";
+
+export {
+  buildReflectiveReviewMarkup
+} from "../ui/reflective-review-view.js";
+
+export {
+  buildCorrectiveDialogueMarkup
+} from "../ui/corrective-dialogue-view.js";
+
+export {
+  buildArenaRoundFeedbackMarkup
+} from "../ui/arena-feedback-view.js";
+
+export {
+  buildArenaCritiqueCardsMarkup,
+  buildArenaDuelConsentPanelMarkup,
+  buildArenaDuelPanelMarkup,
+  buildPhilosopherArenaSectionMarkup,
+  bindArenaSectionEvents
+} from "../ui/arena-duel-view.js";
+
+export {
+  getArenaDuelKey,
+  buildLocalArenaCritiquesForState,
+  createArenaDuelController
+} from "../controllers/arena-duel-controller.js";
+
+export {
+  createArenaLearningController
+} from "../controllers/arena-learning-controller.js";

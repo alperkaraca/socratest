@@ -134,13 +134,15 @@ test("S20-4: API arena_duel modunu Türkçe yazım koruması ve adil geri adım 
 });
 
 test("S20-5: index.html ve browser-engine.js İnteraktif Filozoflar Arenası Düellosu akışını tam bağlar", () => {
-  const html = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
-  assert.ok(html.includes("Bu yoruma cevap ver →"), "Kartlarda cevap ver düğmesi bulunmalı");
-  assert.ok(html.includes('id="arenaDuelPanel"'), "Düello paneli bulunmalı");
-  assert.ok(html.includes('id="arenaDuelInput"'), "Düello metin alanı bulunmalı");
-  assert.ok(html.includes('id="sendArenaDuelBtn"'), "Düello gönder düğmesi bulunmalı");
-  assert.ok(html.includes('mode: "arena_duel"'), "Hibrit arena_duel çağrısı bulunmalı");
-  assert.ok(html.includes("buildLocalDuelReply"), "Tam yerel mod için yerel düello yedeği bağlı olmalı");
+  const frontendSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/ui/arena-duel-view.js"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/controllers/arena-duel-controller.js"), "utf8");
+  assert.ok(frontendSrc.includes("Bu yoruma cevap ver →"), "Kartlarda cevap ver düğmesi bulunmalı");
+  assert.ok(frontendSrc.includes('id="arenaDuelPanel"'), "Düello paneli bulunmalı");
+  assert.ok(frontendSrc.includes('id="arenaDuelInput"'), "Düello metin alanı bulunmalı");
+  assert.ok(frontendSrc.includes('id="sendArenaDuelBtn"'), "Düello gönder düğmesi bulunmalı");
+  assert.ok(frontendSrc.includes('mode: "arena_duel"'), "Hibrit arena_duel çağrısı bulunmalı");
+  assert.ok(frontendSrc.includes("buildLocalDuelReply"), "Tam yerel mod için yerel düello yedeği bağlı olmalı");
 
   const engine = browserEngine;
   assert.equal(typeof engine.createArenaDuelSession, "function");

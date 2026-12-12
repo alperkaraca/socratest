@@ -69,11 +69,13 @@ function makeReq(url, {
 }
 
 test("S22.4C-1 (Aşama 3): Honest non-anonymity contract, indirect Turkish PII quarantine, and no false anonymity UI labels", () => {
-  const html = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
-  assert.ok(!html.includes("Anonim Katkı Öner"), "UI must NOT promise false anonymity");
-  assert.ok(!html.includes("anonim inceleme adayı"), "UI status must NOT claim full anonymity");
-  assert.ok(html.includes("Gönüllü Düşünsel Katkı"), "UI must use honest 'Gönüllü Düşünsel Katkı' label");
-  assert.ok(html.includes("tam anonimlik garanti etmez"), "UI must honestly disclose regex/heuristic PII limits");
+  const uiCombined = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/ui/user-contribution-view.js"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/controllers/arena-learning-controller.js"), "utf8");
+  assert.ok(!uiCombined.includes("Anonim Katkı Öner"), "UI must NOT promise false anonymity");
+  assert.ok(!uiCombined.includes("anonim inceleme adayı"), "UI status must NOT claim full anonymity");
+  assert.ok(uiCombined.includes("Gönüllü Düşünsel Katkı"), "UI must use honest 'Gönüllü Düşünsel Katkı' label");
+  assert.ok(uiCombined.includes("tam anonimlik garanti etmez"), "UI must honestly disclose regex/heuristic PII limits");
 
   // Candidate provenance must honestly declare fullAnonymityGuaranteed: false
   const clean = buildUserContributionCandidate({

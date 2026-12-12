@@ -593,14 +593,21 @@ test("S22.3-5: Arayüz entegrasyonu, isteğe bağlı tetikleme kapısı, yarış
   assert.ok(adapter.includes("generateCorrectiveDialogueCandidate"));
   assert.ok(adapter.includes("validateCorrectiveDialogueResult"));
 
-  // index.html gates CTA strictly behind isCorrectiveDialogueEligible and shows required Turkish label
-  assert.ok(html.includes("isCorrectiveDialogueEligible(r.reflectiveReview)"));
-  assert.ok(html.includes("Filozofun düzeltici yanıtını gör"));
-  assert.ok(html.includes("arena-duel-corrective-box"));
-  assert.ok(html.includes("Yapay zekâ destekli felsefi simülasyon · tarihsel alıntı değildir"));
-  assert.ok(html.includes("isCorrectiveStillValid"));
-  assert.ok(html.includes("isReviewStillValid"));
-  assert.ok(html.includes("philosopher_correction_note"));
+  const frontendUi = html
+    + "\n" + fs.readFileSync("src/ui/reflective-review-view.js", "utf8")
+    + "\n" + fs.readFileSync("src/ui/corrective-dialogue-view.js", "utf8")
+    + "\n" + fs.readFileSync("src/ui/arena-duel-view.js", "utf8")
+    + "\n" + fs.readFileSync("src/controllers/arena-duel-controller.js", "utf8")
+    + "\n" + fs.readFileSync("src/controllers/arena-learning-controller.js", "utf8");
+
+  // Frontend gates CTA strictly behind isCorrectiveDialogueEligible and shows required Turkish label
+  assert.ok(frontendUi.includes("isCorrectiveDialogueEligible(r.reflectiveReview)"));
+  assert.ok(frontendUi.includes("Filozofun düzeltici yanıtını gör"));
+  assert.ok(frontendUi.includes("arena-duel-corrective-box"));
+  assert.ok(frontendUi.includes("Yapay zekâ destekli felsefi simülasyon · tarihsel alıntı değildir"));
+  assert.ok(frontendUi.includes("isCorrectiveStillValid"));
+  assert.ok(frontendUi.includes("isReviewStillValid"));
+  assert.ok(frontendUi.includes("philosopher_correction_note"));
 });
 
 test("S22.3-6: 24 vakalık bağımsız Türkçe düzeltici diyalog değerlendirmesinde 0 yanlış düzeltme, 0 gereksiz özür, 0 persona kaybı", () => {

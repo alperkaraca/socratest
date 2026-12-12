@@ -119,9 +119,11 @@ test("S19-5: index.html dinamik Arena ve 'Farklı Filozoflar Çağır' düğmesi
   assert.equal(localArena[0].name, "Sokrates");
   assert.ok(localArena.every(c => c.id && c.name && c.response.includes("Toplumsal Özgürlük")));
 
-  const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
-  assert.ok(htmlSrc.includes("rotateArenaBtn") && htmlSrc.includes("Farklı Filozoflar Çağır"));
-  assert.ok(htmlSrc.includes("panelPhilosophers:"));
+  const arenaUiSrc = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/ui/arena-duel-view.js"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/controllers/arena-duel-controller.js"), "utf8");
+  assert.ok(arenaUiSrc.includes("rotateArenaBtn") && arenaUiSrc.includes("Farklı Filozoflar Çağır"));
+  assert.ok(arenaUiSrc.includes("panelPhilosophers:"));
 
   const apiSrc = fs.readFileSync(path.join(REPO_ROOT, "functions/api/socratest.js"), "utf8");
   assert.ok(apiSrc.includes("payload.panelPhilosophers") && apiSrc.includes("hasTurkishTypoDefect"));

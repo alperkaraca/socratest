@@ -439,12 +439,16 @@ test("S22.4B-5: Independent 24-case Turkish evaluation passes with 0 PII leaks, 
 
 test("S22.4B-6: UI opt-in contract is default-OFF, respects full_local privacy, and keeps SADE Core free of browser/persona coupling", () => {
   const html = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  const uiCombined = html
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/ui/user-contribution-view.js"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/ui/arena-duel-view.js"), "utf8")
+    + "\n" + fs.readFileSync(path.join(REPO_ROOT, "src/controllers/arena-learning-controller.js"), "utf8");
   const strategy = fs.readFileSync(path.join(REPO_ROOT, "src/strategy/user-contribution-intelligence.js"), "utf8");
 
   assert.ok(html.includes("userContributionOptIn: false"), "User contribution opt-in must default to false");
-  assert.ok(html.includes("userContributionOptInToggle"), "Opt-in toggle must be wired in UI");
-  assert.ok(html.includes("revokeUserContributionsBtn"), "Revoke/delete button must be wired in UI");
-  assert.ok(html.includes("scanContributionPii"), "Client-side PII pre-check must guard submission");
+  assert.ok(uiCombined.includes("userContributionOptInToggle"), "Opt-in toggle must be wired in UI");
+  assert.ok(uiCombined.includes("revokeUserContributionsBtn"), "Revoke/delete button must be wired in UI");
+  assert.ok(uiCombined.includes("scanContributionPii"), "Client-side PII pre-check must guard submission");
   assert.ok(!/window\.|document\.|localStorage|sessionStorage/.test(strategy), "SADE Core strategy module must remain DOM-free");
   assert.ok(!/\b(?:kant|mill|spinoza|gazali|nietzsche|farabi)\b/i.test(strategy), "SADE Core strategy module must remain philosopher-persona agnostic");
 });
