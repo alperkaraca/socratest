@@ -671,3 +671,19 @@ export {
   clearSessionCheckpoint,
   describeCheckpointSummaryTr
 } from "../experience/session-safety.js";
+
+export {
+  USER_CONTRIBUTION_ENDPOINT,
+  USER_CONTRIBUTION_SCHEMA_VERSION,
+  USER_CONTRIBUTION_ENGINE_VERSION,
+  USER_CONTRIBUTION_CONSENT_SCOPE,
+  USER_CONTRIBUTION_CONSENT_VERSION,
+  CONTRIBUTION_TYPES,
+  CONTRIBUTION_STATUSES,
+  scanContributionPii,
+  detectContributionInjection,
+  evaluateContributionSignalQuality,
+  classifyContributionType,
+  buildUserContributionCandidate,
+  transitionContributionStatus
+} from "../strategy/user-contribution-intelligence.js";

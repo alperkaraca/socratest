@@ -445,6 +445,45 @@ export async function handleArenaDuelLearningRequest(request, env) {
       } catch {
         // Backward compatibility with pre-0011 schemas
       }
+      // Sprint 22.4B: Cascade-revoke and scrub any derived user contributions (ignore if 0012 migration not yet applied)
+      try {
+        const ucRows = eventId
+          ? await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_event_id = ?").bind(eventId).all()
+          : await db.prepare("SELECT contribution_id, contribution_json FROM sade_user_contributions WHERE source_duel_id = ?").bind(duelId).all();
+        const ucList = Array.isArray(ucRows?.results) ? ucRows.results : [];
+        for (const ur of ucList) {
+          let scrubbedUc = { contributionId: ur.contribution_id, status: "revoked", content: "[revoked]", rationale: null, topic: null, revokedAt: now, updatedAt: now };
+          try {
+            const parsedUc = JSON.parse(ur.contribution_json || "{}");
+            scrubbedUc = {
+              ...parsedUc,
+              status: "revoked",
+              content: "[revoked]",
+              rationale: null,
+              topic: null,
+              revokedAt: now,
+              updatedAt: now,
+              revocationReason: "source_duel_or_event_deleted"
+            };
+          } catch {}
+          await db.prepare(
+            `UPDATE sade_user_contributions
+                SET status = 'revoked',
+                    contribution_json = ?,
+                    revoked_at = ?,
+                    updated_at = ?
+              WHERE contribution_id = ?`
+          ).bind(JSON.stringify(scrubbedUc), now, now, ur.contribution_id).run();
+          await db.prepare(
+            "INSERT OR REPLACE INTO sade_user_contribution_revocations (target_key, owner_token_hash, revoked_at) VALUES (?, ?, ?)"
+          ).bind(`contribution:${ur.contribution_id}`, caller.ownerHash, now).run();
+        }
+        await db.prepare(
+          "INSERT OR REPLACE INTO sade_user_contribution_revocations (target_key, owner_token_hash, revoked_at) VALUES (?, ?, ?)"
+        ).bind(targetKey, caller.ownerHash, now).run();
+      } catch {
+        // Backward compatibility with pre-0012 schemas
+      }
       return reply(200, {
         ok: true,
         code: "deleted",

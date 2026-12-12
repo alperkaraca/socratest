@@ -453,7 +453,9 @@ test("S22.4A-5: Independent 24-case Turkish evaluation passes with 0 fake-quote 
   assert.equal(report.promotionGateVerification.rollbackRestoresPreviousVersion, true);
 });
 
-test("S22.4A-6: Sprint 22.4B user-contribution sharing is NOT enabled before 22.4A acceptance gate", () => {
-  const workerSrc = fs.readFileSync(path.join(REPO_ROOT, "worker.js"), "utf8");
-  assert.ok(!/user-contribution|contribution-intelligence/i.test(workerSrc), "22.4B routes must NOT be enabled before 22.4A acceptance");
+test("S22.4A-6: Sprint 22.4A corrective learning stays strictly isolated from Sprint 22.4B user-contribution pipeline", () => {
+  const corrSrc = fs.readFileSync(path.join(REPO_ROOT, "src/strategy/corrective-learning.js"), "utf8");
+  const corrApiSrc = fs.readFileSync(path.join(REPO_ROOT, "src/server/corrective-learning-api.js"), "utf8");
+  assert.ok(!/sade_user_contributions|user-contribution/i.test(corrSrc), "22.4A core engine must remain isolated from 22.4B user contributions");
+  assert.ok(!/sade_user_contributions/i.test(corrApiSrc), "22.4A API must not mix tables with 22.4B");
 });

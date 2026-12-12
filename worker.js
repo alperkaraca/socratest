@@ -13,6 +13,8 @@ import { CORRECTIVE_DIALOGUE_ENDPOINT } from "./src/strategy/corrective-dialogue
 import { handleCorrectiveDialogueRequest } from "./src/server/corrective-dialogue-api.js";
 import { CORRECTIVE_LEARNING_ENDPOINT } from "./src/strategy/corrective-learning.js";
 import { handleCorrectiveLearningRequest } from "./src/server/corrective-learning-api.js";
+import { USER_CONTRIBUTION_ENDPOINT } from "./src/strategy/user-contribution-intelligence.js";
+import { handleUserContributionRequest } from "./src/server/user-contribution-api.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -45,6 +47,9 @@ export default {
     }
     if (url.pathname === CORRECTIVE_LEARNING_ENDPOINT) {
       return handleCorrectiveLearningRequest(request, env);
+    }
+    if (url.pathname === USER_CONTRIBUTION_ENDPOINT) {
+      return handleUserContributionRequest(request, env);
     }
     if (url.pathname === "/api/memory" || url.pathname.startsWith("/api/memory/")) {
       return handleMemoryApiRequest({ request, env, ctx });

@@ -773,6 +773,11 @@
       isCorrectiveDialogueEligible,
       generateCorrectiveDialogueCandidate,
       validateCorrectiveDialogueResult,
+      USER_CONTRIBUTION_ENDPOINT,
+      USER_CONTRIBUTION_CONSENT_SCOPE,
+      USER_CONTRIBUTION_CONSENT_VERSION,
+      scanContributionPii,
+      buildUserContributionCandidate,
       detectLongRangeTension,
       evaluateAdaptiveDeepening,
       loadSadeExperienceStore,
@@ -2346,6 +2351,10 @@
       activeArenaDuelAbortController: null,
       arenaDuelKeepHistory: true,
       arenaDuelTextConsent: false,
+      userContributionOptIn: false,
+      userContributionDraft: "",
+      userContributionSubmittedIds: [],
+      userContributionStatusMsg: "",
       arenaDuelConsentSeq: 0,
       arenaDuelSubmittedIds: [],
       arenaDuelInFlightUploads: {},
@@ -6363,6 +6372,97 @@
       }
     }
 
+    function setUserContributionOptIn(enabled) {
+      state.userContributionOptIn = Boolean(enabled) && canReachBackend();
+      state.userContributionStatusMsg = "";
+      render();
+    }
+
+    async function submitUserContribution() {
+      const duel = state.activeArenaDuel;
+      if (!canReachBackend() || !state.userContributionOptIn || !duel) return;
+      const content = String(state.userContributionDraft || "").trim();
+      const pii = scanContributionPii(content);
+      if (pii.hasPii) {
+        state.userContributionStatusMsg = "Kişisel veri (e-posta, telefon, kimlik/IBAN veya anahtar) tespit edildi; katkı gönderilmedi.";
+        render();
+        return;
+      }
+      const preview = buildUserContributionCandidate({
+        sourceDuelId: duel.duelId,
+        topic: duel.topic || "",
+        content,
+        consent: {
+          granted: true,
+          scope: USER_CONTRIBUTION_CONSENT_SCOPE,
+          version: USER_CONTRIBUTION_CONSENT_VERSION
+        }
+      });
+      if (!preview.ok) {
+        state.userContributionStatusMsg = "Katkı en az 5 anlamlı sözcükten oluşan, güvenli bir felsefi gözlem veya karşı-örnek olmalıdır.";
+        render();
+        return;
+      }
+      const headers = { "Content-Type": "application/json" };
+      const tok = state.arenaDuelAccessTokens?.[duel.duelId];
+      if (tok) headers[ARENA_DUEL_TOKEN_HEADER] = tok;
+      try {
+        const res = await fetch(USER_CONTRIBUTION_ENDPOINT, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            sourceDuelId: duel.duelId,
+            topic: duel.topic || "",
+            content,
+            consent: {
+              granted: true,
+              scope: USER_CONTRIBUTION_CONSENT_SCOPE,
+              version: USER_CONTRIBUTION_CONSENT_VERSION
+            }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.contribution?.contributionId) {
+          if (data.accessToken) {
+            state.arenaDuelAccessTokens = { ...(state.arenaDuelAccessTokens || {}), [duel.duelId]: data.accessToken };
+          }
+          if (!state.userContributionSubmittedIds.includes(data.contribution.contributionId)) {
+            state.userContributionSubmittedIds = [...state.userContributionSubmittedIds, data.contribution.contributionId];
+          }
+          state.userContributionDraft = "";
+          state.userContributionStatusMsg = "Katkınız anonim inceleme adayı olarak kaydedildi (doğrulanmadan SADE davranışını değiştirmez).";
+        } else {
+          state.userContributionStatusMsg = "Katkı kaydedilemedi; gizlilik veya izin kapısından geçmedi.";
+        }
+      } catch {
+        state.userContributionStatusMsg = "Katkı gönderilemedi; bağlantı hatası.";
+      }
+      render();
+    }
+
+    async function revokeUserContributions(duelId) {
+      if (!canReachBackend() || !duelId) return;
+      const headers = {};
+      const tok = state.arenaDuelAccessTokens?.[duelId];
+      if (tok) headers[ARENA_DUEL_TOKEN_HEADER] = tok;
+      try {
+        const res = await fetch(`${USER_CONTRIBUTION_ENDPOINT}?duelId=${encodeURIComponent(duelId)}`, {
+          method: "DELETE",
+          headers
+        });
+        if (res.ok) {
+          state.userContributionSubmittedIds = [];
+          state.userContributionOptIn = false;
+          state.userContributionStatusMsg = "Bu düellodan paylaşılan kullanıcı katkıları silindi ve geri çekildi.";
+        } else {
+          state.userContributionStatusMsg = "Katkı silme isteği tamamlanamadı.";
+        }
+      } catch {
+        state.userContributionStatusMsg = "Katkı silme isteği tamamlanamadı.";
+      }
+      render();
+    }
+
     async function withdrawArenaDuelTextData(duelId) {
       state.arenaDuelTextConsent = false;
       state.arenaDuelConsentSeq = (state.arenaDuelConsentSeq || 0) + 1;
@@ -8593,6 +8693,20 @@
                         </label>
                         ${!canReachBackend() ? `<div class="text-[10px]" style="color: var(--ink-muted);">Tamamen yerel mod etkin; hiçbir düello veya öğrenme metni dışarı aktarılmaz.</div>` : ''}
                         ${state.arenaDuelSubmittedIds.length > 0 ? `<button id="withdrawArenaDuelDataBtn" type="button" class="underline text-[10px]" style="color: var(--terracotta);">Bu düellodan paylaşılan metin kayıtlarını sil</button>` : ''}
+                        <label class="flex items-center gap-2 cursor-pointer pt-1 border-t ${!canReachBackend() ? 'opacity-50' : ''}" style="border-color: var(--border);">
+                          <input id="userContributionOptInToggle" type="checkbox" ${state.userContributionOptIn && canReachBackend() ? "checked" : ""} ${!canReachBackend() ? "disabled" : ""} />
+                          <span>Anonim felsefi katkı önerilerimin (kişisel bilgi filtrelenerek) SADE'yi geliştirmek için incelenmesine izin ver (isteğe bağlı, varsayılan kapalı)</span>
+                        </label>
+                        ${state.userContributionOptIn && canReachBackend() ? `
+                          <div class="pt-1.5 space-y-1.5">
+                            <textarea id="userContributionInput" rows="2" maxlength="1000" placeholder="Kişisel bilgi eklemeden bir karşı-örnek, kavramsal ayrım veya Sokratik soru önerisi paylaşabilirsiniz..." class="w-full rounded-lg border p-2 text-xs" style="background: var(--bg-card); border-color: var(--border); color: var(--ink);">${escapeHtml(state.userContributionDraft || "")}</textarea>
+                            <div class="flex items-center gap-2 flex-wrap">
+                              <button id="submitUserContributionBtn" type="button" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] border" style="border-color: var(--border-strong);">Anonim Katkı Öner</button>
+                              ${state.userContributionSubmittedIds.length > 0 ? `<button id="revokeUserContributionsBtn" type="button" class="underline text-[10px]" style="color: var(--terracotta);">Paylaşılan katkılarımı sil ve geri çek</button>` : ''}
+                            </div>
+                          </div>
+                        ` : ''}
+                        ${state.userContributionStatusMsg ? `<div class="text-[10px]" style="color: var(--ink-muted);">${escapeHtml(state.userContributionStatusMsg)}</div>` : ''}
                       </div>
 
                       <div class="space-y-4 max-w-3xl">
@@ -9978,6 +10092,22 @@
         const withdrawBtn = document.getElementById("withdrawArenaDuelDataBtn");
         if (withdrawBtn) {
           withdrawBtn.addEventListener("click", () => withdrawArenaDuelTextData(state.activeArenaDuel?.duelId));
+        }
+        const ucOptInToggle = document.getElementById("userContributionOptInToggle");
+        if (ucOptInToggle) {
+          ucOptInToggle.addEventListener("change", (e) => setUserContributionOptIn(e.target.checked));
+        }
+        const ucInput = document.getElementById("userContributionInput");
+        if (ucInput) {
+          ucInput.addEventListener("input", (e) => { state.userContributionDraft = e.target.value; });
+        }
+        const ucSubmitBtn = document.getElementById("submitUserContributionBtn");
+        if (ucSubmitBtn) {
+          ucSubmitBtn.addEventListener("click", () => submitUserContribution());
+        }
+        const ucRevokeBtn = document.getElementById("revokeUserContributionsBtn");
+        if (ucRevokeBtn) {
+          ucRevokeBtn.addEventListener("click", () => revokeUserContributions(state.activeArenaDuel?.duelId));
         }
         if (typeof document.querySelectorAll === "function") {
           document.querySelectorAll(".arena-duel-fb-btn").forEach(btn => {
