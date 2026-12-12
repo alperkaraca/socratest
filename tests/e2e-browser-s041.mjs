@@ -3196,51 +3196,73 @@ async function runE2E() {
     const learningDb = createLocalSqliteD1("e2e-learning");
     learningDb.applyMigrationFile(path.join(REPO_ROOT, "migrations/0002_follow_up_learning_events.sql"));
     const uploadStatuses = [];
-    const feedbackOrigin = "https://socratest-feedback.local/";
-    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "https://socratest-feedback.local/*" }] });
-    const onFeedbackRequest = async (ev) => {
-      try {
-        const reqUrl = new URL(ev.request.url);
-        if (reqUrl.pathname === "/api/follow-up-learning") {
-          const result = await worker.fetch(new Request(ev.request.url, {
-            method: ev.request.method,
-            headers: ev.request.headers || {},
-            body: ev.request.postData || undefined
-          }), { SOCRATEST_DB: learningDb });
-          uploadStatuses.push(result.status);
-          const bodyText = await result.text();
-          const responseHeaders = [...result.headers.entries()].map(([name, value]) => ({ name, value }));
-          await cdp.send("Fetch.fulfillRequest", {
-            requestId: ev.requestId,
-            responseCode: result.status,
-            responseHeaders,
-            body: Buffer.from(bodyText, "utf8").toString("base64")
-          });
-          return;
-        }
-        if (reqUrl.pathname !== "/") {
-          await cdp.send("Fetch.fulfillRequest", {
-            requestId: ev.requestId,
-            responseCode: 204,
-            responseHeaders: [],
-            body: ""
-          });
-          return;
-        }
-        await cdp.send("Fetch.fulfillRequest", {
-          requestId: ev.requestId,
-          responseCode: 200,
-          responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }],
-          body: Buffer.from(standaloneHtml, "utf8").toString("base64")
-        });
-      } catch {
-        await cdp.send("Fetch.failRequest", { requestId: ev.requestId, errorReason: "Failed" }).catch(() => {});
+    const feedbackServer = http.createServer(async (request, response) => {
+      if (request.url === "/api/follow-up-learning") {
+        const body = await Array.fromAsync(request);
+        const result = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, {
+          method: request.method, headers: request.headers, body: Buffer.concat(body)
+        }), { SOCRATEST_DB: learningDb });
+        uploadStatuses.push(result.status);
+        response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
+        return;
       }
-    };
-    cdp.on("Fetch.requestPaused", onFeedbackRequest);
+      if (request.url !== "/") {
+        response.writeHead(204).end();
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(standaloneHtml);
+    });
+    await new Promise(resolve => feedbackServer.listen(0, "127.0.0.1", resolve));
+    let feedbackOrigin = `http://127.0.0.1:${feedbackServer.address().port}/`;
+    let usedFetchFallback = false;
     const { feedbackFlow, pilotFlow } = await (async () => {
       try {
-        await cdp.send("Page.navigate", { url: feedbackOrigin });
+        const navRes = await cdp.send("Page.navigate", { url: feedbackOrigin });
+        if (navRes && navRes.errorText) {
+          usedFetchFallback = true;
+          feedbackOrigin = "https://socratest-feedback.local/";
+          await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "https://socratest-feedback.local/*" }] });
+          cdp.on("Fetch.requestPaused", async (ev) => {
+            try {
+              const reqUrl = new URL(ev.request.url);
+              if (reqUrl.pathname === "/api/follow-up-learning") {
+                const result = await worker.fetch(new Request(ev.request.url, {
+                  method: ev.request.method,
+                  headers: ev.request.headers || {},
+                  body: ev.request.postData || undefined
+                }), { SOCRATEST_DB: learningDb });
+                uploadStatuses.push(result.status);
+                const bodyText = await result.text();
+                const responseHeaders = [...result.headers.entries()].map(([name, value]) => ({ name, value }));
+                await cdp.send("Fetch.fulfillRequest", {
+                  requestId: ev.requestId,
+                  responseCode: result.status,
+                  responseHeaders,
+                  body: Buffer.from(bodyText, "utf8").toString("base64")
+                });
+                return;
+              }
+              if (reqUrl.pathname !== "/") {
+                await cdp.send("Fetch.fulfillRequest", {
+                  requestId: ev.requestId,
+                  responseCode: 204,
+                  responseHeaders: [],
+                  body: ""
+                });
+                return;
+              }
+              await cdp.send("Fetch.fulfillRequest", {
+                requestId: ev.requestId,
+                responseCode: 200,
+                responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }],
+                body: Buffer.from(standaloneHtml, "utf8").toString("base64")
+              });
+            } catch {
+              await cdp.send("Fetch.failRequest", { requestId: ev.requestId, errorReason: "Failed" }).catch(() => {});
+            }
+          });
+          await cdp.send("Page.navigate", { url: feedbackOrigin });
+        }
         const ready = await evalJs(`(async () => {
           for (let i = 0; i < 60; i++) {
             if (location.href === ${JSON.stringify(feedbackOrigin)} && window.__socratestTestApi) return true;
@@ -3704,7 +3726,9 @@ async function runE2E() {
         console.log("✔ E2E-61: Ayrı izin, sonraki diyalog ve yenilemede hatırlama, tekrar koruması, geçici tercih ve kalıcı sıfırlama doğrulandı");
         return { feedbackFlow, pilotFlow };
       } finally {
-        await cdp.send("Fetch.disable").catch(() => {});
+        if (usedFetchFallback) await cdp.send("Fetch.disable").catch(() => {});
+        feedbackServer.close();
+        feedbackServer.closeAllConnections();
         learningDb.cleanup();
       }
     })();
