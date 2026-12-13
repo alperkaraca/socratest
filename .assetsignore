@@ -27,6 +27,7 @@ docs/
 types/
 scripts/
 examples/
+pilots/
 node_modules/
 package.json
 package-lock.json
