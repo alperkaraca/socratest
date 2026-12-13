@@ -88,12 +88,19 @@ test("P5A-IND-1: SADE Core runs all 11 reasoning workflows in pure Node.js with 
   // Verify pure Node.js environment without browser globals
   assert.equal(typeof globalThis.window, "undefined", "Standalone Core must not require window");
   assert.equal(typeof globalThis.document, "undefined", "Standalone Core must not require document");
-  assert.equal(typeof globalThis.localStorage, "undefined", "Standalone Core must not require localStorage");
-  assert.equal(typeof globalThis.sessionStorage, "undefined", "Standalone Core must not require sessionStorage");
+  // Node 25/26 exposes built-in Web Storage (`sessionStorage`/`localStorage`) natively;
+  // verify SADE Core never writes to it if present (static zero-reference check is in P5A-ARCH-4).
+  const initialSessionStorageLen =
+    typeof globalThis.sessionStorage === "object" && globalThis.sessionStorage
+      ? globalThis.sessionStorage.length
+      : 0;
 
   // 1. Empty session creation
   const session = createSession();
   assert.equal(session.list().length, 0);
+  if (typeof globalThis.sessionStorage === "object" && globalThis.sessionStorage) {
+    assert.equal(globalThis.sessionStorage.length, initialSessionStorageLen, "Standalone Core must never write to sessionStorage");
+  }
 
   // 2. User-confirmed propositions (Modus Ponens: P, P -> Q => Q)
   const pRec = session.accept(

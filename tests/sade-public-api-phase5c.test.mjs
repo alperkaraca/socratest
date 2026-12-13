@@ -112,8 +112,10 @@ function makeRule(quote, antecedent, consequent, overrides = {}) {
 test("P5C-API-1: src/sade/index.js imports cleanly in pure Node.js with zero browser/Worker/D1/Gemini globals", () => {
   assert.equal(typeof globalThis.window, "undefined");
   assert.equal(typeof globalThis.document, "undefined");
-  assert.equal(typeof globalThis.localStorage, "undefined");
-  assert.equal(typeof globalThis.sessionStorage, "undefined");
+  // Node 25/26 ships native globalThis.sessionStorage; static zero-storage coupling is enforced by P5C-ARCH-12.
+  if (typeof globalThis.sessionStorage === "object" && globalThis.sessionStorage) {
+    assert.equal(globalThis.sessionStorage.length, 0);
+  }
   assert.equal(typeof SADE_PUBLIC_API_VERSION, "string");
   assert.ok(SADE_PUBLIC_API_VERSION.length >= 5);
 });
