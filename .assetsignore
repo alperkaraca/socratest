@@ -24,6 +24,9 @@ evaluation/
 learning/
 tests/
 docs/
+types/
+scripts/
+examples/
 node_modules/
 package.json
 package-lock.json
@@ -36,7 +39,7 @@ README.md
 sade-signals*.json
 *.signals.json
 
-# Isolated SDK packaging hygiene (Phase 5D)
+# Isolated SDK packaging hygiene (Phase 5D/5E)
 dist/
 *.tgz
 sade-package/

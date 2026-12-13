@@ -1,5 +1,9 @@
 /**
- * SADE — Independent Neuro-Symbolic Reasoning Engine Public API (Phase 5C)
+ * SADE — Independent Neuro-Symbolic Reasoning Engine Public API (Phase 5C–5E)
+ *
+ * Project: SocraTest / SADE
+ * Creator & Lead Developer: Alper Karaca (https://github.com/alperkaraca)
+ * Repository: https://github.com/alperkaraca/socratest
  *
  * Thin, dependency-pure public facade for standalone Node.js, browser, or service
  * consumption with zero coupling to SocraTest UI, controllers, Workers, D1,

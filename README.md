@@ -123,3 +123,18 @@ Devreye alma iki aşamalıdır.
 2. **Kontrollü denemeden varsayılana.** İki stratejinin uygun olduğu turlarda aday ile mevcut seçimi rastgele karşılaştır. Her kolda en az 50 oy topla. Yararlı oy / gösterim farkı aday lehine en az 5 yüzde puan olmalı ve %95 güven aralığının alt sınırı sıfırın üstünde kalmalı. Tamamlama ve geri alma oranları için kabul sınırlarını deneme başlamadan sabitle. 08.4 karşılaştırmasını 11.3 raporunda ayrıca incele. Son terfi kararı insan incelemesi gerektirir.
 
 Bir tekrar, öncelik veya gizlilik ihlali tespit edilirse kontrollü denemeyi durdur ve mevcut seçiciye dön. Aday geçersiz, kapsama alanı dışında veya devre dışı olduğunda mevcut seçici çalışır. Kontrollü deneme sonrasında yararlılık, tamamlama veya geri alma sonuçları önceden belirlenen sınırları aşarsa mevcut seçiciyi geri yükle. Mevcut seçicinin eşik altındaki 08.4 dönüşü bu süreçte korunur.
+
+---
+
+## Proje Sahibi ve Geliştirici
+
+- **Proje:** SocraTest / SADE (*Socratic Argumentation & Deductive Engine*)
+- **Geliştirici:** **Alper Karaca** — [github.com/alperkaraca](https://github.com/alperkaraca)
+- **Kaynak Depo:** [github.com/alperkaraca/socratest](https://github.com/alperkaraca/socratest)
+
+### Bağımsız SADE SDK Belgeleri (Ön-Sürüm `0.1.0-rc.1`)
+
+- `docs/sade-public-api.md` — Public API referansı ve onay/provenance sözleşmesi
+- `docs/sade-api-compatibility-matrix.md` — Export, snapshot ve çalışma zamanı (Node 22/24/26) uyumluluk matrisi
+- `docs/sade-sdk-release-readiness.md` — Sürüm hazırlığı, tekrarlanabilir derleme ve CI durumu
+- `docs/sade-sdk-private-pilot.md` — Kontrollü özel pilot doğrulama kılavuzu (Pilot A–D)
