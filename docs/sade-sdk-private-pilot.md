@@ -51,3 +51,9 @@ Deterministik doğrulama (`verifyProofTrace`, `verifyFuzzyTraceReplay`, `verifyS
 
 - **Son Doğrulanmış GitHub Actions Koşusu:** Commit `af36281` — [Run 49056062262](https://github.com/alperkaraca/socratest/actions/runs/49056062262) (`Node 22/24/26`: **533/533 PASS**, `0 annotations`).
 - **Bağımsız Ürün Pilotu (Phase 5F):** `pilots/sade-argument-workbench` ve `scripts/build-sade-pilot.mjs` ile gerçek son kullanıcı arayüzü doğrulanmıştır (`docs/sade-real-world-pilot-evaluation.md`). İnsan kullanıcı pilotu henüz yürütülmemiştir (`NOT_CONDUCTED — HUMAN PILOT PENDING`), genel dağıtım ve lisans kararı `OWNER DECISION PENDING` durumundadır.
+
+
+## 6. Phase 5F Doğrulanmış CI & Phase 5F.5 Sertleştirme Durumu
+
+- **Last Verified CI (Phase 5F):** Commit `4423626` — [Run 49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786) (`Node 22/24/26`: **543/543 PASS**).
+- **Current Phase 5F.5 Candidate:** `LOCAL GATES PASS — REMOTE CI PENDING`. Pilot arayüzünde snapshot import güvenlik kapısı, Türkçe Unicode semantik kimlik, kip seçilebilir sorgulama, revizyon kaynak ayrımı, sertleştirilmiş yerel HTTP sunucusu ve rehberli başlangıç eklendi.

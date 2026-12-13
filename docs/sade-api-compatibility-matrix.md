@@ -75,3 +75,9 @@ Resmî Node.js sürüm takvimine (`github.com/nodejs/Release`) göre güncel des
 
 - **Son Doğrulanmış GitHub Actions Koşusu:** Commit `af36281` — [Run 49056062262](https://github.com/alperkaraca/socratest/actions/runs/49056062262) (`Node 22/24/26`: **533/533 PASS**, `0 annotations`, SHA-pinned `actions/checkout@v7.0.1` & `actions/setup-node@v7.2.0`, harici tarball çoklu oturum servisi PASS).
 - **Phase 5F Bağımsız Tarayıcı Pilotu (`pilots/sade-argument-workbench`):** Kurulu `@sade-local-rc/core@0.1.0-rc.1` tarball çıktısını `<script type="importmap">` ile yükler; gerçek Headless Chromium E2E (`P5F-UX-01..18`) yerel olarak PASS, yeni GitHub Actions koşusu `PENDING NEW CI VERIFICATION`.
+
+
+## 6. Phase 5F Doğrulanmış CI & Phase 5F.5 Aday Durumu
+
+- **Last Verified CI (Phase 5F):** Commit `4423626` — [Run 49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786) (`Node 22/24/26`: **543/543 PASS**, TypeScript strict PASS, Chromium pilot & SocraTest E2E PASS, 5/5 zorunlu CI evaluation PASS).
+- **Current Phase 5F.5 Candidate:** `LOCAL GATES PASS — REMOTE CI PENDING` (48 public export, `0.1.0-rc.1` ve SDK legacy `session.restore(null)` sözleşmesi değişmeden korundu).

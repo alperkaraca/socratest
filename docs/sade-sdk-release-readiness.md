@@ -63,3 +63,10 @@ Status: PENDING NEW CI VERIFICATION
   - Bağımsız tarayıcı pilot uygulaması (`pilots/sade-argument-workbench`, `scripts/build-sade-pilot.mjs`) gerçek offline tarball kurulumuyla doğrulanmıştır (`READY FOR CONTROLLED USER PILOT`).
   - İnsan kullanıcı pilotu henüz yapılmamıştır (`HUMAN PILOT NOT CONDUCTED` — protokol: `docs/sade-real-world-pilot-evaluation.md`).
   - Dağıtım modeli (`docs/sade-distribution-strategy.md`) ve lisans kararı (`docs/sade-licensing-decision.md`, kök dizinde `LICENSE` yok) sahip onayı beklemektedir (`OWNER DECISION PENDING`).
+
+
+## 7. Phase 5F.5 Güncellemesi — Doğrulanmış Phase 5F CI & İnsan Pilotu Hazırlığı
+
+- **Last Verified CI (Phase 5F):** Commit `4423626` — [Run 49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786) (`Node 22/24/26`: **543/543 PASS**, TypeScript strict PASS, Chromium pilot & SocraTest E2E PASS, zorunlu 5 CI evaluation `eval:symbolic`, `eval:formal`, `eval:fuzzy`, `eval:argumentation`, `eval:strategy` PASS).
+- **Current Phase 5F.5 Candidate:** `LOCAL GATES PASS — REMOTE CI PENDING` (`REMOTE CI = PENDING PUSH`).
+- **Kabul Durumları:** Pilot Ürün Mühendisliği: `READY FOR CONTROLLED HUMAN PILOT` | İnsan Pilotu: `HUMAN PILOT = NOT CONDUCTED` | Genel Dağıtım & Lisans: `PUBLIC DISTRIBUTION = OWNER DECISION PENDING` | Manuel Ekran Okuyucu Testi: `SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED`.

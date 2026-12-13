@@ -43,3 +43,13 @@ No public npm publish, public GitHub Release, or external open-source distributi
 3. Approves the public package name/scope and distribution model in `docs/sade-distribution-strategy.md`.
 
 **Current Gate Verdict:** `OWNER DECISION PENDING`
+
+
+---
+
+## 4. Flexible Developer Attribution Policy (Phase 5F.5.9)
+
+- **Official SocraTest / SADE Pilot:** Retains the non-intrusive footer `Powered by SADE · Developed by Alper Karaca` alongside `package.json`, `README.md`, and source header attribution (`Alper Karaca`, `https://github.com/alperkaraca`).
+- **Third-Party Applications:** External developers integrating SADE are **encouraged** to credit `Alper Karaca` / `SADE`, but displaying a visible UI footer is **NOT** imposed as a mandatory license condition or forced advertisement.
+- **Hard Prohibitions:** Zero `npm install` banners, zero console output on SDK import, zero telemetry, and zero promotional text inside `proof`, `snapshot`, or `trace` outputs.
+- **License File Gate:** Still `OWNER DECISION PENDING` — no `LICENSE` file is created automatically in Phase 5F.5.

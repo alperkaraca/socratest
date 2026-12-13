@@ -78,3 +78,49 @@ No human user trials have been executed yet. Before promoting SADE beyond privat
   - `>= 80%` unassisted completion of Tasks 1, 4, and 5.
   - `100%` participant comprehension that `entailed` means conditional derivation from confirmed premises (zero false belief in "AI objective truth").
   - Zero unhandled UI errors or data-loss events.
+
+
+---
+
+## 6. Phase 5F.5 Güncellemesi — Doğrulanmış Phase 5F CI Kanıtı & Phase 5G İnsan Pilotu Hazırlık Paketi
+
+### 6.1 Güncel CI Kanıtları ve Aday Durumu
+
+- **Last Verified CI (Phase 5F):** Commit `4423626a027a90ced9f6dfa5404dc2c7ae016503` (`4423626`) — GitHub Actions Run `49119213786` ([https://github.com/alperkaraca/socratest/actions/runs/49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786))
+  - **Node 22 / 24 / 26:** `543/543 PASS` (`0` hata, `0` uyarı).
+  - **TypeScript strict (`npm run sade:typecheck`):** `PASS`.
+  - **Chromium Pilot & SocraTest E2E:** `PASS`.
+  - **Zorunlu 5 CI Değerlendirme Seti (`eval:symbolic`, `eval:formal`, `eval:fuzzy`, `eval:argumentation`, `eval:strategy`):** `5/5 PASS` (ek 6. değerlendirme `eval:scientific`: ayrı doğrulama olarak `PASS`).
+- **Current Phase 5F.5 Candidate:** `LOCAL GATES PASS — REMOTE CI PENDING` (`REMOTE CI = PENDING PUSH`).
+- **Erişilebilirlik & Ortam Dürüstlüğü:**
+  - Kısıtlı sandbox ortamında Chromium `127.0.0.1` yönlendirmesi `ERR_BLOCKED_BY_ADMINISTRATOR` ile engellendiğinde testler otomatik olarak gerçek kurulu tarball çıktılarıyla `sandbox_document_fallback` (`Page.setDocumentContent`) kipine geçer; yerel geliştirici ortamında ve GitHub Actions koşucularında doğrudan yerel HTTP (`direct_http`) kullanılır. Bu iki kanıt türü ayrı raporlanır.
+  - `SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED`
+  - `HUMAN PILOT = NOT CONDUCTED`
+  - `PUBLIC DISTRIBUTION = OWNER DECISION PENDING`
+
+### 6.2 Phase 5F.5 Güvenlik, Semantik ve UX Sertleştirme Özeti
+
+- **Snapshot Import Safety (P0):** `validateImportableSnapshot` boş `{}`, `null`, `[]`, `{"version":1}`, tanınmayan nesne, desteklenmeyen sürüm, yinelenen kimlik ve bozuk AST girdilerini `session.restore()` çağrısından önce reddeder; geçerli boş snapshot ile dolu oturumu değiştirme girişiminde ayrı kullanıcı onayı (`#snapshotEmptyConfirmBar`) ister; SDK'nin legacy `restore(null)` sözleşmesini bozmaz.
+- **Turkish Unicode Semantic Identity (P0):** `normalizeAtom` NFC normalizasyonu ve `toLocaleLowerCase("tr-TR")` kullanır (`ILIK`≠`İLİK`, `SIK`≠`SİK`, `OLUMLU`≠`ÖLÜMLÜ`, `KİŞİ`=`kişi`, NFC=NFD); geçersiz noktalama işaretlerinin farklı kavramları sessizce çarpıştırmasını reddeder.
+- **Modality-Aware Query & Revision Provenance (P1):** `#queryModality` seçicisi (`descriptive` / `normative` / `evaluative`) ile Is–Ought ve bağlam izolasyonu korunur. Revizyonlarda orijinal kaynak (`quote`/`sourceText`) asla sessizce üzerine yazılmaz; `Orijinal kaynak` ile `Kullanıcı revizyonu` ayrı gösterilir ve eski kanıtlar TMS üzerinden geçersiz kılınır. *Snapshot notu:* `quote`, `sourceText`, `statement` ve `revision` alanları SDK snapshot/restore boyunca korunur; yalnızca oturum içi UI değişikliği etiketi (`revisionMetaMap`) geri yüklemede `negated` durumundan türetilir.
+- **Local HTTP Server Hardening (P1):** `scripts/build-sade-pilot.mjs` geçersiz URL kodlamasında (`/%ZZ`) `400 Bad Request`, yol gezintisi ve gizli dosyalarda (`/%2e%2e/`, `/../`, `/.env`) `403 Forbidden`, `GET`/`HEAD` dışı metotlarda `405 Method Not Allowed` döner ve hatalı istekten sonra ayakta kalır.
+- **Onboarding & Görünüm Modu (P2):** “Örnek bir mantıksal çıkarımı dene” akışı hiçbir önermeyi otomatik onaylamaz ve dolu oturumu silmez; `Temel Mod` / `Gelişmiş Mod` aynı SADE oturumunu paylaşır; Türkçe kavram sözlüğü (`#glossaryDetails`) eklendi.
+
+### 6.3 Phase 5G İnsan Pilotu Hazırlık Paketi (`HUMAN PILOT = NOT CONDUCTED`)
+
+1. **Katılımcı Görev Senaryosu (15–20 dk, 3–5 gönüllü):**
+   - Görev 1: Rehberli örnekle `Yağmur yağıyor` (P) ve `Yağmur yağıyorsa zemin ıslanır` (P → Q) taslaklarını inceleyip açıkça onaylama.
+   - Görev 2: `zemin_islanir` sorgusunu çalıştırma ve Kanıt İnceleyici'de kanıtın neyi gösterip neyi göstermediğini kendi cümleleriyle açıklama.
+   - Görev 3: Belirsiz bir serbest Türkçe cümle girip `unformalized` uyarısını gözlemleme.
+   - Görev 4: P önermesini revize edip orijinal kaynak–revizyon ayrımını ve kanıtın geri çekilmesini gözlemleme.
+   - Görev 5: JSON snapshot dışa aktarma, `{}` ile hatalı içe aktarma denemesinin veri silmediğini görme ve geçerli snapshot geri yükleme.
+2. **Gözlemci Kontrol Listesi:** Yardımsız görev tamamlama, taslak onay kapısında tereddüt/anlaşılırlık, `Temel Mod` → `Gelişmiş Mod` geçiş ihtiyacı, hata mesajlarının anlaşılırlığı, klavye/mobil kullanım sürtünmeleri.
+3. **Başarı / Başarısızlık Ölçütleri:** Görev 1, 4 ve 5'te `>= %80` yardımsız tamamlama; Kanıt Kavrayışı sorularında `%100` koşullu türetim ayrımı; `0` veri kaybı veya yakalanmamış hata.
+4. **Kullanıcının Kanıt Kavrayışı Soruları:**
+   - *"Sistem `entailed` dediğinde, bu ifadenin gerçek dünyada kesinlikle doğru olduğunu mu iddia ediyor, yoksa başka bir şey mi söylüyor?"*
+   - *"`unknown` sonucu ifadenin yanlış olduğu anlamına gelir mi?"*
+   - *"Bir önermeyi revize ettiğinizde eski kaynağın hâlâ bu yeni ifadeyi desteklediğini düşünüyor musunuz?"*
+5. **Veri Minimizasyonu ve Gönüllülük Açıklaması:** Pilot tamamen yerel `127.0.0.1` üzerinde çalışır; kişisel veri, e-posta, IP veya telemetri toplanmaz; katılım tamamen gönüllüdür ve katılımcı istediği an oturumu kapatabilir.
+6. **Geliştirici Entegrasyon Geri Bildirim Soruları (1–2 geliştirici katılımcı için):** Tarball kurulum süresi ve sürtünmesi, `session.reason()` + `evaluateQuery()` iki adımlı akışının anlaşılırlığı, `verifyProofTrace` için `recordMap` kurmanın zorluğu, eksik görülen TypeScript tipleri.
+7. **Deneysel Özelliklerin Açıklanması:** Sokratik soru önerisi (`Experimental`) yalnızca deterministik kurallarla çalışan isteğe bağlı bir yardımcıdır; LLM kullanmaz, zorunlu değildir ve formal kanıt üretmez.
+8. **Kayıt Tutma Bilgilendirmesi:** Oturum sırasında ekran/ses kaydı yalnızca katılımcının önceden yazılı açık onayıyla alınır; varsayılan olarak yalnızca anonimleştirilmiş gözlemci notları tutulur, katılımcının yazdığı önerme metinleri saklanmaz.

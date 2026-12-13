@@ -27,3 +27,13 @@ Komut, geçici bir dizinde SDK tarball'ını derler, ağsız kurar ve yalnızca 
 ## Bilimsel Dürüstlük Notu
 
 SADE İddia Atölyesi yalnızca seçtiğiniz onaylı öncüller ve mantık kuralları altında türetilen sonuçları ve kanıt izinin kurcalanmadığını doğrular; kullanıcı iddialarının dış dünyada ampirik veya felsefi olarak doğru olduğunu kanıtlamaz.
+
+
+## Phase 5F.5 Sertleştirme Özellikleri
+
+- **Güvenli Snapshot İçe Aktarma:** `{}`, `null`, `[]`, `{"version":1}`, tanınmayan nesne, desteklenmeyen sürüm, yinelenen kimlik ve bozuk AST reddedilir; geçerli boş snapshot mevcut veriyi temizlemeden önce ayrı kullanıcı onayı ister.
+- **Türkçe Unicode Semantik Kimlik:** NFC normalizasyonu ve `tr-TR` küçük harf dönüşümü ile `ILIK`/`İLİK`, `SIK`/`SİK`, `OLUMLU`/`ÖLÜMLÜ` ayrımı korunur.
+- **Kip Seçilebilir Sorgulama:** `Betimleyici`, `Normatif` ve `Değerlendirici` kiplerinde bağımsız sorgulama (Is–Ought ve bağlam izolasyonu korunur).
+- **Revizyon Kaynak Şeffaflığı:** Orijinal kaynak (`quote`/`sourceText`) asla üzerine yazılmaz; revize edilen ifadeler kullanıcı kararı olarak ayrı gösterilir ve eski kanıtlar TMS ile geçersiz kılınır. *Not:* `quote`, `sourceText`, `statement` ve `revision` alanları SDK snapshot/restore ile korunur.
+- **Sertleştirilmiş Yerel HTTP Sunucusu:** Yalnızca `127.0.0.1`, `GET`/`HEAD` metotları, hatalı URL'de `400`, yol gezintisi ve gizli dosyalarda `403`, sıfır dış telemetri.
+- **Rehberli Başlangıç & Temel/Gelişmiş Mod:** Örnek akış hiçbir önermeyi otomatik onaylamaz; görünüm modu değişimi oturum verisini değiştirmez.
