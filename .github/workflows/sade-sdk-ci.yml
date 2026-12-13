@@ -1,0 +1,96 @@
+# SADE SDK & SocraTest Verification CI (Phase 5E)
+# Project: SocraTest / SADE — Alper Karaca (https://github.com/alperkaraca)
+# Target Node.js Policy: Node 22 LTS, 24 LTS, 26 Active LTS (Node 18 & 20 are EOL)
+
+name: SADE SDK CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sade-sdk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-matrix:
+    name: Verify (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies (deterministic npm ci)
+        run: npm ci
+
+      - name: Locate real Chromium binary for E2E & Browser ESM tests
+        id: chromium
+        run: |
+          CHROME_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            echo "No preinstalled Chromium found; installing chromium-browser..."
+            sudo apt-get update && sudo apt-get install -y chromium-browser
+            CHROME_BIN="$(command -v chromium-browser || command -v chromium)"
+          fi
+          echo "CHROMIUM_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+          "$CHROME_BIN" --version
+
+      - name: TypeScript strict public API & consumer verification
+        run: npm run sade:typecheck
+
+      - name: Unit & Integration test suite (controlled concurrency)
+        run: node --test --test-concurrency=2 tests/*.test.mjs
+
+      - name: Standalone & Multi-Session examples smoke check
+        run: |
+          node examples/sade-standalone.mjs
+          node examples/sade-multi-session-service.mjs
+
+      - name: Isolated SDK build, pack dry-run & reproducibility check
+        run: |
+          OUT1="$(mktemp -d)"
+          OUT2="$(mktemp -d)"
+          trap 'rm -rf "$OUT1" "$OUT2"' EXIT
+          node scripts/build-sade-sdk.mjs --out "$OUT1" --json > "$OUT1/meta.json"
+          node scripts/build-sade-sdk.mjs --out "$OUT2" --json > "$OUT2/meta.json"
+          cmp -s "$OUT1/sade-package/dist/index.js" "$OUT2/sade-package/dist/index.js"
+          cmp -s "$OUT1/sade-package/dist/index.d.ts" "$OUT2/sade-package/dist/index.d.ts"
+          npm pack --dry-run --json --ignore-scripts "$OUT1/sade-package" > /dev/null
+
+      - name: Chromium E2E suites (S04.1 & Session Recovery 22.3.1)
+        if: matrix.node-version == 22
+        run: |
+          npm run test:e2e
+          npm run test:e2e:22-3-1
+
+      - name: Deterministic Scientific & Formal Evaluation Suites (5/5)
+        if: matrix.node-version == 22
+        run: |
+          npm run eval:formal
+          npm run eval:fuzzy
+          npm run eval:argumentation
+          npm run eval:strategy
+          npm run eval:symbolic
+
+      - name: Verify clean working tree & zero permanent SDK artifacts
+        run: |
+          test ! -d dist
+          test ! -d sade-package
+          test -z "$(ls -1 *.tgz 2>/dev/null || true)"
