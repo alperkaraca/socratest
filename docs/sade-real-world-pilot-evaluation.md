@@ -144,3 +144,13 @@ No human user trials have been executed yet. Before promoting SADE beyond privat
 - **Tekrarlanabilir Rapor Üretimi (Yerel CLI):**
   - Sıfır insan kaydı raporu: `node evaluation/protocols/pilot-report-generator.mjs --format markdown`
   - Sentetik doğrulama örneği (insan kanıtından izole): `node evaluation/protocols/pilot-report-generator.mjs --records evaluation/protocols/fixtures/synthetic-human-pilot-fixture.json --format json`
+
+## 8. Phase 5G.1.5 Güncellemesi — Adversarial Bütünlük Sertleştirmesi ve Track A `1.1.0`
+
+- **Tarihsel CI Kayıtları:** `49119213786` (Phase 5F — `4423626`) ve `49161976870` (Phase 5F.5 — `0d7e1a0`) ayrı tarihsel kanıtlar olarak korunur; Phase 5G.1.5 yerel adayı `REMOTE_CI = PENDING_NEW_VERIFICATION` durumundadır.
+- **Ardıl Protokol (`sade-track-a-human-usability@1.1.0`):** `1.0.0` (`a3965a0e...`) dokunulmadan korundu; `1.1.0` (`8650ee80c68503a5a1833c2918e6a32fcc1e87ea9815f66249181e28cd320711`) aşağıdaki sertleştirmeleri resmîleştirir (değişiklik öncesi toplanan gerçek insan verisi: `0`):
+  - Her birincil ölçüt (kritik görevler ve koşullu çıkarım kavrayışı) için en az `3` değerlendirilebilir katılımcı zorunluluğu ve atlanmış kritik görevlerin muhafazakâr başarısızlık sayılması.
+  - Bağımsız ve zorunlu sıfır gizlilik ihlali kapısı (`zeroPrivacyIncidentsGate`) ile bütün oturumlar ve bağımsız `safetyEvents` genelinde güvenlik olay taraması.
+  - Girdi sırasından bağımsız deterministik birincil oturum seçimi (`earliest_deterministic_session_id_primary_only`) ve tekrarlanan oturumların izolasyonu.
+  - `T3_PROOF_INSPECTOR` görevine bağlı katı kavrayış puanı–boolean tutarlılığı (`2 <=> true`, `0|1 <=> false`).
+  - `evaluation/protocols/protocol-manifest.json` ile yeniden hash'lenmiş kurcalamaya karşı manifesto denetimi ve `evaluation/protocols/repo-hygiene.mjs` ile Git takipli dışa aktarım kontrolü.

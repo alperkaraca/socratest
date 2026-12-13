@@ -1,12 +1,19 @@
 /**
- * SADE Reproducible Experimental Pilot Report Generator (Phase 5G.1)
+ * SADE Reproducible Experimental Pilot Report Generator (Phase 5G.1 / 5G.1.5)
  *
- * Generates scientifically honest JSON and Markdown reports with six separate
- * verdicts. Automated engineering tests or synthetic fixtures can NEVER promote
- * human evidence or public distribution verdicts.
+ * Generates scientifically honest JSON and Markdown reports with six strictly
+ * separated verdicts.
+ *
+ * Phase 5G.1.5 Evidence-Based Readiness Invariants:
+ * - Never defaults ENGINEERING_READINESS or EXPERIMENTAL_INFRASTRUCTURE_READINESS to verified/ready
+ *   without explicit structured `verificationEvidence`.
+ * - Separates owner-provided evidence from runner-independently-verified evidence.
+ * - Never claims remote GitHub Actions verification without explicit `REMOTE_CI_VERIFIED` + `remoteCiRunId`.
+ * - Strictly validates allowed enum statuses for developer, comparative, and distribution channels.
+ * - Automated engineering tests or synthetic fixtures can NEVER promote human evidence.
  *
  * Usage:
- *   node evaluation/protocols/pilot-report-generator.mjs [--records path/to/records.json] [--format markdown|json]
+ *   node evaluation/protocols/pilot-report-generator.mjs [--records path/to/records.json] [--protocol-version 1.0.0|1.1.0] [--format markdown|json]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,33 +24,172 @@ import { analyzePilotEvaluationDataset } from "./pilot-analytics.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const VALID_DEVELOPER_EVIDENCE_STATUSES = Object.freeze([
+  "NOT_CONDUCTED",
+  "IN_PROGRESS",
+  "EVIDENCE_COLLECTED_WITH_ISSUES",
+  "PASSED"
+]);
+
+export const VALID_COMPARATIVE_EVIDENCE_STATUSES = Object.freeze([
+  "NOT_ESTABLISHED",
+  "OFFLINE_ONLY_DIAGNOSTIC",
+  "LIVE_EXECUTION_IN_PROGRESS",
+  "ESTABLISHED_WITH_PAIRED_LIVE_EVIDENCE"
+]);
+
+export const VALID_PUBLIC_DISTRIBUTION_STATUSES = Object.freeze([
+  "OWNER_DECISION_PENDING",
+  "PRIVATE_PILOT_ONLY",
+  "APPROVED_FOR_PUBLIC_RELEASE"
+]);
+
+export const VALID_CI_VERIFICATION_STATUSES = Object.freeze([
+  "LOCAL_ONLY",
+  "PENDING_NEW_VERIFICATION",
+  "REMOTE_CI_VERIFIED"
+]);
+
+export const VALID_EVIDENCE_SOURCES = Object.freeze([
+  "owner_provided",
+  "independently_verified_by_runner"
+]);
+
+function evaluateVerificationEvidence(verificationEvidence, protocol) {
+  if (!verificationEvidence || typeof verificationEvidence !== "object") {
+    return {
+      verified: false,
+      engineeringReadiness: "UNVERIFIED",
+      infrastructureReadiness: "UNVERIFIED",
+      reason: "No verificationEvidence object supplied.",
+      ownerProvidedEvidence: null,
+      independentlyVerifiedEvidence: null
+    };
+  }
+
+  const errors = [];
+  if (typeof verificationEvidence.commitSha !== "string" || !/^[0-9a-f]{7,40}$/i.test(verificationEvidence.commitSha)) {
+    errors.push("Invalid or missing commitSha.");
+  }
+  if (typeof verificationEvidence.sdkArtifactHash !== "string" || verificationEvidence.sdkArtifactHash !== protocol.sdkArtifactHash) {
+    errors.push("sdkArtifactHash missing or does not match protocol sdkArtifactHash.");
+  }
+  if (verificationEvidence.protocolFingerprint !== protocol.fingerprint) {
+    errors.push("protocolFingerprint missing or does not match loaded protocol fingerprint.");
+  }
+  if (typeof verificationEvidence.environment !== "string" || !verificationEvidence.environment.trim()) {
+    errors.push("Missing verification environment description.");
+  }
+  if (!VALID_CI_VERIFICATION_STATUSES.includes(verificationEvidence.ciVerificationStatus)) {
+    errors.push("Invalid ciVerificationStatus.");
+  }
+  if (!VALID_EVIDENCE_SOURCES.includes(verificationEvidence.evidenceSource)) {
+    errors.push("Invalid evidenceSource.");
+  }
+  const summary = verificationEvidence.testRunSummary;
+  if (
+    !summary ||
+    typeof summary !== "object" ||
+    !Number.isInteger(summary.total) ||
+    !Number.isInteger(summary.passed) ||
+    !Number.isInteger(summary.failed) ||
+    summary.total <= 0 ||
+    summary.failed !== 0 ||
+    summary.passed !== summary.total
+  ) {
+    errors.push("testRunSummary must report total > 0, failed === 0, and passed === total.");
+  }
+  if (verificationEvidence.ciVerificationStatus === "REMOTE_CI_VERIFIED") {
+    if (typeof verificationEvidence.remoteCiRunId !== "string" || !/^\d+$/.test(verificationEvidence.remoteCiRunId)) {
+      errors.push("REMOTE_CI_VERIFIED requires a numeric remoteCiRunId.");
+    }
+  }
+
+  const normalizedRecord = {
+    commitSha: verificationEvidence.commitSha || null,
+    sdkArtifactHash: verificationEvidence.sdkArtifactHash || null,
+    protocolFingerprint: verificationEvidence.protocolFingerprint || null,
+    environment: verificationEvidence.environment || null,
+    ciVerificationStatus: verificationEvidence.ciVerificationStatus || null,
+    remoteCiRunId: verificationEvidence.remoteCiRunId || null,
+    evidenceSource: verificationEvidence.evidenceSource || null,
+    testRunSummary: verificationEvidence.testRunSummary || null,
+    validationErrors: errors
+  };
+
+  const ownerProvidedEvidence =
+    verificationEvidence.evidenceSource === "owner_provided" ? normalizedRecord : null;
+  const independentlyVerifiedEvidence =
+    verificationEvidence.evidenceSource === "independently_verified_by_runner" ? normalizedRecord : null;
+
+  if (errors.length > 0) {
+    return {
+      verified: false,
+      engineeringReadiness: "UNVERIFIED",
+      infrastructureReadiness: "UNVERIFIED",
+      reason: errors.join(" "),
+      ownerProvidedEvidence,
+      independentlyVerifiedEvidence
+    };
+  }
+
+  const isRemoteCi = verificationEvidence.ciVerificationStatus === "REMOTE_CI_VERIFIED";
+  return {
+    verified: true,
+    engineeringReadiness: isRemoteCi
+      ? "READY_FOR_CONTROLLED_HUMAN_PILOT"
+      : "READY_FOR_CONTROLLED_HUMAN_PILOT_LOCAL_ONLY",
+    infrastructureReadiness: isRemoteCi
+      ? "EXPERIMENTAL_INTEGRITY_CI_VERIFIED"
+      : "EXPERIMENTAL_INTEGRITY_LOCALLY_VERIFIED",
+    reason: isRemoteCi
+      ? "Verified against remote GitHub Actions CI run."
+      : "Verified locally only; remote GitHub Actions verification is pending.",
+    ownerProvidedEvidence,
+    independentlyVerifiedEvidence
+  };
+}
+
 export function generatePilotEvaluationReport({
   protocolId = "sade-track-a-human-usability",
   protocolVersion = "1.0.0",
   records = [],
-  engineeringVerified = true,
+  safetyEvents = [],
+  verificationEvidence = null,
   developerEvidenceStatus = "NOT_CONDUCTED",
   comparativeEvidenceStatus = "NOT_ESTABLISHED",
   publicDistributionStatus = "OWNER_DECISION_PENDING",
   registryDir = __dirname
 } = {}) {
+  if (!VALID_DEVELOPER_EVIDENCE_STATUSES.includes(developerEvidenceStatus)) {
+    throw new Error(`Unsupported developerEvidenceStatus: ${String(developerEvidenceStatus)}`);
+  }
+  if (!VALID_COMPARATIVE_EVIDENCE_STATUSES.includes(comparativeEvidenceStatus)) {
+    throw new Error(`Unsupported comparativeEvidenceStatus: ${String(comparativeEvidenceStatus)}`);
+  }
+  if (!VALID_PUBLIC_DISTRIBUTION_STATUSES.includes(publicDistributionStatus)) {
+    throw new Error(`Unsupported publicDistributionStatus: ${String(publicDistributionStatus)}`);
+  }
+
   const registry = loadProtocolRegistry(registryDir);
   const protocol = registry.get(protocolId, protocolVersion);
   if (!protocol) {
     throw new Error(`Protocol not found in registry: ${protocolId}@${protocolVersion}`);
   }
 
-  const analysis = analyzePilotEvaluationDataset(records, protocol);
+  const analysis = analyzePilotEvaluationDataset(records, protocol, { safetyEvents });
   if (!analysis.valid) {
     throw new Error(`Invalid evaluation dataset: ${analysis.errors.join("; ")}`);
   }
+
+  const verification = evaluateVerificationEvidence(verificationEvidence, protocol);
 
   const humanCount = analysis.human.participantCount;
   const syntheticCount = analysis.syntheticOrSimulated.participantCount;
 
   // Human pilot verdict depends STRICTLY on human_participant records (never synthetic/simulated!)
   let humanPilotVerdict = "NOT_CONDUCTED";
-  if (humanCount > 0) {
+  if (humanCount > 0 || analysis.human.privacyIncidentCount > 0 || analysis.human.dataLossEventCount > 0 || analysis.human.unhandledAppErrorCount > 0) {
     const gate = analysis.human.acceptanceGates.overallPilotGate;
     if (gate === "EXPLORATORY_PILOT_GATES_MET") humanPilotVerdict = "EXPLORATORY_PILOT_PASSED";
     else if (gate === "FAIL") humanPilotVerdict = "PILOT_GATES_FAILED";
@@ -51,8 +197,8 @@ export function generatePilotEvaluationReport({
   }
 
   const verdicts = {
-    ENGINEERING_READINESS: engineeringVerified ? "READY_FOR_CONTROLLED_HUMAN_PILOT" : "NOT_READY",
-    EXPERIMENTAL_INFRASTRUCTURE_READINESS: "EXPERIMENTAL_INFRASTRUCTURE_READY",
+    ENGINEERING_READINESS: verification.engineeringReadiness,
+    EXPERIMENTAL_INFRASTRUCTURE_READINESS: verification.infrastructureReadiness,
     HUMAN_PILOT_EVIDENCE: humanPilotVerdict,
     INDEPENDENT_DEVELOPER_EVIDENCE: developerEvidenceStatus,
     COMPARATIVE_REASONING_EVIDENCE: comparativeEvidenceStatus,
@@ -60,7 +206,7 @@ export function generatePilotEvaluationReport({
   };
 
   const report = {
-    reportSchemaVersion: "1.0.0",
+    reportSchemaVersion: "1.1.0",
     protocol: {
       protocolId: protocol.protocolId,
       version: protocol.version,
@@ -74,6 +220,12 @@ export function generatePilotEvaluationReport({
       sdkArtifactHash: protocol.sdkArtifactHash,
       socraTestAppVersion: "7.0.0"
     },
+    verificationBasis: {
+      verified: verification.verified,
+      reason: verification.reason,
+      ownerProvidedEvidence: verification.ownerProvidedEvidence,
+      independentlyVerifiedEvidence: verification.independentlyVerifiedEvidence
+    },
     verdicts,
     evidenceSummary: {
       humanParticipantCount: humanCount,
@@ -85,10 +237,12 @@ export function generatePilotEvaluationReport({
     humanResults: analysis.human,
     syntheticFixtureResults: syntheticCount > 0 ? analysis.syntheticOrSimulated : null,
     methodologicalLimitations: [
+      "Zero observed safety incidents with N=0 human participants is NOT evidence of human safety.",
       "Exploratory 3–5 volunteer usability studies cannot establish statistically significant population-level usability.",
       "Multiple tasks performed by the same participant are clustered observations and are not treated as statistically independent.",
-      "Deterministic proof replay verifies logical consistency under confirmed premises, not external real-world truth.",
-      "Pseudonymous participant codes provide pseudonymity, not guaranteed anonymity if unreviewed free text is shared."
+      "Field-name PII filtering does not guarantee that free-text field values contain no personal information.",
+      "A Git-tracked protocol manifest with SHA-256 hashes detects local drift, not cryptographic digital signatures.",
+      "Deterministic proof replay verifies logical consistency under confirmed premises, not external real-world truth."
     ],
     unresolvedResearchQuestions: [
       "Real-world comprehension of conditional entailment among non-technical human users (pending Track A execution).",
@@ -112,6 +266,7 @@ export function renderPilotReportMarkdown(report) {
     `- **Protocol:** \`${report.protocol.protocolId}@${report.protocol.version}\` (\`${report.protocol.status}\`)`,
     `- **Protocol Fingerprint (SHA-256):** \`${report.protocol.fingerprint}\``,
     `- **Baseline:** Commit \`${report.softwareBaseline.baselineCommit}\` · SDK \`${report.softwareBaseline.sdkVersion}\` · SocraTest \`${report.softwareBaseline.socraTestAppVersion}\``,
+    `- **Verification Basis:** ${report.verificationBasis.reason}`,
     ``,
     `## Verdicts (Strictly Separated)`,
     ``,
@@ -121,12 +276,14 @@ export function renderPilotReportMarkdown(report) {
     ``,
     `## Human Participant Evidence (\`human_participant\`)`,
     ``,
-    `- **Human Participants:** ${h.participantCount}`,
+    `- **Enrolled / Observed / Completed / Withdrawn:** ${h.participantAccounting.enrolledParticipants} / ${h.participantAccounting.observedParticipants} / ${h.participantAccounting.completedParticipants} / ${h.participantAccounting.withdrawnParticipants}`,
+    `- **Evaluable (Critical Tasks / Conditional Entailment):** ${h.participantAccounting.evaluableForCriticalTasks} / ${h.participantAccounting.evaluableForConditionalEntailment}`,
     `- **Excluded Without Explicit Consent:** ${report.evidenceSummary.excludedWithoutConsentCount}`,
-    `- **Missing Tasks:** ${h.missingTaskCount}`,
-    `- **Critical Tasks Unassisted (Participant-Level):** ${fmtRate(h.criticalTasksParticipantCompletion)}`,
-    `- **Conditional Entailment Understood (Participant-Level):** ${fmtRate(h.conditionalEntailmentParticipantComprehension)}`,
-    `- **Data-Loss Events / Unhandled Errors / Privacy Incidents:** ${h.dataLossEventCount} / ${h.unhandledAppErrorCount} / ${h.privacyIncidentCount}`,
+    `- **Missing Tasks (Primary Sessions):** ${h.missingTaskCount}`,
+    `- **Repeated Sessions Isolated:** ${h.repeatedSessionSummary.repeatedSessionCount} (${h.repeatedSessionSummary.repeatedRecordCount} records)`,
+    `- **Critical Tasks Unassisted (Participant-Level):** ${fmtRate(h.criticalTasksParticipantCompletion)} [Gate: \`${h.acceptanceGates.criticalTaskCompletionGate80Pct}\`]`,
+    `- **Conditional Entailment Understood (Participant-Level):** ${fmtRate(h.conditionalEntailmentParticipantComprehension)} [Gate: \`${h.acceptanceGates.conditionalEntailmentGate100Pct}\`]`,
+    `- **Privacy / Data-Loss / Unhandled Errors:** ${h.privacyIncidentCount} / ${h.dataLossEventCount} / ${h.unhandledAppErrorCount} [Gates: \`${h.acceptanceGates.zeroPrivacyIncidentsGate}\` / \`${h.acceptanceGates.zeroDataLossGate}\` / \`${h.acceptanceGates.zeroUnhandledErrorsGate}\`]`,
     `- **Overall Human Pilot Gate:** \`${h.acceptanceGates.overallPilotGate}\``
   ];
 
@@ -140,7 +297,7 @@ export function renderPilotReportMarkdown(report) {
       `- **Synthetic Participants:** ${s.participantCount}`,
       `- **Critical Tasks Unassisted (Synthetic Participant-Level):** ${fmtRate(s.criticalTasksParticipantCompletion)}`,
       `- **Conditional Entailment Understood (Synthetic Participant-Level):** ${fmtRate(s.conditionalEntailmentParticipantComprehension)}`,
-      `- **Data-Loss / Unhandled Errors / Privacy Incidents:** ${s.dataLossEventCount} / ${s.unhandledAppErrorCount} / ${s.privacyIncidentCount}`,
+      `- **Privacy / Data-Loss / Unhandled Errors:** ${s.privacyIncidentCount} / ${s.dataLossEventCount} / ${s.unhandledAppErrorCount}`,
       `- **Synthetic Gate Check:** \`${s.acceptanceGates.overallPilotGate}\``
     );
   }
@@ -158,6 +315,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const args = process.argv.slice(2);
   let recordsPath = null;
   let format = "markdown";
+  let protocolVersion = "1.0.0";
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--records" && args[i + 1]) {
       recordsPath = args[i + 1];
@@ -165,10 +323,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     } else if (args[i] === "--format" && args[i + 1]) {
       format = args[i + 1];
       i += 1;
+    } else if (args[i] === "--protocol-version" && args[i + 1]) {
+      protocolVersion = args[i + 1];
+      i += 1;
     }
   }
   const records = recordsPath ? JSON.parse(fs.readFileSync(path.resolve(recordsPath), "utf8")) : [];
-  const report = generatePilotEvaluationReport({ records });
+  const report = generatePilotEvaluationReport({ protocolVersion, records });
   if (format === "json") {
     console.log(JSON.stringify(report, null, 2));
   } else {

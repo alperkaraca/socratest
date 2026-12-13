@@ -1,0 +1,35 @@
+{
+  "manifestSchemaVersion": "1.0.0",
+  "trustBoundaryNote": "This version-controlled reference manifest detects local drift and unauthorized re-hashing of frozen protocol files against Git-approved fingerprints. An editable manifest and SHA-256 hashes alone do NOT constitute a cryptographic digital signature or absolute tamper-proof guarantee.",
+  "humanDataCollectedNote": "Zero real human participant data has been collected prior to Phase 5G.1.5.",
+  "approvedProtocols": [
+    {
+      "file": "track-a-human-usability-v1.json",
+      "protocolId": "sade-track-a-human-usability",
+      "version": "1.0.0",
+      "status": "frozen",
+      "fingerprint": "a3965a0e3f43388eda3032ac1ca7dceb85269e1fc14e0c075281652178a2d3e8"
+    },
+    {
+      "file": "track-a-human-usability-v1.1.0.json",
+      "protocolId": "sade-track-a-human-usability",
+      "version": "1.1.0",
+      "status": "frozen",
+      "fingerprint": "8650ee80c68503a5a1833c2918e6a32fcc1e87ea9815f66249181e28cd320711"
+    },
+    {
+      "file": "track-b-developer-eval-v1.json",
+      "protocolId": "sade-track-b-developer-eval",
+      "version": "1.0.0",
+      "status": "frozen",
+      "fingerprint": "19836f6236e65dff1fa85d5d3d058158259fa33a7fca0fca594970b9a1df04f9"
+    },
+    {
+      "file": "track-c-comparative-reasoning-v1.json",
+      "protocolId": "sade-track-c-comparative-reasoning",
+      "version": "1.0.0",
+      "status": "frozen",
+      "fingerprint": "bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2"
+    }
+  ]
+}

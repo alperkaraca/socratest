@@ -63,8 +63,8 @@ function makeValidRecord(protocol, overrides = {}) {
     assistanceLevel: "L0_none",
     durationMs: 42000,
     errorCategory: "none",
-    comprehensionScore: 2,
-    conditionalEntailmentUnderstood: null,
+    comprehensionScore: overrides.taskId === "T3_PROOF_INSPECTOR" ? 2 : null,
+    conditionalEntailmentUnderstood: overrides.taskId === "T3_PROOF_INSPECTOR" ? true : null,
     explicitConsent: true,
     freeTextFeedbackConsent: false,
     evidenceProvenance: "developer_authored_synthetic_fixture",
@@ -78,7 +78,7 @@ function makeValidRecord(protocol, overrides = {}) {
 
 test("P5G1-PROTOCOL-01: Protocol registry loads Track A, B, and C protocols cleanly with valid fingerprints", () => {
   const registry = loadProtocolRegistry();
-  assert.equal(registry.list().length, 3);
+  assert.equal(registry.list().length, 4);
   const trackA = registry.get("sade-track-a-human-usability", "1.0.0");
   const trackB = registry.get("sade-track-b-developer-eval", "1.0.0");
   const trackC = registry.get("sade-track-c-comparative-reasoning", "1.0.0");
@@ -292,7 +292,7 @@ test("P5G1-DATA-06: Dataset validator rejects conflicting duplicates, excludes n
   const rBadFeedback = makeValidRecord(trackA, {
     taskId: "T3_PROOF_INSPECTOR",
     freeTextFeedbackConsent: false,
-    structuredFeedback: { note: "clear UI" }
+    structuredFeedback: { shortNote: "clear UI" }
   });
   assert.equal(validateEvaluationRecord(rBadFeedback, trackA).valid, false);
 });
@@ -321,8 +321,8 @@ test("P5G1-EVIDENCE-02: Zero records report strictly outputs NOT_CONDUCTED and n
 });
 
 test("P5G1-EVIDENCE-03: Report exposes all 6 separated verdicts without conflating engineering and human/distribution readiness", () => {
-  const report = generatePilotEvaluationReport({ records: [] });
-  assert.deepEqual(Object.keys(report.verdicts), [
+  const unverified = generatePilotEvaluationReport({ records: [] });
+  assert.deepEqual(Object.keys(unverified.verdicts), [
     "ENGINEERING_READINESS",
     "EXPERIMENTAL_INFRASTRUCTURE_READINESS",
     "HUMAN_PILOT_EVIDENCE",
@@ -330,12 +330,12 @@ test("P5G1-EVIDENCE-03: Report exposes all 6 separated verdicts without conflati
     "COMPARATIVE_REASONING_EVIDENCE",
     "PUBLIC_DISTRIBUTION_READINESS"
   ]);
-  assert.equal(report.verdicts.ENGINEERING_READINESS, "READY_FOR_CONTROLLED_HUMAN_PILOT");
-  assert.equal(report.verdicts.EXPERIMENTAL_INFRASTRUCTURE_READINESS, "EXPERIMENTAL_INFRASTRUCTURE_READY");
-  assert.equal(report.verdicts.HUMAN_PILOT_EVIDENCE, "NOT_CONDUCTED");
-  assert.equal(report.verdicts.INDEPENDENT_DEVELOPER_EVIDENCE, "NOT_CONDUCTED");
-  assert.equal(report.verdicts.COMPARATIVE_REASONING_EVIDENCE, "NOT_ESTABLISHED");
-  assert.equal(report.verdicts.PUBLIC_DISTRIBUTION_READINESS, "OWNER_DECISION_PENDING");
+  assert.equal(unverified.verdicts.ENGINEERING_READINESS, "UNVERIFIED");
+  assert.equal(unverified.verdicts.EXPERIMENTAL_INFRASTRUCTURE_READINESS, "UNVERIFIED");
+  assert.equal(unverified.verdicts.HUMAN_PILOT_EVIDENCE, "NOT_CONDUCTED");
+  assert.equal(unverified.verdicts.INDEPENDENT_DEVELOPER_EVIDENCE, "NOT_CONDUCTED");
+  assert.equal(unverified.verdicts.COMPARATIVE_REASONING_EVIDENCE, "NOT_ESTABLISHED");
+  assert.equal(unverified.verdicts.PUBLIC_DISTRIBUTION_READINESS, "OWNER_DECISION_PENDING");
 });
 
 test("P5G1-EVIDENCE-04: Mixed dataset isolates human and synthetic cohorts without denominator contamination", () => {
@@ -409,6 +409,7 @@ test("P5G1-STATS-03: Acceptance gates fail immediately on conditional entailment
   // Flip one participant's T3 conditional entailment to false
   const mutated = structuredClone(fixture);
   const t3 = mutated.find((r) => r.taskId === "T3_PROOF_INSPECTOR");
+  t3.comprehensionScore = 0;
   t3.conditionalEntailmentUnderstood = false;
 
   const res = analyzePilotEvaluationDataset(mutated, trackA);

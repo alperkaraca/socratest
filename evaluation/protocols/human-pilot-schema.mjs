@@ -1,13 +1,14 @@
 /**
- * SADE Human Pilot Evaluation Record Schema & Strict Validator (Phase 5G.1)
+ * SADE Human Pilot Evaluation Record Schema & Strict Validator (Phase 5G.1 / 5G.1.5)
  *
  * Enforces:
- * - Bounded enums for task status, assistance level, error category, and provenance
- * - Zero personal/identifying fields (privacy-first rejection)
- * - Explicit participation consent gate
- * - Strict protocol version and fingerprint binding
- * - Conflicting duplicate detection
- * - Hard isolation between human, simulated, and developer-authored synthetic records
+ * - Bounded enums for task status, assistance level, error category, provenance, and structuredFeedback
+ * - Zero personal/identifying fields (privacy-first rejection; note: key filtering does not guarantee PII-free free text)
+ * - Strict comprehension scoring consistency (score <-> boolean <-> designated comprehension task <-> task status)
+ * - Exact protocol software version, protocol version, and fingerprint binding
+ * - Explicit participation consent gate & strict boolean optional consent fields
+ * - Independent safety event schema so security/privacy incidents can never be masked
+ * - Redacted validation errors (never echoes potentially sensitive raw values)
  */
 
 export const RECORD_SCHEMA_VERSION = "1.0.0";
@@ -46,7 +47,37 @@ export const VALID_ERROR_CATEGORIES = Object.freeze([
   "privacy_incident"
 ]);
 
+export const VALID_SAFETY_EVENT_TYPES = Object.freeze([
+  "privacy_incident",
+  "data_loss_event",
+  "unexpected_app_error"
+]);
+
+export const VALID_SAFETY_SEVERITIES = Object.freeze(["high", "critical"]);
+
 export const VALID_COMPREHENSION_SCORES = Object.freeze([0, 1, 2]);
+
+export const VALID_FEEDBACK_CLARITY_TAGS = Object.freeze([
+  "clear",
+  "partially_clear",
+  "confusing"
+]);
+
+export const VALID_FEEDBACK_FRICTION_CATEGORIES = Object.freeze([
+  "none",
+  "navigation",
+  "terminology",
+  "consent_gate",
+  "snapshot",
+  "other"
+]);
+
+const ALLOWED_STRUCTURED_FEEDBACK_KEYS = new Set([
+  "usabilityRating",
+  "clarityTag",
+  "frictionCategory",
+  "shortNote"
+]);
 
 export const PROHIBITED_PERSONAL_KEYS = new Set([
   "name",
@@ -101,6 +132,23 @@ const ALLOWED_RECORD_KEYS = new Set([
   "evidenceProvenance"
 ]);
 
+const ALLOWED_SAFETY_EVENT_KEYS = new Set([
+  "schemaVersion",
+  "participantCode",
+  "protocolId",
+  "protocolVersion",
+  "protocolFingerprint",
+  "sessionId",
+  "taskId",
+  "eventType",
+  "severity",
+  "explicitConsent",
+  "evidenceProvenance"
+]);
+
+const SEMVER_RE = /^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/;
+const MAX_SHORT_NOTE_LEN = 280;
+
 function findProhibitedPersonalKeys(obj, prefix = "") {
   const hits = [];
   if (!obj || typeof obj !== "object") return hits;
@@ -121,6 +169,52 @@ function findProhibitedPersonalKeys(obj, prefix = "") {
   return hits;
 }
 
+export function getDesignatedComprehensionTaskIds(protocol) {
+  if (!protocol || !Array.isArray(protocol.tasks)) return null;
+  const explicitlyMarked = protocol.tasks.filter((t) => t.comprehensionTask === true).map((t) => t.taskId);
+  if (explicitlyMarked.length > 0) {
+    return new Set(explicitlyMarked);
+  }
+  if (protocol.protocolId === "sade-track-a-human-usability") {
+    return new Set(["T3_PROOF_INSPECTOR"]);
+  }
+  return null;
+}
+
+function validateStructuredFeedback(fb, errors) {
+  if (!fb || typeof fb !== "object" || Array.isArray(fb)) {
+    errors.push("structuredFeedback must be a plain bounded object.");
+    return;
+  }
+  for (const [key, val] of Object.entries(fb)) {
+    if (!ALLOWED_STRUCTURED_FEEDBACK_KEYS.has(key)) {
+      errors.push(`Unexpected nested field in structuredFeedback: ${key}`);
+      continue;
+    }
+    if (val !== null && typeof val === "object") {
+      errors.push(`Nested object value rejected in structuredFeedback.${key}.`);
+      continue;
+    }
+    if (key === "usabilityRating") {
+      if (val !== null && (!Number.isInteger(val) || val < 1 || val > 5)) {
+        errors.push("structuredFeedback.usabilityRating must be an integer between 1 and 5.");
+      }
+    } else if (key === "clarityTag") {
+      if (val !== null && !VALID_FEEDBACK_CLARITY_TAGS.includes(val)) {
+        errors.push("Invalid structuredFeedback.clarityTag enum value.");
+      }
+    } else if (key === "frictionCategory") {
+      if (val !== null && !VALID_FEEDBACK_FRICTION_CATEGORIES.includes(val)) {
+        errors.push("Invalid structuredFeedback.frictionCategory enum value.");
+      }
+    } else if (key === "shortNote") {
+      if (val !== null && (typeof val !== "string" || val.length > MAX_SHORT_NOTE_LEN)) {
+        errors.push(`structuredFeedback.shortNote must be a string up to ${MAX_SHORT_NOTE_LEN} characters.`);
+      }
+    }
+  }
+}
+
 export function validateEvaluationRecord(record, protocol = null) {
   const errors = [];
   if (!record || typeof record !== "object" || Array.isArray(record)) {
@@ -139,38 +233,42 @@ export function validateEvaluationRecord(record, protocol = null) {
   }
 
   if (record.schemaVersion !== RECORD_SCHEMA_VERSION) {
-    errors.push(`Unsupported record schemaVersion: ${String(record.schemaVersion)}`);
+    errors.push("Unsupported record schemaVersion.");
   }
 
-  if (typeof record.participantCode !== "string" || !/^[A-Z0-9]{2,4}-[A-Z0-9]{4,12}$/.test(record.participantCode)) {
-    errors.push(`Invalid pseudonymous participantCode: ${String(record.participantCode)}`);
+  if (
+    typeof record.participantCode !== "string" ||
+    record.participantCode.length > 24 ||
+    !/^[A-Z0-9]{2,4}-[A-Z0-9]{4,12}$/.test(record.participantCode)
+  ) {
+    errors.push("Invalid pseudonymous participantCode format or length.");
   }
 
   if (typeof record.sessionId !== "string" || !/^[a-zA-Z0-9_-]{4,64}$/.test(record.sessionId)) {
-    errors.push(`Invalid sessionId: ${String(record.sessionId)}`);
+    errors.push("Invalid sessionId format or length.");
   }
 
-  if (typeof record.sdkVersion !== "string" || !record.sdkVersion.trim()) {
-    errors.push("Missing sdkVersion.");
+  if (typeof record.sdkVersion !== "string" || record.sdkVersion.length > 32 || !SEMVER_RE.test(record.sdkVersion)) {
+    errors.push("Invalid sdkVersion format.");
   }
-  if (typeof record.appVersion !== "string" || !record.appVersion.trim()) {
-    errors.push("Missing appVersion.");
+  if (typeof record.appVersion !== "string" || record.appVersion.length > 32 || !SEMVER_RE.test(record.appVersion)) {
+    errors.push("Invalid appVersion format.");
   }
 
   if (!VALID_PROVENANCE.includes(record.evidenceProvenance)) {
-    errors.push(`Invalid evidenceProvenance: ${String(record.evidenceProvenance)}`);
+    errors.push("Invalid evidenceProvenance enum value.");
   }
 
   if (!VALID_TASK_STATUSES.includes(record.taskStatus)) {
-    errors.push(`Unsupported taskStatus: ${String(record.taskStatus)}`);
+    errors.push("Unsupported taskStatus enum value.");
   }
 
   if (!VALID_ASSISTANCE_LEVELS.includes(record.assistanceLevel)) {
-    errors.push(`Invalid assistanceLevel: ${String(record.assistanceLevel)}`);
+    errors.push("Invalid assistanceLevel enum value.");
   }
 
   if (!VALID_ERROR_CATEGORIES.includes(record.errorCategory)) {
-    errors.push(`Invalid errorCategory: ${String(record.errorCategory)}`);
+    errors.push("Invalid errorCategory enum value.");
   }
 
   if (typeof record.unassistedCompletion !== "boolean") {
@@ -191,7 +289,7 @@ export function validateEvaluationRecord(record, protocol = null) {
     errors.push("Inconsistent completion state: 'completed_with_assistance' cannot use assistanceLevel='L0_none'.");
   }
   if (["failed", "skipped", "aborted_by_participant", "missing"].includes(record.taskStatus) && record.unassistedCompletion === true) {
-    errors.push(`Inconsistent completion state: taskStatus '${record.taskStatus}' cannot have unassistedCompletion=true.`);
+    errors.push("Inconsistent completion state: non-completed taskStatus cannot have unassistedCompletion=true.");
   }
 
   // Duration validation
@@ -200,44 +298,76 @@ export function validateEvaluationRecord(record, protocol = null) {
       errors.push("durationMs must be null or a non-negative finite number for missing/skipped tasks.");
     }
   } else if (typeof record.durationMs !== "number" || !Number.isFinite(record.durationMs) || record.durationMs < 0) {
-    errors.push(`Invalid task durationMs: ${String(record.durationMs)} (must be non-negative finite number).`);
+    errors.push("Invalid task durationMs (must be non-negative finite number).");
   }
 
-  if (record.comprehensionScore !== null && record.comprehensionScore !== undefined) {
-    if (!VALID_COMPREHENSION_SCORES.includes(record.comprehensionScore)) {
-      errors.push(`Invalid comprehensionScore: ${String(record.comprehensionScore)} (allowed: 0, 1, 2, or null).`);
+  // Comprehension scoring & rubric consistency
+  const hasScore = record.comprehensionScore !== null && record.comprehensionScore !== undefined;
+  const hasEntailmentBool = record.conditionalEntailmentUnderstood !== null && record.conditionalEntailmentUnderstood !== undefined;
+
+  if (hasScore && !VALID_COMPREHENSION_SCORES.includes(record.comprehensionScore)) {
+    errors.push("Invalid comprehensionScore (allowed: 0, 1, 2, or null).");
+  }
+  if (hasEntailmentBool && typeof record.conditionalEntailmentUnderstood !== "boolean") {
+    errors.push("conditionalEntailmentUnderstood must be boolean or null.");
+  }
+
+  if (hasScore && hasEntailmentBool) {
+    if ((record.comprehensionScore === 0 || record.comprehensionScore === 1) && record.conditionalEntailmentUnderstood === true) {
+      errors.push("Inconsistent comprehension scoring: comprehensionScore 0 or 1 contradicts conditionalEntailmentUnderstood=true.");
+    }
+    if (record.comprehensionScore === 2 && record.conditionalEntailmentUnderstood === false) {
+      errors.push("Inconsistent comprehension scoring: comprehensionScore 2 contradicts conditionalEntailmentUnderstood=false.");
     }
   }
 
-  if (record.conditionalEntailmentUnderstood !== null && record.conditionalEntailmentUnderstood !== undefined) {
-    if (typeof record.conditionalEntailmentUnderstood !== "boolean") {
-      errors.push("conditionalEntailmentUnderstood must be boolean or null.");
+  if (["skipped", "missing", "aborted_by_participant", "failed"].includes(record.taskStatus)) {
+    if (record.conditionalEntailmentUnderstood === true || record.comprehensionScore === 2) {
+      errors.push("Inconsistent comprehension scoring: skipped, missing, aborted, or failed task cannot claim successful comprehension.");
     }
   }
 
+  // Explicit participation consent & strict boolean optional consent
   if (typeof record.explicitConsent !== "boolean") {
     errors.push("explicitConsent must be a boolean.");
+  }
+  if (record.freeTextFeedbackConsent !== undefined && record.freeTextFeedbackConsent !== null && typeof record.freeTextFeedbackConsent !== "boolean") {
+    errors.push("freeTextFeedbackConsent must be a strict boolean when provided.");
   }
 
   if (record.structuredFeedback !== undefined && record.structuredFeedback !== null) {
     if (record.freeTextFeedbackConsent !== true) {
       errors.push("structuredFeedback requires explicit freeTextFeedbackConsent=true.");
     }
+    validateStructuredFeedback(record.structuredFeedback, errors);
   }
 
+  // Protocol binding checks
   if (protocol) {
     if (record.protocolId !== protocol.protocolId) {
-      errors.push(`Protocol ID mismatch: expected ${protocol.protocolId}, got ${String(record.protocolId)}`);
+      errors.push("Protocol ID mismatch against target protocol.");
     }
     if (record.protocolVersion !== protocol.version) {
-      errors.push(`Protocol version mismatch: expected ${protocol.version}, got ${String(record.protocolVersion)}`);
+      errors.push("Protocol version mismatch against target protocol.");
     }
     if (record.protocolFingerprint !== protocol.fingerprint) {
-      errors.push(`Protocol fingerprint mismatch: expected ${protocol.fingerprint}, got ${String(record.protocolFingerprint)}`);
+      errors.push("Protocol fingerprint mismatch against target protocol.");
+    }
+    if (protocol.sdkVersion && record.sdkVersion !== protocol.sdkVersion) {
+      errors.push("Software sdkVersion mismatch against target protocol.");
+    }
+    if (protocol.appVersion && record.appVersion !== protocol.appVersion) {
+      errors.push("Software appVersion mismatch against target protocol.");
     }
     const validTaskIds = new Set(protocol.tasks.map((t) => t.taskId));
     if (!validTaskIds.has(record.taskId)) {
-      errors.push(`Unknown taskId '${String(record.taskId)}' for protocol ${protocol.protocolId}@${protocol.version}`);
+      errors.push("Unknown taskId for target protocol.");
+    }
+    const comprehensionTaskIds = getDesignatedComprehensionTaskIds(protocol);
+    if (comprehensionTaskIds && !comprehensionTaskIds.has(record.taskId)) {
+      if (record.conditionalEntailmentUnderstood === true || record.comprehensionScore !== null && record.comprehensionScore !== undefined) {
+        errors.push("Comprehension scoring is only permitted on protocol-designated comprehension task(s).");
+      }
     }
   }
 
@@ -245,16 +375,81 @@ export function validateEvaluationRecord(record, protocol = null) {
 }
 
 /**
+ * Independent safety/privacy/data-loss event schema so critical safety incidents
+ * can be recorded even outside or across task boundaries without being masked.
+ */
+export function validateSafetyEvent(event, protocol = null) {
+  const errors = [];
+  if (!event || typeof event !== "object" || Array.isArray(event)) {
+    return { valid: false, errors: ["Safety event must be a plain object."] };
+  }
+  const piiHits = findProhibitedPersonalKeys(event);
+  if (piiHits.length > 0) {
+    errors.push(`Prohibited personal data field(s) rejected in safety event: ${piiHits.join(", ")}`);
+  }
+  for (const key of Object.keys(event)) {
+    if (!ALLOWED_SAFETY_EVENT_KEYS.has(key)) {
+      errors.push(`Unexpected field in safety event: ${key}`);
+    }
+  }
+  if (event.schemaVersion !== RECORD_SCHEMA_VERSION) {
+    errors.push("Unsupported safety event schemaVersion.");
+  }
+  if (typeof event.participantCode !== "string" || !/^[A-Z0-9]{2,4}-[A-Z0-9]{4,12}$/.test(event.participantCode)) {
+    errors.push("Invalid participantCode in safety event.");
+  }
+  if (typeof event.sessionId !== "string" || !/^[a-zA-Z0-9_-]{4,64}$/.test(event.sessionId)) {
+    errors.push("Invalid sessionId in safety event.");
+  }
+  if (!VALID_SAFETY_EVENT_TYPES.includes(event.eventType)) {
+    errors.push("Invalid safety eventType.");
+  }
+  if (!VALID_SAFETY_SEVERITIES.includes(event.severity)) {
+    errors.push("Invalid safety event severity.");
+  }
+  if (typeof event.explicitConsent !== "boolean") {
+    errors.push("Safety event explicitConsent must be boolean.");
+  }
+  if (!VALID_PROVENANCE.includes(event.evidenceProvenance)) {
+    errors.push("Invalid evidenceProvenance in safety event.");
+  }
+  if (protocol) {
+    if (event.protocolId !== protocol.protocolId || event.protocolVersion !== protocol.version || event.protocolFingerprint !== protocol.fingerprint) {
+      errors.push("Safety event protocol binding mismatch.");
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+/**
  * Validates a collection of evaluation records, detecting duplicate/conflicting
  * (participantCode, sessionId, taskId) entries and enforcing consent exclusion.
  */
-export function validateEvaluationDataset(records, protocol = null) {
+export function validateEvaluationDataset(records, protocol = null, { safetyEvents = [] } = {}) {
   if (!Array.isArray(records)) {
-    return { valid: false, errors: ["Records dataset must be an array."], validRecords: [], excludedWithoutConsent: [], duplicates: [] };
+    return {
+      valid: false,
+      errors: ["Records dataset must be an array."],
+      validRecords: [],
+      validSafetyEvents: [],
+      excludedWithoutConsent: [],
+      duplicates: []
+    };
+  }
+  if (!Array.isArray(safetyEvents)) {
+    return {
+      valid: false,
+      errors: ["safetyEvents must be an array."],
+      validRecords: [],
+      validSafetyEvents: [],
+      excludedWithoutConsent: [],
+      duplicates: []
+    };
   }
 
   const errors = [];
   const validRecords = [];
+  const validSafetyEvents = [];
   const excludedWithoutConsent = [];
   const duplicates = [];
   const seenKeyMap = new Map();
@@ -283,10 +478,22 @@ export function validateEvaluationDataset(records, protocol = null) {
     validRecords.push(rec);
   }
 
+  for (let i = 0; i < safetyEvents.length; i += 1) {
+    const ev = safetyEvents[i];
+    const check = validateSafetyEvent(ev, protocol);
+    if (!check.valid) {
+      errors.push(`SafetyEvent[${i}]: ${check.errors.join(" | ")}`);
+      continue;
+    }
+    // Safety incidents are always preserved for safety accounting regardless of task completion
+    validSafetyEvents.push(ev);
+  }
+
   return {
     valid: errors.length === 0,
     errors,
     validRecords,
+    validSafetyEvents,
     excludedWithoutConsent,
     duplicates
   };

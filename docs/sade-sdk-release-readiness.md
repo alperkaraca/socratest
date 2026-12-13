@@ -84,3 +84,18 @@ Status: PENDING NEW CI VERIFICATION
   - `COMPARATIVE_REASONING_EVIDENCE`: `NOT_ESTABLISHED`
   - `PUBLIC_DISTRIBUTION_READINESS`: `OWNER_DECISION_PENDING`
 - **Bilimsel Metodoloji & Altyapı Kazanımları:** `docs/research-methodology.md` ve `evaluation/scientific-summary.md` yetkili `EXPERIMENT_GROUPS` (A–F) ve `RESEARCH_HYPOTHESES` (H1–H8) tanımlarıyla uzlaştırıldı; 3 donmuş sürümlü protokol (`Track A/B/C`), katı gizlilik-öncelikli şema doğrulayıcı, katılımcı düzeyinde istatistiksel analiz ve tekrarlanabilir rapor üreteci (`evaluation/protocols/`) eklendi. Otomatik testler veya sentetik doğrulama örnekleri hiçbir koşulda insan kanıtını veya genel dağıtım kararını yükseltemez.
+
+## 9. Phase 5G.1.5 Güncellemesi — Adversarial Deneysel Bütünlük & Kanıta Dayalı Hazırlık
+
+- **Tarihsel Doğrulanmış GitHub Actions Kanıtları (Ayrı Tutulur):**
+  - **Phase 5F Tarihsel CI:** Commit `4423626` — Run `49119213786` (`Node 22/24/26`: `543/543 PASS`).
+  - **Phase 5F.5 Doğrulanmış CI:** Commit `0d7e1a0` — Run `49161976870` (daha güncel doğrulanmış uzak depo koşusu).
+- **Phase 5G.1.5 Yerel Aday Durumu:** `EXPERIMENTAL_INTEGRITY_LOCALLY_VERIFIED` — `REMOTE_CI = PENDING_NEW_VERIFICATION` *(Eski CI koşuları yeni yerel commit'lerin uzak doğrulaması olarak sunulmaz.)*
+- **Ayrıştırılmış 6 Karar Boyutu (Kanıta Dayalı):**
+  - `ENGINEERING_READINESS`: Doğrulama kanıtı olmadan `UNVERIFIED`; yerel doğrulama kanıtıyla `READY_FOR_CONTROLLED_HUMAN_PILOT_LOCAL_ONLY`.
+  - `EXPERIMENTAL_INFRASTRUCTURE_READINESS`: Doğrulama kanıtı olmadan `UNVERIFIED`; yerel doğrulama kanıtıyla `EXPERIMENTAL_INTEGRITY_LOCALLY_VERIFIED`.
+  - `HUMAN_PILOT_EVIDENCE`: `NOT_CONDUCTED`
+  - `INDEPENDENT_DEVELOPER_EVIDENCE`: `NOT_CONDUCTED`
+  - `COMPARATIVE_REASONING_EVIDENCE`: `NOT_ESTABLISHED`
+  - `PUBLIC_DISTRIBUTION_READINESS`: `OWNER_DECISION_PENDING`
+- **Protokol ve Bütünlük Sertleştirmeleri:** `track-a-human-usability@1.0.0` tarihsel parmak iziyle korundu; sıkılaştırılmış kabul kapıları, birincil oturum politikası ve kavrayış bağlamı için ardıl `sade-track-a-human-usability@1.1.0` (SHA-256: `8650ee80c68503a5a1833c2918e6a32fcc1e87ea9815f66249181e28cd320711`) ve bağımsız onaylı referans manifestosu (`evaluation/protocols/protocol-manifest.json`) eklendi.
