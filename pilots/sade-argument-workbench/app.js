@@ -7,6 +7,7 @@
 
 import {
   SADE_PUBLIC_API_VERSION,
+  SCHEMA_VERSION,
   createSession,
   buildPropositionDraft,
   AST,
@@ -15,6 +16,179 @@ import {
   verifyProofTrace,
   explainProofTr
 } from "@sade-local-rc/core";
+
+const ALLOWED_SNAPSHOT_KEYS = new Set([
+  "version",
+  "schemaVersion",
+  "sequence",
+  "propositions",
+  "relations",
+  "rejected",
+  "fuzzy",
+  "fuzzyState",
+  "strategy",
+  "strategyState",
+  "strategyTraceSequence",
+  "exportedAt",
+  "meta"
+]);
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainObject(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  if (Object.prototype.toString.call(v) !== "[object Object]") return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === null || Object.getPrototypeOf(proto) === null;
+}
+
+/**
+ * Turkish Unicode Semantic Identity normalizer (Phase 5F.5.2).
+ * Applies NFC normalization and tr-TR case folding so ILIK/İLİK, SIK/SİK,
+ * OLUMLU/ÖLÜMLÜ stay distinct while KİŞİ/kişi and NFC/NFD match canonically.
+ * Rejects strings containing unsupported punctuation so distinct concepts never
+ * silently collide into the same logical atom.
+ */
+export function normalizeAtom(raw) {
+  if (typeof raw !== "string") return "";
+  const nfc = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (!nfc) return "";
+  const folded = nfc.toLocaleLowerCase("tr-TR");
+  if (/[^a-zçğıöşü0-9\s_-]/u.test(folded)) {
+    return "";
+  }
+  return folded
+    .replace(/[\s-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Pilot-boundary structural validation for imported snapshots (Phase 5F.5.1).
+ * Protects live sessions from accidental clearing via `{}` / `null` / `[]` /
+ * unrecognized objects while preserving SDK legacy restore compatibility.
+ */
+export function validateImportableSnapshot(raw, options = {}) {
+  const expectedSchema = options.schemaVersion ?? SCHEMA_VERSION;
+  const currentPropCount = Number(options.currentPropositionCount || 0);
+
+  let parsed = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { ok: false, code: "empty_input", error: "İçe aktarmak için önce geçerli bir snapshot JSON yapıştırın." };
+    }
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      return { ok: false, code: "invalid_json", error: `Geçersiz JSON sözdizimi: ${err.message}` };
+    }
+  }
+
+  if (!isPlainObject(parsed)) {
+    return { ok: false, code: "invalid_type", error: "Snapshot geçerli bir JSON nesnesi olmalıdır (null, dizi veya ilkel değer kabul edilmez)." };
+  }
+
+  const keys = Object.keys(parsed);
+  if (keys.length === 0) {
+    return { ok: false, code: "empty_object", error: "Boş '{}' nesnesi geçerli bir SADE oturum snapshot'ı değildir; mevcut oturum korundu." };
+  }
+
+  for (const key of keys) {
+    if (DANGEROUS_KEYS.has(key)) {
+      return { ok: false, code: "dangerous_key", error: `Güvenli olmayan anahtar reddedildi: ${key}` };
+    }
+    if (!ALLOWED_SNAPSHOT_KEYS.has(key)) {
+      return { ok: false, code: "unrecognized_structure", error: `Tanınmayan snapshot alanı reddedildi: ${key}` };
+    }
+  }
+
+  if (parsed.version !== undefined && parsed.version !== null) {
+    const supported =
+      parsed.version === expectedSchema ||
+      parsed.version === String(expectedSchema) ||
+      parsed.version === `sade-v${expectedSchema}`;
+    if (!supported) {
+      return { ok: false, code: "unsupported_version", error: `Desteklenmeyen snapshot sürümü: ${String(parsed.version)}` };
+    }
+  }
+
+  if (!Array.isArray(parsed.propositions)) {
+    return { ok: false, code: "missing_propositions", error: "Snapshot geçerli bir 'propositions' dizisi içermelidir." };
+  }
+
+  const seenIds = new Set();
+  for (let i = 0; i < parsed.propositions.length; i += 1) {
+    const item = parsed.propositions[i];
+    if (!isPlainObject(item) || typeof item.id !== "string" || !item.id.trim() || DANGEROUS_KEYS.has(item.id)) {
+      return { ok: false, code: "invalid_proposition", error: `Snapshot önerme[${i}] geçersiz kimlik veya nesne yapısına sahip.` };
+    }
+    if (seenIds.has(item.id)) {
+      return { ok: false, code: "duplicate_id", error: `Yinelenen önerme kimliği tespit edildi: ${item.id}` };
+    }
+    seenIds.add(item.id);
+    if (item.ast !== undefined && item.ast !== null) {
+      if (!isPlainObject(item.ast) || typeof item.ast.type !== "string" || !item.ast.type.trim()) {
+        return { ok: false, code: "invalid_ast", error: `Bozuk AST yapısı tespit edildi (${item.id}).` };
+      }
+    }
+  }
+
+  if (parsed.relations !== undefined && !Array.isArray(parsed.relations)) {
+    return { ok: false, code: "invalid_relations", error: "Snapshot 'relations' alanı dizi olmalıdır." };
+  }
+  if (parsed.rejected !== undefined && !Array.isArray(parsed.rejected)) {
+    return { ok: false, code: "invalid_rejected", error: "Snapshot 'rejected' alanı dizi olmalıdır." };
+  }
+
+  const isEmptySnapshot =
+    parsed.propositions.length === 0 &&
+    (!Array.isArray(parsed.relations) || parsed.relations.length === 0) &&
+    (!Array.isArray(parsed.rejected) || parsed.rejected.length === 0);
+
+  if (isEmptySnapshot && currentPropCount > 0) {
+    return {
+      ok: true,
+      requiresEmptyConfirmation: true,
+      snapshot: parsed,
+      confirmationMessage:
+        "Bu snapshot boş bir oturum içeriyor. Mevcut önermeleriniz ve kanıtlarınız temizlenecek. Devam etmek istiyor musunuz?"
+    };
+  }
+
+  return { ok: true, requiresEmptyConfirmation: false, snapshot: parsed };
+}
+
+export const MODALITY_LABELS = {
+  descriptive: "Betimleyici (descriptive)",
+  normative: "Normatif (normative)",
+  evaluative: "Değerlendirici (evaluative)"
+};
+
+/**
+ * Computes explicit provenance separation between original source text and a
+ * user-authored revision (Phase 5F.5.4). Never rewrites original quote/sourceText.
+ */
+export function buildRevisionProvenance(rec, { nextNegated, customStatement } = {}) {
+  const originalSource = rec.sourceText || rec.quote || rec.statement || "";
+  const negatedTarget = nextNegated !== undefined ? Boolean(nextNegated) : Boolean(rec.negated);
+  const polarityChanged = negatedTarget !== Boolean(rec.negated);
+  const changeSummary = polarityChanged
+    ? (negatedTarget ? "Olumludan olumsuza" : "Olumsuzdan olumluya")
+    : "İfade güncellendi";
+  const defaultRevised = negatedTarget
+    ? `${originalSource} [kullanıcı revizyonu: değil]`
+    : `${originalSource} [kullanıcı revizyonu: olumlu]`;
+  const revisedStatement = String(customStatement || "").trim() || defaultRevised;
+  return {
+    originalSource,
+    revisedStatement,
+    changeSummary,
+    statusLabel: "Kullanıcı tarafından yeniden onaylandı",
+    caveat: "Özgün kaynak metin bu yeni ifadeyi otomatik olarak desteklemeyebilir."
+  };
+}
+
+function initPilotApp() {
 
 const session = createSession();
 let pendingDraft = null;
@@ -55,6 +229,15 @@ const emptyPropsNote = el("emptyPropsNote");
 const formQuery = el("formQuery");
 const queryAtom = el("queryAtom");
 const queryScope = el("queryScope");
+const queryModality = el("queryModality");
+const revisionReviewCard = el("revisionReviewCard");
+const revOriginalSourceText = el("revOriginalSourceText");
+const revChangeSummaryText = el("revChangeSummaryText");
+const revProposedStatement = el("revProposedStatement");
+const btnConfirmRevision = el("btnConfirmRevision");
+const btnCancelRevision = el("btnCancelRevision");
+let pendingRevision = null;
+const revisionMetaMap = new Map();
 const queryResultBox = el("queryResultBox");
 const queryFormulaText = el("queryFormulaText");
 const queryStatusBadge = el("queryStatusBadge");
@@ -74,6 +257,11 @@ const btnResetSession = el("btnResetSession");
 const resetConfirmBar = el("resetConfirmBar");
 const btnConfirmReset = el("btnConfirmReset");
 const btnCancelReset = el("btnCancelReset");
+const snapshotEmptyConfirmBar = el("snapshotEmptyConfirmBar");
+const snapshotEmptyConfirmText = el("snapshotEmptyConfirmText");
+const btnConfirmEmptySnapshot = el("btnConfirmEmptySnapshot");
+const btnCancelEmptySnapshot = el("btnCancelEmptySnapshot");
+let pendingEmptySnapshot = null;
 
 sdkVersionBadge.textContent = `SDK v${SADE_PUBLIC_API_VERSION}`;
 
@@ -84,13 +272,7 @@ function setStatus(message, tone = "info") {
   if (tone === "success") statusBanner.classList.add("is-success");
 }
 
-function normalizeAtom(raw) {
-  return String(raw || "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "_")
-    .replace(/[^a-z0-9_çğıöşü]/gi, "");
-}
+
 
 function switchMode(mode) {
   const isStructured = mode === "structured";
@@ -257,6 +439,27 @@ function renderPropositions() {
     const stmt = document.createElement("div");
     stmt.textContent = rec.statement;
 
+    const origSrc = rec.sourceText || rec.quote || "";
+    const isRevised = rec.revision > 1 || (origSrc && rec.statement !== origSrc);
+    let provBlock = null;
+    if (isRevised) {
+      const uiMeta = revisionMetaMap.get(rec.id);
+      const changeLabel = uiMeta?.changeSummary || (rec.negated ? "Olumludan olumsuza" : "Olumsuzdan olumluya");
+      provBlock = document.createElement("div");
+      provBlock.className = "provenance-box";
+      provBlock.dataset.provenance = "revised";
+      const line1 = document.createElement("div");
+      line1.textContent = `Orijinal kaynak: "${origSrc}"`;
+      const line2 = document.createElement("div");
+      line2.textContent = `Kullanıcı revizyonu: "${rec.statement}"`;
+      const line3 = document.createElement("div");
+      line3.textContent = `Revizyon: ${changeLabel} · Durum: Kullanıcı tarafından yeniden onaylandı`;
+      const line4 = document.createElement("div");
+      line4.className = "draft-meta";
+      line4.textContent = "Özgün kaynak metin bu yeni ifadeyi otomatik olarak desteklemeyebilir.";
+      provBlock.append(line1, line2, line3, line4);
+    }
+
     const meta = document.createElement("div");
     meta.className = "draft-meta";
     meta.textContent = `Biçim: ${rec.kind} · Kip: ${rec.modality} · Bağlam: ${rec.scope}`;
@@ -273,18 +476,38 @@ function renderPropositions() {
       btnFlip.textContent = rec.negated ? "Olumluya Revize Et" : "Olumsuza Revize Et";
       btnFlip.addEventListener("click", () => {
         const nextNeg = !rec.negated;
-        const nextStmt = nextNeg
-          ? `${rec.statement} [revize: değil]`
-          : rec.statement.replace(/\s*\[revize: değil\]$/, "");
+        const prov = buildRevisionProvenance(rec, { nextNegated: nextNeg });
         session.revise(rec.id, {
           negated: nextNeg,
-          statement: nextStmt,
+          statement: prov.revisedStatement,
           ast: nextNeg ? AST.not(AST.prop(rec.atom)) : AST.prop(rec.atom)
         });
+        revisionMetaMap.set(rec.id, prov);
         renderWorkspace();
-        setStatus(`${rec.id} revize edildi; kanıtlar yeniden hesaplandı.`, "success");
+        setStatus(`${rec.id} revize edildi (orijinal kaynak korundu); kanıtlar yeniden hesaplandı.`, "success");
       });
       actions.append(btnFlip);
+
+      const btnReviewRev = document.createElement("button");
+      btnReviewRev.type = "button";
+      btnReviewRev.className = "btn btn-secondary btn-sm";
+      btnReviewRev.dataset.action = "revise-review";
+      btnReviewRev.dataset.propId = rec.id;
+      btnReviewRev.textContent = "Revizyonu İncele";
+      btnReviewRev.addEventListener("click", () => {
+        const nextNeg = !rec.negated;
+        const prov = buildRevisionProvenance(rec, { nextNegated: nextNeg });
+        pendingRevision = { rec, nextNeg, prov };
+        if (revisionReviewCard) {
+          revOriginalSourceText.textContent = `Orijinal kaynak: "${prov.originalSource}"`;
+          revChangeSummaryText.textContent = `Planlanan değişiklik: ${prov.changeSummary} (${rec.id})`;
+          revProposedStatement.value = prov.revisedStatement;
+          revisionReviewCard.classList.remove("hidden");
+          revProposedStatement.focus();
+        }
+        setStatus("Revizyon taslağı açıldı. Onaylamadan oturum değişmez.", "info");
+      });
+      actions.append(btnReviewRev);
     }
 
     const btnRemove = document.createElement("button");
@@ -300,9 +523,40 @@ function renderPropositions() {
     });
     actions.append(btnRemove);
 
-    li.append(head, stmt, meta, actions);
+    if (provBlock) li.append(head, stmt, provBlock, meta, actions);
+    else li.append(head, stmt, meta, actions);
     propositionsList.append(li);
   }
+}
+
+
+if (btnConfirmRevision) {
+  btnConfirmRevision.addEventListener("click", () => {
+    if (!pendingRevision) return;
+    const { rec, nextNeg } = pendingRevision;
+    const prov = buildRevisionProvenance(rec, {
+      nextNegated: nextNeg,
+      customStatement: revProposedStatement?.value
+    });
+    session.revise(rec.id, {
+      negated: nextNeg,
+      statement: prov.revisedStatement,
+      ast: nextNeg ? AST.not(AST.prop(rec.atom)) : AST.prop(rec.atom)
+    });
+    revisionMetaMap.set(rec.id, prov);
+    pendingRevision = null;
+    revisionReviewCard?.classList.add("hidden");
+    renderWorkspace();
+    setStatus(`${rec.id} açık onayla revize edildi; orijinal kaynak korundu ve kanıtlar yeniden hesaplandı.`, "success");
+  });
+}
+
+if (btnCancelRevision) {
+  btnCancelRevision.addEventListener("click", () => {
+    pendingRevision = null;
+    revisionReviewCard?.classList.add("hidden");
+    setStatus("Revizyon iptal edildi; mevcut önerme ve kanıtlar korundu.", "info");
+  });
 }
 
 function renderProofs(reasonRes) {
@@ -384,7 +638,12 @@ const STATUS_META = {
   unknown: {
     label: "unknown (Belirsiz / Türetilemiyor)",
     cls: "badge-warn",
-    text: "Mevcut onaylı öncüller bu ifadeyi ne türetiyor ne de çürütüyor; bu durum ifadenin yanlış olduğu anlamına gelmez."
+    text: "Mevcut onaylı öncüller bu ifadeyi seçilen kip ve bağlamda ne türetiyor ne de çürütüyor; bu durum ifadenin yanlış olduğu anlamına gelmez."
+  },
+  incomplete: {
+    label: "incomplete (Desteklenmeyen / Eksik Biçimselleştirme)",
+    cls: "badge-warn",
+    text: "Bu sorgu seçilen mantık katmanında tam olarak çözümlenemedi; sistem kesin gerçeklik iddiası üretmez."
   }
 };
 
@@ -393,13 +652,14 @@ function renderQuery(reasonRes) {
     queryResultBox.classList.add("hidden");
     return;
   }
+  const activeModality = lastQuery.modality || "descriptive";
   const qRes = evaluateQuery(reasonRes, AST.prop(lastQuery.atom), {
     scope: lastQuery.scope,
-    modality: "descriptive"
+    modality: activeModality
   });
   const meta = STATUS_META[qRes.status] || STATUS_META.unknown;
   queryResultBox.classList.remove("hidden");
-  queryFormulaText.textContent = `Sorgu: ${lastQuery.atom} (bağlam: ${lastQuery.scope})`;
+  queryFormulaText.textContent = `Sorgu: ${lastQuery.atom} (bağlam: ${lastQuery.scope} · kip: ${MODALITY_LABELS[activeModality] || activeModality})`;
   queryStatusBadge.className = `badge ${meta.cls}`;
   queryStatusBadge.textContent = meta.label;
   queryStatusBadge.dataset.status = qRes.status;
@@ -410,14 +670,15 @@ formQuery.addEventListener("submit", (e) => {
   e.preventDefault();
   const atom = normalizeAtom(queryAtom.value);
   const scope = String(queryScope.value || "genel").trim() || "genel";
+  const modality = queryModality ? queryModality.value : "descriptive";
   if (!atom) {
-    setStatus("Sorgulamak için geçerli bir atom adı girin.", "error");
+    setStatus("Sorgulamak için geçerli bir atom adı girin (yalnızca harf, rakam, boşluk, _ ve -).", "error");
     queryAtom.focus();
     return;
   }
-  lastQuery = { atom, scope };
+  lastQuery = { atom, scope, modality };
   renderWorkspace();
-  setStatus(`Sorgu tamamlandı: ${atom}`, "info");
+  setStatus(`Sorgu tamamlandı: ${atom} (${modality})`, "info");
 });
 
 btnSuggestQuestion.addEventListener("click", () => {
@@ -438,27 +699,70 @@ btnExportSnapshot.addEventListener("click", () => {
   setStatus("Oturum snapshot JSON olarak dışa aktarıldı.", "success");
 });
 
-btnImportSnapshot.addEventListener("click", () => {
-  const raw = String(snapshotJsonArea.value || "").trim();
-  if (!raw) {
-    setStatus("İçe aktarmak için önce geçerli bir snapshot JSON yapıştırın.", "error");
-    return;
-  }
+function hideEmptySnapshotConfirm() {
+  pendingEmptySnapshot = null;
+  if (snapshotEmptyConfirmBar) snapshotEmptyConfirmBar.classList.add("hidden");
+}
+
+function applyValidatedSnapshot(snapObj, successMsg) {
   try {
-    const parsed = JSON.parse(raw);
-    session.restore(parsed);
+    session.restore(snapObj);
     pendingDraft = null;
+    hideEmptySnapshotConfirm();
     renderDraftReview();
     renderWorkspace();
-    setStatus("Snapshot başarıyla geri yüklendi.", "success");
+    setStatus(successMsg, "success");
   } catch (err) {
+    hideEmptySnapshotConfirm();
     renderWorkspace();
     setStatus(
       `Geçersiz snapshot reddedildi (atomik rollback: önceki oturum korundu) — ${err.message}`,
       "error"
     );
   }
+}
+
+btnImportSnapshot.addEventListener("click", () => {
+  hideEmptySnapshotConfirm();
+  const check = validateImportableSnapshot(String(snapshotJsonArea.value || ""), {
+    schemaVersion: SCHEMA_VERSION,
+    currentPropositionCount: session.list().length
+  });
+  if (!check.ok) {
+    setStatus(
+      `Geçersiz snapshot reddedildi (atomik rollback: önceki oturum korundu) — ${check.error}`,
+      "error"
+    );
+    return;
+  }
+  if (check.requiresEmptyConfirmation) {
+    pendingEmptySnapshot = check.snapshot;
+    if (snapshotEmptyConfirmText) snapshotEmptyConfirmText.textContent = check.confirmationMessage;
+    if (snapshotEmptyConfirmBar) {
+      snapshotEmptyConfirmBar.classList.remove("hidden");
+      btnCancelEmptySnapshot?.focus();
+    }
+    setStatus("Boş snapshot algılandı. Mevcut verileri temizlemek için açık onayınız gerekiyor.", "info");
+    return;
+  }
+  applyValidatedSnapshot(check.snapshot, "Snapshot başarıyla geri yüklendi.");
 });
+
+if (btnConfirmEmptySnapshot) {
+  btnConfirmEmptySnapshot.addEventListener("click", () => {
+    if (!pendingEmptySnapshot) return;
+    lastQuery = null;
+    applyValidatedSnapshot(pendingEmptySnapshot, "Boş snapshot açık onayla yüklendi; oturum temizlendi.");
+  });
+}
+
+if (btnCancelEmptySnapshot) {
+  btnCancelEmptySnapshot.addEventListener("click", () => {
+    hideEmptySnapshotConfirm();
+    setStatus("Boş snapshot içe aktarımı iptal edildi; mevcut oturum korundu.", "info");
+    btnImportSnapshot.focus();
+  });
+}
 
 btnResetSession.addEventListener("click", () => {
   resetConfirmBar.classList.remove("hidden");
@@ -473,6 +777,9 @@ btnCancelReset.addEventListener("click", () => {
 btnConfirmReset.addEventListener("click", () => {
   session.clear();
   pendingDraft = null;
+  pendingRevision = null;
+  revisionMetaMap.clear();
+  revisionReviewCard?.classList.add("hidden");
   lastQuery = null;
   snapshotJsonArea.value = "";
   strategyResultBox.classList.add("hidden");
@@ -489,4 +796,83 @@ function renderWorkspace() {
   renderQuery(reasonRes);
 }
 
+
+const btnViewBasic = el("btnViewBasic");
+const btnViewAdvanced = el("btnViewAdvanced");
+const btnStartGuidedExample = el("btnStartGuidedExample");
+const guidedStepText = el("guidedStepText");
+let guidedStepIndex = 0;
+
+function setViewMode(mode) {
+  const next = mode === "basic" ? "basic" : "advanced";
+  document.body.dataset.viewMode = next;
+  btnViewBasic?.setAttribute("aria-pressed", String(next === "basic"));
+  btnViewAdvanced?.setAttribute("aria-pressed", String(next === "advanced"));
+  setStatus(
+    next === "basic"
+      ? "Temel Mod etkin: yalnızca temel önerme, onay, sorgu ve kanıt alanları gösteriliyor (oturum verisi değişmedi)."
+      : "Gelişmiş Mod etkin: kip, bağlam, AST, kanıt kimliği ve snapshot araçları görünür (oturum verisi değişmedi).",
+    "info"
+  );
+}
+
+btnViewBasic?.addEventListener("click", () => setViewMode("basic"));
+btnViewAdvanced?.addEventListener("click", () => setViewMode("advanced"));
+
+btnStartGuidedExample?.addEventListener("click", () => {
+  if (guidedStepIndex === 0 && session.list().length > 0) {
+    setStatus(
+      "Mevcut oturumunuzda onaylı önermeler var; rehberli örnek mevcut verilerinizi silmez. İsterseniz önce yeni taslak olarak devam edebilir veya oturumu manuel sıfırlayabilirsiniz.",
+      "info"
+    );
+  }
+  switchMode("structured");
+  if (guidedStepIndex === 0) {
+    inputKind.value = "literal";
+    syncKindFields();
+    inputModality.value = "descriptive";
+    inputScope.value = "genel";
+    inputAtom.value = "yagmur_yagiyor";
+    inputNegated.value = "false";
+    inputStatement.value = "Yağmur yağıyor.";
+    formStructured.requestSubmit();
+    guidedStepIndex = 1;
+    if (guidedStepText) {
+      guidedStepText.textContent =
+        "Adım 1/3: 'Yağmur yağıyor.' taslağı oluşturuldu. İnceleyip açıkça onaylayın, sonra 2. adım için düğmeye tekrar basın.";
+    }
+    btnConfirmDraft.focus();
+  } else if (guidedStepIndex === 1) {
+    inputKind.value = "rule";
+    syncKindFields();
+    inputModality.value = "descriptive";
+    inputScope.value = "genel";
+    inputAtom.value = "yagmur_yagiyor";
+    inputConsequent.value = "zemin_islanir";
+    inputStatement.value = "Yağmur yağıyorsa zemin ıslanır.";
+    formStructured.requestSubmit();
+    guidedStepIndex = 2;
+    if (guidedStepText) {
+      guidedStepText.textContent =
+        "Adım 2/3: Koşullu kural (P → Q) taslağı hazır. Onayladıktan sonra 3. adımda Q ('zemin_islanir') sorgusunu çalıştırın.";
+    }
+    btnConfirmDraft.focus();
+  } else {
+    queryAtom.value = "zemin_islanir";
+    queryScope.value = "genel";
+    if (queryModality) queryModality.value = "descriptive";
+    formQuery.requestSubmit();
+    guidedStepIndex = 0;
+    if (guidedStepText) {
+      guidedStepText.textContent =
+        "Adım 3/3: 'zemin_islanir' sorgulandı! Şimdi Kanıt İnceleyici'yi inceleyin ve P önermesini kaldırıp sonucun nasıl değiştiğini gözlemleyin.";
+    }
+  }
+});
+
 renderWorkspace();
+}
+
+if (typeof document !== "undefined") {
+  initPilotApp();
+}

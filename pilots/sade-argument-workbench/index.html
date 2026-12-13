@@ -13,7 +13,7 @@
     }
   </script>
 </head>
-<body>
+<body data-view-mode="advanced">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -21,6 +21,10 @@
         <p>Bağımsız Biçimsel Muhakeme, Onay ve Kanıt İnceleme Pilotu</p>
       </div>
       <div class="meta-badges">
+        <div class="mode-switch" role="group" aria-label="Görünüm modu">
+          <button type="button" class="btn btn-secondary btn-sm mode-btn" id="btnViewBasic" aria-pressed="false">Temel Mod</button>
+          <button type="button" class="btn btn-secondary btn-sm mode-btn" id="btnViewAdvanced" aria-pressed="true">Gelişmiş Mod</button>
+        </div>
         <span class="badge" id="sdkVersionBadge">SDK: yükleniyor…</span>
         <span class="badge badge-ok">Yerel · Sıfır Telemetri</span>
       </div>
@@ -31,6 +35,16 @@
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
       SADE çekirdeği hazır. Önerme eklemek için önce taslak oluşturun, inceleyin ve açıkça onaylayın.
     </div>
+
+    <section class="onboarding-bar" aria-label="Rehberli başlangıç örneği">
+      <div>
+        <strong>İlk kez mi deniyorsunuz?</strong>
+        <span id="guidedStepText">“Yağmur yağıyor” ve “Yağmur yağıyorsa zemin ıslanır” örneğiyle adım adım ilerleyin (hiçbir önerme otomatik onaylanmaz).</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btnStartGuidedExample">Örnek bir mantıksal çıkarımı dene</button>
+      </div>
+    </section>
 
     <div class="grid">
       <div>
@@ -55,7 +69,7 @@
                   <option value="rule">Koşullu Kural (P → Q)</option>
                 </select>
               </div>
-              <div class="field">
+              <div class="field advanced-field">
                 <label for="inputModality">Kip (Modality)</label>
                 <select id="inputModality" name="modality">
                   <option value="descriptive">Betimleyici (descriptive)</option>
@@ -77,7 +91,7 @@
             </div>
 
             <div class="field-row">
-              <div class="field">
+              <div class="field advanced-field">
                 <label for="inputScope">Bağlam (Scope)</label>
                 <input type="text" id="inputScope" name="scope" value="genel" autocomplete="off" />
               </div>
@@ -130,6 +144,20 @@
             <span>2. Onaylı Önermeler</span>
             <span class="badge" id="propCountBadge">0 önerme</span>
           </h2>
+          <div id="revisionReviewCard" class="draft-box hidden" aria-live="polite">
+            <h3>Önerme Revizyon İncelemesi (Henüz Onaylanmadı)</h3>
+            <p class="draft-meta" id="revOriginalSourceText"></p>
+            <p class="draft-meta" id="revChangeSummaryText"></p>
+            <div class="field">
+              <label for="revProposedStatement">Revize Edilmiş İfade (Yeni Kullanıcı Kararı)</label>
+              <input type="text" id="revProposedStatement" autocomplete="off" />
+            </div>
+            <p class="caveat">Özgün kaynak metin bu yeni kullanıcı ifadesini otomatik olarak desteklemeyebilir. Onayladığınızda eski kanıtlar yeniden hesaplanır.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ok btn-sm" id="btnConfirmRevision">Revizyonu Açıkça Onayla</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCancelRevision">Vazgeç</button>
+            </div>
+          </div>
           <ul id="propositionsList" class="list"></ul>
           <p id="emptyPropsNote" class="draft-meta">Henüz onaylı önerme yok. Onaylanmayan taslaklar çıkarıma katılmaz.</p>
         </section>
@@ -144,10 +172,18 @@
                 <label for="queryAtom">Sorgulanacak Atom</label>
                 <input type="text" id="queryAtom" placeholder="denetlenebilirlik" autocomplete="off" />
               </div>
-              <div class="field">
+              <div class="field advanced-field">
                 <label for="queryScope">Bağlam (Scope)</label>
                 <input type="text" id="queryScope" value="genel" autocomplete="off" />
               </div>
+            </div>
+            <div class="field advanced-field">
+              <label for="queryModality">Sorgu Kipi (Modality)</label>
+              <select id="queryModality" name="queryModality">
+                <option value="descriptive">Betimleyici (descriptive)</option>
+                <option value="normative">Normatif (normative)</option>
+                <option value="evaluative">Değerlendirici (evaluative)</option>
+              </select>
             </div>
             <div class="btn-row">
               <button type="submit" class="btn btn-primary" id="btnRunQuery">Sorgula</button>
@@ -189,7 +225,7 @@
           <div id="strategyResultBox" class="item hidden" style="margin-top: 0.7rem;" aria-live="polite"></div>
         </section>
 
-        <section class="card" aria-labelledby="snapshotHeading">
+        <section class="card advanced-only" aria-labelledby="snapshotHeading">
           <h2 id="snapshotHeading">6. Snapshot / Restore ve Sıfırlama</h2>
           <div class="field">
             <label for="snapshotJsonArea">Oturum Snapshot JSON</label>
@@ -207,9 +243,30 @@
               <button type="button" class="btn btn-secondary btn-sm" id="btnCancelReset">Vazgeç</button>
             </div>
           </div>
+          <div id="snapshotEmptyConfirmBar" class="confirm-bar hidden" role="alert">
+            <span id="snapshotEmptyConfirmText">Bu snapshot boş bir oturum içeriyor. Mevcut önermeleriniz ve kanıtlarınız temizlenecek. Devam etmek istiyor musunuz?</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-danger btn-sm" id="btnConfirmEmptySnapshot">Evet, Boş Snapshot'ı Yükle</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCancelEmptySnapshot">Vazgeç</button>
+            </div>
+          </div>
         </section>
       </div>
     </div>
+
+    <details class="glossary-box" id="glossaryDetails">
+      <summary>Kavram Sözlüğü (Atom, Kip, Bağlam, Kanıt ve Sonuç Durumları)</summary>
+      <ul class="glossary-list">
+        <li><strong>Atom:</strong> Mantıksal olarak takip edilen tekil önerme kimliği (Türkçe harfler korunur: <code>ılık</code> ve <code>ilik</code> ayrıdır).</li>
+        <li><strong>Bağlam (Scope):</strong> Önermenin geçerli sayıldığı konu veya kapsam.</li>
+        <li><strong>Kip (Modality):</strong> İddianın betimleyici (<em>descriptive</em>), normatif (<em>normative</em>) veya değerlendirici (<em>evaluative</em>) oluşu.</li>
+        <li><strong>Kanıt (Proof):</strong> Sonucun hangi onaylı öncüller ve kurallarla türetildiğini gösteren doğrulanabilir kayıt.</li>
+        <li><strong>Snapshot:</strong> Oturumun dışa aktarılıp geri yüklenebilen durum kaydı.</li>
+        <li><strong>entailed:</strong> Önermelerden türetildi — bu dış dünyadaki mutlak gerçeklik değildir, yalnızca onaylı öncüllerinizden çıkan mantıksal sonuçtur.</li>
+        <li><strong>unknown:</strong> Eldeki bilgilerle belirlenemiyor — ifadenin yanlış olduğu anlamına gelmez.</li>
+        <li><strong>both:</strong> Aynı ifadenin iki karşıt yönü destekleniyor — sistem çelişkiyi gizlemez ve ilgisiz önermelere patlama üretmez.</li>
+      </ul>
+    </details>
   </main>
 
   <footer class="footer">
