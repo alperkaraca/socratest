@@ -124,3 +124,23 @@ No human user trials have been executed yet. Before promoting SADE beyond privat
 6. **Geliştirici Entegrasyon Geri Bildirim Soruları (1–2 geliştirici katılımcı için):** Tarball kurulum süresi ve sürtünmesi, `session.reason()` + `evaluateQuery()` iki adımlı akışının anlaşılırlığı, `verifyProofTrace` için `recordMap` kurmanın zorluğu, eksik görülen TypeScript tipleri.
 7. **Deneysel Özelliklerin Açıklanması:** Sokratik soru önerisi (`Experimental`) yalnızca deterministik kurallarla çalışan isteğe bağlı bir yardımcıdır; LLM kullanmaz, zorunlu değildir ve formal kanıt üretmez.
 8. **Kayıt Tutma Bilgilendirmesi:** Oturum sırasında ekran/ses kaydı yalnızca katılımcının önceden yazılı açık onayıyla alınır; varsayılan olarak yalnızca anonimleştirilmiş gözlemci notları tutulur, katılımcının yazdığı önerme metinleri saklanmaz.
+
+## 7. Phase 5G.1 Güncellemesi — Sürümlü Deney Protokolleri, Şema Doğrulama & İstatistiksel Altyapı
+
+- **Durum Özeti:**
+  - `ENGINEERING_READINESS = READY_FOR_CONTROLLED_HUMAN_PILOT`
+  - `EXPERIMENTAL_INFRASTRUCTURE_READINESS = EXPERIMENTAL_INFRASTRUCTURE_READY`
+  - `HUMAN_PILOT_EVIDENCE = NOT_CONDUCTED`
+  - `INDEPENDENT_DEVELOPER_EVIDENCE = NOT_CONDUCTED`
+  - `COMPARATIVE_REASONING_EVIDENCE = NOT_ESTABLISHED`
+  - `PUBLIC_DISTRIBUTION_READINESS = OWNER_DECISION_PENDING`
+  - `REMOTE_CI = PENDING_NEW_VERIFICATION`
+- **Sürümlü Protokol Kayıt Defteri (`evaluation/protocols/`):**
+  - `sade-track-a-human-usability@1.0.0` (SHA-256: `a3965a0e3f43388eda3032ac1ca7dceb85269e1fc14e0c075281652178a2d3e8`) — 3–5 gönüllü, 6 görev (`T1`–`T6`), katılımcı düzeyinde birincil birleştirme, keşif amaçlı çalışma (popülasyon genellemesi yapılmaz).
+  - `sade-track-b-developer-eval@1.0.0` (SHA-256: `19836f6236e65dff1fa85d5d3d058158259fa33a7fca0fca594970b9a1df04f9`) — Bağımsız harici geliştirici SDK tarball entegrasyon değerlendirmesi (`D1`–`D7`, sıfır iç `src/` importu).
+  - `sade-track-c-comparative-reasoning@1.0.0` (SHA-256: `bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2`) — Yetkili `EXPERIMENT_GROUPS` (A–F) eşlemesi; Grup F açıkça tanısal tavan (`diagnosticOnly`) olarak ayrılmıştır.
+- **Katı Şema, Gizlilik & Kanıt İzolasyonu:** `evaluation/protocols/human-pilot-schema.mjs` kişisel verileri (isim, e-posta, telefon, IP, ham beyan, cihaz parmak izi, TCKN), negatif süreleri, tutarsız tamamlama/yardım durumlarını, protokol sürüm/parmak izi uyuşmazlıklarını ve çelişkili tekrarları reddeder; açık rızası olmayan kayıtları dışlar. `.gitignore` ve `.assetsignore` `evaluation/participant-exports/` ile `*.participant-export.json` dosyalarını engeller.
+- **Yerel Pilot Hazırlık Kiti:** `docs/pilot-kit/` altında katılımcıya yönelik Türkçe bilgilendirme/onam şablonu, beklenen yanıtları sızdırmayan 6 görevlik Türkçe görev kağıdı, ayrılmış gözlemci kılavuzu/puanlama rubriği ve Track B geliştirici kontrol listesi bulunur.
+- **Tekrarlanabilir Rapor Üretimi (Yerel CLI):**
+  - Sıfır insan kaydı raporu: `node evaluation/protocols/pilot-report-generator.mjs --format markdown`
+  - Sentetik doğrulama örneği (insan kanıtından izole): `node evaluation/protocols/pilot-report-generator.mjs --records evaluation/protocols/fixtures/synthetic-human-pilot-fixture.json --format json`

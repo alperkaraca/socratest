@@ -6,3 +6,5 @@ node_modules/
 dist/
 *.tgz
 sade-package/
+evaluation/participant-exports/
+*.participant-export.json

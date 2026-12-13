@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0.0",
+  "protocolId": "sade-track-b-developer-eval",
+  "version": "1.0.0",
+  "track": "track_b_developer_eval",
+  "status": "frozen",
+  "baselineCommit": "0d7e1a0",
+  "sdkVersion": "0.1.0-rc.1",
+  "sdkArtifactHash": "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc",
+  "researchQuestion": "Can an independent external developer install the packed @sade-local-rc/core tarball offline and integrate core reasoning, proof verification, snapshot restoration, and multi-session isolation without importing repository internals?",
+  "primaryEndpoints": [
+    "offline_tarball_install_success_rate",
+    "time_to_first_successful_inference_ms",
+    "unassisted_developer_task_completion_rate",
+    "independent_consumer_boundary_compliance"
+  ],
+  "secondaryEndpoints": [
+    "documentation_clarity_rating",
+    "api_friction_item_count",
+    "integration_error_count",
+    "optional_structured_developer_feedback"
+  ],
+  "participantEligibility": {
+    "cohort": "Independent JavaScript/TypeScript developers not involved in authoring SADE internals.",
+    "exclusion": "Importing internal src/ modules instead of the installed @sade-local-rc/core package invalidates boundary compliance."
+  },
+  "targetSampleSize": {
+    "min": 2,
+    "max": 5,
+    "studyDesign": "exploratory_developer_ergonomics_evaluation",
+    "generalizabilityNote": "Exploratory developer trials identify concrete SDK friction and do not establish market-wide benchmarks."
+  },
+  "inclusionRules": [
+    "Explicit voluntary consent and pseudonymous developer code.",
+    "Installation strictly from packed @sade-local-rc/core-0.1.0-rc.1.tgz outside the SocraTest repository."
+  ],
+  "exclusionRules": [
+    "Any integration importing ../src/ or internal repository files is disqualified from boundary compliance."
+  ],
+  "tasks": [
+    {
+      "taskId": "D1_OFFLINE_INSTALL",
+      "title": "Offline npm install from packed @sade-local-rc/core tarball",
+      "critical": true
+    },
+    {
+      "taskId": "D2_TYPESCRIPT_SETUP",
+      "title": "TypeScript strict import and type verification",
+      "critical": true
+    },
+    {
+      "taskId": "D3_SESSION_PROPOSITIONS",
+      "title": "Create session and accept confirmed literal & rule propositions",
+      "critical": true
+    },
+    {
+      "taskId": "D4_QUERY_EVALUATION",
+      "title": "Run session.reason() and evaluateQuery() with modality/scope",
+      "critical": true
+    },
+    {
+      "taskId": "D5_PROOF_VERIFICATION",
+      "title": "Verify proof trace via verifyProofTrace() and explainProofTr()",
+      "critical": true
+    },
+    {
+      "taskId": "D6_SNAPSHOT_RESTORE",
+      "title": "Export snapshot JSON, restore cleanly, and verify rollback on malformed payload",
+      "critical": true
+    },
+    {
+      "taskId": "D7_MULTISESSION_ISOLATION",
+      "title": "Run two isolated concurrent sessions with zero cross-session leakage",
+      "critical": true
+    }
+  ],
+  "scoringRubric": {
+    "frictionScale": "Structured count of blocking vs non-blocking API/documentation friction events.",
+    "boundaryRule": "Zero imports from repository src/; strict consumption of installed package only."
+  },
+  "missingDataPolicy": {
+    "incompleteRuns": "Aborted or timed-out developer tasks are recorded explicitly as failed or aborted_by_participant."
+  },
+  "stoppingCriteria": [
+    "Critical packaging defect preventing offline installation halts developer trials until patched."
+  ],
+  "safetyAndPrivacyConstraints": {
+    "localOnlyExecution": true,
+    "zeroTelemetry": true,
+    "zeroExternalTransmission": true,
+    "prohibitedPersonalFields": [
+      "name",
+      "email",
+      "ip",
+      "githubHandle"
+    ]
+  },
+  "analysisPlan": {
+    "primaryUnitOfAnalysis": "developer_participant",
+    "inferentialClaimsPermitted": false
+  },
+  "amendmentHistory": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-14",
+      "summary": "Initial frozen independent developer evaluation protocol for Phase 5G.1."
+    }
+  ],
+  "fingerprint": "19836f6236e65dff1fa85d5d3d058158259fa33a7fca0fca594970b9a1df04f9"
+}

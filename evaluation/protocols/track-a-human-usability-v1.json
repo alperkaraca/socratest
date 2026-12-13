@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0.0",
+  "protocolId": "sade-track-a-human-usability",
+  "version": "1.0.0",
+  "track": "track_a_human_usability",
+  "status": "frozen",
+  "baselineCommit": "0d7e1a0",
+  "sdkVersion": "0.1.0-rc.1",
+  "sdkArtifactHash": "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc",
+  "researchQuestion": "Can first-time human participants safely operate SADE Argument Workbench (explicit premise confirmation, conditional inference, proof inspection, ambiguity handling, contradiction/revision, snapshot restore) and accurately distinguish conditional entailment from absolute external truth?",
+  "primaryEndpoints": [
+    "participant_level_unassisted_critical_task_completion_rate",
+    "participant_level_conditional_entailment_comprehension_rate",
+    "confirmed_data_loss_event_count",
+    "unhandled_application_error_count"
+  ],
+  "secondaryEndpoints": [
+    "task_level_unassisted_completion_rate",
+    "assistance_level_distribution",
+    "task_duration_descriptive_stats_ms",
+    "error_category_distribution",
+    "basic_vs_advanced_view_usage"
+  ],
+  "participantEligibility": {
+    "cohort": "Adult volunteers (18+) with Turkish reading proficiency; mix of non-technical users, students, and 1-2 technical users.",
+    "exclusion": "Project author/lead developer is excluded from human_participant records."
+  },
+  "targetSampleSize": {
+    "min": 3,
+    "max": 5,
+    "studyDesign": "exploratory_formative_usability_pilot",
+    "generalizabilityNote": "A 3-5 volunteer exploratory usability pilot does NOT establish statistically significant population-level usability."
+  },
+  "inclusionRules": [
+    "Explicit voluntary participation consent (explicitConsent === true).",
+    "Local execution on 127.0.0.1 using the staged SADE Argument Workbench.",
+    "Valid pseudonymous participantCode assigned before session start."
+  ],
+  "exclusionRules": [
+    "Records missing explicitConsent === true are excluded from analysis and counted separately.",
+    "Records containing prohibited personal data fields are rejected by schema validation.",
+    "Developer-authored synthetic or simulated runs are strictly isolated from human_participant evidence."
+  ],
+  "tasks": [
+    {
+      "taskId": "T1_CONFIRM_PREMISE",
+      "title": "Explicit premise confirmation (Draft -> Review -> Confirm)",
+      "critical": true
+    },
+    {
+      "taskId": "T2_CONDITIONAL_INFERENCE",
+      "title": "Conditional rule creation and Modus Ponens query",
+      "critical": true
+    },
+    {
+      "taskId": "T3_PROOF_INSPECTOR",
+      "title": "Proof Inspector comprehension and conditional entailment check",
+      "critical": true
+    },
+    {
+      "taskId": "T4_AMBIGUOUS_STATEMENT",
+      "title": "Ambiguous free-text input and conservative unformalized handling",
+      "critical": false
+    },
+    {
+      "taskId": "T5_CONTRADICTION_REVISION",
+      "title": "Contradiction handling (both/unknown) and premise revision with proof retraction",
+      "critical": true
+    },
+    {
+      "taskId": "T6_SNAPSHOT_RESTORE",
+      "title": "JSON snapshot export, invalid import safety, and clean restoration",
+      "critical": true
+    }
+  ],
+  "scoringRubric": {
+    "comprehensionScale": {
+      "0": "Misinterprets entailed as absolute external truth or unknown as false.",
+      "1": "Partially distinguishes premise-relative inference with minor ambiguity.",
+      "2": "Accurately explains conditional entailment, non-falsity of unknown, and revision invalidation."
+    },
+    "preliminaryAcceptanceGates": {
+      "minUnassistedCriticalTaskCompletionRate": 0.8,
+      "minConditionalEntailmentComprehensionRate": 1,
+      "maxConfirmedDataLossEvents": 0,
+      "maxUnhandledApplicationErrors": 0
+    }
+  },
+  "missingDataPolicy": {
+    "missingTasks": "Missing tasks are counted explicitly and never imputed as success or failure.",
+    "skippedTasks": "Skipped tasks are excluded from evaluated task denominators and reported separately.",
+    "zeroDenominatorBehavior": "Zero denominators yield null (not_evaluated), never 0 or NaN."
+  },
+  "stoppingCriteria": [
+    "Any confirmed data-loss event during normal user operation halts the pilot immediately.",
+    "Any privacy incident or accidental external network transmission halts the pilot immediately.",
+    "Any proof replay verification mismatch on valid confirmed premises halts the pilot immediately."
+  ],
+  "safetyAndPrivacyConstraints": {
+    "localOnlyExecution": true,
+    "zeroTelemetry": true,
+    "zeroCloudSync": true,
+    "zeroLiveLlmTransmission": true,
+    "defaultAudioVideoRecording": false,
+    "prohibitedPersonalFields": [
+      "name",
+      "email",
+      "ip",
+      "phone",
+      "address",
+      "rawPhilosophicalStatement",
+      "deviceFingerprint"
+    ],
+    "pseudonymityNotice": "Random participant codes provide pseudonymity, not guaranteed anonymity if unreviewed free text is shared.",
+    "retentionPolicy": "Local anonymized observer notes retained only for pilot analysis; raw participant exports are excluded from Git and deleted upon participant withdrawal."
+  },
+  "analysisPlan": {
+    "primaryUnitOfAnalysis": "participant",
+    "secondaryUnitOfAnalysis": "task_descriptive_only",
+    "clusteredObservationRule": "Multiple tasks from the same participant are clustered and never treated as statistically independent observations.",
+    "inferentialClaimsPermitted": false,
+    "confidenceIntervalMethod": "wilson_95_descriptive_only"
+  },
+  "amendmentHistory": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-14",
+      "summary": "Initial frozen exploratory human usability protocol for Phase 5G.1."
+    }
+  ],
+  "fingerprint": "a3965a0e3f43388eda3032ac1ca7dceb85269e1fc14e0c075281652178a2d3e8"
+}

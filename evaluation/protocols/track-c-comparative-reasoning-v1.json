@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0.0",
+  "protocolId": "sade-track-c-comparative-reasoning",
+  "version": "1.0.0",
+  "track": "track_c_comparative_reasoning",
+  "status": "frozen",
+  "baselineCommit": "0d7e1a0",
+  "sdkVersion": "0.1.0-rc.1",
+  "sdkArtifactHash": "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc",
+  "researchQuestion": "How do LLM-only (Group B), SADE-only (Group A), and SADE+LLM neuro-symbolic architectures (Groups C, D, E) compare on semantic extraction, conditional reasoning accuracy, proof validity, attribution safety, abstention quality, latency, and API cost?",
+  "primaryEndpoints": [
+    "semantic_extraction_accuracy",
+    "conditional_reasoning_accuracy_given_accepted_premises",
+    "end_to_end_reasoning_performance",
+    "proof_validity_rate",
+    "false_attribution_count"
+  ],
+  "secondaryEndpoints": [
+    "factual_correctness_vs_conditional_validity_separation",
+    "correct_abstention_rate",
+    "unnecessary_abstention_rate",
+    "latency_p95_ms",
+    "api_usage_and_cost_usd"
+  ],
+  "participantEligibility": {
+    "cohort": "Automated benchmark cases from versioned Turkish scientific datasets (no human subjects in automated runs).",
+    "groupMapping": {
+      "llmOnlyBaseline": "Group B (Gemini Only — Neutral Socratic Baseline)",
+      "sadeOnlyReasoning": "Group A (Local Semantic + SADE)",
+      "sadePlusLlm": [
+        "Group C (Gemini + Semantic Validation)",
+        "Group D (Gemini + Formal Reasoning)",
+        "Group E (Gemini + Full SADE)"
+      ],
+      "oracleAssistedDiagnostic": "Group F (Gold Input + SADE — Diagnostic Upper Bound Only; NOT ordinary end-user performance)"
+    }
+  },
+  "targetSampleSize": {
+    "min": 300,
+    "max": 300,
+    "dataset": "datasets/tr-scientific-v1.json",
+    "studyDesign": "paired_comparative_architecture_benchmark"
+  },
+  "inclusionRules": [
+    "All groups evaluated on identical versioned dataset cases and pinned generation config.",
+    "Unsupported inference is never silently counted as successful inference.",
+    "Correct abstention is scored separately from unnecessary abstention."
+  ],
+  "exclusionRules": [
+    "Group F (oracle-assisted structured input) is strictly excluded from end-user comparative superiority claims.",
+    "Offline skipped live groups (B, C, D, E) must remain not_evaluated and cannot support superiority claims."
+  ],
+  "tasks": [
+    {
+      "taskId": "C1_OFFLINE_A_F",
+      "title": "Offline deterministic execution of Group A (SADE-only) and Group F (Oracle diagnostic)",
+      "critical": true
+    },
+    {
+      "taskId": "C2_LIVE_B_BASELINE",
+      "title": "Live LLM-only baseline execution (Group B) under pinned prompt & budget",
+      "critical": true
+    },
+    {
+      "taskId": "C3_LIVE_CDE_HYBRID",
+      "title": "Live SADE+LLM execution (Groups C, D, E) under identical prompt & budget",
+      "critical": true
+    },
+    {
+      "taskId": "C4_PAIRED_STATISTICAL_COMPARISON",
+      "title": "Paired McNemar / Holm-Bonferroni comparison with abstention & cost decomposition",
+      "critical": true
+    }
+  ],
+  "scoringRubric": {
+    "unsupportedInferenceRule": "Unsupported inference counts as failure/unsupported, never silent success.",
+    "abstentionDecomposition": "Separately measures correct abstention on unsupported/ambiguous items vs unnecessary abstention on supported items.",
+    "superiorityGate": "Comparative superiority may NOT be claimed without executed live paired evidence."
+  },
+  "missingDataPolicy": {
+    "offlineSkippedGroups": "Groups B, C, D, E remain skipped_offline / not_evaluated when live opt-in and API budget are absent."
+  },
+  "stoppingCriteria": [
+    "HTTP budget exhaustion stops live evaluation cleanly without fabricating remaining results.",
+    "Dataset contamination overlap > 0 halts comparative reporting."
+  ],
+  "safetyAndPrivacyConstraints": {
+    "liveOptInRequired": true,
+    "explicitHttpBudgetCap": 40,
+    "zeroHumanDataInLiveBenchmarks": true
+  },
+  "analysisPlan": {
+    "primaryUnitOfAnalysis": "paired_benchmark_case_and_clustered_dialogue",
+    "statisticalTests": [
+      "wilson_95",
+      "mcnemar_exact",
+      "holm_bonferroni",
+      "clustered_dialogue_bootstrap"
+    ],
+    "comparativeSuperiorityRequiresLiveEvidence": true
+  },
+  "amendmentHistory": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-14",
+      "summary": "Initial frozen Track C comparative protocol mapped to authoritative Experiment Groups A-F (experiment-config.mjs v1.0.0)."
+    }
+  ],
+  "fingerprint": "bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2"
+}

@@ -70,3 +70,17 @@ Status: PENDING NEW CI VERIFICATION
 - **Last Verified CI (Phase 5F):** Commit `4423626` — [Run 49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786) (`Node 22/24/26`: **543/543 PASS**, TypeScript strict PASS, Chromium pilot & SocraTest E2E PASS, zorunlu 5 CI evaluation `eval:symbolic`, `eval:formal`, `eval:fuzzy`, `eval:argumentation`, `eval:strategy` PASS).
 - **Current Phase 5F.5 Candidate:** `LOCAL GATES PASS — REMOTE CI PENDING` (`REMOTE CI = PENDING PUSH`).
 - **Kabul Durumları:** Pilot Ürün Mühendisliği: `READY FOR CONTROLLED HUMAN PILOT` | İnsan Pilotu: `HUMAN PILOT = NOT CONDUCTED` | Genel Dağıtım & Lisans: `PUBLIC DISTRIBUTION = OWNER DECISION PENDING` | Manuel Ekran Okuyucu Testi: `SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED`.
+
+## 8. Phase 5G.1 Güncellemesi — Deneysel Protokol ve Değerlendirme Altyapısı
+
+- **Last Verified CI (Phase 5F):** Commit `4423626` — [Run 49119213786](https://github.com/alperkaraca/socratest/actions/runs/49119213786) (`Node 22/24/26`: `543/543 PASS`).
+- **Phase 5G.1 Baseline:** `0d7e1a0` | **SDK:** `0.1.0-rc.1` (48 public exports, değişmedi) | **SocraTest:** `7.0.0`.
+- **Current Phase 5G.1 Candidate:** `EXPERIMENTAL_INFRASTRUCTURE_READY` (`REMOTE CI = PENDING_NEW_VERIFICATION`).
+- **Ayrıştırılmış 6 Karar Boyutu:**
+  - `ENGINEERING_READINESS`: `READY_FOR_CONTROLLED_HUMAN_PILOT`
+  - `EXPERIMENTAL_INFRASTRUCTURE_READINESS`: `EXPERIMENTAL_INFRASTRUCTURE_READY`
+  - `HUMAN_PILOT_EVIDENCE`: `NOT_CONDUCTED`
+  - `INDEPENDENT_DEVELOPER_EVIDENCE`: `NOT_CONDUCTED`
+  - `COMPARATIVE_REASONING_EVIDENCE`: `NOT_ESTABLISHED`
+  - `PUBLIC_DISTRIBUTION_READINESS`: `OWNER_DECISION_PENDING`
+- **Bilimsel Metodoloji & Altyapı Kazanımları:** `docs/research-methodology.md` ve `evaluation/scientific-summary.md` yetkili `EXPERIMENT_GROUPS` (A–F) ve `RESEARCH_HYPOTHESES` (H1–H8) tanımlarıyla uzlaştırıldı; 3 donmuş sürümlü protokol (`Track A/B/C`), katı gizlilik-öncelikli şema doğrulayıcı, katılımcı düzeyinde istatistiksel analiz ve tekrarlanabilir rapor üreteci (`evaluation/protocols/`) eklendi. Otomatik testler veya sentetik doğrulama örnekleri hiçbir koşulda insan kanıtını veya genel dağıtım kararını yükseltemez.

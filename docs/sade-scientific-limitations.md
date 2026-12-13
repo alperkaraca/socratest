@@ -1,12 +1,13 @@
-# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v6.0.0)
+# SADE — Bilimsel Sınırlamalar, Geçerlilik Tehditleri ve Olumsuz Bulgular (v7.0.0 / Phase 5G.1)
 
 ## 1. Veri Seti Provenance ve Genelleme Sınırı
-- `tr-scientific-v1.json` (N=300) ve `tr-dialogue-v1.json` (30 diyalog) geliştirici tarafından yazılmış sentetik değerlendirme setleridir (`developer_authored_synthetic_evaluation`).
-- Bu setlerdeki performans, gerçek kullanıcılarla yapılacak doğal, dağınık ve öngörülemeyen felsefi diyaloglara doğrudan genellenemez.
+- `tr-scientific-v1.json` (N=300), `tr-dialogue-v1.json` (30 diyalog) ve `evaluation/protocols/fixtures/synthetic-human-pilot-fixture.json` geliştirici tarafından yazılmış sentetik değerlendirme ve doğrulama setleridir (`developer_authored_synthetic_evaluation` / `developer_authored_synthetic_fixture`).
+- Bu setlerdeki performans, gerçek kullanıcılarla yapılacak doğal, dağınık ve öngörülemeyen felsefi diyaloglara veya insan kullanılabilirliğine doğrudan genellenemez.
 
 ## 2. Çevrimdışı Çalışma ve Eksik Canlı LLM Karşılaştırması
-- Bu sürümün çevrimdışı doğrulamasında yalnızca Grup A (Local+SADE) ve Grup F (Structured/Gold+SADE) yürütülmüştür.
-- Grup B (Raw LLM), Grup C (Prompted Socratic LLM), Grup D (LLM+Validation) ve Grup E (Full Hybrid Gemini+SADE) `skipped_offline` durumundadır. Bu nedenle Hibrit vs. Salt-LLM üstünlük hipotezleri (H1–H6) bu çevrimdışı koşumda doğrulanmış sayılmaz.
+- Çevrimdışı doğrulamada yalnızca Grup A (`Local Semantic + SADE`) ve Grup F (`Gold Input + SADE — Oracle-Assisted Diagnostic`, yalnızca tanısal üst sınır) yürütülmüştür.
+- Grup B (`Gemini Only (Neutral Socratic Baseline)`), Grup C (`Gemini + Semantic Validation`), Grup D (`Gemini + Formal Reasoning`) ve Grup E (`Gemini + Full SADE`) çevrimdışı koşumda `skipped_offline` durumundadır. Bu nedenle canlı karşılaştırmalı üstünlük (`COMPARATIVE_REASONING_EVIDENCE`) şu an `NOT_ESTABLISHED` durumundadır.
+- Grup F (Oracle-Assisted) hiçbir zaman olağan son kullanıcı performansı olarak raporlanmaz.
 
 ## 3. Gözlenen Gerçek SADE Sınırlamaları (Grup A: 300/300)
 - **Formal Akıl Yürütme (45/45)**: Bağımsız oracle ile uyum 64/64. SADE'nin mevcut kural tabanlı yönlendiricisi, sonlu-alan evrensel örnekleme ve belirli defeasible istisna eşleştirmelerinde muhafazakâr olarak `unknown` döndürebilmekte veya kural eşleşmesinde kısıt yaşamaktadır.
@@ -15,9 +16,12 @@
 - **Diyalektik Strateji (40/40)**: Kullanıcı sonlandırma niyeti (`respect_user_termination`) mevcut strateji kataloğunda ayrı bir strateji tipi olarak bulunmadığı için `reflective_synthesis` stratejisine düşmektedir.
 - **Çok Turlu Diyalog (30/30 tam diyalog)**: Revizyon ve bağlam geçişlerinde stale-soru ihlali 0 olmakla birlikte, bazı çok turlu geçişlerde yerel NLP bileşeni tüm beklenen strateji daralmalarını tek başına yakalayamamaktadır.
 
-## 4. İnsan Değerlendirmesi ve Bilişsel Gelişim Sınırı
-- İnsan değerlendirmesi şu an `pending` durumundadır; kör puanlama yapılmadan pedagojik kalite ve insan tercihi iddia edilemez.
-- **Bilişsel Gelişim**: Socratest'in eleştirel düşünmeyi veya felsefi muhakeme becerisini geliştirdiğine dair hiçbir ampirik kanıt yoktur (`not_yet_empirically_established`). Bu iddia ancak uzunlamasına (longitudinal) ön-test/son-test kontrollü insan çalışmalarıyla sınanabilir.
+## 4. İnsan Değerlendirmesi, İstatistiksel Kısıtlar ve Bilişsel Gelişim Sınırı (Phase 5G.1)
+- **İnsan Pilotu ve Bağımsız Geliştirici Değerlendirmesi:** `HUMAN_PILOT_EVIDENCE = NOT_CONDUCTED` ve `INDEPENDENT_DEVELOPER_EVIDENCE = NOT_CONDUCTED`. Altyapı (`EXPERIMENTAL_INFRASTRUCTURE_READY`) hazır olsa da henüz hiçbir gerçek insan katılımcı oturumu yürütülmemiştir.
+- **Küçük Örneklem & Kümeleme Kısıtı:** Track A (`sade-track-a-human-usability@1.0.0`, N=3–5 gönüllü) keşif amaçlı bir kullanılabilirlik pilotudur; popülasyon düzeyinde istatistiksel olarak anlamlı kullanılabilirlik kanıtlamaz. Aynı katılımcının tamamladığı birden fazla görev birbirinden bağımsız gözlem olarak işlenemez; birincil analiz katılımcı düzeyinde yapılır.
+- **Sıfır Payda ve Eksik Veri Kuralı:** Gözlemlenmemiş veya sıfır paydalı oranlar `null` (`NOT_EVALUATED`) olarak raporlanır; hiçbir zaman `0` veya `NaN` üretilmez ve eksik görevler sessizce başarı sayılmaz.
+- **Takma Ad (Pseudonymity) Sınırı:** Katılımcı kodları (`P01-XXXX`) takma adlandırma sağlar; serbest metin geri bildirimleri gözden geçirilmeden paylaşılırsa mutlak anonimlik garanti edilmez.
+- **Bilişsel Gelişim:** SocraTest veya SADE'nin eleştirel düşünmeyi ya da felsefi muhakeme becerisini geliştirdiğine dair hiçbir ampirik kanıt yoktur (`not_yet_empirically_established`). Bu iddia ancak uzunlamasına (longitudinal) ön-test/son-test kontrollü insan çalışmalarıyla sınanabilir.
 
 ## 5. Ablasyon Çalışması Yorumlama Sınırı
 - Ablasyon çalışması (`ablation-report.json`) çevrimdışı olarak SADE'nin 9 deterministik alt bileşenini tek tek devre dışı bırakarak içsel katkılarını ölçer; canlı LLM ile etkileşimli ablasyon etkisini tek başına ölçmez.

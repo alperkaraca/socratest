@@ -3,22 +3,24 @@
 ## 1. Araştırma Sorusu ve Ön-Kayıtlı Hipotezler (H1–H8)
 Birincil araştırma sorusu: *Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir büyük dil modeliyle birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik felsefi diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırıyor mu?*
 
-- **H1**: SADE destekli doğrulama, yalnızca LLM tabanına kıyasla yanlış kullanıcı atfını azaltır. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H2**: SADE biçimsel mantık katmanı desteklenen görevlerde geçersiz çıkarımları azaltır. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H3**: SADE bulanık mantık katmanı dereceli kavramları yetkisiz sayısal atama yapmadan modeller. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H4**: Argüman Zekâsı dayanaklı iddia, öncül, istisna ve varsayım ayrımını iyileştirir. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H5**: Diyalektik strateji seçimi takip sorularının dayanaklılık ve uygunluğunu artırır. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H6**: Açık diyalog durumu ve tekrar kontrolü çok-turlu bağlam tutarlılığını iyileştirir. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H7**: SADE tekrarlanabilir ve denetlenebilir akıl yürütme ve strateji izleri sunar. (Ölçüt: ``; Karşılaştırma: undefined)
-- **H8**: SADE yerel işlem süresi ve kullanıcı onay adımları açısından ölçülebilir bir maliyet/ödünleşim getirir. (Ölçüt: ``; Karşılaştırma: undefined)
+- **H1 (Attribution Safety)**: SADE destekli doğrulama, yalnızca LLM tabanına kıyasla yanlış kullanıcı atfını azaltır. (Ölçütler: `semantic.false_attribution_count, semantic.attribution_precision`; Karşılaştırma: Grup C / Grup E vs Grup B (canlı karşılaştırma gerekli); çevrimdışı temel: Grup A; Canlı Taban Çizgisi: Gerekli)
+- **H2 (Formal Reliability)**: SADE biçimsel mantık katmanı desteklenen görevlerde geçersiz çıkarımları azaltır. (Ölçütler: `formal.false_entailment_rate, formal.independent_oracle_agreement`; Karşılaştırma: Grup A ve Grup F (bağımsız matematiksel oracle ile çevrimdışı doğrulama); canlı: Grup D/E vs Grup B; Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
+- **H3 (Fuzzy Concept Handling)**: SADE bulanık mantık katmanı dereceli kavramları yetkisiz sayısal atama yapmadan modeller. (Ölçütler: `fuzzy.unauthorized_membership_assignment, fuzzy.model_transfer_reproducibility`; Karşılaştırma: Grup A ve Grup F (analitik bulanık oracle ile çevrimdışı doğrulama); canlı: Grup E vs Grup B; Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
+- **H4 (Argument Structure)**: Argüman Zekâsı dayanaklı iddia, öncül, istisna ve varsayım ayrımını iyileştirir. (Ölçütler: `argumentation.component_accuracy, argumentation.informal_fallacy_overdiagnosis`; Karşılaştırma: Grup A ve Grup F (Dung semantik oracle ile çevrimdışı doğrulama); canlı: Grup E vs Grup B; Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
+- **H5 (Strategy Grounding)**: Diyalektik strateji seçimi takip sorularının dayanaklılık ve uygunluğunu artırır. (Ölçütler: `dialogue.grounded_question_rate, dialogue.strategy_appropriateness`; Karşılaştırma: Grup E vs Grup B (canlı karşılaştırma gerekli); çevrimdışı temel: Grup A; Canlı Taban Çizgisi: Gerekli)
+- **H6 (Dialogue Continuity)**: Açık diyalog durumu ve tekrar kontrolü çok-turlu bağlam tutarlılığını iyileştirir. (Ölçütler: `dialogue.stale_context_violation, dialogue.strategy_appropriateness`; Karşılaştırma: Grup A (çok-turlu çevrimdışı diyalog değerlendirmesi); canlı: Grup E vs Grup B; Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
+- **H7 (Explainability)**: SADE tekrarlanabilir ve denetlenebilir akıl yürütme ve strateji izleri sunar. (Ölçütler: `formal.independent_oracle_agreement, dialogue.grounded_question_rate`; Karşılaştırma: Grup A ve Grup F (deterministik iz yeniden oynatımı); canlı: Grup E vs Grup B; Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
+- **H8 (Computational Trade-off)**: SADE yerel işlem süresi ve kullanıcı onay adımları açısından ölçülebilir bir maliyet/ödünleşim getirir. (Ölçütler: `operational.latency_p95_ms, operational.api_failure_rate`; Karşılaştırma: Grup A (yerel p95 gecikme) ve Grup E vs Grup B (canlı gecikme/maliyet ödünleşimi); Canlı Taban Çizgisi: Çevrimdışı doğrulama mevcut)
 
 ## 2. Deney Grupları (A–F)
-- **Grup undefined (Local Semantic + SADE)**: Yerel Türkçe ayrıştırıcı + deterministik SADE akıl yürütme, argüman ve strateji motoru (sıfır uzak API çağrısı). (Canlı API: Gerekmez)
-- **Grup undefined (Gemini Only (Neutral Socratic Baseline))**: Yetkin ve tarafsız bir Sokratik istemle yalnızca Gemini; SADE doğrulama, mantık veya strateji ipucu yok. (Canlı API: Gerekmez)
-- **Grup undefined (Gemini + Semantic Validation)**: Gemini semantik çıkarımı + SADE şema, dayanak, atıf ve biçimselleştirme sınır doğrulaması. (Canlı API: Gerekmez)
-- **Grup undefined (Gemini + Formal Reasoning)**: Doğrulanmış Gemini semantiği + SADE biçimsel mantık çıkarımı. (Canlı API: Gerekmez)
-- **Grup undefined (Gemini + Full SADE)**: Tam bütünleşik nöro-sembolik sistem: Gemini + doğrulama + biçimsel/bulanık mantık + Argüman Zekâsı + Strateji Motoru. (Canlı API: Gerekmez)
-- **Grup undefined (Gold Input + SADE (Oracle-Assisted Diagnostic))**: İnsan-incelenmiş yapılandırılmış girdiyle SADE; semantik çıkarım sınırlarını akıl yürütme sınırlarından ayırır. Sıradan son kullanıcı performansı değildir. (Canlı API: Gerekmez)
+- **Grup A (Local Semantic + SADE)**: Yerel Türkçe ayrıştırıcı + deterministik SADE akıl yürütme, argüman ve strateji motoru (sıfır uzak API çağrısı). (Canlı API: Gerekmez)
+- **Grup B (Gemini Only (Neutral Socratic Baseline))**: Yetkin ve tarafsız bir Sokratik istemle yalnızca Gemini; SADE doğrulama, mantık veya strateji ipucu yok. (Canlı API: Gerekli)
+- **Grup C (Gemini + Semantic Validation)**: Gemini semantik çıkarımı + SADE şema, dayanak, atıf ve biçimselleştirme sınır doğrulaması. (Canlı API: Gerekli)
+- **Grup D (Gemini + Formal Reasoning)**: Doğrulanmış Gemini semantiği + SADE biçimsel mantık çıkarımı. (Canlı API: Gerekli)
+- **Grup E (Gemini + Full SADE)**: Tam bütünleşik nöro-sembolik sistem: Gemini + doğrulama + biçimsel/bulanık mantık + Argüman Zekâsı + Strateji Motoru. (Canlı API: Gerekli)
+- **Grup F (Gold Input + SADE (Oracle-Assisted Diagnostic))**: İnsan-incelenmiş yapılandırılmış girdiyle SADE; semantik çıkarım sınırlarını akıl yürütme sınırlarından ayırır. Sıradan son kullanıcı performansı değildir. (Canlı API: Gerekmez; Tanısal Altın Girdi — Son Kullanıcı Performansı Değildir)
+
+> *Protokol Sürümleme Notu (Phase 5G.1): `evaluation/scientific/experiment-config.mjs` (v1.0.0) Grup A–F ve Hipotez H1–H8 tanımları için tek yetkili kaynaktır. Önceki oluşturulan belgedeki boş ölçüt ve çözümlenmemiş grup alanları `report-generator.mjs` alan adı uyuşmazlığından kaynaklanmaktaydı; tarihsel grup tanımları değiştirilmeden yetkili kaynaktan yeniden uzlaştırılmıştır.*
 
 ## 3. Veri Seti Yönetişimi ve Bulaşma (Contamination) Koruması
 - **Bilimsel Değerlendirme Seti**: `datasets/tr-scientific-v1.json` (300 vaka, 8 kategori).

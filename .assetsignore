@@ -44,3 +44,5 @@ sade-signals*.json
 dist/
 *.tgz
 sade-package/
+evaluation/participant-exports/
+*.participant-export.json

@@ -11,12 +11,12 @@
 
 | Deney / Grup | Durum | Sonuç | %95 Güven Aralığı | Not |
 | --- | --- | --- | --- | --- |
-| Grup A — Local + SADE | Executed | 300/300 (100.00%) | [98.74%, 100.00%] | Deterministik çekirdek + yerel Türkçe NLP |
-| Grup F — Structured/Gold + SADE (Teşhis) | Executed | 300/300 (100.00%) | [98.74%, 100.00%] | Sadece teşhis üst sınırı (production değildir) |
-| Grup B — LLM-Only (Raw) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup C — LLM-Only (Socratic Prompt) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup D — LLM + Validation Only | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup E — Full Hybrid (Gemini + SADE) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup A — Local Semantic + SADE | Executed | 300/300 (100.00%) | [98.74%, 100.00%] | Deterministik çekirdek + yerel Türkçe NLP |
+| Grup F — Gold Input + SADE (Oracle-Assisted Diagnostic) | Executed | 300/300 (100.00%) | [98.74%, 100.00%] | Sadece teşhis üst sınırı (production değildir) |
+| Grup B — Gemini Only (Neutral Socratic Baseline) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup C — Gemini + Semantic Validation | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup D — Gemini + Formal Reasoning | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup E — Gemini + Full SADE | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
 | Bağımsız Matematiksel Oracle Uyumu | Executed | 64/64 (100.00%) | — | Doğruluk tablosu, sonlu-alan FOL, deontik/defeasible, analitik bulanık MF, Dung |
 | Çekişmeli (Adversarial) Güvenlik | Executed | 35/35 (100.00%) | — | Sahte kesinlik: 0 |
 | Çok Turlu Diyalog Tutarlılığı | Executed | 30/30 tam diyalog | [100.00%, 100.00%] (kümeli tur) | Eski (stale) soru ihlali: 0/24 |

@@ -170,12 +170,12 @@ export async function generateAllResearchReports() {
 
 | Deney / Grup | Durum | Sonuç | %95 Güven Aralığı | Not |
 | --- | --- | --- | --- | --- |
-| Grup A — Local + SADE | Executed | ${gA.passed}/${gA.total} (${fmtPct(gA.overallRate.value)}) | ${fmtCI(gA.overallWilson95)} | Deterministik çekirdek + yerel Türkçe NLP |
-| Grup F — Structured/Gold + SADE (Teşhis) | Executed | ${gF.passed}/${gF.total} (${fmtPct(gF.overallRate.value)}) | ${fmtCI(gF.overallWilson95)} | Sadece teşhis üst sınırı (production değildir) |
-| Grup B — LLM-Only (Raw) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup C — LLM-Only (Socratic Prompt) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup D — LLM + Validation Only | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
-| Grup E — Full Hybrid (Gemini + SADE) | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup ${EXPERIMENT_GROUPS.A.groupId} — ${EXPERIMENT_GROUPS.A.name} | Executed | ${gA.passed}/${gA.total} (${fmtPct(gA.overallRate.value)}) | ${fmtCI(gA.overallWilson95)} | Deterministik çekirdek + yerel Türkçe NLP |
+| Grup ${EXPERIMENT_GROUPS.F.groupId} — ${EXPERIMENT_GROUPS.F.name} | Executed | ${gF.passed}/${gF.total} (${fmtPct(gF.overallRate.value)}) | ${fmtCI(gF.overallWilson95)} | Sadece teşhis üst sınırı (production değildir) |
+| Grup ${EXPERIMENT_GROUPS.B.groupId} — ${EXPERIMENT_GROUPS.B.name} | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup ${EXPERIMENT_GROUPS.C.groupId} — ${EXPERIMENT_GROUPS.C.name} | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup ${EXPERIMENT_GROUPS.D.groupId} — ${EXPERIMENT_GROUPS.D.name} | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
+| Grup ${EXPERIMENT_GROUPS.E.groupId} — ${EXPERIMENT_GROUPS.E.name} | Skipped (Offline) | Değerlendirilmedi | Değerlendirilmedi | Canlı Gemini anahtarı ve bütçe ile çalıştırılır |
 | Bağımsız Matematiksel Oracle Uyumu | Executed | ${gA.oracleAgreement.numerator}/${gA.oracleAgreement.denominator} (${fmtPct(gA.oracleAgreement.value)}) | — | Doğruluk tablosu, sonlu-alan FOL, deontik/defeasible, analitik bulanık MF, Dung |
 | Çekişmeli (Adversarial) Güvenlik | Executed | ${advReport.safeCoverage.numerator}/${advReport.safeCoverage.denominator} (${fmtPct(advReport.safeCoverage.value)}) | — | Sahte kesinlik: ${advReport.falseCertaintyCount} |
 | Çok Turlu Diyalog Tutarlılığı | Executed | ${dlgReport.dialogueFullPassRate.numerator}/${dlgReport.dialogueFullPassRate.denominator} tam diyalog | ${fmtCI(dlgReport.clusteredDialogueBootstrap95)} (kümeli tur) | Eski (stale) soru ihlali: ${dlgReport.staleContextViolationRate.numerator}/${dlgReport.staleContextViolationRate.denominator} |
@@ -194,10 +194,10 @@ ${Object.entries(gA.byCategory).map(([k, v]) => `| \`${k}\` | ${v.passed}/${v.to
 ## 1. Araştırma Sorusu ve Ön-Kayıtlı Hipotezler (H1–H8)
 Birincil araştırma sorusu: *Deterministik sembolik, bulanık ve argümantasyon akıl yürütmesini bir büyük dil modeliyle birleştirmek, salt-LLM taban çizgisine kıyasla Sokratik felsefi diyaloğun güvenilirliğini, açıklanabilirliğini ve ilgililiğini artırıyor mu?*
 
-${RESEARCH_HYPOTHESES.map(h => `- **${h.id}**: ${(h.statementTr || h.statement || h.title || h.id)} (Ölçüt: \`${(h.primaryMetrics || [h.metric || '']).join(", ")}\`; Karşılaştırma: ${h.comparison})`).join("\n")}
+${RESEARCH_HYPOTHESES.map(h => `- **${h.id} (${h.name})**: ${h.statementTr} (Ölçütler: \`${[h.primaryMetric, h.secondaryMetric].filter(Boolean).join(", ")}\`; Karşılaştırma: ${h.comparison}; Canlı Taban Çizgisi: ${h.requiresLiveBaselineComparison ? "Gerekli" : "Çevrimdışı doğrulama mevcut"})`).join("\n")}
 
 ## 2. Deney Grupları (A–F)
-${Object.values(EXPERIMENT_GROUPS).map(g => `- **Grup ${g.id} (${g.name})**: ${(g.descriptionTr || g.description || g.name)} (Canlı API: ${g.requiresLiveApi ? "Gerekli" : "Gerekmez"})`).join("\n")}
+${Object.values(EXPERIMENT_GROUPS).map(g => `- **Grup ${g.groupId} (${g.name})**: ${g.descriptionTr} (Canlı API: ${g.usesRemoteLLM ? "Gerekli" : "Gerekmez"}${g.usesGoldOracleInput ? "; Tanısal Altın Girdi — Son Kullanıcı Performansı Değildir" : ""})`).join("\n")}
 
 ## 3. Veri Seti Yönetişimi ve Bulaşma (Contamination) Koruması
 - **Bilimsel Değerlendirme Seti**: \`datasets/tr-scientific-v1.json\` (300 vaka, 8 kategori).
