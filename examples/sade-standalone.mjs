@@ -108,7 +108,7 @@ const queryA = evaluateQuery(resA, AST.prop("kamusal_guven_guclenir"), {
   modality: "descriptive"
 });
 
-console.log("[Session A] Derived:", formatAst(derivedA.ast), "| Proof ID:", proofA.proofId, "| Replay verified:", replayA.verified);
+console.log(`[Session A] Derived: ${formatAst(derivedA.ast)} | Proof ID: ${proofA.proofId} | Replay verified: ${replayA.verified}`);
 console.log("[Session A] Query(kamusal_guven_guclenir):", queryA.status);
 
 // 2. Independent Session B: Runs on a different domain without affecting Session A
@@ -129,7 +129,7 @@ sessionB.accept(
   "user"
 );
 const resB = sessionB.reason();
-console.log("[Session B] Derived:", formatAst(resB.derived[0].ast), "| Proof ID:", resB.proofs[0].proofId, "| All verified:", resB.allProofsVerified);
+console.log(`[Session B] Derived: ${formatAst(resB.derived[0].ast)} | Proof ID: ${resB.proofs[0].proofId} | All verified: ${resB.allProofsVerified}`);
 
 // 3. Snapshot & Restore of Session A into a fresh Session A2
 const snapA = sessionA.snapshot();
@@ -137,12 +137,5 @@ const restoredA = createSession();
 restoredA.restore(snapA);
 const resA2 = restoredA.reason();
 console.log(
-  "[Session A2 Restored] Propositions:",
-  restoredA.list().length,
-  "| Derived:",
-  formatAst(resA2.derived[0].ast),
-  "| Proof ID:",
-  resA2.proofs[0].proofId,
-  "| Exact parity with Session A:",
-  formatAst(resA2.derived[0].ast) === formatAst(derivedA.ast) && resA2.proofs[0].proofId === proofA.proofId
+  `[Session A2 Restored] Propositions: ${restoredA.list().length} | Derived: ${formatAst(resA2.derived[0].ast)} | Proof ID: ${resA2.proofs[0].proofId} | Exact parity with Session A: ${formatAst(resA2.derived[0].ast) === formatAst(derivedA.ast) && resA2.proofs[0].proofId === proofA.proofId}`
 );

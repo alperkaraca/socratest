@@ -12,11 +12,13 @@ import { buildSadeSdkPackage } from "../scripts/build-sade-sdk.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
+const NO_COLOR_ENV = { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" };
 
 test("P5E-PILOT-15: examples/sade-standalone.mjs runs cleanly with attribution and verified parity", () => {
   const out = execFileSync(process.execPath, [path.join(REPO_ROOT, "examples/sade-standalone.mjs")], {
     cwd: REPO_ROOT,
-    encoding: "utf8"
+    encoding: "utf8",
+    env: NO_COLOR_ENV
   });
   assert.ok(out.includes("API v0.1.0-rc.1"));
   assert.ok(out.includes("Alper Karaca"));
@@ -29,7 +31,7 @@ test("P5E-PILOT-16: examples/sade-multi-session-service.mjs isolates tenants, sc
   const out = execFileSync(
     process.execPath,
     [path.join(REPO_ROOT, "examples/sade-multi-session-service.mjs")],
-    { cwd: REPO_ROOT, encoding: "utf8" }
+    { cwd: REPO_ROOT, encoding: "utf8", env: NO_COLOR_ENV }
   );
   assert.ok(out.includes("Alper Karaca"));
   assert.ok(out.includes("tenant-alpha:prf_1"));

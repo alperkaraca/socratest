@@ -212,20 +212,15 @@ if (isDirectRun) {
     AST.prop("denetlenebilirlik"),
     { scope: "kamu_yonetimi", modality: "descriptive" }
   );
+  const localParity =
+    restoredReport.verifiedProofs[0]?.localProofId === alphaReport.verifiedProofs[0]?.localProofId;
   console.log(
-    "[Tenant Alpha Restored] Query:",
-    restoredReport.queryStatus,
-    "| Local Proof ID parity:",
-    restoredReport.verifiedProofs[0]?.localProofId === alphaReport.verifiedProofs[0]?.localProofId,
-    "| Scoped ID:",
-    restoredReport.verifiedProofs[0]?.scopedProofId,
-    "| AST:",
-    formatAst(AST.prop("denetlenebilirlik"))
+    `[Tenant Alpha Restored] Query: ${restoredReport.queryStatus} | Local Proof ID parity: ${localParity} | Scoped ID: ${restoredReport.verifiedProofs[0]?.scopedProofId} | AST: ${formatAst(AST.prop("denetlenebilirlik"))}`
   );
 
   // Cleanup
   service.destroyTenantSession("tenant-alpha");
   service.destroyTenantSession("tenant-beta");
   service.destroyTenantSession("tenant-alpha-restored");
-  console.log("[Cleanup] Active sessions remaining:", service.activeSessionCount());
+  console.log(`[Cleanup] Active sessions remaining: ${service.activeSessionCount()}`);
 }
