@@ -242,6 +242,7 @@ const queryResultBox = el("queryResultBox");
 const queryFormulaText = el("queryFormulaText");
 const queryStatusBadge = el("queryStatusBadge");
 const queryExplanationText = el("queryExplanationText");
+const scientificIntegrityText = el("scientificIntegrityText");
 
 const proofsList = el("proofsList");
 const proofCountBadge = el("proofCountBadge");
@@ -673,9 +674,24 @@ const STATUS_META = {
   }
 };
 
+
+const SCIENTIFIC_NOTES = Object.freeze({
+  entailed:
+    "Bu sonuç, onaylı öncüller ve mantık kuralları altında türetilmiştir. Bu, dış dünyadaki mutlak doğruluğunu kanıtlamaz.",
+  contradicted:
+    "Mevcut onaylı öncüller, sorgulanan ifadenin olumsuzunu desteklemektedir. Bu, dış dünyada mutlak yanlışlık kanıtı değildir.",
+  both:
+    "Mevcut onaylı öncüller, ifadenin hem kendisini hem de olumsuzunu desteklemektedir. Bu mantıksal gerilim gizlenmez.",
+  unknown:
+    "Mevcut öncüllerle bu sonuç türetilememektedir; bu, ifadenin yanlış olduğu anlamına gelmez.",
+  incomplete:
+    "Bu sorgu tamamlanamadı veya desteklenen mantık kapsamında çözümlenemedi. Kesin sonuç iddia edilemez."
+});
+
 function renderQuery(reasonRes) {
   if (!lastQuery) {
     queryResultBox.classList.add("hidden");
+    scientificIntegrityText.textContent = "Henüz bir sorgu yapılmadı. Sonuç açıklaması sorguya göre güncellenecek.";
     return;
   }
   const activeModality = lastQuery.modality || "descriptive";
@@ -690,6 +706,7 @@ function renderQuery(reasonRes) {
   queryStatusBadge.textContent = meta.label;
   queryStatusBadge.dataset.status = qRes.status;
   queryExplanationText.textContent = meta.text;
+  scientificIntegrityText.textContent = SCIENTIFIC_NOTES[qRes.status] || SCIENTIFIC_NOTES.incomplete;
 }
 
 formQuery.addEventListener("submit", (e) => {

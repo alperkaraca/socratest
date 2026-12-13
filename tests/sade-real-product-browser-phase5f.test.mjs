@@ -324,9 +324,10 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
       const status = document.getElementById("queryStatusBadge").dataset.status;
       const explanation = document.getElementById("queryExplanationText").textContent;
       const proofItems = Array.from(document.querySelectorAll("#proofsList > li")).map((li) => li.textContent);
-      return { status, explanation, proofCount: proofItems.length, proofText: proofItems[0] || "" };
+      return { status, explanation, proofCount: proofItems.length, proofText: proofItems[0] || "", scientific: document.getElementById("scientificIntegrityText").textContent };
     })()`);
     assert.equal(mpResult.status, "entailed", "Query for 'islak' must return entailed");
+    assert.match(mpResult.scientific, /türetilmiştir/);
     assert.equal(mpResult.proofCount, 1, "Proof Inspector must display Modus Ponens proof");
     assert.match(mpResult.proofText, /Modus Ponens \(Koşuldan Sonuca\)/);
     assert.doesNotMatch(mpResult.proofText, /\bundefined\b/);
@@ -366,19 +367,24 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
       document.getElementById("queryAtom").value = "yagmur";
       document.getElementById("formQuery").requestSubmit();
       const statusBoth = document.getElementById("queryStatusBadge").dataset.status;
+      const scientificBoth = document.getElementById("scientificIntegrityText").textContent;
 
       document.getElementById("queryAtom").value = "alakasiz_atom";
       document.getElementById("formQuery").requestSubmit();
       const statusUnrelated = document.getElementById("queryStatusBadge").dataset.status;
+      const scientificUnknown = document.getElementById("scientificIntegrityText").textContent;
 
       // Remove the contradicting literal so we can test clean revision next
       const items = Array.from(document.querySelectorAll("#propositionsList > li"));
       const lastRemove = items[items.length - 1].querySelector('button[data-action="remove"]');
       lastRemove.click();
-      return { statusBoth, statusUnrelated, countAfterRemove: document.querySelectorAll("#propositionsList > li").length };
+      return { statusBoth, statusUnrelated, scientificBoth, scientificUnknown, countAfterRemove: document.querySelectorAll("#propositionsList > li").length };
     })()`);
     assert.equal(contraRes.statusBoth, "both", "Contradictory premise must surface 'both'");
     assert.equal(contraRes.statusUnrelated, "unknown", "Paraconsistent guard must prevent explosion");
+    assert.match(contraRes.scientificBoth, /hem kendisini hem de olumsuzunu/);
+    assert.match(contraRes.scientificUnknown, /yanlış olduğu anlamına gelmez/);
+    assert.doesNotMatch(contraRes.scientificUnknown, /türetilmiştir/);
     assert.equal(contraRes.countAfterRemove, 2);
 
     // P5F-UX-08: Revision flips literal 'yagmur' to negated -> invalidates Modus Ponens proof
