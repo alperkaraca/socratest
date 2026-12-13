@@ -559,6 +559,32 @@ if (btnCancelRevision) {
   });
 }
 
+
+// SADE çıkarım kurallarının Türkçe gösterim adları.
+const PROOF_RULE_LABELS_TR = Object.freeze({
+  modus_ponens: "Modus Ponens (Koşuldan Sonuca)",
+  modus_tollens: "Modus Tollens (Sonucun Olumsuzundan Öncüle)",
+  hypothetical_syllogism: "Hipotetik Kıyas (Zincirleme Koşul)",
+  conjunction_intro: "Tümel Birleştirme (∧ Girişi)",
+  conjunction_elim: "Tümel Ayrıştırma (∧ Çıkışı)",
+  disjunction_intro: "Tikel Ekleme (∨ Girişi)",
+  disjunctive_syllogism: "Ayrık Kıyas",
+  double_negation: "Çift Olumsuzlama",
+  universal_instantiation: "Tümel Örnekleme",
+  existential_intro: "Tikel Giriş",
+  universal_rule_composition: "Tümel Kural Bileşimi",
+  predicate_horn_mp: "Yüklem Mantığı Kural Çıkarımı",
+  defeasible_mp: "İstisnaya Açık Çıkarım",
+  conditional_obligation_mp: "Koşullu Yükümlülük Çıkarımı"
+});
+
+function formatProofRuleLabel(proof) {
+  const rule = proof?.ruleName;
+  return PROOF_RULE_LABELS_TR[rule] ||
+    rule ||
+    "Bilinmeyen çıkarım kuralı";
+}
+
 function renderProofs(reasonRes) {
   const confirmed = session.list();
   const recordMap = new Map([
@@ -585,7 +611,7 @@ function renderProofs(reasonRes) {
 
     const idSpan = document.createElement("span");
     idSpan.className = "code-pill";
-    idSpan.textContent = `${proof.proofId} · ${proof.rule}`;
+    idSpan.textContent = `${proof.proofId} · ${formatProofRuleLabel(proof)}`;
 
     const verBadge = document.createElement("span");
     verBadge.className = replay.verified ? "badge badge-ok" : "badge badge-err";

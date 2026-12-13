@@ -328,6 +328,8 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
     })()`);
     assert.equal(mpResult.status, "entailed", "Query for 'islak' must return entailed");
     assert.equal(mpResult.proofCount, 1, "Proof Inspector must display Modus Ponens proof");
+    assert.match(mpResult.proofText, /Modus Ponens \(Koşuldan Sonuca\)/);
+    assert.doesNotMatch(mpResult.proofText, /\bundefined\b/);
     assert.match(mpResult.proofText, /Replay: Doğrulandı/, "Proof Inspector must verify proof replay");
     assert.match(
       mpResult.explanation,
