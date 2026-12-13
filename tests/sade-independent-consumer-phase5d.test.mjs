@@ -440,32 +440,44 @@ test("P5D-CNS-07: Independent Browser ESM consumer runs in real Headless Chromiu
 
     const cdpPort = await getFreePort();
     userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "sade-chrome-consumer-"));
+    let chromeStderr = "";
     chromeProc = spawn(chromiumBin, [
       "--headless=new",
       "--no-sandbox",
       "--disable-gpu",
       "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
       `--remote-debugging-port=${cdpPort}`,
       "--remote-allow-origins=*",
       "--no-proxy-server",
       `--user-data-dir=${userDataDir}`,
       "about:blank"
-    ], { stdio: "ignore" });
+    ], { stdio: ["ignore", "ignore", "pipe"] });
+    chromeProc.stderr?.on("data", chunk => {
+      if (chromeStderr.length < 2000) chromeStderr += String(chunk);
+    });
 
-    // Wait for CDP endpoint
+    // Wait up to 20s for CDP endpoint (cold Chrome startup on CI runners can take >4s)
     let wsUrl = null;
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 200; i += 1) {
+      if (chromeProc.exitCode !== null) break;
       try {
         const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
         const pages = await res.json();
-        const page = pages.find(p => p.type === "page" && p.webSocketDebuggerUrl);
+        const page = pages.find(p => p.type === "page" && p.webSocketDebuggerUrl)
+          || pages.find(p => p.webSocketDebuggerUrl);
         if (page) { wsUrl = page.webSocketDebuggerUrl; break; }
       } catch {
         // retry
       }
       await new Promise(r => setTimeout(r, 100));
     }
-    assert.ok(wsUrl, "Chromium CDP WebSocket must become ready");
+    assert.ok(
+      wsUrl,
+      `Chromium CDP WebSocket must become ready (exitCode=${chromeProc.exitCode}, stderr=${chromeStderr.trim().slice(0, 400)})`
+    );
 
     // Minimal raw WebSocket CDP client (zero external dependencies, works on Node 18)
     const cdpResult = await new Promise((resolve, reject) => {
