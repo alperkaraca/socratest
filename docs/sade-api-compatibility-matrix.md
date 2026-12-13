@@ -1,4 +1,4 @@
-# SADE API Compatibility & Contract Matrix (Phase 5E)
+# SADE API Compatibility & Contract Matrix (Phase 5E.5)
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
@@ -52,17 +52,20 @@ Public API sürümü (`0.1.0-rc.1`) ile veri/snapshot şema sürümleri bağıms
 
 ## 4. Çalışma Zamanı (Runtime) ve Node.js Destek Politikası (13 Aralık 2026)
 
-Resmî Node.js sürüm takvimine (`github.com/nodejs/Release`) göre güncel destek politikası:
+Resmî Node.js sürüm takvimine (`github.com/nodejs/Release`) göre güncel destek politikası ve son doğrulanmış GitHub Actions koşusu (`9446ded` / [Run 49054414305](https://github.com/alperkaraca/socratest/actions/runs/49054414305)):
 
-| Ortam | Resmî Durum | SDK Politikası | Doğrulama Durumu | Kanıt / Not |
+| Ortam | Resmî Durum | SDK Politikası | Son Doğrulanmış CI (`9446ded`) | Notlar |
 |---|---|---|---|---|
-| **Node.js 18.x (Hydrogen)** | EOL (`2025-04-30`) | Legacy geliştirici referansı (yeni hedef değil) | **Local PASS (`v18.20.4`)** | Mevcut sandbox ortamında tüm testler, `tsc 5.9.3`, SDK builder ve örnekler geçti. |
+| **Node.js 18.x (Hydrogen)** | EOL (`2025-04-30`) | Legacy referans (yeni hedef değil) | **Local PASS (`v18.20.4`)** | Sandbox doğrulaması geçti; CI matrisinde yer almaz. |
 | **Node.js 20.x (Iron)** | EOL (`2026-04-30`) | Hedef dışı (EOL) | **`not_targeted`** | EOL olduğundan yeni SDK CI matrisine alınmadı. |
-| **Node.js 22.x (Jod)** | Maintenance LTS (EOL `2027-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **`NOT_RUN_PENDING_PUSH`** | `.github/workflows/sade-sdk-ci.yml` matrisinde tanımlı; push sonrası GitHub Actions'ta çalışacak. |
-| **Node.js 24.x (Krypton)** | Maintenance LTS (EOL `2028-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **`NOT_RUN_PENDING_PUSH`** | `.github/workflows/sade-sdk-ci.yml` matrisinde tanımlı; push sonrası GitHub Actions'ta çalışacak. |
-| **Node.js 26.x (Lithium)** | Active LTS (EOL `2029-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **`NOT_RUN_PENDING_PUSH`** | `.github/workflows/sade-sdk-ci.yml` matrisinde tanımlı; push sonrası GitHub Actions'ta çalışacak. |
-| **TypeScript `5.9.3` (`strict: true`)** | Desteklenen | Zorunlu Tip Sözleşmesi | **PASS** | `npm run sade:typecheck` + `P5E-TYPE-01..06` (pozitif + 7 `@ts-expect-error` negatif + tarball çözümleme). |
-| **Headless Chromium (Bağımsız Browser ESM)** | Desteklenen | Zorunlu Tarayıcı Tüketicisi | **PASS** | `P5D-CNS-07`: SocraTest UI olmadan izole `dist/index.js` ESM import, 0 ağ isteği, 0 hata. |
+| **Node.js 22.x (Jod)** | Maintenance LTS (EOL `2027-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **PASS** (Run `49054414305`) | 520/520 test, TypeScript strict, SDK packaging, Chromium E2E ve 5/5 eval PASS. |
+| **Node.js 24.x (Krypton)** | Maintenance LTS (EOL `2028-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **PASS** (Run `49054414305`) | 520/520 test, TypeScript strict, SDK packaging PASS *(E2E ve 5/5 eval iş akışı tasarımı gereği Node 22 job'ında çalışır)*. |
+| **Node.js 26.x (Lithium)** | Active LTS (EOL `2029-04-30`) | **Zorunlu CI Hedefi (`>=22.0.0`)** | **PASS** (Run `49054414305`) | 520/520 test, TypeScript strict, SDK packaging PASS *(E2E ve 5/5 eval iş akışı tasarımı gereği Node 22 job'ında çalışır)*. |
+| **TypeScript `5.9.3` (`strict: true`)** | Desteklenen | Zorunlu Tip Sözleşmesi | **PASS** (Run `49054414305`) | `npm run sade:typecheck` + `P5E-TYPE-01..07`. |
+| **Headless Chromium (Bağımsız Browser ESM)** | Desteklenen | Zorunlu Tarayıcı Tüketicisi | **PASS** (Run `49054414305`) | `P5D-CNS-07`: SocraTest UI olmadan izole `dist/index.js` ESM import, 0 ağ isteği, 0 hata. |
+| **Harici Kurulu Tarball Tüketicisi (Phase 5E.5)** | Desteklenen | Zorunlu Çoklu Oturum Kapısı | **Local PASS (`PENDING NEW CI VERIFICATION`)** | `P5E5-PKG-06..P5E5-AUTH-12`: `npm install --offline --ignore-scripts` ile depo dışı `@sade-local-rc/core` tüketimi. |
 | **Cloudflare Workers** | Statik Uyumlu | Canlı Endpoint Yok | **Statik Uyumlu** | `esbuild --platform=neutral` çıktısı 0 Node-spesifik yerleşik modül içerir; deploy yapılmadı. |
+
+*Not: Phase 5E.5 değişiklikleri için yeni GitHub Actions koşusu henüz çalıştırılmamıştır (`PENDING NEW CI VERIFICATION`).*
 
 **Bilimsel Dürüstlük Notu:** Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz.

@@ -1,10 +1,27 @@
-# SADE SDK Release Readiness Report (Phase 5E)
+# SADE SDK Release Readiness Report (Phase 5E.5)
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
-**Sürüm Adayı:** `0.1.0-rc.1` (Ön-Sürüm — npm yayını, GitHub Packages yayını ve Cloudflare deploy yapılmamıştır)  
-**CI Durumu:** `CI STATUS = NOT_RUN_PENDING_PUSH` *(GitHub Actions iş akışı `.github/workflows/sade-sdk-ci.yml` oluşturuldu ve sözleşme testleriyle doğrulandı; gerçek uzaktan çalıştırma `git push` sonrasında gerçekleşecektir.)*  
-**Karar:** **CONDITIONALLY READY** *(Kontrollü özel pilot için TypeScript sözleşmesi, tekrarlanabilir SDK derleyici, çoklu oturum servisi, geliştirici kimliği ve yerel test kapıları tamamdır; genel npm yayını öncesinde Node 22/24/26 CI matrisinin GitHub üzerinde yeşil tamamlanması ve gerçek dış pilot geri bildirimi gereklidir.)*
+**Sürüm Adayı:** `0.1.0-rc.1` (Ön-Sürüm — npm yayını, GitHub Packages yayını ve Cloudflare deploy yapılmamıştır)
+
+## CI Doğrulama Durumu (Tarihsel vs. Güncel Aday)
+
+```text
+Last Verified GitHub Actions:
+Commit: 9446ded7a3f7b93d2182d6a2c51abd84dcca78b0 (9446ded)
+Run: 49054414305
+URL: https://github.com/alperkaraca/socratest/actions/runs/49054414305
+Status: SUCCESS (Node 22, Node 24, Node 26)
+
+Phase 5E.5 Candidate:
+Status: PENDING NEW CI VERIFICATION
+```
+
+- **Son Doğrulanmış Koşu (`9446ded` / Run `49054414305`):**
+  - **Node 22:** 520/520 PASS, TypeScript strict PASS, bağımsız SDK paketleme PASS, Chromium E2E (`test:e2e`, `test:e2e:22-3-1`) PASS, 5/5 deterministik değerlendirme PASS.
+  - **Node 24:** 520/520 PASS, TypeScript strict PASS, bağımsız SDK paketleme PASS *(Chromium E2E ve 5/5 eval iş akışı tasarımı gereği yalnızca Node 22 job'ında çalıştırılır)*.
+  - **Node 26:** 520/520 PASS, TypeScript strict PASS, bağımsız SDK paketleme PASS *(Chromium E2E ve 5/5 eval iş akışı tasarımı gereği yalnızca Node 22 job'ında çalıştırılır)*.
+- **Phase 5E.5 Kapanış Kararı:** **LOCAL GATES PASS — REMOTE CI PENDING** *(Yeni Phase 5E.5 commit'leri push edilip GitHub Actions üzerinde tekrar yeşil tamamlanana kadar güncel aday için uzak CI doğrulaması beklenmektedir; eski başarılı koşu yeni commit'in sonucu olarak sunulmaz.)*
 
 ## 1. TypeScript Tip Güvenliği ve Sözleşme Doğrulaması
 
@@ -12,27 +29,28 @@
 - **Kapsam:** `src/sade/index.js` içindeki **48/48 public export** birebir tanımlıdır (`any` kaçışı olmadan, 13 düğümlü discriminated union `FormalAstNode`, dar literal union tipleri, dış snapshot için `restore(snap: unknown)` ve `tms.retractPremises` için dürüst `structuredClone` uyarısı).
 - **Tüketici Doğrulaması (`typescript@5.9.3`):** `tests/fixtures/sade-typescript-consumer/` altında `strict: true`, `noEmit: true`, `skipLibCheck: false` ile hem tam pozitif kullanım (`positive.ts`) hem 7 adet `@ts-expect-error` negatif kontrolü (`negative.ts`) ile tarball üzerinden `node_modules/@sade-local-rc/core` tip çözümlemesi geçmiştir.
 
-## 2. Tek Kaynaklı SDK Derleyici ve Tekrarlanabilir Derleme
+## 2. Tek Kaynaklı SDK Derleyici, Tekrarlanabilir Derleme ve Harici Tüketici
 
 - **Derleyici:** `scripts/build-sade-sdk.mjs` — her zaman `os.tmpdir()` (veya repo dışı `--out`) altında izole `sade-package/` üretir; depo köküne yazmayı bilinçli olarak reddeder.
 - **Paket İçeriği (4 dosya):** `package.json` (`"private": true`, `types`, `exports`, `engines: { node: ">=22.0.0" }`, `author: Alper Karaca`), `README.md`, `dist/index.js`, `dist/index.d.ts`.
 - **Tekrarlanabilirlik:** Ardışık iki temiz derlemede `dist/index.js` ve `dist/index.d.ts` bayt düzeyinde özdeştir (birebir aynı SHA-256).
+- **Gerçek Harici Çoklu Oturum Tüketicisi (Phase 5E.5):** Depo dışı geçici dizinde `npm install --offline --ignore-scripts` ile kurulan `@sade-local-rc/core` tarball'ı üzerinden iki izole kiracı (`tenant-alpha` / `tenant-beta`), scoped proof ID'leri, JSON snapshot/restore, atomik rollback, kurcalanmış kanıt reddi, onaysız taslak ve fuzzy/crisp izolasyonu doğrulanmıştır (`P5E5-PKG-06`..`P5E5-AUTH-12`).
 - **Depo & Cloudflare Hijyeni:** `.gitignore` ve `.assetsignore` dosyaları `dist/`, `*.tgz`, `sade-package/`, `types/`, `scripts/`, `examples/` yollarını dışlar; kök `package.json` `"private": true` olarak korunur.
 
-## 3. GitHub Actions CI Otomasyonu (Node 22 / 24 / 26)
+## 3. GitHub Actions CI Otomasyonu (Node 22 / 24 / 26, SHA-Pinned v7)
 
 - **İş Akışı:** `.github/workflows/sade-sdk-ci.yml`
+- **Modernizasyon (Phase 5E.5):** `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (`v7.0.1`) ve `actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (`v7.2.0`) ile `node24` action çalışma zamanına geçildi ve tam commit SHA ile sabitlendi (Node 20 deprecation uyarıları giderildi).
 - **Güvenlik:** `permissions: contents: read`, deterministik `npm ci`, concurrency iptali.
 - **Matris:** Node.js `[22, 24, 26]` (Node 18 ve 20 EOL olduğu için hedef dışı).
-- **Kapılar:** `npm run sade:typecheck`, `node --test --test-concurrency=2 tests/*.test.mjs`, standalone & multi-session örnekleri, tekrarlanabilir SDK derleme & `npm pack --dry-run`, gerçek Chromium E2E (`test:e2e`, `test:e2e:22-3-1`) ve 5/5 deterministik değerlendirme (`eval:formal`, `eval:fuzzy`, `eval:argumentation`, `eval:strategy`, `eval:symbolic`).
 
 ## 4. Geliştirici Kimliği (Attribution) ve Sessiz Import Garantisi
 
-- **Belgelenen Kimlik:** `Alper Karaca` (`https://github.com/alperkaraca`) ve `https://github.com/alperkaraca/socratest` — kök `package.json`, izole SDK `package.json` & `README.md`, `src/sade/index.js` üst yorumu, kök `README.md`, `index.html` altbilgisi (mevcut), `examples/` CLI başlıkları ve SDK belgelerinde tutarlıdır.
+- **Belgelenen Kimlik:** `Alper Karaca` (`https://github.com/alperkaraca`) ve `https://github.com/alperkaraca/socratest` — kök `package.json`, izole SDK `package.json` & `README.md`, `src/sade/index.js` üst yorumu, `types/sade-public-api.d.ts`, kök `README.md`, `index.html` altbilgisi, `examples/` CLI başlıkları ve SDK belgelerinde tutarlıdır.
 - **Sessiz Import Kuralı:** `src/sade/index.js` veya `@sade-local-rc/core` import edildiğinde **0 konsol çıktısı**, **0 ağ isteği** ve `snapshot`/`proof`/`trace` çıktılarında **0 değişiklik** oluşur (`P5E-AUTH-21`, `P5E-AUTH-22`).
 
 ## 5. Kalan Teknik Borç ve Bilimsel Dürüstlük Beyanı
 
-- **Bekleyen Uzak CI Koşusu:** Node 22/24/26 matrisi bu yerel ortamda (Node `v18.20.4`) henüz uzaktan çalıştırılmamıştır (`NOT_RUN_PENDING_PUSH`).
-- **Pilot Doğası:** `docs/sade-sdk-private-pilot.md` içindeki Pilot A–D doğrulamaları otomatik/sentetiktir; harici insan geliştirici geri bildirimi henüz toplanmamıştır.
+- **Bekleyen Yeni CI Koşusu:** Phase 5E.5 commit'lerinin push sonrası GitHub Actions'ta Node 22/24/26 üzerinde tekrar yeşil tamamlanması (`PENDING NEW CI VERIFICATION`).
+- **Pilot Doğası:** `docs/sade-sdk-private-pilot.md` içindeki Pilot A–D doğrulamaları otomatik/sentetiktir; harici insan geliştirici geri bildirimi henüz toplanmamıştır. Genel npm yayını ayrı bir karardır.
 - **Bilimsel Dürüstlük Beyanı:** Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz. Replay doğrulaması yalnızca aynı girdiler ve kurallar altında hesaplama izinin kurcalanmadığını garanti eder.

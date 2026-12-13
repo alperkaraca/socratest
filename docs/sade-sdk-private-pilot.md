@@ -1,9 +1,10 @@
-# SADE SDK — Controlled Private Pilot Guide (Phase 5E)
+# SADE SDK — Controlled Private Pilot Guide (Phase 5E.5)
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
 **SADE Public API Sürümü:** `0.1.0-rc.1` (Ön-Sürüm — Kontrollü Özel Pilot Adayı; genel npm yayını yapılmamıştır)  
-**Hedef Node.js Politikası:** Node.js **22 LTS**, **24 LTS** ve **26 Active LTS** (`>=22.0.0`)
+**Hedef Node.js Politikası:** Node.js **22 LTS**, **24 LTS** ve **26 Active LTS** (`>=22.0.0`)  
+**Son Doğrulanmış GitHub Actions Koşusu:** Commit `9446ded` — [Run `49054414305`](https://github.com/alperkaraca/socratest/actions/runs/49054414305) (`SUCCESS`, Node 22/24/26) | **Phase 5E.5 Adayı:** `PENDING NEW CI VERIFICATION`
 
 ## 1. Pilot Kapsamı ve Dürüstlük Beyanı
 
@@ -14,7 +15,7 @@ Bu belgedeki Pilot A–D senaryoları **otomatik ve sentetik (automated/syntheti
 | **Pilot A** | Bağımsız Node.js ESM Tüketicisi (`@sade-local-rc/core` tarball) | `createSession`, `accept`, Modus Ponens (`entailed`), `verifyProofTrace`, JSON snapshot/restore, 0 sızıntı | **Automated PASS** |
 | **Pilot B** | Strict TypeScript Tüketicisi (`tsc --strict --noEmit`) | 48/48 public export tip eşleşmesi, discriminated union AST, `unknown` restore girdisi, 7 `@ts-expect-error` negatif kontrolü + tarball `dist/index.d.ts` çözümlemesi | **Automated PASS** |
 | **Pilot C** | Bağımsız Tarayıcı ESM (Gerçek Headless Chromium) | SocraTest UI ve `browser-engine.js` olmadan izole `dist/index.js` yüklemesi, 0 ağ isteği, 0 konsol/sayfa hatası | **Automated PASS** |
-| **Pilot D** | Çoklu Oturumlu Servis (`examples/sade-multi-session-service.mjs`) | Kiracı izolasyonu (`tenant-alpha` / `tenant-beta`), kapsamlı kanıt kimliği (`${tenantId}:${proofId}`), JSON snapshot/restore, atomik rollback, temizlik | **Automated PASS** |
+| **Pilot D** | Çoklu Oturumlu Servis (Repo içi `examples/sade-multi-session-service.mjs` + Depo dışı gerçek `npm install --offline` tarball tüketicisi) | Kiracı izolasyonu (`tenant-alpha` / `tenant-beta`), kapsamlı kanıt kimliği (`${tenantId}:${proofId}`), JSON snapshot/restore, atomik rollback, kurcalanmış kanıt reddi, onaysız taslak ve fuzzy/crisp izolasyonu, temizlik | **Automated PASS** |
 
 ## 2. Kontrollü Özel Pilot Kurulum Akışı (Yerel Tarball)
 
@@ -22,9 +23,10 @@ Bu belgedeki Pilot A–D senaryoları **otomatik ve sentetik (automated/syntheti
    ```bash
    node scripts/build-sade-sdk.mjs --out /tmp/sade-pilot-stage
    ```
-2. Tarball oluşturun ve tüketici projesine kurun:
+2. Tarball oluşturun ve tüketici projesine ağsız kurun:
    ```bash
    npm pack --ignore-scripts /tmp/sade-pilot-stage/sade-package
+   npm install --offline --ignore-scripts --no-audit --no-fund ./sade-local-rc-core-0.1.0-rc.1.tgz
    ```
 3. Tüketici projesinde hem ESM hem TypeScript strict doğrulamasını çalıştırın:
    - `import { createSession, AST, evaluateQuery, verifyProofTrace } from "@sade-local-rc/core";`

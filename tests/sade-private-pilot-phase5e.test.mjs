@@ -75,7 +75,7 @@ test("P5E-PILOT-17: multi-session service protects active tenant state via atomi
   service.destroyTenantSession("tenant-guard");
 });
 
-test("P5E-PILOT-18: Phase 5E docs document Node 22/24/26 policy, synthetic pilot status, NOT_RUN_PENDING_PUSH, and scientific caveat", () => {
+test("P5E-PILOT-18: Phase 5E/5E.5 docs document Node 22/24/26 policy, verified CI run, honest pending candidate status, attribution, and scientific caveat", () => {
   const pilotDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/sade-sdk-private-pilot.md"), "utf8");
   const compatDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/sade-api-compatibility-matrix.md"), "utf8");
   const readyDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/sade-sdk-release-readiness.md"), "utf8");
@@ -85,8 +85,11 @@ test("P5E-PILOT-18: Phase 5E docs document Node 22/24/26 policy, synthetic pilot
   assert.ok(pilotDoc.includes("automated/synthetic") || pilotDoc.includes("otomatik ve sentetik"));
   assert.ok(compatDoc.includes("Node.js 22") && compatDoc.includes("Node.js 24") && compatDoc.includes("Node.js 26"));
   assert.ok(compatDoc.includes("EOL"));
-  assert.ok(readyDoc.includes("NOT_RUN_PENDING_PUSH"));
-  assert.ok(readyDoc.includes("CONDITIONALLY READY"));
+  assert.equal(readyDoc.includes("NOT_RUN_PENDING_PUSH"), false, "Stale NOT_RUN_PENDING_PUSH must be removed");
+  assert.equal(compatDoc.includes("NOT_RUN_PENDING_PUSH"), false, "Stale NOT_RUN_PENDING_PUSH must be removed from compatibility matrix");
+  assert.ok(readyDoc.includes("9446ded") && readyDoc.includes("49054414305"));
+  assert.ok(readyDoc.includes("https://github.com/alperkaraca/socratest/actions/runs/49054414305"));
+  assert.ok(readyDoc.includes("PENDING NEW CI VERIFICATION"));
   assert.ok(apiDoc.includes("types/sade-public-api.d.ts"));
   for (const doc of [pilotDoc, compatDoc, readyDoc, apiDoc]) {
     assert.ok(doc.includes("Alper Karaca"), "Each SDK doc must credit Alper Karaca");

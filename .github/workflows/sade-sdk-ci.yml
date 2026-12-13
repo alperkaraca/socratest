@@ -1,6 +1,7 @@
-# SADE SDK & SocraTest Verification CI (Phase 5E)
+# SADE SDK & SocraTest Verification CI (Phase 5E / 5E.5)
 # Project: SocraTest / SADE — Alper Karaca (https://github.com/alperkaraca)
 # Target Node.js Policy: Node 22 LTS, 24 LTS, 26 Active LTS (Node 18 & 20 are EOL)
+# Actions pinned by verified full commit SHA (node24 action runtime)
 
 name: SADE SDK CI
 
@@ -29,10 +30,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
