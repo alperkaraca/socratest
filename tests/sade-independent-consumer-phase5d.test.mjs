@@ -459,9 +459,10 @@ test("P5D-CNS-07: Independent Browser ESM consumer runs in real Headless Chromiu
       if (chromeStderr.length < 2000) chromeStderr += String(chunk);
     });
 
-    // Wait up to 20s for CDP endpoint (cold Chrome startup on CI runners can take >4s)
+    // Bounded startup deadline for cold Chromium on shared CI runners.
+    const cdpDeadline = Date.now() + 45_000;
     let wsUrl = null;
-    for (let i = 0; i < 200; i += 1) {
+    while (Date.now() < cdpDeadline) {
       if (chromeProc.exitCode !== null) break;
       try {
         const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
