@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SADE İddia Atölyesi — Bağımsız Muhakeme Pilotu</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "@sade-local-rc/core": "./vendor/sade-core/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>SADE İddia Atölyesi</h1>
+        <p>Bağımsız Biçimsel Muhakeme, Onay ve Kanıt İnceleme Pilotu</p>
+      </div>
+      <div class="meta-badges">
+        <span class="badge" id="sdkVersionBadge">SDK: yükleniyor…</span>
+        <span class="badge badge-ok">Yerel · Sıfır Telemetri</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      SADE çekirdeği hazır. Önerme eklemek için önce taslak oluşturun, inceleyin ve açıkça onaylayın.
+    </div>
+
+    <div class="grid">
+      <div>
+        <section class="card" aria-labelledby="addHeading">
+          <h2 id="addHeading">1. Önerme Taslağı Oluştur (Taslak → İncele → Onayla)</h2>
+
+          <div class="tabs" role="tablist" aria-label="Önerme giriş kipi">
+            <button type="button" class="tab-btn" id="tabStructured" role="tab" aria-selected="true" aria-controls="panelStructured">
+              Yapılandırılmış Önerme / Kural
+            </button>
+            <button type="button" class="tab-btn" id="tabFreeText" role="tab" aria-selected="false" aria-controls="panelFreeText">
+              Serbest Metin (Aday)
+            </button>
+          </div>
+
+          <form id="formStructured" aria-labelledby="tabStructured">
+            <div class="field-row">
+              <div class="field">
+                <label for="inputKind">Biçim</label>
+                <select id="inputKind" name="kind">
+                  <option value="literal">Önerme (P veya ¬P)</option>
+                  <option value="rule">Koşullu Kural (P → Q)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="inputModality">Kip (Modality)</label>
+                <select id="inputModality" name="modality">
+                  <option value="descriptive">Betimleyici (descriptive)</option>
+                  <option value="normative">Normatif (normative)</option>
+                  <option value="evaluative">Değerlendirici (evaluative)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="inputAtom" id="labelAtom">Önerme Atomu (örn. seffaflik)</label>
+                <input type="text" id="inputAtom" name="atom" placeholder="seffaflik" autocomplete="off" />
+              </div>
+              <div class="field hidden" id="consequentField">
+                <label for="inputConsequent">Sonuç Atomu Q (örn. denetlenebilirlik)</label>
+                <input type="text" id="inputConsequent" name="consequent" placeholder="denetlenebilirlik" autocomplete="off" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="inputScope">Bağlam (Scope)</label>
+                <input type="text" id="inputScope" name="scope" value="genel" autocomplete="off" />
+              </div>
+              <div class="field" id="negatedField">
+                <label for="inputNegated">Olumsuzlama</label>
+                <select id="inputNegated" name="negated">
+                  <option value="false">Olumlu (P)</option>
+                  <option value="true">Olumsuz (¬P)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="inputStatement">İfade (Kaynak Alıntı)</label>
+              <input type="text" id="inputStatement" name="statement" placeholder="Şeffaflık vardır." autocomplete="off" />
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="btnCreateStructuredDraft">Taslak Oluştur</button>
+            </div>
+          </form>
+
+          <form id="formFreeText" class="hidden" aria-labelledby="tabFreeText">
+            <div class="field">
+              <label for="inputFreeText">Serbest Türkçe İfade</label>
+              <textarea id="inputFreeText" name="freeText" placeholder="Örn: Bütün sistemler kusursuzdur veya belki öyle değildir."></textarea>
+            </div>
+            <p class="caveat">
+              Serbest metin yalnızca muhafazakâr bir aday taslak üretir. Belirsiz, niceleyicili veya üçüncü şahsa atfedilen ifadeler otomatik olarak kesin biçimsel AST'ye dönüştürülmez (<code>unformalized</code> kalır).
+            </p>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="btnCreateFreeDraft">Aday Taslak Çıkar</button>
+            </div>
+          </form>
+
+          <div id="draftReviewCard" class="draft-box hidden" aria-live="polite">
+            <h3>Taslak İnceleme (Henüz Onaylanmadı)</h3>
+            <p class="draft-meta" id="draftSummaryText"></p>
+            <p class="draft-meta" id="draftAstText"></p>
+            <p class="draft-meta" id="draftWarningText"></p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ok" id="btnConfirmDraft">Açıkça Onayla ve Oturuma Ekle</button>
+              <button type="button" class="btn btn-secondary" id="btnRejectDraft">Taslağı Reddet</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="propsHeading">
+          <h2 id="propsHeading">
+            <span>2. Onaylı Önermeler</span>
+            <span class="badge" id="propCountBadge">0 önerme</span>
+          </h2>
+          <ul id="propositionsList" class="list"></ul>
+          <p id="emptyPropsNote" class="draft-meta">Henüz onaylı önerme yok. Onaylanmayan taslaklar çıkarıma katılmaz.</p>
+        </section>
+      </div>
+
+      <div>
+        <section class="card" aria-labelledby="queryHeading">
+          <h2 id="queryHeading">3. Mantıksal Sorgulama</h2>
+          <form id="formQuery">
+            <div class="field-row">
+              <div class="field">
+                <label for="queryAtom">Sorgulanacak Atom</label>
+                <input type="text" id="queryAtom" placeholder="denetlenebilirlik" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="queryScope">Bağlam (Scope)</label>
+                <input type="text" id="queryScope" value="genel" autocomplete="off" />
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="btnRunQuery">Sorgula</button>
+            </div>
+          </form>
+
+          <div id="queryResultBox" class="item hidden" style="margin-top: 0.8rem;" aria-live="polite">
+            <div class="item-head">
+              <strong id="queryFormulaText"></strong>
+              <span class="badge" id="queryStatusBadge"></span>
+            </div>
+            <p class="draft-meta" id="queryExplanationText"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="proofHeading">
+          <h2 id="proofHeading">
+            <span>4. Proof Inspector (Kanıt İnceleyici)</span>
+            <span class="badge" id="proofCountBadge">0 kanıt</span>
+          </h2>
+          <ul id="proofsList" class="list"></ul>
+          <p id="emptyProofsNote" class="draft-meta">Henüz türetilmiş çıkarım bulunmuyor.</p>
+          <p class="caveat">
+            <strong>Bilimsel Dürüstlük:</strong> Bu sonuç, seçtiğiniz öncüller ve mantık kuralları altında türetilmektedir. Deterministik kanıt yeniden oynatımı dış dünyadaki mutlak doğruluğu kanıtlamaz.
+          </p>
+        </section>
+
+        <section class="card" aria-labelledby="strategyHeading">
+          <h2 id="strategyHeading">
+            <span>5. Sokratik Soru Önerisi</span>
+            <span class="badge badge-warn">Experimental</span>
+          </h2>
+          <p class="draft-meta">
+            Deterministik strateji seçici (`selectSocraticStrategy`) yalnızca onaylı oturum durumuna göre soru adayı önerir; harici LLM kullanmaz.
+          </p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnSuggestQuestion">Sokratik Soru Öner</button>
+          </div>
+          <div id="strategyResultBox" class="item hidden" style="margin-top: 0.7rem;" aria-live="polite"></div>
+        </section>
+
+        <section class="card" aria-labelledby="snapshotHeading">
+          <h2 id="snapshotHeading">6. Snapshot / Restore ve Sıfırlama</h2>
+          <div class="field">
+            <label for="snapshotJsonArea">Oturum Snapshot JSON</label>
+            <textarea id="snapshotJsonArea" placeholder="Dışa aktarılan JSON burada görünür; içe aktarmak için geçerli JSON yapıştırın."></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnExportSnapshot">JSON Dışa Aktar</button>
+            <button type="button" class="btn btn-primary" id="btnImportSnapshot">JSON İçe Aktar</button>
+            <button type="button" class="btn btn-danger" id="btnResetSession">Oturumu Sıfırla</button>
+          </div>
+          <div id="resetConfirmBar" class="confirm-bar hidden" role="alert">
+            <span>Tüm onaylı önermeler, kanıtlar ve oturum durumu temizlenecek. Emin misiniz?</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-danger btn-sm" id="btnConfirmReset">Evet, Sıfırla</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCancelReset">Vazgeç</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Powered by SADE · Developed by <a href="https://github.com/alperkaraca" target="_blank" rel="noopener noreferrer">Alper Karaca</a></span>
+      <span>Kaynak: <a href="https://github.com/alperkaraca/socratest" target="_blank" rel="noopener noreferrer">github.com/alperkaraca/socratest</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
