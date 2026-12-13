@@ -178,6 +178,7 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
   const staged = await stageSadePilotApp();
   let pilotServer = null;
   let chromeProc = null;
+  let chromeClose = null;
   let userDataDir = null;
   let cdp = null;
 
@@ -205,6 +206,7 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
       ],
       { stdio: ["ignore", "ignore", "pipe"] }
     );
+    chromeClose = new Promise((resolve) => chromeProc.once("close", resolve));
     chromeProc.stderr?.on("data", (chunk) => {
       if (chromeStderr.length < 2000) chromeStderr += String(chunk);
     });
@@ -465,11 +467,19 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
     assert.deepEqual(externalUrls, [], `Zero external network requests permitted, saw: ${externalUrls.join(", ")}`);
   } finally {
     if (cdp) cdp.close();
-    if (chromeProc && chromeProc.exitCode === null) {
+    if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
       chromeProc.kill("SIGKILL");
     }
+    if (chromeClose) await chromeClose;
     if (pilotServer) await pilotServer.close();
-    if (userDataDir) fs.rmSync(userDataDir, { recursive: true, force: true });
+    if (userDataDir) {
+      fs.rmSync(userDataDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      });
+    }
     fs.rmSync(staged.workDir, { recursive: true, force: true });
   }
 });
