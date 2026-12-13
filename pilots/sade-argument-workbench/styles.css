@@ -393,3 +393,94 @@ a:focus-visible {
 .footer a:hover {
   text-decoration: underline;
 }
+
+
+/* Phase 5F.5 — Accessibility, Provenance, View Mode & 320px Hardening */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: #1e3a8a;
+  color: #ffffff;
+  border-color: #1e3a8a;
+}
+
+body[data-view-mode="basic"] .advanced-field,
+body[data-view-mode="basic"] .advanced-only {
+  display: none;
+}
+
+.provenance-box {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid #d97706;
+  background: #fffbeb;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.onboarding-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.glossary-box {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.glossary-box summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.glossary-list {
+  margin: 0.6rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+@media (max-width: 420px) {
+  .container,
+  .topbar-inner,
+  .footer-inner {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+  .btn-row {
+    flex-wrap: wrap;
+  }
+  .card {
+    padding: 0.85rem;
+  }
+  .code-pill,
+  .badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

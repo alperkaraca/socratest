@@ -129,19 +129,66 @@ export async function startSadePilotServer(options = {}) {
   const requestedPort = Number.isInteger(options.port) ? options.port : 0;
 
   const server = http.createServer((req, res) => {
-    const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
-    let relPath = decodeURIComponent(reqUrl.pathname);
+    const method = String(req.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+      res.writeHead(405, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Allow": "GET, HEAD",
+        "X-Content-Type-Options": "nosniff"
+      });
+      res.end("Method Not Allowed");
+      return;
+    }
+
+    const rawUrl = String(req.url || "/");
+    if (rawUrl.includes("\0") || /%00/i.test(rawUrl)) {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Bad Request");
+      return;
+    }
+
+    let reqUrl;
+    let relPath;
+    try {
+      reqUrl = new URL(rawUrl, "http://127.0.0.1");
+      relPath = decodeURIComponent(reqUrl.pathname);
+    } catch {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Bad Request");
+      return;
+    }
+
+    if (relPath.includes("\0") || relPath.includes("\\")) {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Bad Request");
+      return;
+    }
+
+    // Block raw or encoded path traversal and hidden dotfiles
+    const rawPathPart = rawUrl.split("?")[0];
+    if (/(?:^|\/)(?:\.\.|%2e%2e|%2e\.|\.%2e)(?:\/|$)/i.test(rawPathPart)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Forbidden");
+      return;
+    }
+
     if (relPath === "/") relPath = "/index.html";
+    const segments = relPath.split("/").filter(Boolean);
+    if (segments.some((seg) => seg === ".." || seg === "." || seg.startsWith("."))) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Forbidden");
+      return;
+    }
 
     const resolved = path.resolve(staged.publicDir, "." + relPath);
     if (!resolved.startsWith(staged.publicDir + path.sep) && resolved !== staged.publicDir) {
-      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
       res.end("Forbidden");
       return;
     }
 
     if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
       res.end("Not Found");
       return;
     }
@@ -152,6 +199,10 @@ export async function startSadePilotServer(options = {}) {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff"
     });
+    if (method === "HEAD") {
+      res.end();
+      return;
+    }
     fs.createReadStream(resolved).pipe(res);
   });
 
