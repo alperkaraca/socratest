@@ -1,38 +1,38 @@
-# SADE SDK Release Readiness Report (Phase 5D)
+# SADE SDK Release Readiness Report (Phase 5E)
 
-**Sürüm Adayı:** `0.1.0-rc.1` (Ön-Sürüm — npm yayını ve Cloudflare deploy yapılmamıştır)
-**Karar:** **CONDITIONALLY READY** *(Özel/iç SDK pilotu için tüm çekirdek, paketleme, bağımsız Node & Chromium tüketici ve atomik güvenlik kapıları geçti; genel npm yayını öncesi Node 20/22 LTS matris testi ve `.d.ts` tip tanımları önerilir.)*
+**Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
+**Kaynak Depo:** https://github.com/alperkaraca/socratest  
+**Sürüm Adayı:** `0.1.0-rc.1` (Ön-Sürüm — npm yayını, GitHub Packages yayını ve Cloudflare deploy yapılmamıştır)  
+**CI Durumu:** `CI STATUS = NOT_RUN_PENDING_PUSH` *(GitHub Actions iş akışı `.github/workflows/sade-sdk-ci.yml` oluşturuldu ve sözleşme testleriyle doğrulandı; gerçek uzaktan çalıştırma `git push` sonrasında gerçekleşecektir.)*  
+**Karar:** **CONDITIONALLY READY** *(Kontrollü özel pilot için TypeScript sözleşmesi, tekrarlanabilir SDK derleyici, çoklu oturum servisi, geliştirici kimliği ve yerel test kapıları tamamdır; genel npm yayını öncesinde Node 22/24/26 CI matrisinin GitHub üzerinde yeşil tamamlanması ve gerçek dış pilot geri bildirimi gereklidir.)*
 
-## 1. Bağımsız Paketleme ve Bağımlılık Kapanımı
+## 1. TypeScript Tip Güvenliği ve Sözleşme Doğrulaması
 
-- **Giriş Noktası:** `src/sade/index.js`
-- **Derleme Aracı:** `esbuild` (`--bundle --format=esm --platform=neutral --target=es2022`) — yalnızca geçici `os.tmpdir()` sahnesinde (`sade-package/dist/index.js`) çalıştırıldı; depo köküne kalıcı build çıktısı yazılmadı.
-- **Gerçek Ölçülen Boyut:**
-  - Unminified ESM bundle: **471.678 bayt (460,62 KiB)**
-  - Gzip boyutu: **106.708 bayt (104,21 KiB)**
-  - Bundle SHA-256: `859f3db0acfb83137f8ca0a439dc7ed6546f621355a79a2eccaa5091dfda8afd`
-- **Geçişli Bağımlılık Kapanımı:** Tam **57 saf ESM modülü** (`src/sade/`, `src/core/`, `src/reasoning/`, `src/argumentation/`, `src/strategy/`, `src/semantic/`).
-- **Hariç Tutulanlar (0 Sızıntı):** `index.html`, `src/ui/*`, `src/controllers/*`, `src/adapters/*`, `src/data/*`, `src/experience/*`, `src/memory/*`, `src/knowledge/*`, `src/server/*`, `worker.js`, `functions/*`, `datasets/*`, `evaluation/*`, `.env`, `.dev.vars`, harici npm bağımlılıkları.
+- **Tek Kaynak Tip Tanımı:** `types/sade-public-api.d.ts` (SDK paketi içine `dist/index.d.ts` olarak kopyalanır).
+- **Kapsam:** `src/sade/index.js` içindeki **48/48 public export** birebir tanımlıdır (`any` kaçışı olmadan, 13 düğümlü discriminated union `FormalAstNode`, dar literal union tipleri, dış snapshot için `restore(snap: unknown)` ve `tms.retractPremises` için dürüst `structuredClone` uyarısı).
+- **Tüketici Doğrulaması (`typescript@5.9.3`):** `tests/fixtures/sade-typescript-consumer/` altında `strict: true`, `noEmit: true`, `skipLibCheck: false` ile hem tam pozitif kullanım (`positive.ts`) hem 7 adet `@ts-expect-error` negatif kontrolü (`negative.ts`) ile tarball üzerinden `node_modules/@sade-local-rc/core` tip çözümlemesi geçmiştir.
 
-## 2. Supply-Chain ve Paket Hijyeni
+## 2. Tek Kaynaklı SDK Derleyici ve Tekrarlanabilir Derleme
 
-- `npm pack --dry-run --json --ignore-scripts` ve yerel `npm pack --ignore-scripts` yalnızca 3 dosya paketler: `package.json`, `dist/index.js`, `README.md`.
-- Gizli anahtar, yerel dosya yolu (`/Users/...`, `/working_dir/...`), `SOCRATEST_DB`, `browser-engine.js`, `localStorage` veya `document` referansı taramasında **0 eşleşme**.
-- Kök `package.json` hâlâ `"private": true` ve `exports` alanı kapalıdır.
-- Kök `.assetsignore` dosyasına `dist/`, `*.tgz`, `sade-package/` eklenerek Cloudflare `assets.directory = "."` yapılandırmasına olası sızıntı engellendi.
+- **Derleyici:** `scripts/build-sade-sdk.mjs` — her zaman `os.tmpdir()` (veya repo dışı `--out`) altında izole `sade-package/` üretir; depo köküne yazmayı bilinçli olarak reddeder.
+- **Paket İçeriği (4 dosya):** `package.json` (`"private": true`, `types`, `exports`, `engines: { node: ">=22.0.0" }`, `author: Alper Karaca`), `README.md`, `dist/index.js`, `dist/index.d.ts`.
+- **Tekrarlanabilirlik:** Ardışık iki temiz derlemede `dist/index.js` ve `dist/index.d.ts` bayt düzeyinde özdeştir (birebir aynı SHA-256).
+- **Depo & Cloudflare Hijyeni:** `.gitignore` ve `.assetsignore` dosyaları `dist/`, `*.tgz`, `sade-package/`, `types/`, `scripts/`, `examples/` yollarını dışlar; kök `package.json` `"private": true` olarak korunur.
 
-## 3. Bağımsız Tüketici Doğrulaması
+## 3. GitHub Actions CI Otomasyonu (Node 22 / 24 / 26)
 
-- **Consumer A (Node.js ESM — Depo Dışı):** `os.tmpdir()` altında açılan `@sade-local-rc/core` paketinden `createSession`, Modus Ponens (`entailed`), `verifyProofTrace`, JSON snapshot round-trip, 2 oturum izolasyonu, taslak izolasyonu, paraconsistent patlama koruması, fuzzy/crisp ayrımı ve atomik rollback başarıyla doğrulandı (`P5D-CNS-06`).
-- **Consumer B (Browser ESM — Gerçek Headless Chromium):** SocraTest `index.html` ve `browser-engine.js` kullanılmadan yalnızca izole `dist/index.js` paketiyle ES Module import, Modus Ponens (`entailed`), `verifyProofTrace`, iki izole oturum (`prf_1`), JSON snapshot round-trip, **0 beklenmeyen ağ isteği** ve **0 konsol/sayfa hatası** doğrulandı (`P5D-CNS-07`).
+- **İş Akışı:** `.github/workflows/sade-sdk-ci.yml`
+- **Güvenlik:** `permissions: contents: read`, deterministik `npm ci`, concurrency iptali.
+- **Matris:** Node.js `[22, 24, 26]` (Node 18 ve 20 EOL olduğu için hedef dışı).
+- **Kapılar:** `npm run sade:typecheck`, `node --test --test-concurrency=2 tests/*.test.mjs`, standalone & multi-session örnekleri, tekrarlanabilir SDK derleme & `npm pack --dry-run`, gerçek Chromium E2E (`test:e2e`, `test:e2e:22-3-1`) ve 5/5 deterministik değerlendirme (`eval:formal`, `eval:fuzzy`, `eval:argumentation`, `eval:strategy`, `eval:symbolic`).
 
-## 4. Atomik Restore ve Güvenlik Sertleştirmesi
+## 4. Geliştirici Kimliği (Attribution) ve Sessiz Import Garantisi
 
-- Phase 5D denetiminde `session.restore(snap)`, `fuzzyWorkspace.restore(snap)` ve `strategyState.restore(snap)` metodlarının doğrulama öncesi mevcut durumu temizlediği tespit edildi.
-- **Uygulanan Çözüm (Option A — Atomic Rollback):** Tüm yapısal kontroller (`version`, `propositions`, yinelenen ID, negatif `revision`, bozuk AST, geçersiz ilişki hedefi, `structuredClone` hatası, zararlı prototip anahtarları, `MAX_ACCEPTED`/48 ilişki limitleri ve alt workspace hataları) canlı durum değiştirilmeden önce aşamalandırılır; hata durumunda önceki session, fuzzy ve strategy durumu dokunulmadan korunur (`P5D-SNAP-10`).
+- **Belgelenen Kimlik:** `Alper Karaca` (`https://github.com/alperkaraca`) ve `https://github.com/alperkaraca/socratest` — kök `package.json`, izole SDK `package.json` & `README.md`, `src/sade/index.js` üst yorumu, kök `README.md`, `index.html` altbilgisi (mevcut), `examples/` CLI başlıkları ve SDK belgelerinde tutarlıdır.
+- **Sessiz Import Kuralı:** `src/sade/index.js` veya `@sade-local-rc/core` import edildiğinde **0 konsol çıktısı**, **0 ağ isteği** ve `snapshot`/`proof`/`trace` çıktılarında **0 değişiklik** oluşur (`P5E-AUTH-21`, `P5E-AUTH-22`).
 
-## 5. Kalan Teknik Borç ve Bilimsel Sınırlılık
+## 5. Kalan Teknik Borç ve Bilimsel Dürüstlük Beyanı
 
-- **Test Edilmemiş Ortamlar (`not_tested`):** Node.js 20 LTS ve 22 LTS bu makinede yüklü olmadığı için çalıştırılmadı; CI/LTS matrisinde doğrulanmalıdır.
-- **Tip Tanımları:** Ayrı `.d.ts` üretimi henüz eklenmedi (gerçek şemalardan türetilmek üzere Phase 5E kapsamına bırakıldı).
+- **Bekleyen Uzak CI Koşusu:** Node 22/24/26 matrisi bu yerel ortamda (Node `v18.20.4`) henüz uzaktan çalıştırılmamıştır (`NOT_RUN_PENDING_PUSH`).
+- **Pilot Doğası:** `docs/sade-sdk-private-pilot.md` içindeki Pilot A–D doğrulamaları otomatik/sentetiktir; harici insan geliştirici geri bildirimi henüz toplanmamıştır.
 - **Bilimsel Dürüstlük Beyanı:** Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz. Replay doğrulaması yalnızca aynı girdiler ve kurallar altında hesaplama izinin kurcalanmadığını garanti eder.

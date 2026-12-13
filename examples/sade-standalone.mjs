@@ -1,5 +1,9 @@
 /**
- * SADE — Standalone Node.js SDK Demonstration (Phase 5C)
+ * SADE — Standalone Node.js SDK Demonstration (Phase 5C–5E)
+ *
+ * Project: SocraTest / SADE
+ * Creator & Lead Developer: Alper Karaca (https://github.com/alperkaraca)
+ * Repository: https://github.com/alperkaraca/socratest
  *
  * Runs purely in Node.js with zero browser globals, zero Cloudflare Workers,
  * zero D1 database, and zero Gemini API keys.
@@ -72,6 +76,7 @@ function makeConfirmedRule(quote, antecedent, consequent, scope = "kamusal_etik"
 }
 
 console.log(`=== SADE Standalone SDK Demo (API v${SADE_PUBLIC_API_VERSION}) ===`);
+console.log("Project: SocraTest / SADE | Lead Developer: Alper Karaca (https://github.com/alperkaraca)");
 
 // 1. Session A: User-confirmed Modus Ponens derivation
 const sessionA = createSession();

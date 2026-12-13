@@ -1,6 +1,10 @@
 # SADE Independent Public API Reference (`src/sade/index.js`)
 
 **Public API Sürümü:** `0.1.0-rc.1` (Ön-Sürüm / Release Candidate — henüz SemVer `1.0.0` taahhüdü değildir)
+**Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)
+**Kaynak Depo:** https://github.com/alperkaraca/socratest
+**TypeScript Tip Sözleşmesi:** `types/sade-public-api.d.ts` (SDK paketi: `dist/index.d.ts`, strict mode)
+**Hedef Node.js Politikası:** Node.js 22 LTS, 24 LTS, 26 Active LTS (`>=22.0.0`; Node 18/20 EOL)
 
 ## 1. SADE Nedir?
 
@@ -118,3 +122,10 @@ SADE kesin olarak dört aşamalı akışı zorunlu kılar:
 - **Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz.** Aynı deterministik motorla proof/fuzzy/strategy yeniden oynatımı yalnızca hesaplama bütünlüğü, revizyon uyumu ve kurcalama tespitini doğrular; ampirik veya felsefi hakikat ispatı değildir.
 - **Doğal dil yorumu kesin değildir:** `buildPropositionDraft()` muhafazakâr bir Türkçe aday ayrıştırıcıdır; karmaşık, belirsiz, niceleyicili veya üçüncü şahsa atfedilen ifadeleri `unformalized` bırakır.
 - **Ön-Sürüm Uyarısı:** `0.1.0-rc.1` bir sürüm adayıdır. `Stable Candidate` olarak işaretlenen export'lar kararlı adaydır ancak SemVer `1.0.0` garantisi ayrı bir sürüm kararıyla verilecektir. `Experimental` API'ler minor sürümlerde değişebilir.
+
+## 9. Çalıştırılabilir Örnekler ve Kontrollü Özel Pilot
+
+- Tekil oturum örneği: `node examples/sade-standalone.mjs`
+- Çoklu oturum servis örneği: `node examples/sade-multi-session-service.mjs`
+- İzole SDK derleyici: `node scripts/build-sade-sdk.mjs`
+- Kontrollü özel pilot kılavuzu: `docs/sade-sdk-private-pilot.md`
