@@ -666,39 +666,72 @@ export function createFuzzyWorkspace() {
       return this.getState();
     },
     restore(snap) {
-      concepts.clear();
-      sets.clear();
-      observations.clear();
-      rules.clear();
-      candidates.clear();
-      candidateSeq = 0;
-      lastEvaluation = null;
-      lastEvaluatedRevision = -1;
-      if (!snap || typeof snap !== "object") {
+      if (snap === null || snap === undefined) {
+        concepts.clear();
+        sets.clear();
+        observations.clear();
+        rules.clear();
+        candidates.clear();
+        candidateSeq = 0;
+        lastEvaluation = null;
+        lastEvaluatedRevision = -1;
         revisionCounter = 0;
         operatorFamily = "min_max";
         defuzzificationMethod = "centroid";
         return;
       }
+      const makeErr = (code, msg) => { const e = new Error(msg); e.code = code; return e; };
+      if (typeof snap !== "object" || Array.isArray(snap)) {
+        throw makeErr("snapshot_restore_failed", "Geçersiz fuzzy snapshot nesnesi.");
+      }
+      if (snap.schemaVersion !== undefined && snap.schemaVersion !== null && snap.schemaVersion !== FUZZY_SCHEMA_VERSION) {
+        throw makeErr("schema_mismatch", `Desteklenmeyen fuzzy snapshot sürümü: ${String(snap.schemaVersion)}.`);
+      }
+      const arrayKeys = ["concepts", "sets", "observations", "rules", "candidates"];
+      for (const k of arrayKeys) {
+        if (snap[k] !== undefined && !Array.isArray(snap[k])) {
+          throw makeErr("snapshot_restore_failed", `Fuzzy snapshot ${k} alanı dizi olmalıdır.`);
+        }
+      }
+      const nextConcepts = new Map();
+      const nextSets = new Map();
+      const nextObservations = new Map();
+      const nextRules = new Map();
+      const nextCandidates = new Map();
+      try {
+        for (const c of Array.isArray(snap.concepts) ? snap.concepts : []) {
+          if (c && c.conceptId) nextConcepts.set(c.conceptId, structuredClone(c));
+        }
+        for (const s of Array.isArray(snap.sets) ? snap.sets : []) {
+          if (s && s.setId) nextSets.set(s.setId, structuredClone(s));
+        }
+        for (const o of Array.isArray(snap.observations) ? snap.observations : []) {
+          if (o && o.observationId) nextObservations.set(o.observationId, structuredClone(o));
+        }
+        for (const r of Array.isArray(snap.rules) ? snap.rules : []) {
+          if (r && r.ruleId) nextRules.set(r.ruleId, structuredClone(r));
+        }
+        for (const c of Array.isArray(snap.candidates) ? snap.candidates : []) {
+          if (c && c.candidateId) nextCandidates.set(c.candidateId, structuredClone(c));
+        }
+      } catch {
+        throw makeErr("snapshot_restore_failed", "Klonlanamayan fuzzy snapshot alanı.");
+      }
+      if (nextConcepts.size > FUZZY_LIMITS.MAX_CONCEPTS || nextRules.size > FUZZY_LIMITS.MAX_RULES) {
+        throw makeErr("resource_limit", "Fuzzy snapshot kaynak sınırını aşıyor.");
+      }
+      // Atomic commit
+      concepts.clear(); for (const [k, v] of nextConcepts) concepts.set(k, v);
+      sets.clear(); for (const [k, v] of nextSets) sets.set(k, v);
+      observations.clear(); for (const [k, v] of nextObservations) observations.set(k, v);
+      rules.clear(); for (const [k, v] of nextRules) rules.set(k, v);
+      candidates.clear(); for (const [k, v] of nextCandidates) candidates.set(k, v);
+      candidateSeq = candidates.size;
+      lastEvaluation = null;
+      lastEvaluatedRevision = -1;
       revisionCounter = Number.isInteger(snap.revision) ? snap.revision : 0;
       operatorFamily = snap.operatorFamily || "min_max";
       defuzzificationMethod = snap.defuzzificationMethod === "none" ? "none" : "centroid";
-      for (const c of Array.isArray(snap.concepts) ? snap.concepts : []) {
-        if (c && c.conceptId) concepts.set(c.conceptId, structuredClone(c));
-      }
-      for (const s of Array.isArray(snap.sets) ? snap.sets : []) {
-        if (s && s.setId) sets.set(s.setId, structuredClone(s));
-      }
-      for (const o of Array.isArray(snap.observations) ? snap.observations : []) {
-        if (o && o.observationId) observations.set(o.observationId, structuredClone(o));
-      }
-      for (const r of Array.isArray(snap.rules) ? snap.rules : []) {
-        if (r && r.ruleId) rules.set(r.ruleId, structuredClone(r));
-      }
-      for (const c of Array.isArray(snap.candidates) ? snap.candidates : []) {
-        if (c && c.candidateId) candidates.set(c.candidateId, structuredClone(c));
-      }
-      candidateSeq = candidates.size;
     },
     clear() {
       this.restore(null);

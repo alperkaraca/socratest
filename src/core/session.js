@@ -314,32 +314,166 @@ export function createSession() {
       });
     },
     restore(snap) {
-      sequence = 0;
-      records.clear();
-      relations = [];
-      rejected = [];
-      if (!snap || typeof snap !== "object") return;
-      const props = Array.isArray(snap.propositions) ? snap.propositions : [];
-      for (const item of props) {
-        if (!item || typeof item.id !== "string") continue;
-        records.set(item.id, structuredClone(item));
-        const num = Number.parseInt(item.id.replace(/^p/, ""), 10);
-        if (Number.isFinite(num) && num > sequence) sequence = num;
+      // Intentional clear contract: null / undefined resets all session layers cleanly.
+      if (snap === null || snap === undefined) {
+        sequence = 0;
+        records.clear();
+        relations = [];
+        rejected = [];
+        fuzzyWorkspace.restore(null);
+        strategyState.restore(null);
+        strategyTraceSequence = createStrategyTraceSequence(0);
+        return;
       }
-      if (Number.isInteger(snap.sequence) && snap.sequence > sequence) {
-        sequence = snap.sequence;
+
+      const makeRestoreError = (code, message) => {
+        const err = new Error(message);
+        err.code = code;
+        return err;
+      };
+
+      const isPlainObject = (v) => {
+        if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+        if (Object.prototype.toString.call(v) !== "[object Object]") return false;
+        const proto = Object.getPrototypeOf(v);
+        return proto === null || Object.getPrototypeOf(proto) === null;
+      };
+
+      const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+      const assertNoDangerousKeys = (obj, pathLabel) => {
+        if (!obj || typeof obj !== "object") return;
+        for (const key of Object.keys(obj)) {
+          if (DANGEROUS_KEYS.has(key)) {
+            throw makeRestoreError("snapshot_restore_failed", `Güvenli olmayan anahtar reddedildi (${pathLabel}.${key}).`);
+          }
+        }
+      };
+
+      // Stage & validate completely BEFORE mutating any live state (Atomic Rollback guarantee).
+      if (!isPlainObject(snap)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot düz bir nesne olmalıdır.");
       }
-      const rels = Array.isArray(snap.relations) ? snap.relations : [];
-      for (const edge of rels) {
-        if (edge && records.has(edge.source) && records.has(edge.target) && RELATIONS.includes(edge.relation)) {
-          relations.push({ source: edge.source, target: edge.target, relation: edge.relation });
+      assertNoDangerousKeys(snap, "snapshot");
+
+      if (snap.version !== undefined && snap.version !== null) {
+        const supportedVersion =
+          snap.version === SCHEMA_VERSION ||
+          snap.version === String(SCHEMA_VERSION) ||
+          snap.version === `sade-v${SCHEMA_VERSION}`;
+        if (!supportedVersion) {
+          throw makeRestoreError("schema_mismatch", `Desteklenmeyen snapshot sürümü: ${String(snap.version)}.`);
         }
       }
-      if (Array.isArray(snap.rejected)) {
-        rejected = structuredClone(snap.rejected.slice(-48));
+
+      if (snap.sequence !== undefined && snap.sequence !== null) {
+        if (!Number.isInteger(snap.sequence) || snap.sequence < 0) {
+          throw makeRestoreError("snapshot_restore_failed", "Geçersiz snapshot sequence değeri.");
+        }
       }
-      fuzzyWorkspace.restore(snap.fuzzyState || null);
-      strategyState.restore(snap.strategyState || null);
+
+      if (snap.propositions !== undefined && !Array.isArray(snap.propositions)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot propositions alanı dizi olmalıdır.");
+      }
+      const rawProps = Array.isArray(snap.propositions) ? snap.propositions : [];
+      if (rawProps.length > MAX_ACCEPTED) {
+        throw makeRestoreError("resource_limit", `Snapshot önerme sayısı sınırı aşıyor (en fazla ${MAX_ACCEPTED}).`);
+      }
+
+      const nextRecords = new Map();
+      let nextSequence = 0;
+      for (let i = 0; i < rawProps.length; i += 1) {
+        const item = rawProps[i];
+        if (!isPlainObject(item) || typeof item.id !== "string" || !item.id.trim() || DANGEROUS_KEYS.has(item.id)) {
+          throw makeRestoreError("snapshot_restore_failed", `Snapshot önerme[${i}] geçersiz kimlik veya nesne yapısına sahip.`);
+        }
+        assertNoDangerousKeys(item, `propositions[${i}]`);
+        if (nextRecords.has(item.id)) {
+          throw makeRestoreError("snapshot_restore_failed", `Yinelenen önerme kimliği tespit edildi: ${item.id}.`);
+        }
+        if (item.revision !== undefined && (!Number.isInteger(item.revision) || item.revision < 1)) {
+          throw makeRestoreError("snapshot_restore_failed", `Geçersiz önerme revizyonu (${item.id}).`);
+        }
+        if (item.ast !== undefined && item.ast !== null) {
+          if (!isPlainObject(item.ast)) {
+            throw makeRestoreError("snapshot_restore_failed", `Geçersiz AST nesnesi (${item.id}).`);
+          }
+          const astCheck = validateAst(item.ast, {
+            context: { scope: item.scope || "genel", modality: item.modality || "descriptive" }
+          });
+          if (!astCheck.valid) {
+            throw makeRestoreError("snapshot_restore_failed", `Bozuk AST reddedildi (${item.id}).`);
+          }
+        }
+        let clonedItem;
+        try {
+          clonedItem = structuredClone(item);
+        } catch {
+          throw makeRestoreError("snapshot_restore_failed", `Klonlanamayan önerme alanı (${item.id}).`);
+        }
+        nextRecords.set(item.id, clonedItem);
+        const num = Number.parseInt(item.id.replace(/^p/, ""), 10);
+        if (Number.isFinite(num) && num > nextSequence) nextSequence = num;
+      }
+
+      if (Number.isInteger(snap.sequence) && snap.sequence > nextSequence) {
+        nextSequence = snap.sequence;
+      }
+
+      if (snap.relations !== undefined && !Array.isArray(snap.relations)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot relations alanı dizi olmalıdır.");
+      }
+      const rawRels = Array.isArray(snap.relations) ? snap.relations : [];
+      if (rawRels.length > 48) {
+        throw makeRestoreError("resource_limit", "Snapshot ilişki sayısı sınırı aşıyor (en fazla 48).");
+      }
+      const nextRelations = [];
+      for (let i = 0; i < rawRels.length; i += 1) {
+        const edge = rawRels[i];
+        if (!isPlainObject(edge) || edge.source === edge.target || !nextRecords.has(edge.source) || !nextRecords.has(edge.target) || !RELATIONS.includes(edge.relation)) {
+          throw makeRestoreError("snapshot_restore_failed", `Geçersiz ilişki hedefi veya türü (relations[${i}]).`);
+        }
+        nextRelations.push({ source: edge.source, target: edge.target, relation: edge.relation });
+      }
+
+      if (snap.rejected !== undefined && !Array.isArray(snap.rejected)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot rejected alanı dizi olmalıdır.");
+      }
+      let nextRejected = [];
+      if (Array.isArray(snap.rejected)) {
+        try {
+          nextRejected = structuredClone(snap.rejected.slice(-48));
+        } catch {
+          throw makeRestoreError("snapshot_restore_failed", "Klonlanamayan rejected alanı.");
+        }
+      }
+
+      if (snap.fuzzyState !== undefined && snap.fuzzyState !== null && !isPlainObject(snap.fuzzyState)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot fuzzyState düz bir nesne veya null olmalıdır.");
+      }
+      if (snap.strategyState !== undefined && snap.strategyState !== null && !isPlainObject(snap.strategyState)) {
+        throw makeRestoreError("snapshot_restore_failed", "Snapshot strategyState düz bir nesne veya null olmalıdır.");
+      }
+
+      // Atomic sub-workspace commit with rollback on failure
+      const prevFuzzy = fuzzyWorkspace.snapshot();
+      const prevStrategy = strategyState.snapshot();
+      try {
+        fuzzyWorkspace.restore(snap.fuzzyState || null);
+        strategyState.restore(snap.strategyState || null);
+      } catch (subErr) {
+        fuzzyWorkspace.restore(prevFuzzy);
+        strategyState.restore(prevStrategy);
+        if (subErr && subErr.code) throw subErr;
+        throw makeRestoreError("snapshot_restore_failed", `Alt durum geri yükleme başarısız: ${subErr?.message || "invalid_state"}`);
+      }
+
+      // Commit staged session state atomically
+      sequence = nextSequence;
+      records.clear();
+      for (const [k, v] of nextRecords.entries()) records.set(k, v);
+      relations = nextRelations;
+      rejected = nextRejected;
+      strategyTraceSequence = createStrategyTraceSequence(0);
     },
     graph() { return buildGraph([...records.values()], relations); },
     fuzzy: fuzzyWorkspace,

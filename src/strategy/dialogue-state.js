@@ -109,6 +109,45 @@ export function createDialogueStrategyState() {
       return this.getState();
     },
     restore(snap) {
+      if (snap === null || snap === undefined) {
+        confirmedAssumptions.clear();
+        unresolvedAssumptions.clear();
+        previousStrategies.length = 0;
+        previouslyAskedQuestions.length = 0;
+        resolvedFindings.clear();
+        rejectedInterpretations.clear();
+        userRequestedTopicChanges.length = 0;
+        revision = 0;
+        activeTopic = "";
+        currentArgumentFocus = null;
+        sessionPreferences = { preferConciseQuestions: false, userWantsToEndDialogue: false };
+        return;
+      }
+      const makeErr = (code, msg) => { const e = new Error(msg); e.code = code; return e; };
+      if (typeof snap !== "object" || Array.isArray(snap)) {
+        throw makeErr("snapshot_restore_failed", "Geçersiz strategy snapshot nesnesi.");
+      }
+      if (snap.schemaVersion !== undefined && snap.schemaVersion !== null && snap.schemaVersion !== STRATEGY_SCHEMA_VERSION) {
+        throw makeErr("schema_mismatch", `Desteklenmeyen strategy snapshot sürümü: ${String(snap.schemaVersion)}.`);
+      }
+      const arrayKeys = [
+        "confirmedAssumptions", "unresolvedAssumptions", "previousStrategies",
+        "previouslyAskedQuestions", "resolvedFindings", "rejectedInterpretations",
+        "userRequestedTopicChanges"
+      ];
+      for (const k of arrayKeys) {
+        if (snap[k] !== undefined && !Array.isArray(snap[k])) {
+          throw makeErr("snapshot_restore_failed", `Strategy snapshot ${k} alanı dizi olmalıdır.`);
+        }
+      }
+      let nextAsked, nextTopicChanges;
+      try {
+        nextAsked = (snap.previouslyAskedQuestions || []).map(x => structuredClone(x));
+        nextTopicChanges = (snap.userRequestedTopicChanges || []).map(x => structuredClone(x));
+      } catch {
+        throw makeErr("snapshot_restore_failed", "Klonlanamayan strategy snapshot alanı.");
+      }
+      // Atomic commit
       confirmedAssumptions.clear();
       unresolvedAssumptions.clear();
       previousStrategies.length = 0;
@@ -116,23 +155,16 @@ export function createDialogueStrategyState() {
       resolvedFindings.clear();
       rejectedInterpretations.clear();
       userRequestedTopicChanges.length = 0;
-      if (!snap || typeof snap !== "object") {
-        revision = 0;
-        activeTopic = "";
-        currentArgumentFocus = null;
-        sessionPreferences = { preferConciseQuestions: false, userWantsToEndDialogue: false };
-        return;
-      }
       revision = Number.isInteger(snap.revision) ? snap.revision : 0;
       activeTopic = snap.activeTopic || "";
       currentArgumentFocus = snap.currentArgumentFocus || null;
       for (const x of snap.confirmedAssumptions || []) confirmedAssumptions.add(x);
       for (const x of snap.unresolvedAssumptions || []) unresolvedAssumptions.add(x);
       for (const x of snap.previousStrategies || []) previousStrategies.push(x);
-      for (const x of snap.previouslyAskedQuestions || []) previouslyAskedQuestions.push(structuredClone(x));
+      for (const x of nextAsked) previouslyAskedQuestions.push(x);
       for (const x of snap.resolvedFindings || []) resolvedFindings.add(x);
       for (const x of snap.rejectedInterpretations || []) rejectedInterpretations.add(x);
-      for (const x of snap.userRequestedTopicChanges || []) userRequestedTopicChanges.push(structuredClone(x));
+      for (const x of nextTopicChanges) userRequestedTopicChanges.push(x);
       sessionPreferences = {
         preferConciseQuestions: Boolean(snap.sessionPreferences?.preferConciseQuestions),
         userWantsToEndDialogue: Boolean(snap.sessionPreferences?.userWantsToEndDialogue)
