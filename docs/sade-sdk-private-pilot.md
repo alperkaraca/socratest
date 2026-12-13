@@ -45,3 +45,9 @@ Bu belgedeki Pilot A–D senaryoları **otomatik ve sentetik (automated/syntheti
 ## 4. Bilimsel Dürüstlük Notu
 
 Deterministik doğrulama (`verifyProofTrace`, `verifyFuzzyTraceReplay`, `verifyStrategyTraceReplay`), kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz; yalnızca aynı girdiler ve kurallar altında hesaplama izinin bütünlüğünü ve kurcalanmadığını doğrular.
+
+
+## 5. Phase 5E.5 Doğrulanmış CI ve Phase 5F Gerçek Ürün Pilotu Köprüsü
+
+- **Son Doğrulanmış GitHub Actions Koşusu:** Commit `af36281` — [Run 49056062262](https://github.com/alperkaraca/socratest/actions/runs/49056062262) (`Node 22/24/26`: **533/533 PASS**, `0 annotations`).
+- **Bağımsız Ürün Pilotu (Phase 5F):** `pilots/sade-argument-workbench` ve `scripts/build-sade-pilot.mjs` ile gerçek son kullanıcı arayüzü doğrulanmıştır (`docs/sade-real-world-pilot-evaluation.md`). İnsan kullanıcı pilotu henüz yürütülmemiştir (`NOT_CONDUCTED — HUMAN PILOT PENDING`), genel dağıtım ve lisans kararı `OWNER DECISION PENDING` durumundadır.

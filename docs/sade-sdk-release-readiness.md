@@ -54,3 +54,12 @@ Status: PENDING NEW CI VERIFICATION
 - **Bekleyen Yeni CI Koşusu:** Phase 5E.5 commit'lerinin push sonrası GitHub Actions'ta Node 22/24/26 üzerinde tekrar yeşil tamamlanması (`PENDING NEW CI VERIFICATION`).
 - **Pilot Doğası:** `docs/sade-sdk-private-pilot.md` içindeki Pilot A–D doğrulamaları otomatik/sentetiktir; harici insan geliştirici geri bildirimi henüz toplanmamıştır. Genel npm yayını ayrı bir karardır.
 - **Bilimsel Dürüstlük Beyanı:** Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz. Replay doğrulaması yalnızca aynı girdiler ve kurallar altında hesaplama izinin kurcalanmadığını garanti eder.
+
+
+## 6. Phase 5F Güncellemesi — Bağımsız Pilot Ürün, Dağıtım & Lisans Kapısı
+
+- **Son Doğrulanmış GitHub Actions Koşusu (Phase 5E.5 Baseline):** Commit `af36281` — [Run 49056062262](https://github.com/alperkaraca/socratest/actions/runs/49056062262) (`Node 22/24/26`: **533/533 PASS**, `0 annotations`, Chromium E2E PASS, 5/5 evaluation PASS, TypeScript strict PASS).
+- **Phase 5F Çalışması (`PENDING NEW CI VERIFICATION`):**
+  - Bağımsız tarayıcı pilot uygulaması (`pilots/sade-argument-workbench`, `scripts/build-sade-pilot.mjs`) gerçek offline tarball kurulumuyla doğrulanmıştır (`READY FOR CONTROLLED USER PILOT`).
+  - İnsan kullanıcı pilotu henüz yapılmamıştır (`HUMAN PILOT NOT CONDUCTED` — protokol: `docs/sade-real-world-pilot-evaluation.md`).
+  - Dağıtım modeli (`docs/sade-distribution-strategy.md`) ve lisans kararı (`docs/sade-licensing-decision.md`, kök dizinde `LICENSE` yok) sahip onayı beklemektedir (`OWNER DECISION PENDING`).

@@ -69,3 +69,9 @@ Resmî Node.js sürüm takvimine (`github.com/nodejs/Release`) göre güncel des
 *Not: Phase 5E.5 değişiklikleri için yeni GitHub Actions koşusu henüz çalıştırılmamıştır (`PENDING NEW CI VERIFICATION`).*
 
 **Bilimsel Dürüstlük Notu:** Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz.
+
+
+## 5. Phase 5E.5 Doğrulanmış CI & Phase 5F Pilot Uyumluluğu
+
+- **Son Doğrulanmış GitHub Actions Koşusu:** Commit `af36281` — [Run 49056062262](https://github.com/alperkaraca/socratest/actions/runs/49056062262) (`Node 22/24/26`: **533/533 PASS**, `0 annotations`, SHA-pinned `actions/checkout@v7.0.1` & `actions/setup-node@v7.2.0`, harici tarball çoklu oturum servisi PASS).
+- **Phase 5F Bağımsız Tarayıcı Pilotu (`pilots/sade-argument-workbench`):** Kurulu `@sade-local-rc/core@0.1.0-rc.1` tarball çıktısını `<script type="importmap">` ile yükler; gerçek Headless Chromium E2E (`P5F-UX-01..18`) yerel olarak PASS, yeni GitHub Actions koşusu `PENDING NEW CI VERIFICATION`.
