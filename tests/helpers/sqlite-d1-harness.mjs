@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 const PY_BRIDGE = `
 import sys, json, sqlite3
 
-payload = json.loads(sys.stdin.read())
+payload = json.loads(sys.stdin.readline())
 db_path = payload["dbPath"]
 mode = payload["mode"]
 
@@ -62,8 +62,10 @@ finally:
 
 function invokeSqlite(payload) {
   const out = execFileSync("python3", ["-c", PY_BRIDGE], {
-    input: JSON.stringify(payload),
+    input: JSON.stringify(payload) + "\n",
     encoding: "utf8",
+    timeout: 30000,
+    killSignal: "SIGKILL",
     maxBuffer: 16 * 1024 * 1024
   });
   const parsed = JSON.parse(out);
