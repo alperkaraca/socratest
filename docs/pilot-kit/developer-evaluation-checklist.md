@@ -1,6 +1,6 @@
 # Independent Developer Evaluation Checklist (Track B)
 
-**Protocol:** `sade-track-b-developer-eval@1.0.0`  
+**Protocol:** `sade-track-b-developer-eval@1.0.0`
 **SDK Under Evaluation:** `@sade-local-rc/core@0.1.0-rc.1` (offline packed tarball)
 
 ## 1. Strict Consumer Boundary Rule

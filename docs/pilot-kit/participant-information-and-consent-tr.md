@@ -1,6 +1,6 @@
 # SADE İddia Atölyesi — Katılımcı Bilgilendirme ve Gönüllü Katılım Formu (Track A)
 
-**Protokol:** `sade-track-a-human-usability@1.0.0`  
+**Protokol:** `sade-track-a-human-usability@1.0.0`
 **Proje:** SocraTest / SADE (`Alper Karaca` · [https://github.com/alperkaraca/socratest](https://github.com/alperkaraca/socratest))
 
 > **Önemli Not:** Bu belge yalnızca yerel, küçük ölçekli keşifsel kullanılabilirlik pilotu için hazırlanmış gönüllü bilgilendirme şablonudur; kurumsal etik kurul (IRB) onayı veya resmî akademik ön-kayıt yerine geçmez.
@@ -30,5 +30,5 @@ Bu oturumda **SADE İddia Atölyesi** adlı yerel mantıksal muhakeme arayüzün
 - [ ] Katılımımın tamamen gönüllü olduğunu ve istediğim an vazgeçebileceğimi biliyorum (`explicitConsent: true`).
 - [ ] *(İsteğe bağlı — ayrı onay)* Oturum sonunda yapılandırılmış serbest metin geri bildirimi paylaşmayı ve bu metnin kimlik bilgisi açısından gözden geçirilmesini onaylıyorum (`freeTextFeedbackConsent: true / false`).
 
-**Rastgele Katılımcı Kodu:** `________________`  
+**Rastgele Katılımcı Kodu:** `________________`
 **Tarih:** `________________`
