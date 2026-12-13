@@ -1,0 +1,236 @@
+/**
+ * SADE Research Console — Isolated Builder & Local Server (Phase 5G.2)
+ *
+ * Project: SocraTest / SADE
+ * Creator & Lead Developer: Alper Karaca (https://github.com/alperkaraca)
+ * Repository: https://github.com/alperkaraca/socratest
+ *
+ * Stages:
+ *   1. Real offline `@sade-local-rc/core@0.1.0-rc.1` tarball install outside REPO_ROOT
+ *   2. Fail-closed verified active Track A protocol (`1.1.0`) from `protocol-manifest.json`
+ *   3. Browser-bundled authoritative schema + analytics engine (`human-pilot-schema.mjs` + `pilot-analytics.mjs`)
+ *   4. Embedded SADE Argument Workbench (`workbench/`) + SADE Research Console (`index.html`, `app.js`, `styles.css`, `session-machine.mjs`)
+ *
+ * Serves strictly on 127.0.0.1 with zero external network dependencies.
+ *
+ * Usage:
+ *   node scripts/build-sade-research.mjs [--out /path/to/dir] [--serve] [--port 4174]
+ */
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { fileURLToPath } from "node:url";
+import { build as esbuild } from "esbuild";
+import { REPO_ROOT } from "./build-sade-sdk.mjs";
+import { stageSadePilotApp } from "./build-sade-pilot.mjs";
+import { loadProtocolRegistry, ACTIVE_PROTOCOL_VERSIONS } from "../evaluation/protocols/registry.mjs";
+
+const __filename = fileURLToPath(import.meta.url);
+const CONSOLE_SRC_DIR = path.join(REPO_ROOT, "pilots/sade-research-console");
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".svg": "image/svg+xml"
+};
+
+export async function stageSadeResearchConsole(options = {}) {
+  // 1. Fail-closed verification of active Track A protocol against approved manifest
+  const registry = loadProtocolRegistry();
+  const activeVersion = ACTIVE_PROTOCOL_VERSIONS["sade-track-a-human-usability"];
+  const activeProtocol = registry.get("sade-track-a-human-usability", activeVersion);
+  if (!activeProtocol) {
+    throw new Error(`Active Track A protocol ${activeVersion} missing from verified registry.`);
+  }
+
+  const workDir = options.outDir
+    ? path.resolve(options.outDir)
+    : fs.mkdtempSync(path.join(os.tmpdir(), "sade-research-console-"));
+
+  const relToRepo = path.relative(REPO_ROOT, workDir);
+  if (!relToRepo.startsWith("..") && !path.isAbsolute(relToRepo)) {
+    throw new Error(`Refusing to stage research console inside repository root: ${workDir}`);
+  }
+
+  // 2. Stage real offline SADE Argument Workbench (tarball install)
+  const pilotStage = await stageSadePilotApp({ outDir: path.join(workDir, "workbench-stage") });
+
+  const publicDir = path.join(workDir, "public");
+  const workbenchPublicDir = path.join(publicDir, "workbench");
+  const evalVendorDir = path.join(publicDir, "vendor/eval");
+  fs.mkdirSync(workbenchPublicDir, { recursive: true });
+  fs.mkdirSync(evalVendorDir, { recursive: true });
+
+  // Copy staged Workbench (including its offline-installed vendor/sade-core/index.js)
+  fs.cpSync(pilotStage.publicDir, workbenchPublicDir, { recursive: true });
+
+  // 3. Bundle authoritative browser-safe evaluation engine (reusing exact schema & analytics modules!)
+  const entryShim = path.join(workDir, "eval-browser-entry.mjs");
+  fs.writeFileSync(
+    entryShim,
+    [
+      `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/human-pilot-schema.mjs"))};`,
+      `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/pilot-analytics.mjs"))};`
+    ].join("\n") + "\n",
+    "utf8"
+  );
+
+  await esbuild({
+    entryPoints: [entryShim],
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    outfile: path.join(evalVendorDir, "eval-engine.js"),
+    sourcemap: false
+  });
+
+  // 4. Write verified active protocol JSON & synthetic verification fixture (strictly isolated)
+  fs.writeFileSync(
+    path.join(evalVendorDir, "active-protocol.json"),
+    JSON.stringify(activeProtocol, null, 2) + "\n",
+    "utf8"
+  );
+
+  // 5. Copy Research Console frontend files
+  for (const filename of ["index.html", "app.js", "styles.css", "session-machine.mjs"]) {
+    fs.copyFileSync(path.join(CONSOLE_SRC_DIR, filename), path.join(publicDir, filename));
+  }
+
+  return {
+    workDir,
+    publicDir,
+    activeProtocol,
+    pilotStage
+  };
+}
+
+export async function startSadeResearchServer(options = {}) {
+  const staged = options.staged || (await stageSadeResearchConsole({ outDir: options.outDir }));
+  const requestedPort = Number.isInteger(options.port) ? options.port : 4174;
+
+  const server = http.createServer((req, res) => {
+    const method = String(req.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+      res.writeHead(405, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Allow": "GET, HEAD",
+        "X-Content-Type-Options": "nosniff"
+      });
+      res.end("Method Not Allowed");
+      return;
+    }
+
+    const rawUrl = String(req.url || "/");
+    if (rawUrl.includes("\0") || /%00/i.test(rawUrl)) {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Bad Request");
+      return;
+    }
+
+    const rawPathOnly = rawUrl.split("?")[0].split("#")[0];
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(rawPathOnly);
+    } catch {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Bad Request");
+      return;
+    }
+    if (decodedPath.includes("..") || decodedPath.includes("\\")) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Forbidden");
+      return;
+    }
+
+    if (decodedPath === "/") decodedPath = "/index.html";
+    if (decodedPath === "/workbench" || decodedPath === "/workbench/") decodedPath = "/workbench/index.html";
+
+    const segments = decodedPath.split("/").filter(Boolean);
+    if (segments.some((s) => s === ".." || s === "." || s.startsWith("."))) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Forbidden");
+      return;
+    }
+
+    const targetPath = path.resolve(staged.publicDir, "." + decodedPath);
+    const rel = path.relative(staged.publicDir, targetPath);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Forbidden");
+      return;
+    }
+
+    if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+      res.end("Not Found");
+      return;
+    }
+
+    const ext = path.extname(targetPath).toLowerCase();
+    res.writeHead(200, {
+      "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    });
+    if (method === "HEAD") {
+      res.end();
+      return;
+    }
+    fs.createReadStream(targetPath).pipe(res);
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(requestedPort, "127.0.0.1", resolve);
+  });
+
+  const addr = server.address();
+  const url = `http://127.0.0.1:${addr.port}/`;
+  return {
+    server,
+    url,
+    port: addr.port,
+    staged,
+    async close() {
+      server.closeAllConnections?.();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const args = process.argv.slice(2);
+  let outDir = null;
+  let serve = false;
+  let port = 4174;
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === "--out" && args[i + 1]) {
+      outDir = args[i + 1];
+      i += 1;
+    } else if (args[i] === "--serve") {
+      serve = true;
+    } else if (args[i] === "--port" && args[i + 1]) {
+      port = Number(args[i + 1]);
+      i += 1;
+    }
+  }
+
+  const staged = await stageSadeResearchConsole({ outDir });
+  console.log("SADE Research Console — SocraTest / SADE by Alper Karaca (https://github.com/alperkaraca)");
+  console.log(`Active Protocol: ${staged.activeProtocol.protocolId}@${staged.activeProtocol.version} (${staged.activeProtocol.status})`);
+  console.log(`Protocol SHA-256: ${staged.activeProtocol.fingerprint}`);
+  console.log(`SDK Artifact SHA-256: ${staged.pilotStage.sdkBuild.files.bundle.sha256}`);
+  console.log(`Stage Dir: ${staged.publicDir}`);
+
+  if (serve) {
+    const running = await startSadeResearchServer({ staged, port });
+    console.log(`Local Research Console URL: ${running.url}`);
+    console.log("Local-only 127.0.0.1 server active. Press Ctrl+C to stop.");
+  }
+}

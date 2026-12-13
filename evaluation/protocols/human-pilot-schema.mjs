@@ -1,13 +1,14 @@
 /**
- * SADE Human Pilot Evaluation Record Schema & Strict Validator (Phase 5G.1 / 5G.1.5)
+ * SADE Human Pilot Evaluation Record Schema & Strict Validator (Phase 5G.1 / 5G.1.5 / 5G.2)
  *
  * Enforces:
  * - Bounded enums for task status, assistance level, error category, provenance, and structuredFeedback
  * - Zero personal/identifying fields (privacy-first rejection; note: key filtering does not guarantee PII-free free text)
- * - Strict comprehension scoring consistency (score <-> boolean <-> designated comprehension task <-> task status)
- * - Exact protocol software version, protocol version, and fingerprint binding
+ * - Strict comprehension scoring consistency: BOTH comprehensionScore and conditionalEntailmentUnderstood
+ *   must be evaluated together (and consistent with rubric) OR both null/undefined
+ * - Exact protocol software version, protocol version, and fingerprint binding (no silent cross-version merging)
  * - Explicit participation consent gate & strict boolean optional consent fields
- * - Independent safety event schema so security/privacy incidents can never be masked
+ * - Independent safety event schema covering all protocol stopping criteria
  * - Redacted validation errors (never echoes potentially sensitive raw values)
  */
 
@@ -44,13 +45,15 @@ export const VALID_ERROR_CATEGORIES = Object.freeze([
   "snapshot_format_error",
   "unexpected_app_error",
   "data_loss_event",
-  "privacy_incident"
+  "privacy_incident",
+  "proof_replay_mismatch"
 ]);
 
 export const VALID_SAFETY_EVENT_TYPES = Object.freeze([
   "privacy_incident",
   "data_loss_event",
-  "unexpected_app_error"
+  "unexpected_app_error",
+  "proof_replay_mismatch"
 ]);
 
 export const VALID_SAFETY_SEVERITIES = Object.freeze(["high", "critical"]);
@@ -301,7 +304,7 @@ export function validateEvaluationRecord(record, protocol = null) {
     errors.push("Invalid task durationMs (must be non-negative finite number).");
   }
 
-  // Comprehension scoring & rubric consistency
+  // Comprehension scoring & rubric consistency (Phase 5G.2: BOTH fields required together or both null)
   const hasScore = record.comprehensionScore !== null && record.comprehensionScore !== undefined;
   const hasEntailmentBool = record.conditionalEntailmentUnderstood !== null && record.conditionalEntailmentUnderstood !== undefined;
 
@@ -312,7 +315,9 @@ export function validateEvaluationRecord(record, protocol = null) {
     errors.push("conditionalEntailmentUnderstood must be boolean or null.");
   }
 
-  if (hasScore && hasEntailmentBool) {
+  if (hasScore !== hasEntailmentBool) {
+    errors.push("Inconsistent comprehension scoring: comprehensionScore and conditionalEntailmentUnderstood must either both be evaluated or both be null.");
+  } else if (hasScore && hasEntailmentBool) {
     if ((record.comprehensionScore === 0 || record.comprehensionScore === 1) && record.conditionalEntailmentUnderstood === true) {
       errors.push("Inconsistent comprehension scoring: comprehensionScore 0 or 1 contradicts conditionalEntailmentUnderstood=true.");
     }
@@ -365,7 +370,7 @@ export function validateEvaluationRecord(record, protocol = null) {
     }
     const comprehensionTaskIds = getDesignatedComprehensionTaskIds(protocol);
     if (comprehensionTaskIds && !comprehensionTaskIds.has(record.taskId)) {
-      if (record.conditionalEntailmentUnderstood === true || record.comprehensionScore !== null && record.comprehensionScore !== undefined) {
+      if (hasScore || hasEntailmentBool) {
         errors.push("Comprehension scoring is only permitted on protocol-designated comprehension task(s).");
       }
     }
@@ -375,8 +380,8 @@ export function validateEvaluationRecord(record, protocol = null) {
 }
 
 /**
- * Independent safety/privacy/data-loss event schema so critical safety incidents
- * can be recorded even outside or across task boundaries without being masked.
+ * Independent safety/privacy/data-loss/proof-replay event schema so critical stopping
+ * criteria can be recorded outside or across task boundaries without being masked.
  */
 export function validateSafetyEvent(event, protocol = null) {
   const errors = [];
@@ -423,7 +428,8 @@ export function validateSafetyEvent(event, protocol = null) {
 
 /**
  * Validates a collection of evaluation records, detecting duplicate/conflicting
- * (participantCode, sessionId, taskId) entries and enforcing consent exclusion.
+ * (participantCode, sessionId, taskId) entries, preventing cross-version protocol mixing,
+ * and enforcing consent exclusion.
  */
 export function validateEvaluationDataset(records, protocol = null, { safetyEvents = [] } = {}) {
   if (!Array.isArray(records)) {
@@ -453,12 +459,21 @@ export function validateEvaluationDataset(records, protocol = null, { safetyEven
   const excludedWithoutConsent = [];
   const duplicates = [];
   const seenKeyMap = new Map();
+  let observedProtocolKey = protocol ? `${protocol.protocolId}@${protocol.version}@${protocol.fingerprint}` : null;
 
   for (let i = 0; i < records.length; i += 1) {
     const rec = records[i];
     const check = validateEvaluationRecord(rec, protocol);
     if (!check.valid) {
       errors.push(`Record[${i}]: ${check.errors.join(" | ")}`);
+      continue;
+    }
+
+    const recProtoKey = `${rec.protocolId}@${rec.protocolVersion}@${rec.protocolFingerprint}`;
+    if (!observedProtocolKey) {
+      observedProtocolKey = recProtoKey;
+    } else if (recProtoKey !== observedProtocolKey) {
+      errors.push(`Record[${i}]: Mixed protocol versions/fingerprints cannot be silently merged.`);
       continue;
     }
 
@@ -485,7 +500,6 @@ export function validateEvaluationDataset(records, protocol = null, { safetyEven
       errors.push(`SafetyEvent[${i}]: ${check.errors.join(" | ")}`);
       continue;
     }
-    // Safety incidents are always preserved for safety accounting regardless of task completion
     validSafetyEvents.push(ev);
   }
 

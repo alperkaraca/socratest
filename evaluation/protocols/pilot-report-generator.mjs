@@ -1,28 +1,27 @@
 /**
- * SADE Reproducible Experimental Pilot Report Generator (Phase 5G.1 / 5G.1.5)
+ * SADE Reproducible Experimental Pilot Report Generator (Phase 5G.1 / 5G.1.5 / 5G.2)
  *
  * Generates scientifically honest JSON and Markdown reports with six strictly
- * separated verdicts.
+ * separated verdicts and four-tier verification evidence discipline:
+ *   1. OWNER_REPORTED
+ *   2. SCHEMA_VALIDATED_RECORD
+ *   3. LOCALLY_EXECUTED_TEST_EVIDENCE
+ *   4. INDEPENDENTLY_VERIFIED_REMOTE_CI
  *
- * Phase 5G.1.5 Evidence-Based Readiness Invariants:
- * - Never defaults ENGINEERING_READINESS or EXPERIMENTAL_INFRASTRUCTURE_READINESS to verified/ready
- *   without explicit structured `verificationEvidence`.
- * - Separates owner-provided evidence from runner-independently-verified evidence.
- * - Never claims remote GitHub Actions verification without explicit `REMOTE_CI_VERIFIED` + `remoteCiRunId`.
- * - Strictly validates allowed enum statuses for developer, comparative, and distribution channels.
- * - Automated engineering tests or synthetic fixtures can NEVER promote human evidence.
- *
- * Usage:
- *   node evaluation/protocols/pilot-report-generator.mjs [--records path/to/records.json] [--protocol-version 1.0.0|1.1.0] [--format markdown|json]
+ * Defaults Track A to active protocol `1.1.0` (historical `1.0.0` explicitly selectable).
+ * CLI accepts `--records <path>` (array or full Research Console export bundle) and `--safety-events <path>`.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadProtocolRegistry } from "./registry.mjs";
+import { loadProtocolRegistry, ACTIVE_PROTOCOL_VERSIONS } from "./registry.mjs";
 import { analyzePilotEvaluationDataset } from "./pilot-analytics.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+export const EXPECTED_REPOSITORY = "alperkaraca/socratest";
+export const MIN_REQUIRED_REGRESSION_TESTS = 500;
 
 export const VALID_DEVELOPER_EVIDENCE_STATUSES = Object.freeze([
   "NOT_CONDUCTED",
@@ -59,6 +58,7 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
   if (!verificationEvidence || typeof verificationEvidence !== "object") {
     return {
       verified: false,
+      verificationLevel: "UNVERIFIED",
       engineeringReadiness: "UNVERIFIED",
       infrastructureReadiness: "UNVERIFIED",
       reason: "No verificationEvidence object supplied.",
@@ -93,16 +93,11 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
     !Number.isInteger(summary.total) ||
     !Number.isInteger(summary.passed) ||
     !Number.isInteger(summary.failed) ||
-    summary.total <= 0 ||
+    summary.total < MIN_REQUIRED_REGRESSION_TESTS ||
     summary.failed !== 0 ||
     summary.passed !== summary.total
   ) {
-    errors.push("testRunSummary must report total > 0, failed === 0, and passed === total.");
-  }
-  if (verificationEvidence.ciVerificationStatus === "REMOTE_CI_VERIFIED") {
-    if (typeof verificationEvidence.remoteCiRunId !== "string" || !/^\d+$/.test(verificationEvidence.remoteCiRunId)) {
-      errors.push("REMOTE_CI_VERIFIED requires a numeric remoteCiRunId.");
-    }
+    errors.push(`testRunSummary must report total >= ${MIN_REQUIRED_REGRESSION_TESTS}, failed === 0, and passed === total.`);
   }
 
   const normalizedRecord = {
@@ -112,6 +107,7 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
     environment: verificationEvidence.environment || null,
     ciVerificationStatus: verificationEvidence.ciVerificationStatus || null,
     remoteCiRunId: verificationEvidence.remoteCiRunId || null,
+    remoteCiVerification: verificationEvidence.remoteCiVerification || null,
     evidenceSource: verificationEvidence.evidenceSource || null,
     testRunSummary: verificationEvidence.testRunSummary || null,
     validationErrors: errors
@@ -125,6 +121,7 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
   if (errors.length > 0) {
     return {
       verified: false,
+      verificationLevel: "UNVERIFIED",
       engineeringReadiness: "UNVERIFIED",
       infrastructureReadiness: "UNVERIFIED",
       reason: errors.join(" "),
@@ -133,18 +130,65 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
     };
   }
 
-  const isRemoteCi = verificationEvidence.ciVerificationStatus === "REMOTE_CI_VERIFIED";
+  // Owner-provided claims cannot self-certify as independent verification
+  if (verificationEvidence.evidenceSource === "owner_provided") {
+    return {
+      verified: false,
+      verificationLevel: "OWNER_REPORTED",
+      engineeringReadiness: "OWNER_REPORTED_UNVERIFIED",
+      infrastructureReadiness: "OWNER_REPORTED_UNVERIFIED",
+      reason: "Evidence record is owner-reported and has not been independently verified by the runner or GitHub Actions.",
+      ownerProvidedEvidence,
+      independentlyVerifiedEvidence
+    };
+  }
+
+  // Independently verified remote CI requires full 40-hex commit SHA and verified remote CI proof
+  if (verificationEvidence.ciVerificationStatus === "REMOTE_CI_VERIFIED") {
+    const rci = verificationEvidence.remoteCiVerification;
+    const remoteValid =
+      rci &&
+      typeof rci === "object" &&
+      rci.independentlyFetched === true &&
+      rci.repository === EXPECTED_REPOSITORY &&
+      /^[0-9a-f]{40}$/i.test(verificationEvidence.commitSha) &&
+      rci.headSha === verificationEvidence.commitSha &&
+      typeof rci.runId === "string" &&
+      /^\d+$/.test(rci.runId) &&
+      rci.status === "completed" &&
+      rci.conclusion === "success" &&
+      rci.requiredJobsPassed === true;
+
+    if (!remoteValid) {
+      return {
+        verified: false,
+        verificationLevel: "SCHEMA_VALIDATED_RECORD",
+        engineeringReadiness: "UNVERIFIED",
+        infrastructureReadiness: "UNVERIFIED",
+        reason: "Remote CI claim lacks independent GitHub Actions verification (repo, 40-hex commit match, completed success, and mandatory jobs).",
+        ownerProvidedEvidence,
+        independentlyVerifiedEvidence
+      };
+    }
+
+    return {
+      verified: true,
+      verificationLevel: "INDEPENDENTLY_VERIFIED_REMOTE_CI",
+      engineeringReadiness: "READY_FOR_CONTROLLED_HUMAN_PILOT",
+      infrastructureReadiness: "EXPERIMENTAL_INTEGRITY_CI_VERIFIED",
+      reason: `Independently verified against GitHub Actions run ${rci.runId} for ${EXPECTED_REPOSITORY}@${rci.headSha.slice(0, 7)}.`,
+      ownerProvidedEvidence,
+      independentlyVerifiedEvidence
+    };
+  }
+
+  // Locally executed runner evidence
   return {
     verified: true,
-    engineeringReadiness: isRemoteCi
-      ? "READY_FOR_CONTROLLED_HUMAN_PILOT"
-      : "READY_FOR_CONTROLLED_HUMAN_PILOT_LOCAL_ONLY",
-    infrastructureReadiness: isRemoteCi
-      ? "EXPERIMENTAL_INTEGRITY_CI_VERIFIED"
-      : "EXPERIMENTAL_INTEGRITY_LOCALLY_VERIFIED",
-    reason: isRemoteCi
-      ? "Verified against remote GitHub Actions CI run."
-      : "Verified locally only; remote GitHub Actions verification is pending.",
+    verificationLevel: "LOCALLY_EXECUTED_TEST_EVIDENCE",
+    engineeringReadiness: "READY_FOR_CONTROLLED_HUMAN_PILOT_LOCAL_ONLY",
+    infrastructureReadiness: "EXPERIMENTAL_INTEGRITY_LOCALLY_VERIFIED",
+    reason: "Verified locally by runner; remote GitHub Actions verification is pending.",
     ownerProvidedEvidence,
     independentlyVerifiedEvidence
   };
@@ -152,9 +196,10 @@ function evaluateVerificationEvidence(verificationEvidence, protocol) {
 
 export function generatePilotEvaluationReport({
   protocolId = "sade-track-a-human-usability",
-  protocolVersion = "1.0.0",
+  protocolVersion = ACTIVE_PROTOCOL_VERSIONS[protocolId] || "1.0.0",
   records = [],
   safetyEvents = [],
+  primarySessionByParticipant = null,
   verificationEvidence = null,
   developerEvidenceStatus = "NOT_CONDUCTED",
   comparativeEvidenceStatus = "NOT_ESTABLISHED",
@@ -177,7 +222,10 @@ export function generatePilotEvaluationReport({
     throw new Error(`Protocol not found in registry: ${protocolId}@${protocolVersion}`);
   }
 
-  const analysis = analyzePilotEvaluationDataset(records, protocol, { safetyEvents });
+  const analysis = analyzePilotEvaluationDataset(records, protocol, {
+    safetyEvents,
+    primarySessionByParticipant
+  });
   if (!analysis.valid) {
     throw new Error(`Invalid evaluation dataset: ${analysis.errors.join("; ")}`);
   }
@@ -186,10 +234,14 @@ export function generatePilotEvaluationReport({
 
   const humanCount = analysis.human.participantCount;
   const syntheticCount = analysis.syntheticOrSimulated.participantCount;
+  const anyHumanSafetyIncident =
+    analysis.human.privacyIncidentCount > 0 ||
+    analysis.human.dataLossEventCount > 0 ||
+    analysis.human.unhandledAppErrorCount > 0 ||
+    analysis.human.proofReplayMismatchCount > 0;
 
-  // Human pilot verdict depends STRICTLY on human_participant records (never synthetic/simulated!)
   let humanPilotVerdict = "NOT_CONDUCTED";
-  if (humanCount > 0 || analysis.human.privacyIncidentCount > 0 || analysis.human.dataLossEventCount > 0 || analysis.human.unhandledAppErrorCount > 0) {
+  if (humanCount > 0 || anyHumanSafetyIncident) {
     const gate = analysis.human.acceptanceGates.overallPilotGate;
     if (gate === "EXPLORATORY_PILOT_GATES_MET") humanPilotVerdict = "EXPLORATORY_PILOT_PASSED";
     else if (gate === "FAIL") humanPilotVerdict = "PILOT_GATES_FAILED";
@@ -205,8 +257,8 @@ export function generatePilotEvaluationReport({
     PUBLIC_DISTRIBUTION_READINESS: publicDistributionStatus
   };
 
-  const report = {
-    reportSchemaVersion: "1.1.0",
+  return {
+    reportSchemaVersion: "1.2.0",
     protocol: {
       protocolId: protocol.protocolId,
       version: protocol.version,
@@ -222,6 +274,7 @@ export function generatePilotEvaluationReport({
     },
     verificationBasis: {
       verified: verification.verified,
+      verificationLevel: verification.verificationLevel,
       reason: verification.reason,
       ownerProvidedEvidence: verification.ownerProvidedEvidence,
       independentlyVerifiedEvidence: verification.independentlyVerifiedEvidence
@@ -250,8 +303,6 @@ export function generatePilotEvaluationReport({
       "Live comparative performance of SADE+LLM vs LLM-only under identical prompt budgets (pending Track C live execution)."
     ]
   };
-
-  return report;
 }
 
 export function renderPilotReportMarkdown(report) {
@@ -266,7 +317,7 @@ export function renderPilotReportMarkdown(report) {
     `- **Protocol:** \`${report.protocol.protocolId}@${report.protocol.version}\` (\`${report.protocol.status}\`)`,
     `- **Protocol Fingerprint (SHA-256):** \`${report.protocol.fingerprint}\``,
     `- **Baseline:** Commit \`${report.softwareBaseline.baselineCommit}\` · SDK \`${report.softwareBaseline.sdkVersion}\` · SocraTest \`${report.softwareBaseline.socraTestAppVersion}\``,
-    `- **Verification Basis:** ${report.verificationBasis.reason}`,
+    `- **Verification Basis (\`${report.verificationBasis.verificationLevel}\`):** ${report.verificationBasis.reason}`,
     ``,
     `## Verdicts (Strictly Separated)`,
     ``,
@@ -283,7 +334,7 @@ export function renderPilotReportMarkdown(report) {
     `- **Repeated Sessions Isolated:** ${h.repeatedSessionSummary.repeatedSessionCount} (${h.repeatedSessionSummary.repeatedRecordCount} records)`,
     `- **Critical Tasks Unassisted (Participant-Level):** ${fmtRate(h.criticalTasksParticipantCompletion)} [Gate: \`${h.acceptanceGates.criticalTaskCompletionGate80Pct}\`]`,
     `- **Conditional Entailment Understood (Participant-Level):** ${fmtRate(h.conditionalEntailmentParticipantComprehension)} [Gate: \`${h.acceptanceGates.conditionalEntailmentGate100Pct}\`]`,
-    `- **Privacy / Data-Loss / Unhandled Errors:** ${h.privacyIncidentCount} / ${h.dataLossEventCount} / ${h.unhandledAppErrorCount} [Gates: \`${h.acceptanceGates.zeroPrivacyIncidentsGate}\` / \`${h.acceptanceGates.zeroDataLossGate}\` / \`${h.acceptanceGates.zeroUnhandledErrorsGate}\`]`,
+    `- **Privacy / Data-Loss / Unhandled Errors / Proof-Replay Mismatch:** ${h.privacyIncidentCount} / ${h.dataLossEventCount} / ${h.unhandledAppErrorCount} / ${h.proofReplayMismatchCount}`,
     `- **Overall Human Pilot Gate:** \`${h.acceptanceGates.overallPilotGate}\``
   ];
 
@@ -297,7 +348,7 @@ export function renderPilotReportMarkdown(report) {
       `- **Synthetic Participants:** ${s.participantCount}`,
       `- **Critical Tasks Unassisted (Synthetic Participant-Level):** ${fmtRate(s.criticalTasksParticipantCompletion)}`,
       `- **Conditional Entailment Understood (Synthetic Participant-Level):** ${fmtRate(s.conditionalEntailmentParticipantComprehension)}`,
-      `- **Privacy / Data-Loss / Unhandled Errors:** ${s.privacyIncidentCount} / ${s.dataLossEventCount} / ${s.unhandledAppErrorCount}`,
+      `- **Privacy / Data-Loss / Unhandled Errors / Proof-Replay Mismatch:** ${s.privacyIncidentCount} / ${s.dataLossEventCount} / ${s.unhandledAppErrorCount} / ${s.proofReplayMismatchCount}`,
       `- **Synthetic Gate Check:** \`${s.acceptanceGates.overallPilotGate}\``
     );
   }
@@ -314,11 +365,15 @@ export function renderPilotReportMarkdown(report) {
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const args = process.argv.slice(2);
   let recordsPath = null;
+  let safetyEventsPath = null;
   let format = "markdown";
-  let protocolVersion = "1.0.0";
+  let protocolVersion = null;
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--records" && args[i + 1]) {
       recordsPath = args[i + 1];
+      i += 1;
+    } else if (args[i] === "--safety-events" && args[i + 1]) {
+      safetyEventsPath = args[i + 1];
       i += 1;
     } else if (args[i] === "--format" && args[i + 1]) {
       format = args[i + 1];
@@ -328,8 +383,42 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
       i += 1;
     }
   }
-  const records = recordsPath ? JSON.parse(fs.readFileSync(path.resolve(recordsPath), "utf8")) : [];
-  const report = generatePilotEvaluationReport({ protocolVersion, records });
+
+  let records = [];
+  let safetyEvents = [];
+  let primarySessionByParticipant = null;
+
+  if (recordsPath) {
+    const raw = JSON.parse(fs.readFileSync(path.resolve(recordsPath), "utf8"));
+    if (Array.isArray(raw)) {
+      records = raw;
+    } else if (raw && typeof raw === "object") {
+      records = Array.isArray(raw.records) ? raw.records : [];
+      if (Array.isArray(raw.safetyEvents)) {
+        safetyEvents.push(...raw.safetyEvents);
+      }
+      if (raw.primarySessionByParticipant && typeof raw.primarySessionByParticipant === "object") {
+        primarySessionByParticipant = raw.primarySessionByParticipant;
+      }
+      if (!protocolVersion && raw.protocol?.version) {
+        protocolVersion = raw.protocol.version;
+      }
+    }
+  }
+
+  if (safetyEventsPath) {
+    const extraSafety = JSON.parse(fs.readFileSync(path.resolve(safetyEventsPath), "utf8"));
+    if (Array.isArray(extraSafety)) {
+      safetyEvents.push(...extraSafety);
+    }
+  }
+
+  const report = generatePilotEvaluationReport({
+    protocolVersion: protocolVersion || ACTIVE_PROTOCOL_VERSIONS["sade-track-a-human-usability"],
+    records,
+    safetyEvents,
+    primarySessionByParticipant
+  });
   if (format === "json") {
     console.log(JSON.stringify(report, null, 2));
   } else {

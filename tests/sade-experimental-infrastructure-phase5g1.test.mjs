@@ -303,7 +303,7 @@ test("P5G1-DATA-06: Dataset validator rejects conflicting duplicates, excludes n
 
 test("P5G1-EVIDENCE-01: Synthetic verification fixture NEVER enters human metrics or promotes HUMAN_PILOT_EVIDENCE", () => {
   const fixture = JSON.parse(fs.readFileSync(SYNTHETIC_FIXTURE_PATH, "utf8"));
-  const report = generatePilotEvaluationReport({ records: fixture });
+  const report = generatePilotEvaluationReport({ protocolVersion: "1.0.0", records: fixture });
   assert.equal(report.evidenceSummary.humanParticipantCount, 0);
   assert.equal(report.evidenceSummary.syntheticOrSimulatedParticipantCount, 3);
   assert.equal(report.verdicts.HUMAN_PILOT_EVIDENCE, "NOT_CONDUCTED");
@@ -359,7 +359,7 @@ test("P5G1-EVIDENCE-04: Mixed dataset isolates human and synthetic cohorts witho
     })
   );
 
-  const report = generatePilotEvaluationReport({ records: [...syntheticFixture, ...oneCompleteHuman] });
+  const report = generatePilotEvaluationReport({ protocolVersion: "1.0.0", records: [...syntheticFixture, ...oneCompleteHuman] });
   assert.equal(report.evidenceSummary.humanParticipantCount, 1);
   assert.equal(report.evidenceSummary.syntheticOrSimulatedParticipantCount, 3);
   assert.equal(report.verdicts.HUMAN_PILOT_EVIDENCE, "IN_PROGRESS_INSUFFICIENT_SAMPLE");
@@ -423,8 +423,8 @@ test("P5G1-STATS-03: Acceptance gates fail immediately on conditional entailment
 
 test("P5G1-REPORT-01: JSON and Markdown report output is deterministic and complete", () => {
   const fixture = JSON.parse(fs.readFileSync(SYNTHETIC_FIXTURE_PATH, "utf8"));
-  const r1 = generatePilotEvaluationReport({ records: fixture });
-  const r2 = generatePilotEvaluationReport({ records: fixture });
+  const r1 = generatePilotEvaluationReport({ protocolVersion: "1.0.0", records: fixture });
+  const r2 = generatePilotEvaluationReport({ protocolVersion: "1.0.0", records: fixture });
   assert.deepEqual(r1, r2);
 
   const md1 = renderPilotReportMarkdown(r1);
@@ -443,7 +443,7 @@ test("P5G1-REPORT-02: CLI pilot-report-generator runs cleanly for empty and synt
 
   const synthOut = execFileSync(
     process.execPath,
-    [script, "--records", SYNTHETIC_FIXTURE_PATH, "--format", "json"],
+    [script, "--protocol-version", "1.0.0", "--records", SYNTHETIC_FIXTURE_PATH, "--format", "json"],
     { encoding: "utf8" }
   );
   const synthJson = JSON.parse(synthOut);

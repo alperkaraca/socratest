@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SADE Araştırma Konsolu — SADE Research Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-brand">
+      <h1>SADE Araştırma Konsolu</h1>
+      <p class="topbar-sub">SocraTest / SADE · Proje Sahibi: Alper Karaca · Yalnızca Yerel (127.0.0.1)</p>
+    </div>
+    <div class="topbar-meta" aria-live="polite">
+      <span class="badge badge-protocol" id="badge-protocol">Protokol yükleniyor…</span>
+      <span class="badge badge-state" id="badge-session-state">AWAITING_CONSENT</span>
+      <span class="badge badge-provenance" id="badge-provenance">human_participant</span>
+    </div>
+    <nav class="mode-switch" aria-label="Konsol Modu">
+      <button type="button" id="btn-mode-participant" class="btn btn-mode active" aria-pressed="true">
+        Katılımcı Modu
+      </button>
+      <button type="button" id="btn-mode-observer" class="btn btn-mode" aria-pressed="false">
+        Gözlemci / Araştırmacı Modu
+      </button>
+    </nav>
+  </header>
+
+  <main class="main-shell">
+    <div id="global-alert" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- =================================================================== -->
+    <!-- PARTICIPANT MODE                                                    -->
+    <!-- =================================================================== -->
+    <section id="participant-view" class="view-section" aria-label="Katılımcı Arayüzü">
+      <!-- Voluntary Consent Screen -->
+      <div id="consent-panel" class="card consent-card">
+        <h2>Gönüllü Katılım Bilgilendirme ve Onay Formu</h2>
+        <p class="lead">
+          SADE İddia Atölyesi kontrollü kullanılabilirlik pilot çalışmasına hoş geldiniz.
+          Başlamadan önce aşağıdaki 7 temel ilkeyi lütfen okuyunuz:
+        </p>
+        <ol class="consent-list">
+          <li><strong>Gönüllülük ve Çekilme Hakkı:</strong> Katılım tamamen gönüllüdür. Çalışmayı dilediğiniz anda, hiçbir gerekçe göstermeden sonlandırabilirsiniz.</li>
+          <li><strong>Yalnızca Yerel Çalışma:</strong> Uygulama yalnızca bu bilgisayarda (<code>127.0.0.1</code>) çalışır; dış sunuculara, buluta veya üçüncü taraflara hiçbir veri gönderilmez.</li>
+          <li><strong>Kişisel Veri Toplanmaz:</strong> Ad, soyad, e-posta, telefon, adres veya IP bilgisi alınmaz. Oturumunuz rastgele üretilen takma kod ile kaydedilir.</li>
+          <li><strong>Varsayılan Kayıt Yoktur:</strong> Ses, ekran veya kamera kaydı varsayılan olarak alınmaz.</li>
+          <li><strong>Koşullu Çıkarım İlkesi:</strong> Araç, mutlak dünya gerçekliği iddiası taşımaz; yalnızca açıkça onayladığınız öncüllerden mantıksal olarak neyin türediğini gösterir.</li>
+          <li><strong>Veri Kontrolü ve Silme:</strong> Oluşturulan kayıtlar yalnızca yerel bilgisayarda tutulur; istediğiniz zaman dışa aktarılabilir veya tek tıkla silinebilir.</li>
+          <li><strong>İsteğe Bağlı Serbest Metin:</strong> Serbest metin geri bildirimi varsayılan olarak kapalıdır; yalnızca aşağıda ayrıca onaylarsanız açılır.</li>
+        </ol>
+
+        <div class="participant-code-box">
+          <div>
+            <span class="label-muted">Atanan Takma Katılımcı Kodu:</span>
+            <strong id="consent-participant-code" class="mono">P01-XXXX</strong>
+          </div>
+          <button type="button" id="btn-regen-code" class="btn btn-secondary btn-sm">Yeni Rastgele Kod Üret</button>
+        </div>
+
+        <div class="consent-checks">
+          <label class="checkbox-row" for="consent-explicit">
+            <input type="checkbox" id="consent-explicit" />
+            <span>Yukarıdaki bilgilendirmeyi okudum, anladım ve bu yerel kullanılabilirlik çalışmasına gönüllü olarak katılmayı onaylıyorum. <em>(Zorunlu)</em></span>
+          </label>
+          <label class="checkbox-row" for="consent-freetext">
+            <input type="checkbox" id="consent-freetext" />
+            <span>İsteğe bağlı yapılandırılmış serbest metin geri bildirimi paylaşımına izin veriyorum (kişisel kimlik bilgisi yazmayacağım). <em>(İsteğe bağlı)</em></span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="btn-grant-consent" class="btn btn-primary" disabled>
+            Onayla ve Deney Oturumunu Başlat
+          </button>
+          <button type="button" id="btn-decline-consent" class="btn btn-danger-outline">
+            Katılmak İstemiyorum
+          </button>
+        </div>
+      </div>
+
+      <!-- Terminal State Banner (Declined / Withdrawn / Safety Stopped / Completed) -->
+      <div id="terminal-banner" class="card terminal-card hidden" role="alert">
+        <h2 id="terminal-title">Oturum Sonlandırıldı</h2>
+        <p id="terminal-message"></p>
+        <p class="muted-note">
+          Bu oturum için ek veri toplanmaz. Yeni bir oturum yalnızca Gözlemci / Araştırmacı Modundan başlatılabilir.
+        </p>
+      </div>
+
+      <!-- Active Participant Workspace -->
+      <div id="participant-workspace" class="participant-grid hidden">
+        <aside class="card task-sidebar" aria-label="Standart Deney Görevleri">
+          <div class="task-header">
+            <div>
+              <span class="label-muted">Katılımcı: <strong id="active-participant-code" class="mono"></strong></span>
+              <span class="label-muted"> · Oturum: <strong id="active-session-id" class="mono"></strong></span>
+            </div>
+            <button type="button" id="btn-withdraw-participant" class="btn btn-danger-outline btn-sm">
+              Çalışmadan Çekil
+            </button>
+          </div>
+
+          <div class="progress-bar-wrap" aria-label="Görev İlerlemesi">
+            <div id="participant-progress-text" class="progress-text">0 / 6 görev kaydedildi</div>
+            <div class="progress-track">
+              <div id="participant-progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <ol id="participant-task-steps" class="task-steps"></ol>
+
+          <div id="active-task-card" class="active-task-box">
+            <div class="task-pill-row">
+              <span id="active-task-id-badge" class="badge badge-task">Görev Seçilmedi</span>
+              <span id="active-task-timer" class="mono timer-badge">00:00</span>
+            </div>
+            <h3 id="active-task-title">Başlamak için aşağıdaki görevi başlatın</h3>
+            <p id="active-task-prompt" class="task-prompt"></p>
+            <div class="action-row">
+              <button type="button" id="btn-participant-start-task" class="btn btn-primary btn-sm">
+                Sıradaki Görevi Başlat
+              </button>
+              <button type="button" id="btn-participant-ready-review" class="btn btn-secondary btn-sm" disabled>
+                Görevi Bitirdim (Gözlemciye Bildir)
+              </button>
+            </div>
+            <p id="participant-review-note" class="muted-note hidden">
+              Gözlemci değerlendirmesi bekleniyor. Lütfen Gözlemci Modunda kaydı tamamlayın veya bir sonraki göreve geçin.
+            </p>
+          </div>
+        </aside>
+
+        <section class="card workbench-pane" aria-label="SADE İddia Atölyesi">
+          <div class="workbench-header">
+            <h2>SADE İddia Atölyesi (İzole Yerel Çalışma Alanı)</h2>
+            <span class="muted-note">Çalışma alanı anlık görüntüleri bilimsel deney verilerinden izoledir.</span>
+          </div>
+          <iframe
+            id="workbench-iframe"
+            class="workbench-frame"
+            src="./workbench/index.html"
+            title="SADE İddia Atölyesi"
+          ></iframe>
+        </section>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- OBSERVER / RESEARCHER MODE                                          -->
+    <!-- =================================================================== -->
+    <section id="observer-view" class="view-section hidden" aria-label="Gözlemci ve Araştırmacı Arayüzü">
+      <div class="notice-banner">
+        <strong>Yerel Arayüz Koruması Bildirimi:</strong> Gözlemci modu geçişi, katılımcının değerlendirme ölçütlerini yanlışlıkla görmesini önlemek için tasarlanmış yerel bir arayüz ayrımıdır; kriptografik kimlik doğrulama değildir.
+      </div>
+
+      <div class="subtabs" role="tablist" aria-label="Araştırmacı Bölümleri">
+        <button type="button" class="subtab active" role="tab" aria-selected="true" data-subtab="obs-tab-session">
+          1. Oturum & Görev Kaydı
+        </button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-safety">
+          2. Güvenlik Olayları
+        </button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-data">
+          3. Yerel Veri & Silme
+        </button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-dashboard">
+          4. Bilimsel Raporlama
+        </button>
+      </div>
+
+      <!-- SUBTAB 1: SESSION & EVALUATION -->
+      <div id="obs-tab-session" class="subtab-panel" role="tabpanel">
+        <div class="observer-grid">
+          <div class="card">
+            <h3>Oturum Yaşam Döngüsü Kontrolü</h3>
+            <div class="meta-grid">
+              <div><span class="label-muted">Katılımcı Kodu:</span> <strong id="obs-participant-code" class="mono">-</strong></div>
+              <div><span class="label-muted">Oturum ID:</span> <strong id="obs-session-id" class="mono">-</strong></div>
+              <div><span class="label-muted">Oturum Türü:</span> <strong id="obs-session-role">-</strong></div>
+              <div><span class="label-muted">Durum:</span> <strong id="obs-session-state" class="mono">-</strong></div>
+            </div>
+
+            <div class="form-group">
+              <label for="obs-provenance-select">Kanıt Kaynağı Etiketi (Provenance)</label>
+              <select id="obs-provenance-select">
+                <option value="human_participant">human_participant (Gerçek Gönüllü İnsan Katılımcı)</option>
+                <option value="simulated_run">simulated_run (Geliştirici / Prova / E2E Simülasyonu)</option>
+              </select>
+              <small class="muted-note">Geliştirici provaları ve testler mutlaka <code>simulated_run</code> olarak etiketlenmelidir; gerçek insan analizinden izole edilir.</small>
+            </div>
+
+            <div class="action-row wrap">
+              <button type="button" id="btn-obs-new-participant" class="btn btn-secondary btn-sm">Yeni Katılımcı Oturumu</button>
+              <button type="button" id="btn-obs-repeat-session" class="btn btn-secondary btn-sm">Aynı Katılımcı İçin Tekrar Oturumu</button>
+              <button type="button" id="btn-obs-pause-task" class="btn btn-secondary btn-sm">Görevi Duraklat</button>
+              <button type="button" id="btn-obs-resume-task" class="btn btn-secondary btn-sm">Devam Et</button>
+              <button type="button" id="btn-obs-complete-session" class="btn btn-primary btn-sm">Oturumu Tamamla</button>
+              <button type="button" id="btn-obs-withdraw" class="btn btn-danger-outline btn-sm">Katılımcıyı Çek (Withdraw)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Yapılandırılmış Görev Değerlendirme Formu</h3>
+            <form id="obs-eval-form" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="eval-task-id">Görev</label>
+                  <select id="eval-task-id" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="eval-task-status">Görev Sonucu (Varsayılan: Değerlendirilmedi)</label>
+                  <select id="eval-task-status" required>
+                    <option value="">— Seçiniz (Değerlendirilmedi) —</option>
+                    <option value="completed">completed (Yardımsız Tamamlandı)</option>
+                    <option value="completed_with_assistance">completed_with_assistance (Yardımla Tamamlandı)</option>
+                    <option value="failed">failed (Başarısız)</option>
+                    <option value="skipped">skipped (Atlandı)</option>
+                    <option value="aborted_by_participant">aborted_by_participant (Katılımcı Yarıda Bıraktı)</option>
+                    <option value="missing">missing (Eksik Veri)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="eval-assistance">Yardım Düzeyi</label>
+                  <select id="eval-assistance" required>
+                    <option value="">— Seçiniz —</option>
+                    <option value="L0_none">L0_none (Yardımsız)</option>
+                    <option value="L1_clarification_only">L1_clarification_only (Yalnızca Açıklama)</option>
+                    <option value="L2_navigation_hint">L2_navigation_hint (Gezinme İpucu)</option>
+                    <option value="L3_observer_intervention">L3_observer_intervention (Gözlemci Müdahalesi)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="eval-error-cat">Hata Kategorisi</label>
+                  <select id="eval-error-cat" required>
+                    <option value="">— Seçiniz —</option>
+                    <option value="none">none (Hata Yok)</option>
+                    <option value="ui_navigation_confusion">ui_navigation_confusion</option>
+                    <option value="terminology_misunderstanding">terminology_misunderstanding</option>
+                    <option value="consent_gate_confusion">consent_gate_confusion</option>
+                    <option value="modality_or_scope_mismatch">modality_or_scope_mismatch</option>
+                    <option value="snapshot_format_error">snapshot_format_error</option>
+                    <option value="unexpected_app_error">unexpected_app_error</option>
+                    <option value="data_loss_event">data_loss_event</option>
+                    <option value="privacy_incident">privacy_incident</option>
+                    <option value="proof_replay_mismatch">proof_replay_mismatch</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="eval-duration-ms">Süre (ms — boş bırakılırsa sayaç kullanılır)</label>
+                  <input type="number" id="eval-duration-ms" min="0" step="100" placeholder="Otomatik sayaç" />
+                </div>
+                <div class="form-group">
+                  <label for="eval-comprehension">Anlama Puanı (Yalnızca T3_PROOF_INSPECTOR)</label>
+                  <select id="eval-comprehension" disabled>
+                    <option value="">Değerlendirilmedi (null)</option>
+                    <option value="0">0 — Koşullu çıkarım yanlış anlaşıldı (false)</option>
+                    <option value="1">1 — Kısmi anlama (false)</option>
+                    <option value="2">2 — Tam anlama: koşullu çıkarım doğru (true)</option>
+                  </select>
+                  <small id="eval-entailment-preview" class="muted-note">Türetilen conditionalEntailmentUnderstood: null</small>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="eval-feedback">Yapılandırılmış Serbest Metin Notu (Yalnızca Katılımcı Onayladıysa)</label>
+                <textarea id="eval-feedback" rows="2" maxlength="280" disabled placeholder="Katılımcı serbest metin onayı vermediği için kilitlidir."></textarea>
+                <small class="muted-note">Kişisel kimlik bilgisi (ad, e-posta, telefon, adres, IP) kesinlikle yazmayın.</small>
+              </div>
+
+              <button type="submit" id="btn-save-task-record" class="btn btn-primary">
+                Görev Kaydını Şema Doğrulamasıyla Kaydet
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Aktif Oturumda Kaydedilen Görevler</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="obs-records-table">
+              <thead>
+                <tr>
+                  <th>Görev</th>
+                  <th>Durum</th>
+                  <th>Yardım</th>
+                  <th>Yardımsız</th>
+                  <th>Hata</th>
+                  <th>Anlama / Entailment</th>
+                  <th>Süre (ms)</th>
+                  <th>Provenance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: SAFETY EVENT CONSOLE -->
+      <div id="obs-tab-safety" class="subtab-panel hidden" role="tabpanel">
+        <div class="card">
+          <h3>Güvenlik Olayı ve Pilot Durdurma Konsolu</h3>
+          <p class="muted-note">
+            Onaylanmış gizlilik olayı, veri kaybı, beklenmedik uygulama hatası veya kanıt yeniden oynatma uyuşmazlığı
+            (<code>proof_replay_mismatch</code>) kaydedildiğinde aktif oturum derhal <strong>SAFETY_STOPPED</strong> durumuna geçirilir.
+          </p>
+          <form id="safety-event-form" class="form-row">
+            <div class="form-group">
+              <label for="safety-event-type">Olay Türü</label>
+              <select id="safety-event-type" required>
+                <option value="privacy_incident">privacy_incident (Gizlilik İhlali / Dış İletişim)</option>
+                <option value="data_loss_event">data_loss_event (Veri Kaybı)</option>
+                <option value="unexpected_app_error">unexpected_app_error (Beklenmedik Uygulama Hatası)</option>
+                <option value="proof_replay_mismatch">proof_replay_mismatch (Kanıt Tekrar Oynatma Uyuşmazlığı)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="safety-severity">Önem Derecesi</label>
+              <select id="safety-severity" required>
+                <option value="critical">critical</option>
+                <option value="high">high</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="safety-task-id">İlgili Görev (İsteğe Bağlı)</label>
+              <select id="safety-task-id">
+                <option value="">Oturum Geneli</option>
+              </select>
+            </div>
+            <div class="form-group align-end">
+              <button type="submit" id="btn-trigger-safety-stop" class="btn btn-danger">
+                Güvenlik Olayını Kaydet ve Durdur
+              </button>
+            </div>
+          </form>
+
+          <h4>Kaydedilmiş Güvenlik Olayları</h4>
+          <div class="table-wrap">
+            <table class="data-table" id="safety-events-table">
+              <thead>
+                <tr>
+                  <th>Katılımcı</th>
+                  <th>Oturum</th>
+                  <th>Olay Türü</th>
+                  <th>Önem</th>
+                  <th>Görev</th>
+                  <th>Provenance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: LOCAL DATA MANAGEMENT -->
+      <div id="obs-tab-data" class="subtab-panel hidden" role="tabpanel">
+        <div class="observer-grid">
+          <div class="card">
+            <h3>Yerel Dışa Aktarım ve İçe Aktarım</h3>
+            <p class="muted-note">
+              Veriler yalnızca yerel JSON paketi olarak dışa aktarılır. İçe aktarılan paketler aktif protokol parmak izi ve katı şema doğrulamasından geçer.
+            </p>
+            <div class="action-row wrap">
+              <button type="button" id="btn-export-bundle" class="btn btn-primary btn-sm">JSON Paketini Dışa Aktar</button>
+              <button type="button" id="btn-load-synthetic-demo" class="btn btn-secondary btn-sm">İzole Sentetik Doğrulama Verisi Yükle</button>
+            </div>
+            <div class="form-group" style="margin-top: 12px;">
+              <label for="bundle-json-box">Doğrulanmış JSON Paketi (Önizleme / İçe Aktarım)</label>
+              <textarea id="bundle-json-box" rows="8" class="mono" placeholder="Dışa aktarılan JSON burada görünür veya içe aktarmak için yapıştırabilirsiniz."></textarea>
+            </div>
+            <button type="button" id="btn-import-bundle" class="btn btn-secondary btn-sm">JSON Paketini Doğrulayarak İçe Aktar</button>
+          </div>
+
+          <div class="card">
+            <h3>Katılımcı Silme ve Tam Sıfırlama</h3>
+            <div class="form-group">
+              <label for="delete-participant-select">Silinecek Katılımcı Kodu</label>
+              <select id="delete-participant-select">
+                <option value="">— Kayıtlı katılımcı yok —</option>
+              </select>
+            </div>
+            <div class="action-row wrap">
+              <button type="button" id="btn-delete-participant" class="btn btn-danger-outline btn-sm">Seçili Katılımcıyı Sil</button>
+              <button type="button" id="btn-reset-all" class="btn btn-danger btn-sm">Tüm Yerel Verileri Sıfırla</button>
+            </div>
+            <p class="muted-note" style="margin-top: 12px;">
+              Güvenlik olayları denetim izi açısından varsayılan olarak korunur; tam sıfırlama tüm yerel kayıtları ve güvenlik günlüklerini temizler.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 4: SCIENTIFIC DASHBOARD -->
+      <div id="obs-tab-dashboard" class="subtab-panel hidden" role="tabpanel">
+        <div class="card">
+          <div class="dashboard-header">
+            <h3>Bilimsel Raporlama ve Doğrulama Panosu</h3>
+            <button type="button" id="btn-refresh-dashboard" class="btn btn-secondary btn-sm">Raporu Yenile</button>
+          </div>
+          <p class="muted-note">
+            Tüm metrikler doğrudan <code>evaluation/protocols/pilot-analytics.mjs</code> ve <code>human-pilot-schema.mjs</code> motorundan hesaplanır; istatistiksel genelleme iddiası yapılmaz.
+          </p>
+          <div id="dashboard-cards" class="kpi-grid"></div>
+          <div id="dashboard-gates" class="gates-box"></div>
+          <pre id="dashboard-json-summary" class="code-box mono"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Observer Mode Confirmation Modal -->
+  <div id="observer-gate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-gate-title">
+    <div class="modal-card">
+      <h2 id="modal-gate-title">Gözlemci / Araştırmacı Moduna Geçiş</h2>
+      <p>
+        Gözlemci modu değerlendirme rubriklerini, oturum kontrollerini ve bilimsel raporlama araçlarını açar.
+        Bu ekran katılımcı görüş alanından ayrı tutulmalıdır.
+      </p>
+      <p class="muted-note">
+        Not: Bu onay penceresi yalnızca yerel arayüz korumasıdır; kriptografik kimlik doğrulama sağlamaz.
+      </p>
+      <div class="action-row">
+        <button type="button" id="btn-confirm-observer-gate" class="btn btn-primary">Araştırmacı Olarak Devam Et</button>
+        <button type="button" id="btn-cancel-observer-gate" class="btn btn-secondary">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,19 +1,8 @@
 /**
- * SADE Pilot Evaluation Analytics Engine (Phase 5G.1 / 5G.1.5)
+ * SADE Pilot Evaluation Analytics Engine (Phase 5G.1 / 5G.1.5 / 5G.2)
  *
  * Reuses existing Wilson CI and descriptive statistics from
  * `evaluation/scientific/statistical-analysis.mjs` and `metric-registry.mjs`.
- *
- * Strict experimental integrity invariants:
- * - Never mixes `human_participant` with `simulated_run` or `developer_authored_synthetic_fixture`
- * - Never treats multiple tasks from the same participant as independent observations
- * - Deterministic, input-order-independent primary session selection (earliest sessionId);
- *   repeated sessions are isolated and never overwrite primary results or inflate sample size
- * - Per-endpoint minimum evaluable sample check prevents missing-evidence false positives
- * - Skipped/missing critical tasks are treated conservatively and never inflate completion rates
- * - Zero privacy incidents, zero data loss, and zero unhandled app errors are ALL mandatory
- *   independent acceptance gates scanned across ALL sessions (primary + repeated) and safetyEvents
- * - Zero denominators always yield `null` (`NOT_EVALUATED`), never `0` or `NaN`
  */
 import { wilsonInterval, descriptiveStats } from "../scientific/statistical-analysis.mjs";
 import { safeRate } from "../scientific/metric-registry.mjs";
@@ -29,7 +18,7 @@ function deterministicSortRecords(records) {
   });
 }
 
-function aggregateSubset(records, protocol, safetyEvents = []) {
+function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByParticipant = null) {
   const sortedRecords = deterministicSortRecords(records);
   const criticalTaskIds = new Set(
     (protocol?.tasks || []).filter((t) => t.critical).map((t) => t.taskId)
@@ -67,7 +56,9 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
         participantsWithRepeatedSessions: 0,
         repeatedSessionCount: 0,
         repeatedRecordCount: 0,
-        policy: "earliest_deterministic_session_id_primary_only"
+        policy: primarySessionByParticipant
+          ? "explicit_primary_session_lock"
+          : "earliest_deterministic_session_id_primary_only"
       },
       criticalTasksParticipantCompletion: {
         numerator: 0,
@@ -88,6 +79,7 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
       dataLossEventCount: 0,
       unhandledAppErrorCount: 0,
       privacyIncidentCount: 0,
+      proofReplayMismatchCount: 0,
       assistanceSummary: {},
       errorSummary: {},
       taskLevelSummary: {},
@@ -99,6 +91,7 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
         zeroPrivacyIncidentsGate: "NOT_EVALUATED",
         zeroDataLossGate: "NOT_EVALUATED",
         zeroUnhandledErrorsGate: "NOT_EVALUATED",
+        zeroProofReplayMismatchGate: "NOT_EVALUATED",
         sufficientSampleForExploratoryPilot: false,
         sufficientEvaluableSampleAllPrimaryEndpoints: false,
         overallPilotGate: "NOT_CONDUCTED"
@@ -110,18 +103,20 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
   let dataLossEventCount = 0;
   let unhandledAppErrorCount = 0;
   let privacyIncidentCount = 0;
+  let proofReplayMismatchCount = 0;
   for (const r of sortedRecords) {
     if (r.errorCategory === "data_loss_event") dataLossEventCount += 1;
     if (r.errorCategory === "unexpected_app_error") unhandledAppErrorCount += 1;
     if (r.errorCategory === "privacy_incident") privacyIncidentCount += 1;
+    if (r.errorCategory === "proof_replay_mismatch") proofReplayMismatchCount += 1;
   }
   for (const ev of safetyEvents) {
     if (ev.eventType === "data_loss_event") dataLossEventCount += 1;
     if (ev.eventType === "unexpected_app_error") unhandledAppErrorCount += 1;
     if (ev.eventType === "privacy_incident") privacyIncidentCount += 1;
+    if (ev.eventType === "proof_replay_mismatch") proofReplayMismatchCount += 1;
   }
 
-  // Participant-level primary aggregation (proper unit of independence)
   let observedParticipants = 0;
   let completedParticipants = 0;
   let withdrawnParticipants = 0;
@@ -142,9 +137,14 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
   const participantSummaries = [];
 
   for (const [participantCode, pRecs] of Array.from(byParticipant.entries()).sort(([a], [b]) => a.localeCompare(b))) {
-    // Deterministic primary session policy: earliest lexicographic sessionId (never best-attempt!)
     const distinctSessionIds = Array.from(new Set(pRecs.map((r) => r.sessionId))).sort((a, b) => a.localeCompare(b));
-    const primarySessionId = distinctSessionIds[0];
+    const explicitPrimary =
+      primarySessionByParticipant &&
+      typeof primarySessionByParticipant[participantCode] === "string" &&
+      distinctSessionIds.includes(primarySessionByParticipant[participantCode])
+        ? primarySessionByParticipant[participantCode]
+        : null;
+    const primarySessionId = explicitPrimary || distinctSessionIds[0];
     const primaryRecs = pRecs.filter((r) => r.sessionId === primarySessionId);
     const repeatedRecs = pRecs.filter((r) => r.sessionId !== primarySessionId);
 
@@ -179,8 +179,6 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
       errorSummary[r.errorCategory] = (errorSummary[r.errorCategory] || 0) + 1;
       if (typeof r.durationMs === "number") allDurations.push(r.durationMs);
 
-      // Conservative critical-task handling: skipped critical tasks count in denominator as NOT passed
-      // so skipping a critical task can NEVER artificially inflate completion rate.
       if (criticalTaskIds.has(tid)) {
         criticalAttemptedOrSkipped += 1;
         if (r.taskStatus === "skipped") {
@@ -190,12 +188,11 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
         }
       }
 
-      // Comprehension evidence MUST come strictly from protocol-designated comprehension task(s)
-      // and never from skipped/missing/aborted records.
       if (
         comprehensionTaskIds.has(tid) &&
         !["skipped", "missing"].includes(r.taskStatus) &&
-        typeof r.conditionalEntailmentUnderstood === "boolean"
+        typeof r.conditionalEntailmentUnderstood === "boolean" &&
+        typeof r.comprehensionScore === "number"
       ) {
         entailmentValues.push(r.conditionalEntailmentUnderstood);
       }
@@ -213,9 +210,6 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
       criticalSkippedCount === 0 &&
       criticalUnassistedPass === criticalTaskIds.size;
 
-    // Only participants with at least one observed/skipped critical task are evaluable for critical tasks;
-    // participants who only did non-critical tasks (e.g. T4) or had all missing critical tasks are NOT counted
-    // as passing, AND they leave `participantsEvaluatedCritical` below `minSample`.
     const evaluableCritical = criticalAttemptedOrSkipped > 0;
     if (evaluableCritical) {
       participantsEvaluatedCritical += 1;
@@ -245,10 +239,8 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
     });
   }
 
-  // Task-level summary (descriptive only — tasks within a participant are clustered, not independent)
   const taskLevelSummary = {};
   for (const [tid, list] of taskBuckets.entries()) {
-    // For critical tasks, include skipped in denominator conservatively; for non-critical, exclude skipped
     const isCrit = criticalTaskIds.has(tid);
     const evaluated = list.filter((r) => r.taskStatus !== "missing" && (isCrit || r.taskStatus !== "skipped"));
     const unassisted = evaluated.filter((r) => r.taskStatus === "completed" && r.unassistedCompletion === true).length;
@@ -273,7 +265,6 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
   const sufficientEnt = participantsEvaluatedEntailment >= minSample;
   const sufficientAllPrimary = sufficientEnrolled && sufficientCrit && sufficientEnt;
 
-  // Distinguish NOT_EVALUATED vs FAIL vs INSUFFICIENT_EVIDENCE vs PASS
   const critGate =
     participantsEvaluatedCritical === 0
       ? "NOT_EVALUATED"
@@ -298,6 +289,8 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
     dataLossEventCount > 0 ? "FAIL" : participantCount === 0 ? "NOT_EVALUATED" : "PASS";
   const zeroUnhandledErrorsGate =
     unhandledAppErrorCount > 0 ? "FAIL" : participantCount === 0 ? "NOT_EVALUATED" : "PASS";
+  const zeroProofReplayMismatchGate =
+    proofReplayMismatchCount > 0 ? "FAIL" : participantCount === 0 ? "NOT_EVALUATED" : "PASS";
 
   let overallPilotGate = "INCOMPLETE_SAMPLE";
   if (
@@ -305,7 +298,8 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
     entGate === "FAIL" ||
     zeroPrivacyIncidentsGate === "FAIL" ||
     zeroDataLossGate === "FAIL" ||
-    zeroUnhandledErrorsGate === "FAIL"
+    zeroUnhandledErrorsGate === "FAIL" ||
+    zeroProofReplayMismatchGate === "FAIL"
   ) {
     overallPilotGate = "FAIL";
   } else if (
@@ -314,7 +308,8 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
     entGate === "PASS" &&
     zeroPrivacyIncidentsGate === "PASS" &&
     zeroDataLossGate === "PASS" &&
-    zeroUnhandledErrorsGate === "PASS"
+    zeroUnhandledErrorsGate === "PASS" &&
+    zeroProofReplayMismatchGate === "PASS"
   ) {
     overallPilotGate = "EXPLORATORY_PILOT_GATES_MET";
   }
@@ -335,7 +330,9 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
       participantsWithRepeatedSessions,
       repeatedSessionCount,
       repeatedRecordCount,
-      policy: "earliest_deterministic_session_id_primary_only"
+      policy: primarySessionByParticipant
+        ? "explicit_primary_session_lock"
+        : "earliest_deterministic_session_id_primary_only"
     },
     criticalTasksParticipantCompletion: {
       numerator: participantsPassingAllCritical,
@@ -356,6 +353,7 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
     dataLossEventCount,
     unhandledAppErrorCount,
     privacyIncidentCount,
+    proofReplayMismatchCount,
     assistanceSummary,
     errorSummary,
     taskLevelSummary,
@@ -367,6 +365,7 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
       zeroPrivacyIncidentsGate,
       zeroDataLossGate,
       zeroUnhandledErrorsGate,
+      zeroProofReplayMismatchGate,
       sufficientSampleForExploratoryPilot: sufficientEnrolled,
       sufficientEvaluableSampleAllPrimaryEndpoints: sufficientAllPrimary,
       overallPilotGate
@@ -380,7 +379,11 @@ function aggregateSubset(records, protocol, safetyEvents = []) {
  * Validates and analyzes a dataset while strictly separating human_participant
  * evidence from simulated_run and developer_authored_synthetic_fixture records.
  */
-export function analyzePilotEvaluationDataset(records, protocol, { safetyEvents = [] } = {}) {
+export function analyzePilotEvaluationDataset(
+  records,
+  protocol,
+  { safetyEvents = [], primarySessionByParticipant = null } = {}
+) {
   const validation = validateEvaluationDataset(records, protocol, { safetyEvents });
   if (!validation.valid) {
     return {
@@ -401,7 +404,7 @@ export function analyzePilotEvaluationDataset(records, protocol, { safetyEvents 
     valid: true,
     errors: [],
     excludedWithoutConsentCount: validation.excludedWithoutConsent.length,
-    human: aggregateSubset(humanRecords, protocol, humanSafetyEvents),
-    syntheticOrSimulated: aggregateSubset(syntheticRecords, protocol, syntheticSafetyEvents)
+    human: aggregateSubset(humanRecords, protocol, humanSafetyEvents, primarySessionByParticipant),
+    syntheticOrSimulated: aggregateSubset(syntheticRecords, protocol, syntheticSafetyEvents, primarySessionByParticipant)
   };
 }

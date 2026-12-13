@@ -154,3 +154,10 @@ No human user trials have been executed yet. Before promoting SADE beyond privat
   - Girdi sırasından bağımsız deterministik birincil oturum seçimi (`earliest_deterministic_session_id_primary_only`) ve tekrarlanan oturumların izolasyonu.
   - `T3_PROOF_INSPECTOR` görevine bağlı katı kavrayış puanı–boolean tutarlılığı (`2 <=> true`, `0|1 <=> false`).
   - `evaluation/protocols/protocol-manifest.json` ile yeniden hash'lenmiş kurcalamaya karşı manifesto denetimi ve `evaluation/protocols/repo-hygiene.mjs` ile Git takipli dışa aktarım kontrolü.
+
+## 9. Phase 5G.2 Güncellemesi — SADE Araştırma Konsolu ve Ön Koşul Bütünlük Kapanışı
+
+- **Durum:** `RESEARCH_CONSOLE_LOCALLY_VERIFIED` · `REMOTE_CI_PENDING_NEW_VERIFICATION`
+- **Ayrıştırılmış Kanıt Durumu:** `HUMAN_PILOT_EVIDENCE = NOT_CONDUCTED`, `INDEPENDENT_DEVELOPER_EVIDENCE = NOT_CONDUCTED`, `COMPARATIVE_REASONING_EVIDENCE = NOT_ESTABLISHED`, `PUBLIC_DISTRIBUTION_READINESS = OWNER_DECISION_PENDING`.
+- **Ön Koşul Bütünlük Düzeltmeleri (6 Madde):** Eksik/bozuk/yinelenen `protocol-manifest.json` için fail-closed ret; `comprehensionScore: null` ile boolean `conditionalEntailmentUnderstood` eşleşmesinin reddi; 4 katmanlı doğrulama kanıtı ayrımı (`OWNER_REPORTED`, `SCHEMA_VALIDATED_RECORD`, `LOCALLY_EXECUTED_TEST_EVIDENCE`, `INDEPENDENTLY_VERIFIED_REMOTE_CI`); varsayılan aktif Track A protokolünün `1.1.0` olması (tarihsel `1.0.0` açıkça seçilebilir, çapraz sürüm karıştırma yasak); oturum başında açık birincil oturum kilidi; CLI `--safety-events` ve tam konsol JSON paketi desteği + `proof_replay_mismatch` durdurma kapısı.
+- **Bağımsız SADE Araştırma Konsolu (`pilots/sade-research-console/`):** `npm run sade:research` ile yerel `127.0.0.1` üzerinde çalışır; gerçek çevrimdışı `@sade-local-rc/core@0.1.0-rc.1` tarball kurulumlu SADE İddia Atölyesini izole `iframe` içinde sunar, yetkili şema/analitik motorunu doğrudan tarayıcıya paketler ve gerçek Headless Chromium E2E testleriyle (yalnızca `simulated_run` etiketiyle) doğrulanmıştır. Ayrıntılı kullanım ve pilot öncesi kontrol listesi: `docs/sade-research-console-guide.md`.

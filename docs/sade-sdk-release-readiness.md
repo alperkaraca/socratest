@@ -99,3 +99,10 @@ Status: PENDING NEW CI VERIFICATION
   - `COMPARATIVE_REASONING_EVIDENCE`: `NOT_ESTABLISHED`
   - `PUBLIC_DISTRIBUTION_READINESS`: `OWNER_DECISION_PENDING`
 - **Protokol ve Bütünlük Sertleştirmeleri:** `track-a-human-usability@1.0.0` tarihsel parmak iziyle korundu; sıkılaştırılmış kabul kapıları, birincil oturum politikası ve kavrayış bağlamı için ardıl `sade-track-a-human-usability@1.1.0` (SHA-256: `8650ee80c68503a5a1833c2918e6a32fcc1e87ea9815f66249181e28cd320711`) ve bağımsız onaylı referans manifestosu (`evaluation/protocols/protocol-manifest.json`) eklendi.
+
+## 10. Phase 5G.2 Güncellemesi — SADE Araştırma Konsolu (Yerel Doğrulama)
+
+- **Phase 5G.2 Durumu:** `RESEARCH_CONSOLE_LOCALLY_VERIFIED` · `REMOTE_CI_PENDING_NEW_VERIFICATION`
+- **SDK Sürümü ve Bütünlük:** `0.1.0-rc.1` (48 public export, çekirdek muhakeme kodu değiştirilmedi, `dist/index.js` SHA-256: `69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc`).
+- **Bağımsız Araştırma Arayüzü:** `pilots/sade-research-console/` + `scripts/build-sade-research.mjs` (`npm run sade:research`) Katılımcı Modu, Gözlemci Modu, 7 maddelik Türkçe gönüllü onayı, 6 standart Track A `1.1.0` görevi, güvenlik olayı durdurma konsolu (`proof_replay_mismatch` dahil), yerel JSON dışa/içe aktarım, katılımcı silme ve yetkili analitik motoruyla beslenen bilimsel raporlama panosunu yerel `127.0.0.1` üzerinde sağlar.
+- **Değişmeyen Açık Durumlar:** `HUMAN_PILOT_EVIDENCE = NOT_CONDUCTED`, `INDEPENDENT_DEVELOPER_EVIDENCE = NOT_CONDUCTED`, `COMPARATIVE_REASONING_EVIDENCE = NOT_ESTABLISHED`, `PUBLIC_DISTRIBUTION_READINESS = OWNER_DECISION_PENDING`, `SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED`.

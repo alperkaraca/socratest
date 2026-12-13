@@ -1,5 +1,5 @@
 /**
- * SADE Experimental Protocol Registry — Validation, Approved Manifest & Loader (Phase 5G.1 / 5G.1.5)
+ * SADE Experimental Protocol Registry — Fail-Closed Manifest Validation & Loader (Phase 5G.1 / 5G.1.5 / 5G.2)
  *
  * Creator & Lead Developer: Alper Karaca (https://github.com/alperkaraca)
  * Repository: https://github.com/alperkaraca/socratest
@@ -15,6 +15,12 @@ export const PROTOCOL_SCHEMA_VERSION = "1.0.0";
 export const MANIFEST_FILENAME = "protocol-manifest.json";
 export const VALID_PROTOCOL_STATUSES = Object.freeze(["draft", "frozen", "amended", "superseded"]);
 export const VALID_TRACKS = Object.freeze(["track_a_human_usability", "track_b_developer_eval", "track_c_comparative_reasoning"]);
+
+export const ACTIVE_PROTOCOL_VERSIONS = Object.freeze({
+  "sade-track-a-human-usability": "1.1.0",
+  "sade-track-b-developer-eval": "1.0.0",
+  "sade-track-c-comparative-reasoning": "1.0.0"
+});
 
 const REQUIRED_PROTOCOL_FIELDS = [
   "schemaVersion",
@@ -45,18 +51,39 @@ function isNonEmptyString(v) {
   return typeof v === "string" && v.trim().length > 0;
 }
 
-export function loadApprovedProtocolManifest(dir = __dirname) {
+export function loadApprovedProtocolManifest(dir = __dirname, { required = true } = {}) {
   const manifestPath = path.join(dir, MANIFEST_FILENAME);
   if (!fs.existsSync(manifestPath)) {
+    if (required) {
+      throw new Error(`Protocol manifest missing (fail-closed): ${MANIFEST_FILENAME} not found in registry directory.`);
+    }
     return null;
   }
-  const parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  if (!parsed || !Array.isArray(parsed.approvedProtocols)) {
-    throw new Error(`Invalid protocol manifest at ${manifestPath}`);
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch (err) {
+    throw new Error(`Corrupt protocol manifest JSON (fail-closed): ${err.message}`);
+  }
+  if (!parsed || !Array.isArray(parsed.approvedProtocols) || parsed.approvedProtocols.length === 0) {
+    throw new Error("Invalid protocol manifest (fail-closed): approvedProtocols must be a non-empty array.");
   }
   const byKey = new Map();
   for (const entry of parsed.approvedProtocols) {
+    if (
+      !entry ||
+      !isNonEmptyString(entry.protocolId) ||
+      !isNonEmptyString(entry.version) ||
+      !isNonEmptyString(entry.status) ||
+      typeof entry.fingerprint !== "string" ||
+      !/^[0-9a-f]{64}$/i.test(entry.fingerprint)
+    ) {
+      throw new Error("Invalid protocol manifest entry (fail-closed): missing required fields or invalid SHA-256 fingerprint.");
+    }
     const key = `${entry.protocolId}@${entry.version}`;
+    if (byKey.has(key)) {
+      throw new Error(`Duplicate protocol manifest entry rejected (fail-closed): ${key}`);
+    }
     byKey.set(key, Object.freeze({ ...entry }));
   }
   return Object.freeze({
@@ -110,7 +137,7 @@ export function verifyProtocolAgainstManifest(protocol, manifest) {
   return { valid: true, reason: "ok", key, approvedFingerprint: approved.fingerprint };
 }
 
-export function validateProtocol(protocol, { manifest = null } = {}) {
+export function validateProtocol(protocol, { manifest = null, requireManifest = false } = {}) {
   const errors = [];
   if (!protocol || typeof protocol !== "object" || Array.isArray(protocol)) {
     return { valid: false, errors: ["Protocol must be a plain object."] };
@@ -172,7 +199,7 @@ export function validateProtocol(protocol, { manifest = null } = {}) {
     if (!integrity.valid) {
       errors.push(`Protocol integrity violation (${integrity.reason}): expected ${integrity.computed}, got ${integrity.recorded}`);
     }
-    if (manifest) {
+    if (manifest || requireManifest) {
       const mCheck = verifyProtocolAgainstManifest(protocol, manifest);
       if (!mCheck.valid) {
         errors.push(`Approved manifest verification failed (${mCheck.reason}).`);
@@ -188,7 +215,7 @@ export function validateProtocol(protocol, { manifest = null } = {}) {
 }
 
 export function loadProtocolRegistry(dir = __dirname, { enforceManifest = true } = {}) {
-  const manifest = enforceManifest ? loadApprovedProtocolManifest(dir) : null;
+  const manifest = enforceManifest ? loadApprovedProtocolManifest(dir, { required: true }) : null;
   const files = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith(".json") && f !== MANIFEST_FILENAME)
@@ -199,7 +226,7 @@ export function loadProtocolRegistry(dir = __dirname, { enforceManifest = true }
   for (const file of files) {
     const abs = path.join(dir, file);
     const parsed = JSON.parse(fs.readFileSync(abs, "utf8"));
-    const check = validateProtocol(parsed, { manifest });
+    const check = validateProtocol(parsed, { manifest, requireManifest: enforceManifest });
     validationResults.push({ file, protocolId: parsed.protocolId, version: parsed.version, ...check });
     if (!check.valid) {
       throw new Error(`Invalid protocol file ${file}: ${check.errors.join("; ")}`);
@@ -216,6 +243,10 @@ export function loadProtocolRegistry(dir = __dirname, { enforceManifest = true }
     manifest,
     validationResults,
     list: () => Array.from(protocols.values()),
-    get: (protocolId, version) => protocols.get(`${protocolId}@${version}`) || null
+    get: (protocolId, version) => protocols.get(`${protocolId}@${version}`) || null,
+    getActive: (protocolId) => {
+      const activeVer = ACTIVE_PROTOCOL_VERSIONS[protocolId];
+      return activeVer ? protocols.get(`${protocolId}@${activeVer}`) || null : null;
+    }
   };
 }
