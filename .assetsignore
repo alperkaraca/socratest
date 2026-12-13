@@ -35,3 +35,8 @@ README.md
 # Local D1 signal exports
 sade-signals*.json
 *.signals.json
+
+# Isolated SDK packaging hygiene (Phase 5D)
+dist/
+*.tgz
+sade-package/
