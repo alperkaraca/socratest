@@ -553,6 +553,19 @@ test("P5G2-MACHINE-08: ExperimentSessionMachine enforces strict state transition
       ),
     /duplicate overwrite blocked/i
   );
+  assert.throws(() => active.completeSession(), /unrecorded tasks/i);
+  for (const remainingTask of protocol.tasks.slice(1)) {
+    active.recordTaskOutcome(
+      {
+        taskId: remainingTask.taskId,
+        taskStatus: "skipped",
+        assistanceLevel: "L0_none",
+        errorCategory: "none"
+      },
+      validateEvaluationRecord,
+      15000
+    );
+  }
   active.completeSession();
   assert.equal(active.state, SESSION_STATES.COMPLETED);
 });
@@ -749,9 +762,12 @@ test("P5G2-E2E-10: Real Headless Chromium E2E covers consent, 6 tasks, observer 
     assert.equal(report.verdicts.HUMAN_PILOT_EVIDENCE, "NOT_CONDUCTED", "Simulated E2E records must NEVER produce human pilot completion");
     assert.equal(report.evidenceSummary.syntheticOrSimulatedParticipantCount, 1);
 
-    // 4. Delete participant & verify clean removal
+    // 4. Delete participant & verify clean removal (explicit confirmation gate)
     await evalJs(`
       document.querySelector('[data-subtab="obs-tab-data"]').click();
+      const delCb = document.getElementById("confirm-delete-action");
+      delCb.checked = true;
+      delCb.dispatchEvent(new Event("change"));
       document.getElementById("btn-delete-participant").click();
     `);
     assert.equal((await evalJs(`window.__SADE_RESEARCH_CONSOLE__.getState().recordCount`)), 0);

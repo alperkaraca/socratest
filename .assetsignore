@@ -46,3 +46,4 @@ dist/
 sade-package/
 evaluation/participant-exports/
 *.participant-export.json
+sade-research-bundle*.json

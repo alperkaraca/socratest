@@ -76,7 +76,8 @@ export async function stageSadeResearchConsole(options = {}) {
     entryShim,
     [
       `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/human-pilot-schema.mjs"))};`,
-      `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/pilot-analytics.mjs"))};`
+      `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/pilot-analytics.mjs"))};`,
+      `export * from ${JSON.stringify(path.join(REPO_ROOT, "evaluation/protocols/pilot-verdict.mjs"))};`
     ].join("\n") + "\n",
     "utf8"
   );
@@ -185,10 +186,35 @@ export async function startSadeResearchServer(options = {}) {
     fs.createReadStream(targetPath).pipe(res);
   });
 
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(requestedPort, "127.0.0.1", resolve);
-  });
+  const autoPort = Boolean(options.autoPort);
+  const listenOnPort = (p) =>
+    new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(p, "127.0.0.1", () => {
+        server.removeListener("error", reject);
+        resolve();
+      });
+    });
+
+  try {
+    await listenOnPort(requestedPort);
+  } catch (err) {
+    if (err && err.code === "EADDRINUSE" && autoPort && requestedPort !== 0) {
+      await listenOnPort(0);
+    } else if (err && err.code === "EADDRINUSE") {
+      const friendly = new Error(
+        `Port ${requestedPort} (127.0.0.1) zaten başka bir süreç tarafından kullanılıyor. ` +
+        `Hiçbir süreç otomatik sonlandırılmadı ve seçilen port sessizce değiştirilmedi. ` +
+        `Farklı bir portla başlatmak için: node scripts/build-sade-research.mjs --serve --port ${requestedPort + 1} ` +
+        `veya otomatik boş port seçimi için: node scripts/build-sade-research.mjs --serve --auto-port`
+      );
+      friendly.code = "EADDRINUSE";
+      friendly.port = requestedPort;
+      throw friendly;
+    } else {
+      throw err;
+    }
+  }
 
   const addr = server.address();
   const url = `http://127.0.0.1:${addr.port}/`;
@@ -196,6 +222,7 @@ export async function startSadeResearchServer(options = {}) {
     server,
     url,
     port: addr.port,
+    requestedPort,
     staged,
     async close() {
       server.closeAllConnections?.();
@@ -218,6 +245,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     } else if (args[i] === "--port" && args[i + 1]) {
       port = Number(args[i + 1]);
       i += 1;
+    } else if (args[i] === "--auto-port") {
+      port = 0;
     }
   }
 
@@ -229,8 +258,25 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   console.log(`Stage Dir: ${staged.publicDir}`);
 
   if (serve) {
-    const running = await startSadeResearchServer({ staged, port });
-    console.log(`Local Research Console URL: ${running.url}`);
-    console.log("Local-only 127.0.0.1 server active. Press Ctrl+C to stop.");
+    try {
+      const running = await startSadeResearchServer({ staged, port });
+      console.log(`Local Research Console URL: ${running.url}`);
+      console.log("Local-only 127.0.0.1 server active. Press Ctrl+C to stop.");
+      const cleanup = async () => {
+        await running.close();
+        if (!outDir) {
+          try { fs.rmSync(staged.workDir, { recursive: true, force: true }); } catch {}
+        }
+        process.exit(0);
+      };
+      process.once("SIGINT", cleanup);
+      process.once("SIGTERM", cleanup);
+    } catch (err) {
+      console.error(`Hata: ${err.message}`);
+      if (!outDir) {
+        try { fs.rmSync(staged.workDir, { recursive: true, force: true }); } catch {}
+      }
+      process.exit(1);
+    }
   }
 }

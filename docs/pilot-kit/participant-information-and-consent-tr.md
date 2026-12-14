@@ -1,6 +1,6 @@
 # SADE İddia Atölyesi — Katılımcı Bilgilendirme ve Gönüllü Katılım Formu (Track A)
 
-**Protokol:** `sade-track-a-human-usability@1.0.0`
+**Protokol:** `sade-track-a-human-usability@1.1.0`
 **Proje:** SocraTest / SADE (`Alper Karaca` · [https://github.com/alperkaraca/socratest](https://github.com/alperkaraca/socratest))
 
 > **Önemli Not:** Bu belge yalnızca yerel, küçük ölçekli keşifsel kullanılabilirlik pilotu için hazırlanmış gönüllü bilgilendirme şablonudur; kurumsal etik kurul (IRB) onayı veya resmî akademik ön-kayıt yerine geçmez.

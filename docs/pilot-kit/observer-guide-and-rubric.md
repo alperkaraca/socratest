@@ -1,6 +1,6 @@
 # Observer Guide, Assistance Rules & Comprehension Rubric (Track A)
 
-**Protocol:** `sade-track-a-human-usability@1.0.0`
+**Protocol:** `sade-track-a-human-usability@1.1.0`
 **Important:** Keep this document **separate** from participant-facing instructions (`participant-tasks-tr.md`). Never reveal expected answers or rubric criteria before the participant completes the corresponding task.
 
 ## 1. Pre-Session Observer Checklist

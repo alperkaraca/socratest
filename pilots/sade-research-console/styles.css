@@ -30,6 +30,15 @@ body {
   line-height: 1.5;
 }
 
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #2e90fa;
+  outline-offset: 2px;
+}
+
 .mono {
   font-family: var(--font-mono);
 }
@@ -70,7 +79,7 @@ body {
 
 .badge {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -89,6 +98,16 @@ body {
 .badge-provenance {
   background: #3a4f63;
   color: #f3f7fa;
+}
+
+.badge-sim {
+  background: #53389e;
+  color: #f4f3ff;
+}
+
+.badge-human {
+  background: #067647;
+  color: #ffffff;
 }
 
 .badge-task {
@@ -208,6 +227,29 @@ body {
   color: var(--danger);
 }
 
+.sticky-task-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(16, 36, 56, 0.08);
+  border-left: 4px solid var(--primary);
+}
+
+.sticky-meta,
+.sticky-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .consent-card {
   max-width: 820px;
   margin: 12px auto;
@@ -270,23 +312,8 @@ body {
   }
 }
 
-.task-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  font-size: 0.85rem;
-}
-
 .progress-bar-wrap {
   margin-bottom: 12px;
-}
-
-.progress-text {
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin-bottom: 4px;
 }
 
 .progress-track {
@@ -305,7 +332,7 @@ body {
 .task-steps {
   list-style: none;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 12px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -315,7 +342,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 10px;
+  gap: 8px;
+  padding: 7px 10px;
   border-radius: 6px;
   border: 1px solid var(--border);
   font-size: 0.83rem;
@@ -332,9 +360,15 @@ body {
   border-color: #abefc6;
 }
 
+.task-step-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .active-task-box {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 .task-pill-row {
@@ -345,14 +379,17 @@ body {
 }
 
 .timer-badge {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--primary);
+  background: var(--surface-alt);
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 
 .task-prompt {
   font-size: 0.92rem;
-  margin: 8px 0 12px;
+  margin: 8px 0 10px;
   white-space: pre-line;
 }
 
@@ -429,7 +466,7 @@ body {
   padding: 10px;
   background: var(--surface-alt);
   border-radius: 6px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
 .form-row {
@@ -503,7 +540,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
-  margin: 14px 0;
+  margin: 12px 0;
 }
 
 .kpi-card {
@@ -519,7 +556,7 @@ body {
 }
 
 .kpi-value {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 700;
   margin-top: 4px;
 }
@@ -532,9 +569,9 @@ body {
 }
 
 .gate-pill {
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
@@ -580,7 +617,7 @@ body {
 .modal-card {
   background: var(--surface);
   border-radius: var(--radius);
-  max-width: 480px;
+  max-width: 540px;
   width: 100%;
   padding: 20px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);

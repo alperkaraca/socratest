@@ -14,7 +14,8 @@ const DEFAULT_ROOT = path.resolve(__dirname, "..", "..");
 
 const PARTICIPANT_EXPORT_PATTERNS = [
   /^evaluation\/participant-exports\//,
-  /(^|\/)[^/]+\.participant-export\.json$/
+  /(^|\/)[^/]+\.participant-export\.json$/,
+  /(^|\/)sade-research-bundle[^/]*\.json$/
 ];
 
 export function findTrackedParticipantExports(trackedFiles) {

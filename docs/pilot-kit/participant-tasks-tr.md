@@ -1,6 +1,6 @@
 # SADE İddia Atölyesi — Katılımcı Görev Talimatları (Track A)
 
-**Protokol:** `sade-track-a-human-usability@1.0.0`
+**Protokol:** `sade-track-a-human-usability@1.1.0`
 
 Bu oturumda ekrandaki arayüzü kullanarak aşağıdaki 6 kısa görevi kendi hızınızda tamamlamanızı rica ediyoruz. Doğru ya da yanlış kişisel görüş yoktur; takıldığınız veya belirsiz bulduğunuz her noktayı sesli olarak paylaşabilirsiniz.
 

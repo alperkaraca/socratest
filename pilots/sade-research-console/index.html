@@ -15,7 +15,7 @@
     <div class="topbar-meta" aria-live="polite">
       <span class="badge badge-protocol" id="badge-protocol">Protokol yükleniyor…</span>
       <span class="badge badge-state" id="badge-session-state">AWAITING_CONSENT</span>
-      <span class="badge badge-provenance" id="badge-provenance">human_participant</span>
+      <span class="badge badge-provenance badge-sim" id="badge-provenance">SİMÜLASYON (simulated_run)</span>
     </div>
     <nav class="mode-switch" aria-label="Konsol Modu">
       <button type="button" id="btn-mode-participant" class="btn btn-mode active" aria-pressed="true">
@@ -28,6 +28,20 @@
   </header>
 
   <main class="main-shell">
+    <!-- Persistent Storage Error / Recovery Banner (Fail-Closed) -->
+    <div id="storage-error-banner" class="alert error hidden" role="alert">
+      <strong id="storage-error-title">Yerel Depolama Hatası</strong>
+      <p id="storage-error-message" style="margin: 4px 0 8px;"></p>
+      <div class="action-row wrap">
+        <button type="button" id="btn-storage-emergency-export" class="btn btn-secondary btn-sm">
+          Bellekteki / Bozuk Veriyi JSON Olarak Yedekle
+        </button>
+        <button type="button" id="btn-storage-retry" class="btn btn-secondary btn-sm">
+          Depolamayı Yeniden Dene
+        </button>
+      </div>
+    </div>
+
     <div id="global-alert" class="alert hidden" role="status" aria-live="polite"></div>
 
     <!-- =================================================================== -->
@@ -36,6 +50,10 @@
     <section id="participant-view" class="view-section" aria-label="Katılımcı Arayüzü">
       <!-- Voluntary Consent Screen -->
       <div id="consent-panel" class="card consent-card">
+        <div id="consent-provenance-banner" class="notice-banner">
+          <strong>Aktif Oturum Türü: Geliştirici Provası / Simülasyon (<code>simulated_run</code>)</strong> — Bu moddaki kayıtlar bilimsel insan pilotu kanıtına dahil edilmez. Gerçek gönüllü oturumu yalnızca Gözlemci Modundaki açık aktivasyon ile başlatılabilir.
+        </div>
+
         <h2>Gönüllü Katılım Bilgilendirme ve Onay Formu</h2>
         <p class="lead">
           SADE İddia Atölyesi kontrollü kullanılabilirlik pilot çalışmasına hoş geldiniz.
@@ -48,7 +66,7 @@
           <li><strong>Varsayılan Kayıt Yoktur:</strong> Ses, ekran veya kamera kaydı varsayılan olarak alınmaz.</li>
           <li><strong>Koşullu Çıkarım İlkesi:</strong> Araç, mutlak dünya gerçekliği iddiası taşımaz; yalnızca açıkça onayladığınız öncüllerden mantıksal olarak neyin türediğini gösterir.</li>
           <li><strong>Veri Kontrolü ve Silme:</strong> Oluşturulan kayıtlar yalnızca yerel bilgisayarda tutulur; istediğiniz zaman dışa aktarılabilir veya tek tıkla silinebilir.</li>
-          <li><strong>İsteğe Bağlı Serbest Metin:</strong> Serbest metin geri bildirimi varsayılan olarak kapalıdır; yalnızca aşağıda ayrıca onaylarsanız açılır.</li>
+          <li><strong>İsteğe Bağlı Serbest Metin:</strong> Serbest metin geri bildirimi varsayılan olarak kapalıdır (en fazla 280 karakter); yalnızca aşağıda ayrıca onaylarsanız açılır.</li>
         </ol>
 
         <div class="participant-code-box">
@@ -66,7 +84,7 @@
           </label>
           <label class="checkbox-row" for="consent-freetext">
             <input type="checkbox" id="consent-freetext" />
-            <span>İsteğe bağlı yapılandırılmış serbest metin geri bildirimi paylaşımına izin veriyorum (kişisel kimlik bilgisi yazmayacağım). <em>(İsteğe bağlı)</em></span>
+            <span>İsteğe bağlı yapılandırılmış serbest metin geri bildirimi paylaşımına izin veriyorum (en fazla 280 karakter; kişisel kimlik bilgisi yazmayacağım). <em>(İsteğe bağlı)</em></span>
           </label>
         </div>
 
@@ -90,60 +108,64 @@
       </div>
 
       <!-- Active Participant Workspace -->
-      <div id="participant-workspace" class="participant-grid hidden">
-        <aside class="card task-sidebar" aria-label="Standart Deney Görevleri">
-          <div class="task-header">
-            <div>
-              <span class="label-muted">Katılımcı: <strong id="active-participant-code" class="mono"></strong></span>
-              <span class="label-muted"> · Oturum: <strong id="active-session-id" class="mono"></strong></span>
-            </div>
+      <div id="participant-workspace" class="hidden">
+        <!-- Sticky Always-Accessible Task Control Bar -->
+        <div class="sticky-task-bar card" role="region" aria-label="Sabit Görev Kontrolleri">
+          <div class="sticky-meta">
+            <span class="label-muted">Katılımcı: <strong id="active-participant-code" class="mono"></strong></span>
+            <span class="label-muted"> · Oturum: <strong id="active-session-id" class="mono"></strong></span>
+            <span id="participant-progress-text" class="badge badge-task">0 / 6 görev kaydedildi</span>
+            <span id="active-task-timer" class="mono timer-badge" aria-label="Görev süresi">00:00</span>
+          </div>
+          <div class="sticky-actions">
+            <button type="button" id="btn-participant-start-task" class="btn btn-primary btn-sm">
+              Görevi Başlat
+            </button>
+            <button type="button" id="btn-participant-ready-review" class="btn btn-secondary btn-sm" disabled>
+              Görevi Bitirdim (Süreyi Durdur)
+            </button>
             <button type="button" id="btn-withdraw-participant" class="btn btn-danger-outline btn-sm">
               Çalışmadan Çekil
             </button>
           </div>
+        </div>
 
-          <div class="progress-bar-wrap" aria-label="Görev İlerlemesi">
-            <div id="participant-progress-text" class="progress-text">0 / 6 görev kaydedildi</div>
-            <div class="progress-track">
-              <div id="participant-progress-fill" class="progress-fill" style="width: 0%"></div>
+        <div class="participant-grid">
+          <aside class="card task-sidebar" aria-label="Standart Deney Görevleri">
+            <div class="progress-bar-wrap" aria-label="Görev İlerlemesi">
+              <div class="progress-track">
+                <div id="participant-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
             </div>
-          </div>
 
-          <ol id="participant-task-steps" class="task-steps"></ol>
-
-          <div id="active-task-card" class="active-task-box">
-            <div class="task-pill-row">
-              <span id="active-task-id-badge" class="badge badge-task">Görev Seçilmedi</span>
-              <span id="active-task-timer" class="mono timer-badge">00:00</span>
+            <div id="active-task-card" class="active-task-box">
+              <div class="task-pill-row">
+                <span id="active-task-id-badge" class="badge badge-task">Görev Seçilmedi</span>
+                <span id="active-task-state-badge" class="badge badge-state">PENDING</span>
+              </div>
+              <h3 id="active-task-title">Başlamak için yukarıdan sıradaki görevi başlatın</h3>
+              <p id="active-task-prompt" class="task-prompt"></p>
+              <p id="participant-review-note" class="muted-note hidden">
+                Görev sayacı durduruldu. Gözlemci değerlendirmesi bekleniyor; değerlendirme süresi görev süresine eklenmez.
+              </p>
             </div>
-            <h3 id="active-task-title">Başlamak için aşağıdaki görevi başlatın</h3>
-            <p id="active-task-prompt" class="task-prompt"></p>
-            <div class="action-row">
-              <button type="button" id="btn-participant-start-task" class="btn btn-primary btn-sm">
-                Sıradaki Görevi Başlat
-              </button>
-              <button type="button" id="btn-participant-ready-review" class="btn btn-secondary btn-sm" disabled>
-                Görevi Bitirdim (Gözlemciye Bildir)
-              </button>
-            </div>
-            <p id="participant-review-note" class="muted-note hidden">
-              Gözlemci değerlendirmesi bekleniyor. Lütfen Gözlemci Modunda kaydı tamamlayın veya bir sonraki göreve geçin.
-            </p>
-          </div>
-        </aside>
 
-        <section class="card workbench-pane" aria-label="SADE İddia Atölyesi">
-          <div class="workbench-header">
-            <h2>SADE İddia Atölyesi (İzole Yerel Çalışma Alanı)</h2>
-            <span class="muted-note">Çalışma alanı anlık görüntüleri bilimsel deney verilerinden izoledir.</span>
-          </div>
-          <iframe
-            id="workbench-iframe"
-            class="workbench-frame"
-            src="./workbench/index.html"
-            title="SADE İddia Atölyesi"
-          ></iframe>
-        </section>
+            <ol id="participant-task-steps" class="task-steps"></ol>
+          </aside>
+
+          <section class="card workbench-pane" aria-label="SADE İddia Atölyesi">
+            <div class="workbench-header">
+              <h2>SADE İddia Atölyesi (Kontrollü Deney Çalışma Alanı)</h2>
+              <span class="muted-note">Görev başlatıldığında açılır; yeni katılımcıda otomatik sıfırlanır.</span>
+            </div>
+            <iframe
+              id="workbench-iframe"
+              class="workbench-frame"
+              src="./workbench/index.html?researchMode=1&amp;protocol=1.1.0"
+              title="SADE İddia Atölyesi"
+            ></iframe>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -157,13 +179,13 @@
 
       <div class="subtabs" role="tablist" aria-label="Araştırmacı Bölümleri">
         <button type="button" class="subtab active" role="tab" aria-selected="true" data-subtab="obs-tab-session">
-          1. Oturum & Görev Kaydı
+          1. Oturum &amp; Görev Kaydı
         </button>
         <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-safety">
           2. Güvenlik Olayları
         </button>
         <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-data">
-          3. Yerel Veri & Silme
+          3. Yerel Veri &amp; Silme
         </button>
         <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="obs-tab-dashboard">
           4. Bilimsel Raporlama
@@ -174,29 +196,34 @@
       <div id="obs-tab-session" class="subtab-panel" role="tabpanel">
         <div class="observer-grid">
           <div class="card">
-            <h3>Oturum Yaşam Döngüsü Kontrolü</h3>
+            <h3>Oturum Yaşam Döngüsü ve Kanıt Kaynağı Kontrolü</h3>
             <div class="meta-grid">
               <div><span class="label-muted">Katılımcı Kodu:</span> <strong id="obs-participant-code" class="mono">-</strong></div>
               <div><span class="label-muted">Oturum ID:</span> <strong id="obs-session-id" class="mono">-</strong></div>
               <div><span class="label-muted">Oturum Türü:</span> <strong id="obs-session-role">-</strong></div>
               <div><span class="label-muted">Durum:</span> <strong id="obs-session-state" class="mono">-</strong></div>
+              <div><span class="label-muted">Kanıt Kaynağı:</span> <strong id="obs-provenance-label" class="mono">simulated_run</strong></div>
+              <div><span class="label-muted">Kanıt Kilidi:</span> <strong id="obs-provenance-lock">Açık (Onay Öncesi)</strong></div>
             </div>
 
             <div class="form-group">
-              <label for="obs-provenance-select">Kanıt Kaynağı Etiketi (Provenance)</label>
+              <label for="obs-provenance-select">Kanıt Kaynağı (Varsayılan: Simülasyon)</label>
               <select id="obs-provenance-select">
-                <option value="human_participant">human_participant (Gerçek Gönüllü İnsan Katılımcı)</option>
-                <option value="simulated_run">simulated_run (Geliştirici / Prova / E2E Simülasyonu)</option>
+                <option value="simulated_run" selected>simulated_run (Varsayılan — Geliştirici / Prova / E2E Simülasyonu)</option>
+                <option value="human_participant">human_participant (Gerçek Gönüllü — Açık Aktivasyon Gerektirir)</option>
               </select>
-              <small class="muted-note">Geliştirici provaları ve testler mutlaka <code>simulated_run</code> olarak etiketlenmelidir; gerçek insan analizinden izole edilir.</small>
+              <small class="muted-note">
+                Onay verildikten sonra kanıt kaynağı kilitlenir; bir simülasyon oturumu sonradan gerçek insan oturumuna dönüştürülemez.
+              </small>
             </div>
 
             <div class="action-row wrap">
-              <button type="button" id="btn-obs-new-participant" class="btn btn-secondary btn-sm">Yeni Katılımcı Oturumu</button>
+              <button type="button" id="btn-obs-new-participant" class="btn btn-secondary btn-sm">Yeni Katılımcı Oturumu (Simülasyon)</button>
+              <button type="button" id="btn-obs-activate-human" class="btn btn-primary btn-sm">Gerçek İnsan Pilotu Başlat…</button>
               <button type="button" id="btn-obs-repeat-session" class="btn btn-secondary btn-sm">Aynı Katılımcı İçin Tekrar Oturumu</button>
               <button type="button" id="btn-obs-pause-task" class="btn btn-secondary btn-sm">Görevi Duraklat</button>
               <button type="button" id="btn-obs-resume-task" class="btn btn-secondary btn-sm">Devam Et</button>
-              <button type="button" id="btn-obs-complete-session" class="btn btn-primary btn-sm">Oturumu Tamamla</button>
+              <button type="button" id="btn-obs-complete-session" class="btn btn-primary btn-sm">Oturumu Tamamla (6/6)</button>
               <button type="button" id="btn-obs-withdraw" class="btn btn-danger-outline btn-sm">Katılımcıyı Çek (Withdraw)</button>
             </div>
           </div>
@@ -254,25 +281,30 @@
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="eval-duration-ms">Süre (ms — boş bırakılırsa sayaç kullanılır)</label>
-                  <input type="number" id="eval-duration-ms" min="0" step="100" placeholder="Otomatik sayaç" />
+                  <label for="eval-duration-ms">Süre (ms — boş bırakılırsa durdurulmuş sayaç kullanılır)</label>
+                  <input type="number" id="eval-duration-ms" min="0" step="100" placeholder="Otomatik monotonik sayaç" />
                 </div>
                 <div class="form-group">
-                  <label for="eval-comprehension">Anlama Puanı (Yalnızca T3_PROOF_INSPECTOR)</label>
-                  <select id="eval-comprehension" disabled>
-                    <option value="">Değerlendirilmedi (null)</option>
-                    <option value="0">0 — Koşullu çıkarım yanlış anlaşıldı (false)</option>
-                    <option value="1">1 — Kısmi anlama (false)</option>
-                    <option value="2">2 — Tam anlama: koşullu çıkarım doğru (true)</option>
-                  </select>
-                  <small id="eval-entailment-preview" class="muted-note">Türetilen conditionalEntailmentUnderstood: null</small>
+                  <label for="eval-duration-reason">Manuel Süre Düzeltme Gerekçesi (İsteğe Bağlı)</label>
+                  <input type="text" id="eval-duration-reason" maxlength="120" placeholder="Yalnızca süre elle değiştirilirse" />
                 </div>
               </div>
 
               <div class="form-group">
-                <label for="eval-feedback">Yapılandırılmış Serbest Metin Notu (Yalnızca Katılımcı Onayladıysa)</label>
+                <label for="eval-comprehension">Anlama Puanı (Yalnızca T3 — Kanıtı İnceleme)</label>
+                <select id="eval-comprehension" disabled>
+                  <option value="">Değerlendirilmedi (null)</option>
+                  <option value="0">0 — Koşullu çıkarım yanlış anlaşıldı (false)</option>
+                  <option value="1">1 — Kısmi anlama (false)</option>
+                  <option value="2">2 — Tam anlama: koşullu çıkarım doğru (true)</option>
+                </select>
+                <small id="eval-entailment-preview" class="muted-note">Türetilen conditionalEntailmentUnderstood: null</small>
+              </div>
+
+              <div class="form-group">
+                <label for="eval-feedback">Yapılandırılmış Serbest Metin Notu (En fazla 280 karakter — Yalnızca Katılımcı Onayladıysa)</label>
                 <textarea id="eval-feedback" rows="2" maxlength="280" disabled placeholder="Katılımcı serbest metin onayı vermediği için kilitlidir."></textarea>
-                <small class="muted-note">Kişisel kimlik bilgisi (ad, e-posta, telefon, adres, IP) kesinlikle yazmayın.</small>
+                <small class="muted-note">En fazla 280 karakter. Kişisel kimlik bilgisi (ad, e-posta, telefon, adres, IP) kesinlikle yazmayın.</small>
               </div>
 
               <button type="submit" id="btn-save-task-record" class="btn btn-primary">
@@ -365,36 +397,54 @@
       <div id="obs-tab-data" class="subtab-panel hidden" role="tabpanel">
         <div class="observer-grid">
           <div class="card">
-            <h3>Yerel Dışa Aktarım ve İçe Aktarım</h3>
+            <h3>Güvenli Yerel Dışa Aktarım, İnceleme ve İçe Aktarım</h3>
             <p class="muted-note">
-              Veriler yalnızca yerel JSON paketi olarak dışa aktarılır. İçe aktarılan paketler aktif protokol parmak izi ve katı şema doğrulamasından geçer.
+              Varsayılan içe aktarım <strong>çakışmasız idempotent birleştirme</strong> yapar ve mevcut kayıtların veya güvenlik olaylarının üzerine yazmaz.
+              Tarayıcı <code>localStorage</code> kalıcılığı mutlak garanti sunmaz; her oturum sonunda JSON yedeği alın.
             </p>
             <div class="action-row wrap">
-              <button type="button" id="btn-export-bundle" class="btn btn-primary btn-sm">JSON Paketini Dışa Aktar</button>
+              <button type="button" id="btn-export-bundle" class="btn btn-primary btn-sm">JSON Paketini Dışa Aktar (v2.0.0)</button>
               <button type="button" id="btn-load-synthetic-demo" class="btn btn-secondary btn-sm">İzole Sentetik Doğrulama Verisi Yükle</button>
             </div>
             <div class="form-group" style="margin-top: 12px;">
-              <label for="bundle-json-box">Doğrulanmış JSON Paketi (Önizleme / İçe Aktarım)</label>
-              <textarea id="bundle-json-box" rows="8" class="mono" placeholder="Dışa aktarılan JSON burada görünür veya içe aktarmak için yapıştırabilirsiniz."></textarea>
+              <label for="bundle-json-box">Doğrulanmış JSON Paketi (Önizleme / İnceleme / İçe Aktarım)</label>
+              <textarea id="bundle-json-box" rows="8" class="mono" placeholder="Dışa aktarılan JSON burada görünür veya incelemek/birleştirmek için yapıştırabilirsiniz."></textarea>
             </div>
-            <button type="button" id="btn-import-bundle" class="btn btn-secondary btn-sm">JSON Paketini Doğrulayarak İçe Aktar</button>
+            <div id="import-preview-box" class="notice-banner hidden"></div>
+            <div class="action-row wrap">
+              <button type="button" id="btn-inspect-bundle" class="btn btn-secondary btn-sm">Paketi İncele &amp; Karşılaştır</button>
+              <button type="button" id="btn-import-bundle" class="btn btn-primary btn-sm">Çakışmasız Birleştir (Güvenli)</button>
+            </div>
+            <div style="margin-top: 10px;">
+              <label class="checkbox-row" for="confirm-replace-bundle">
+                <input type="checkbox" id="confirm-replace-bundle" />
+                <span>Mevcut yerel kayıtların ve oturumların yedekten tamamen değiştirilmesini açıkça onaylıyorum.</span>
+              </label>
+              <button type="button" id="btn-replace-bundle" class="btn btn-danger-outline btn-sm" disabled style="margin-top: 6px;">
+                Yedekten Geri Yükle (Üzerine Yaz)
+              </button>
+            </div>
           </div>
 
           <div class="card">
             <h3>Katılımcı Silme ve Tam Sıfırlama</h3>
+            <p class="muted-note">
+              Katılımcı silindiğinde ilgili kişisel görev ve oturum kayıtları temizlenir; aktif oturum derhal geçersiz kılınır. Güvenlik olayları denetim ve kabul kapısı bütünlüğü için varsayılan olarak korunur.
+            </p>
             <div class="form-group">
               <label for="delete-participant-select">Silinecek Katılımcı Kodu</label>
               <select id="delete-participant-select">
                 <option value="">— Kayıtlı katılımcı yok —</option>
               </select>
             </div>
+            <label class="checkbox-row" for="confirm-delete-action" style="margin-bottom: 10px;">
+              <input type="checkbox" id="confirm-delete-action" />
+              <span>Seçili silme veya tam sıfırlama kapsamını okudum ve onaylıyorum.</span>
+            </label>
             <div class="action-row wrap">
-              <button type="button" id="btn-delete-participant" class="btn btn-danger-outline btn-sm">Seçili Katılımcıyı Sil</button>
-              <button type="button" id="btn-reset-all" class="btn btn-danger btn-sm">Tüm Yerel Verileri Sıfırla</button>
+              <button type="button" id="btn-delete-participant" class="btn btn-danger-outline btn-sm" disabled>Seçili Katılımcıyı Sil</button>
+              <button type="button" id="btn-reset-all" class="btn btn-danger btn-sm" disabled>Tüm Yerel Verileri Sıfırla (Yeni Seri)</button>
             </div>
-            <p class="muted-note" style="margin-top: 12px;">
-              Güvenlik olayları denetim izi açısından varsayılan olarak korunur; tam sıfırlama tüm yerel kayıtları ve güvenlik günlüklerini temizler.
-            </p>
           </div>
         </div>
       </div>
@@ -407,11 +457,31 @@
             <button type="button" id="btn-refresh-dashboard" class="btn btn-secondary btn-sm">Raporu Yenile</button>
           </div>
           <p class="muted-note">
-            Tüm metrikler doğrudan <code>evaluation/protocols/pilot-analytics.mjs</code> ve <code>human-pilot-schema.mjs</code> motorundan hesaplanır; istatistiksel genelleme iddiası yapılmaz.
+            Tüm metrikler ve bilimsel kararlar CLI raporlayıcı ile ortak <code>pilot-analytics.mjs</code> ve <code>pilot-verdict.mjs</code> motorundan üretilir.
+            Gerçek insan verisi ile simülasyon verisi görsel ve istatistiksel olarak tamamen ayrıdır.
           </p>
+
+          <div id="dashboard-verdict-banner" class="alert info"></div>
           <div id="dashboard-cards" class="kpi-grid"></div>
+
+          <h4>Katılımcı Muhasebesi ve Oturum Yaşam Döngüsü</h4>
+          <div id="dashboard-accounting" class="kpi-grid"></div>
+
+          <h4>Ön Kabul Kriterleri (Metin ve Sembol Göstergeli)</h4>
           <div id="dashboard-gates" class="gates-box"></div>
-          <pre id="dashboard-json-summary" class="code-box mono"></pre>
+
+          <h4>Metodolojik Sınırlamalar</h4>
+          <ul class="muted-note" id="dashboard-limitations">
+            <li>Gerçek insan katılımcı sayısı N=0 iken sıfır güvenlik olayı gözlenmesi, insan güvenliğinin doğrulandığı anlamına gelmez.</li>
+            <li>3–5 gönüllü ile yapılan keşif amaçlı pilot çalışma popülasyon düzeyinde istatistiksel genelleme sağlamaz.</li>
+            <li>Aynı katılımcının görevleri kümelenmiş gözlemlerdir; birincil analiz katılımcı düzeyinde yapılır.</li>
+            <li>Simülasyon ve geliştirici provaları hiçbir koşulda <code>HUMAN_PILOT_EVIDENCE</code> kararına dahil edilmez.</li>
+          </ul>
+
+          <details style="margin-top: 14px;">
+            <summary class="btn btn-secondary btn-sm">Geliştirici Ayrıntıları: Ham JSON Çıktısını Göster</summary>
+            <pre id="dashboard-json-summary" class="code-box mono" style="margin-top: 8px;"></pre>
+          </details>
         </div>
       </div>
     </section>
@@ -431,6 +501,38 @@
       <div class="action-row">
         <button type="button" id="btn-confirm-observer-gate" class="btn btn-primary">Araştırmacı Olarak Devam Et</button>
         <button type="button" id="btn-cancel-observer-gate" class="btn btn-secondary">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explicit Human Pilot Activation Modal (P0) -->
+  <div id="human-pilot-activation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-human-title">
+    <div class="modal-card">
+      <h2 id="modal-human-title">Gerçek İnsan Pilotu Aktivasyonu</h2>
+      <p>
+        Gerçek gönüllü katılımcı oturumu (<code>human_participant</code>) başlatmak üzeresiniz.
+        Geliştirici provaları ve testler için <code>simulated_run</code> kullanılmalıdır.
+      </p>
+      <div class="meta-grid" id="human-activation-meta"></div>
+      <div class="consent-checks">
+        <label class="checkbox-row" for="chk-human-not-dev">
+          <input type="checkbox" id="chk-human-not-dev" />
+          <span>Katılımcının proje geliştiricisi olmadığını, bağımsız gerçek gönüllü olduğunu onaylıyorum.</span>
+        </label>
+        <label class="checkbox-row" for="chk-human-checklist">
+          <input type="checkbox" id="chk-human-checklist" />
+          <span>Pilot öncesi operasyonel kontrol listesini (ekran/ses kaydı kapalı, eklentiler kapalı, önceki prova temiz) tamamladım.</span>
+        </label>
+        <label class="checkbox-row" for="chk-human-ci-ack">
+          <input type="checkbox" id="chk-human-ci-ack" />
+          <span>Güncel uzak CI doğrulama durumunu inceledim ve bu oturumun yalnızca yerel kontrol altında yürütüldüğünü onaylıyorum.</span>
+        </label>
+      </div>
+      <div class="action-row">
+        <button type="button" id="btn-confirm-human-activation" class="btn btn-primary" disabled>
+          Gerçek İnsan Pilotu Oturumunu Başlat
+        </button>
+        <button type="button" id="btn-cancel-human-activation" class="btn btn-secondary">İptal (Simülasyonda Kal)</button>
       </div>
     </div>
   </div>

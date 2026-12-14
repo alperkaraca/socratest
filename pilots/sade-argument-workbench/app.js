@@ -242,7 +242,6 @@ const queryResultBox = el("queryResultBox");
 const queryFormulaText = el("queryFormulaText");
 const queryStatusBadge = el("queryStatusBadge");
 const queryExplanationText = el("queryExplanationText");
-const scientificIntegrityText = el("scientificIntegrityText");
 
 const proofsList = el("proofsList");
 const proofCountBadge = el("proofCountBadge");
@@ -560,32 +559,6 @@ if (btnCancelRevision) {
   });
 }
 
-
-// SADE çıkarım kurallarının Türkçe gösterim adları.
-const PROOF_RULE_LABELS_TR = Object.freeze({
-  modus_ponens: "Modus Ponens (Koşuldan Sonuca)",
-  modus_tollens: "Modus Tollens (Sonucun Olumsuzundan Öncüle)",
-  hypothetical_syllogism: "Hipotetik Kıyas (Zincirleme Koşul)",
-  conjunction_intro: "Tümel Birleştirme (∧ Girişi)",
-  conjunction_elim: "Tümel Ayrıştırma (∧ Çıkışı)",
-  disjunction_intro: "Tikel Ekleme (∨ Girişi)",
-  disjunctive_syllogism: "Ayrık Kıyas",
-  double_negation: "Çift Olumsuzlama",
-  universal_instantiation: "Tümel Örnekleme",
-  existential_intro: "Tikel Giriş",
-  universal_rule_composition: "Tümel Kural Bileşimi",
-  predicate_horn_mp: "Yüklem Mantığı Kural Çıkarımı",
-  defeasible_mp: "İstisnaya Açık Çıkarım",
-  conditional_obligation_mp: "Koşullu Yükümlülük Çıkarımı"
-});
-
-function formatProofRuleLabel(proof) {
-  const rule = proof?.ruleName;
-  return PROOF_RULE_LABELS_TR[rule] ||
-    rule ||
-    "Bilinmeyen çıkarım kuralı";
-}
-
 function renderProofs(reasonRes) {
   const confirmed = session.list();
   const recordMap = new Map([
@@ -612,7 +585,7 @@ function renderProofs(reasonRes) {
 
     const idSpan = document.createElement("span");
     idSpan.className = "code-pill";
-    idSpan.textContent = `${proof.proofId} · ${formatProofRuleLabel(proof)}`;
+    idSpan.textContent = `${proof.proofId} · ${proof.rule}`;
 
     const verBadge = document.createElement("span");
     verBadge.className = replay.verified ? "badge badge-ok" : "badge badge-err";
@@ -653,17 +626,17 @@ const STATUS_META = {
     text: "Bu sonuç, seçtiğiniz öncüller ve mantık kuralları altında türetilmektedir."
   },
   contradicted: {
-    label: "contradicted (Çelişiyor)",
+    label: "contradicted (Olumsuzu destekleniyor)",
     cls: "badge-err",
     text: "Onaylı öncülleriniz bu ifadenin değiliyle sonuçlanmaktadır."
   },
   both: {
-    label: "both (Çelişik Öncül Gerilimi)",
+    label: "both (Çelişkili destek mevcut)",
     cls: "badge-both",
     text: "Onaylı öncülleriniz hem ifadeyi hem değilini destekliyor. SADE paraconsistent koruma ile ilgisiz önermelere patlamayı engeller."
   },
   unknown: {
-    label: "unknown (Belirsiz / Türetilemiyor)",
+    label: "unknown (Mevcut öncüllerden belirlenemiyor)",
     cls: "badge-warn",
     text: "Mevcut onaylı öncüller bu ifadeyi seçilen kip ve bağlamda ne türetiyor ne de çürütüyor; bu durum ifadenin yanlış olduğu anlamına gelmez."
   },
@@ -671,27 +644,17 @@ const STATUS_META = {
     label: "incomplete (Desteklenmeyen / Eksik Biçimselleştirme)",
     cls: "badge-warn",
     text: "Bu sorgu seçilen mantık katmanında tam olarak çözümlenemedi; sistem kesin gerçeklik iddiası üretmez."
+  },
+  unformalized: {
+    label: "unformalized (Biçimsel mantığa dönüştürülmedi)",
+    cls: "badge-warn",
+    text: "Bu ifade muhafazakâr sınır gereği biçimsel mantığa dönüştürülmedi; kesin mantıksal türetim üretmez."
   }
 };
-
-
-const SCIENTIFIC_NOTES = Object.freeze({
-  entailed:
-    "Bu sonuç, onaylı öncüller ve mantık kuralları altında türetilmiştir. Bu, dış dünyadaki mutlak doğruluğunu kanıtlamaz.",
-  contradicted:
-    "Mevcut onaylı öncüller, sorgulanan ifadenin olumsuzunu desteklemektedir. Bu, dış dünyada mutlak yanlışlık kanıtı değildir.",
-  both:
-    "Mevcut onaylı öncüller, ifadenin hem kendisini hem de olumsuzunu desteklemektedir. Bu mantıksal gerilim gizlenmez.",
-  unknown:
-    "Mevcut öncüllerle bu sonuç türetilememektedir; bu, ifadenin yanlış olduğu anlamına gelmez.",
-  incomplete:
-    "Bu sorgu tamamlanamadı veya desteklenen mantık kapsamında çözümlenemedi. Kesin sonuç iddia edilemez."
-});
 
 function renderQuery(reasonRes) {
   if (!lastQuery) {
     queryResultBox.classList.add("hidden");
-    scientificIntegrityText.textContent = "Henüz bir sorgu yapılmadı. Sonuç açıklaması sorguya göre güncellenecek.";
     return;
   }
   const activeModality = lastQuery.modality || "descriptive";
@@ -706,7 +669,6 @@ function renderQuery(reasonRes) {
   queryStatusBadge.textContent = meta.label;
   queryStatusBadge.dataset.status = qRes.status;
   queryExplanationText.textContent = meta.text;
-  scientificIntegrityText.textContent = SCIENTIFIC_NOTES[qRes.status] || SCIENTIFIC_NOTES.incomplete;
 }
 
 formQuery.addEventListener("submit", (e) => {
@@ -914,6 +876,95 @@ btnStartGuidedExample?.addEventListener("click", () => {
 });
 
 renderWorkspace();
+
+// =============================================================================
+// Phase 5G.2.5: Controlled Research Console Isolation Mode (?researchMode=1)
+// Standalone Argument Workbench behavior is 100% unchanged when absent.
+// =============================================================================
+(function initControlledResearchMode() {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const forcedResearch = Boolean(window.__SADE_FORCE_RESEARCH_MODE__);
+    if (!forcedResearch && params.get("researchMode") !== "1") return;
+
+    document.body.dataset.researchMode = "1";
+    const onboardingBar = document.querySelector(".onboarding-bar");
+    if (onboardingBar) onboardingBar.classList.add("hidden");
+
+    const strategyHeading = document.getElementById("strategyHeading");
+    const strategyCard = strategyHeading ? strategyHeading.closest("section") : null;
+    if (strategyCard) strategyCard.classList.add("hidden");
+
+    // Lock overlay prevents operating measured Workbench before task start
+    const lockOverlay = document.createElement("div");
+    lockOverlay.id = "researchWorkbenchLockOverlay";
+    lockOverlay.setAttribute("role", "status");
+    lockOverlay.setAttribute("aria-live", "polite");
+    lockOverlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(16,36,56,0.72);color:#ffffff;display:flex;align-items:center;justify-content:center;z-index:9999;padding:24px;text-align:center;";
+    lockOverlay.innerHTML =
+      "<div style=\"max-width:460px;background:#102438;border:1px solid #36597a;border-radius:10px;padding:20px;\">" +
+      "<h2 style=\"margin:0 0 8px;font-size:1.05rem;\">Çalışma Alanı Görev Başlatılana Kadar Kilitli</h2>" +
+      "<p style=\"margin:0;font-size:0.9rem;color:#dbe7f3;\">Güvenilir süre ve görev ölçümü için sol panelden sıradaki görevi başlattığınızda İddia Atölyesi otomatik olarak açılacaktır.</p>" +
+      "</div>";
+    document.body.appendChild(lockOverlay);
+    document.body.dataset.researchLocked = "1";
+
+    function setWorkbenchLocked(locked) {
+      lockOverlay.style.display = locked ? "flex" : "none";
+      document.body.dataset.researchLocked = locked ? "1" : "0";
+    }
+
+    function resetWorkbenchCleanly() {
+      session.clear();
+      pendingDraft = null;
+      pendingRevision = null;
+      revisionMetaMap.clear();
+      revisionReviewCard?.classList.add("hidden");
+      lastQuery = null;
+      guidedStepIndex = 0;
+      if (snapshotJsonArea) snapshotJsonArea.value = "";
+      if (inputAtom) inputAtom.value = "";
+      if (inputConsequent) inputConsequent.value = "";
+      if (inputStatement) inputStatement.value = "";
+      if (inputFreeText) inputFreeText.value = "";
+      if (queryAtom) queryAtom.value = "";
+      if (strategyResultBox) {
+        strategyResultBox.textContent = "";
+        strategyResultBox.classList.add("hidden");
+      }
+      renderDraftReview();
+      renderWorkspace();
+      setStatus("Yeni katılımcı oturumu için çalışma alanı temizlendi.", "info");
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin && event.origin !== "null") return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "SADE_RESEARCH_RESET_WORKSPACE") {
+        resetWorkbenchCleanly();
+        if (event.source && typeof event.source.postMessage === "function") {
+          event.source.postMessage({ type: "SADE_RESEARCH_WORKSPACE_RESET_ACK" }, event.origin === "null" ? "*" : event.origin);
+        }
+      } else if (data.type === "SADE_RESEARCH_SET_LOCK") {
+        setWorkbenchLocked(Boolean(data.locked));
+      }
+    });
+
+    window.__SADE_WORKBENCH_RESEARCH__ = {
+      isResearchMode: () => true,
+      isLocked: () => document.body.dataset.researchLocked === "1",
+      resetWorkbenchCleanly,
+      setWorkbenchLocked,
+      getPropositionCount: () => session.list().length,
+      getLastQueryStatus: () => queryStatusBadge?.dataset?.status || null,
+      exportSnapshotJson: () => JSON.stringify(session.snapshot())
+    };
+  } catch {
+    // Non-fatal in restricted environments
+  }
+})();
 }
 
 if (typeof document !== "undefined") {

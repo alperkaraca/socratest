@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadProtocolRegistry, ACTIVE_PROTOCOL_VERSIONS } from "./registry.mjs";
 import { analyzePilotEvaluationDataset } from "./pilot-analytics.mjs";
+import { computeHumanPilotVerdict } from "./pilot-verdict.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -234,19 +235,7 @@ export function generatePilotEvaluationReport({
 
   const humanCount = analysis.human.participantCount;
   const syntheticCount = analysis.syntheticOrSimulated.participantCount;
-  const anyHumanSafetyIncident =
-    analysis.human.privacyIncidentCount > 0 ||
-    analysis.human.dataLossEventCount > 0 ||
-    analysis.human.unhandledAppErrorCount > 0 ||
-    analysis.human.proofReplayMismatchCount > 0;
-
-  let humanPilotVerdict = "NOT_CONDUCTED";
-  if (humanCount > 0 || anyHumanSafetyIncident) {
-    const gate = analysis.human.acceptanceGates.overallPilotGate;
-    if (gate === "EXPLORATORY_PILOT_GATES_MET") humanPilotVerdict = "EXPLORATORY_PILOT_PASSED";
-    else if (gate === "FAIL") humanPilotVerdict = "PILOT_GATES_FAILED";
-    else humanPilotVerdict = "IN_PROGRESS_INSUFFICIENT_SAMPLE";
-  }
+  const humanPilotVerdict = computeHumanPilotVerdict(analysis).verdict;
 
   const verdicts = {
     ENGINEERING_READINESS: verification.engineeringReadiness,

@@ -37,3 +37,11 @@
 - **Gözlemci Modu Geçişi Kriptografik Kimlik Doğrulama Değildir:** Katılımcı Modu ile Gözlemci / Araştırmacı Modu arasındaki onay penceresi yalnızca yerel arayüz korumasıdır; katılımcının rubrikleri yanlışlıkla görmesini engeller ancak kriptografik erişim kontrolü sağlamaz.
 - **Ekran Okuyucu Doğrulaması:** Konsol semantik HTML5 ve ARIA nitelikleriyle geliştirilmiştir; ancak gerçek ekran okuyucu (VoiceOver/NVDA) ile manuel erişilebilirlik testi henüz yürütülmemiştir (`SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED`).
 - **Otomatik E2E Kanıtı İnsan Verisi Değildir:** Headless Chromium E2E testleri yalnızca `simulated_run` etiketiyle çalışır ve raporlama motoru tarafından `HUMAN_PILOT_EVIDENCE` hesabından kesin biçimde izole edilir.
+
+
+## Phase 5G.2.5 — Operasyonel Sınırlamalar ve Kapsam Notları
+
+- **Yerel Tarayıcı Depolaması Kalıcılık Sınırı:** `localStorage` tarayıcı profiline bağlıdır ve kalıcı arşiv yerine geçmez; hata durumları görünür kılınır ancak her oturum sonunda JSON dışa aktarım yedeği zorunlu operasyonel uygulamadır.
+- **Tarayıcı Eklentileri ve Ortam İzolasyonu:** Gerçek insan pilotunda üçüncü taraf tarayıcı eklentileri (çeviri, şifre yöneticisi, yapay zeka asistanları vb.) devre dışı bırakılmış temiz bir profil kullanılmalıdır.
+- **Erişilebilirlik Test Kapsamı:** `SCREEN_READER_MANUAL_TEST = NOT_CONDUCTED` — klavye ve ARIA öznitelikleri yapılandırılmıştır ancak gerçek ekran okuyucu (VoiceOver/NVDA) ile manuel denetim henüz yürütülmemiştir.
+- **Bilimsel Kanıt Sınırı:** Geliştirici provaları ve otomatik Chromium E2E testleri `simulated_run` kapsamındadır; gerçek insan pilotu (`HUMAN_PILOT = NOT_CONDUCTED`), bağımsız geliştirici pilotu (`INDEPENDENT_DEVELOPER_PILOT = NOT_CONDUCTED`) ve karşılaştırmalı muhakeme üstünlüğü (`COMPARATIVE_REASONING_SUPERIORITY = NOT_ESTABLISHED`) henüz gerçekleştirilmemiştir.
