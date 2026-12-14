@@ -94,6 +94,266 @@ function stableRecordEqual(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainObject(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  if (Object.prototype.toString.call(v) !== "[object Object]") return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === null || Object.getPrototypeOf(proto) === null;
+}
+
+// Pure-JS synchronous FIPS 180-4 SHA-256 (browser + Node compatible, zero external deps)
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]);
+
+function sha256Hex(input) {
+  const bytes = new TextEncoder().encode(String(input));
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+
+  const w = new Uint32Array(64);
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+      const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+
+  return [h0, h1, h2, h3, h4, h5, h6, h7]
+    .map((n) => n.toString(16).padStart(8, "0"))
+    .join("");
+}
+
+export function tombstoneHash(kind, value) {
+  return `sha256:${sha256Hex(`sade:tombstone:${kind}:${String(value)}`)}`;
+}
+
+const TOMBSTONE_HASH_RE = /^sha256:[0-9a-f]{64}$/;
+
+export const ALLOWED_SESSION_ENTRY_KEYS = Object.freeze([
+  "participantCode",
+  "sessionId",
+  "sequenceNumber",
+  "isPrimarySession",
+  "evidenceProvenance",
+  "protocolId",
+  "protocolVersion",
+  "protocolFingerprint",
+  "explicitConsent",
+  "freeTextFeedbackConsent",
+  "state",
+  "stopReason",
+  "createdAtIso",
+  "consentAtIso",
+  "endedAtIso",
+  "recordedTaskCount",
+  "safetyEventCount",
+  "taskStates",
+  "manualDurationOverrides"
+]);
+
+const ALLOWED_SESSION_ENTRY_KEY_SET = new Set(ALLOWED_SESSION_ENTRY_KEYS);
+const ALLOWED_OVERRIDE_KEYS = new Set([
+  "taskId",
+  "measuredDurationMs",
+  "overriddenDurationMs",
+  "reason",
+  "recordedAtIso"
+]);
+const VALID_SESSION_STATE_SET = new Set(Object.values(SESSION_STATES));
+const VALID_TASK_STATE_SET = new Set(Object.values(TASK_STATES));
+
+function isValidIsoTimestamp(v) {
+  return typeof v === "string" && v.length >= 10 && !Number.isNaN(Date.parse(v));
+}
+
+/**
+ * Strict allowlist-based validator for bundle v2.0.0 sessions[] entries (Phase 5G.2.5.1).
+ * Rejects unknown/PII fields, invalid enums/types/protocol bindings, and inconsistent states.
+ */
+export function validateSessionRegistryEntry(entry, protocol, index = 0) {
+  const errors = [];
+  const prefix = `sessions[${index}]`;
+  if (!isPlainObject(entry)) {
+    return { valid: false, errors: [`${prefix}: expected a plain object.`] };
+  }
+
+  const keys = Object.keys(entry);
+  for (const key of keys) {
+    if (DANGEROUS_KEYS.has(key) || !ALLOWED_SESSION_ENTRY_KEY_SET.has(key)) {
+      errors.push(`${prefix}: unsupported or prohibited field "${key}".`);
+    }
+  }
+
+  for (const req of ALLOWED_SESSION_ENTRY_KEYS) {
+    if (!(req in entry)) {
+      errors.push(`${prefix}: missing required field "${req}".`);
+    }
+  }
+  if (errors.length > 0) return { valid: false, errors };
+
+  if (typeof entry.participantCode !== "string" || !entry.participantCode.trim() || /\s/.test(entry.participantCode) || entry.participantCode.length > 64) {
+    errors.push(`${prefix}: invalid participantCode.`);
+  }
+  if (typeof entry.sessionId !== "string" || !entry.sessionId.trim() || /\s/.test(entry.sessionId) || entry.sessionId.length > 128) {
+    errors.push(`${prefix}: invalid sessionId.`);
+  }
+  if (!Number.isInteger(entry.sequenceNumber) || entry.sequenceNumber < 1) {
+    errors.push(`${prefix}: sequenceNumber must be a positive integer.`);
+  }
+  if (typeof entry.isPrimarySession !== "boolean") {
+    errors.push(`${prefix}: isPrimarySession must be a strict boolean.`);
+  }
+  if (!VALID_PROVENANCES.includes(entry.evidenceProvenance)) {
+    errors.push(`${prefix}: invalid evidenceProvenance.`);
+  }
+  if (
+    entry.protocolId !== protocol.protocolId ||
+    entry.protocolVersion !== protocol.version ||
+    entry.protocolFingerprint !== protocol.fingerprint
+  ) {
+    errors.push(`${prefix}: protocol ID, version, or fingerprint mismatch.`);
+  }
+  if (typeof entry.explicitConsent !== "boolean") {
+    errors.push(`${prefix}: explicitConsent must be a strict boolean.`);
+  }
+  if (typeof entry.freeTextFeedbackConsent !== "boolean") {
+    errors.push(`${prefix}: freeTextFeedbackConsent must be a strict boolean.`);
+  }
+  if (!VALID_SESSION_STATE_SET.has(entry.state)) {
+    errors.push(`${prefix}: invalid session state.`);
+  }
+  if (entry.stopReason !== null && (typeof entry.stopReason !== "string" || !entry.stopReason.trim() || entry.stopReason.length > 280)) {
+    errors.push(`${prefix}: stopReason must be null or a non-empty string.`);
+  }
+  if (!isValidIsoTimestamp(entry.createdAtIso)) {
+    errors.push(`${prefix}: createdAtIso must be a valid ISO timestamp.`);
+  }
+  if (entry.consentAtIso !== null && !isValidIsoTimestamp(entry.consentAtIso)) {
+    errors.push(`${prefix}: consentAtIso must be null or a valid ISO timestamp.`);
+  }
+  if (entry.endedAtIso !== null && !isValidIsoTimestamp(entry.endedAtIso)) {
+    errors.push(`${prefix}: endedAtIso must be null or a valid ISO timestamp.`);
+  }
+  if (!Number.isInteger(entry.recordedTaskCount) || entry.recordedTaskCount < 0) {
+    errors.push(`${prefix}: recordedTaskCount must be a non-negative integer.`);
+  }
+  if (!Number.isInteger(entry.safetyEventCount) || entry.safetyEventCount < 0) {
+    errors.push(`${prefix}: safetyEventCount must be a non-negative integer.`);
+  }
+
+  const protocolTaskIds = (protocol.tasks || []).map((t) => t.taskId);
+  const protocolTaskSet = new Set(protocolTaskIds);
+
+  if (!isPlainObject(entry.taskStates)) {
+    errors.push(`${prefix}: taskStates must be a plain object.`);
+  } else {
+    for (const [tid, tState] of Object.entries(entry.taskStates)) {
+      if (!protocolTaskSet.has(tid)) {
+        errors.push(`${prefix}: unknown taskId "${tid}" in taskStates.`);
+      }
+      if (!VALID_TASK_STATE_SET.has(tState)) {
+        errors.push(`${prefix}: invalid task state for "${tid}".`);
+      }
+    }
+  }
+
+  if (!Array.isArray(entry.manualDurationOverrides)) {
+    errors.push(`${prefix}: manualDurationOverrides must be an array.`);
+  } else {
+    entry.manualDurationOverrides.forEach((ov, oi) => {
+      if (!isPlainObject(ov)) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: must be a plain object.`);
+        return;
+      }
+      for (const k of Object.keys(ov)) {
+        if (DANGEROUS_KEYS.has(k) || !ALLOWED_OVERRIDE_KEYS.has(k)) {
+          errors.push(`${prefix}.manualDurationOverrides[${oi}]: unsupported field "${k}".`);
+        }
+      }
+      if (!protocolTaskSet.has(ov.taskId)) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: invalid taskId.`);
+      }
+      if (typeof ov.measuredDurationMs !== "number" || !Number.isFinite(ov.measuredDurationMs) || ov.measuredDurationMs < 0) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: invalid measuredDurationMs.`);
+      }
+      if (typeof ov.overriddenDurationMs !== "number" || !Number.isFinite(ov.overriddenDurationMs) || ov.overriddenDurationMs < 0) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: invalid overriddenDurationMs.`);
+      }
+      if (typeof ov.reason !== "string" || !ov.reason.trim() || ov.reason.length > 280) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: invalid reason.`);
+      }
+      if (!isValidIsoTimestamp(ov.recordedAtIso)) {
+        errors.push(`${prefix}.manualDurationOverrides[${oi}]: invalid recordedAtIso.`);
+      }
+    });
+  }
+
+  // State consistency checks
+  if (entry.state === SESSION_STATES.COMPLETED) {
+    if (entry.explicitConsent !== true) {
+      errors.push(`${prefix}: COMPLETED session requires explicitConsent === true.`);
+    }
+    if (isPlainObject(entry.taskStates)) {
+      for (const tid of protocolTaskIds) {
+        const st = entry.taskStates[tid];
+        if (st !== TASK_STATES.RECORDED && st !== TASK_STATES.SKIPPED) {
+          errors.push(`${prefix}: COMPLETED session has incomplete task "${tid}" (state: ${String(st)}).`);
+        }
+      }
+    }
+  }
+  if (entry.state === SESSION_STATES.CONSENT_DECLINED && (entry.explicitConsent !== false || entry.recordedTaskCount !== 0)) {
+    errors.push(`${prefix}: CONSENT_DECLINED session cannot have explicitConsent or recorded tasks.`);
+  }
+  if (entry.explicitConsent === false && entry.recordedTaskCount > 0) {
+    errors.push(`${prefix}: session without explicitConsent cannot have recordedTaskCount > 0.`);
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
 export class ExperimentSessionMachine {
   constructor({
     protocol,
@@ -567,6 +827,24 @@ export class ResearchConsoleStore {
     this.sessionSequenceByParticipant = {};
     this.deletedParticipants = new Set();
     this.deletedSessionIds = new Set();
+    this.deletedParticipantHashes = new Set();
+    this.deletedSessionHashes = new Set();
+  }
+
+  isParticipantDeleted(participantCode) {
+    if (!participantCode) return false;
+    return (
+      this.deletedParticipants.has(participantCode) ||
+      this.deletedParticipantHashes.has(tombstoneHash("participant", participantCode))
+    );
+  }
+
+  isSessionDeleted(sessionId) {
+    if (!sessionId) return false;
+    return (
+      this.deletedSessionIds.has(sessionId) ||
+      this.deletedSessionHashes.has(tombstoneHash("session", sessionId))
+    );
   }
 
   allocateSession(participantCode, nowMs = Date.now(), randomFn = Math.random) {
@@ -590,8 +868,8 @@ export class ResearchConsoleStore {
   commitSession(machine) {
     if (
       machine.invalidatedByDeletion ||
-      this.deletedParticipants.has(machine.participantCode) ||
-      this.deletedSessionIds.has(machine.sessionId)
+      this.isParticipantDeleted(machine.participantCode) ||
+      this.isSessionDeleted(machine.sessionId)
     ) {
       return { committedRecords: 0, committedSafetyEvents: 0, ignoredDeleted: true };
     }
@@ -663,7 +941,11 @@ export class ResearchConsoleStore {
     }
 
     this.deletedParticipants.add(participantCode);
-    for (const sid of participantSessionIds) this.deletedSessionIds.add(sid);
+    this.deletedParticipantHashes.add(tombstoneHash("participant", participantCode));
+    for (const sid of participantSessionIds) {
+      this.deletedSessionIds.add(sid);
+      this.deletedSessionHashes.add(tombstoneHash("session", sid));
+    }
 
     this.records = this.records.filter((r) => r.participantCode !== participantCode);
     this.sessions = this.sessions.filter((s) => s.participantCode !== participantCode);
@@ -697,6 +979,8 @@ export class ResearchConsoleStore {
     this.sessionSequenceByParticipant = {};
     this.deletedParticipants.clear();
     this.deletedSessionIds.clear();
+    this.deletedParticipantHashes.clear();
+    this.deletedSessionHashes.clear();
     if (newStudySeries) {
       this.studySeriesId = generateUniqueId("series");
     }
@@ -717,10 +1001,20 @@ export class ResearchConsoleStore {
       },
       primarySessionByParticipant: { ...this.primarySessionByParticipant },
       sessionSequenceByParticipant: { ...this.sessionSequenceByParticipant },
-      sessions: this.sessions.map((s) => ({ ...s, taskStates: { ...s.taskStates } })),
+      sessions: this.sessions.map((s) => ({
+        ...s,
+        taskStates: { ...s.taskStates },
+        manualDurationOverrides: Array.isArray(s.manualDurationOverrides)
+          ? s.manualDurationOverrides.map((ov) => ({ ...ov }))
+          : []
+      })),
       records: [...this.records],
       safetyEvents: [...this.safetyEvents],
-      safetyEventIds: this.safetyEventRegistry.map((e) => e.eventId)
+      safetyEventIds: this.safetyEventRegistry.map((e) => e.eventId),
+      deletionTombstones: {
+        participantCodeHashes: Array.from(this.deletedParticipantHashes).sort(),
+        sessionIdHashes: Array.from(this.deletedSessionHashes).sort()
+      }
     };
   }
 
@@ -730,7 +1024,7 @@ export class ResearchConsoleStore {
   inspectBundle(bundle, validateDatasetFn) {
     const errors = [];
     const warnings = [];
-    if (!bundle || typeof bundle !== "object" || Array.isArray(bundle)) {
+    if (!isPlainObject(bundle)) {
       return { valid: false, errors: ["Invalid bundle: expected a JSON object."], warnings, summary: null };
     }
     const schemaVersion = bundle.bundleSchemaVersion || "1.0.0";
@@ -751,12 +1045,114 @@ export class ResearchConsoleStore {
     if (!Array.isArray(bundle.safetyEvents)) {
       errors.push("Bundle must explicitly contain a safetyEvents array (missing safetyEvents cannot be assumed empty).");
     }
+    if (schemaVersion === "2.0.0" && !Array.isArray(bundle.sessions)) {
+      errors.push("Bundle v2.0.0 must contain a sessions array.");
+    }
+    if (bundle.sessions !== undefined && !Array.isArray(bundle.sessions)) {
+      errors.push("Bundle sessions field must be an array when present.");
+    }
+    if (bundle.primarySessionByParticipant !== undefined && !isPlainObject(bundle.primarySessionByParticipant)) {
+      errors.push("Bundle primarySessionByParticipant must be a plain object when present.");
+    }
+    if (bundle.sessionSequenceByParticipant !== undefined && !isPlainObject(bundle.sessionSequenceByParticipant)) {
+      errors.push("Bundle sessionSequenceByParticipant must be a plain object when present.");
+    }
     if (errors.length > 0) {
       return { valid: false, errors, warnings, summary: null };
     }
 
     if (schemaVersion === "1.0.0" && !Array.isArray(bundle.sessions)) {
       warnings.push("Legacy bundle v1.0.0 does not include session lifecycle records; unknown lifecycle fields will not be fabricated.");
+    }
+
+    // Validate safetyEventIds strict 1:1 pairing & uniqueness when present
+    const incomingSafetyIds = bundle.safetyEventIds;
+    if (incomingSafetyIds !== undefined) {
+      if (!Array.isArray(incomingSafetyIds)) {
+        errors.push("Bundle safetyEventIds must be an array when present.");
+      } else {
+        if (incomingSafetyIds.length !== bundle.safetyEvents.length) {
+          errors.push(
+            `Bundle safetyEventIds length (${incomingSafetyIds.length}) must match safetyEvents length (${bundle.safetyEvents.length}).`
+          );
+        }
+        const seenEvIds = new Set();
+        incomingSafetyIds.forEach((evId, idx) => {
+          if (typeof evId !== "string" || !evId.trim() || /\s/.test(evId)) {
+            errors.push(`safetyEventIds[${idx}] must be a non-empty string without whitespace.`);
+          } else if (seenEvIds.has(evId)) {
+            errors.push(`Duplicate safetyEventId inside bundle: ${evId}`);
+          } else {
+            seenEvIds.add(evId);
+          }
+        });
+      }
+    }
+
+    // Validate deletionTombstones structure when present
+    if (bundle.deletionTombstones !== undefined) {
+      if (!isPlainObject(bundle.deletionTombstones)) {
+        errors.push("Bundle deletionTombstones must be a plain object when present.");
+      } else {
+        const pHashes = bundle.deletionTombstones.participantCodeHashes;
+        const sHashes = bundle.deletionTombstones.sessionIdHashes;
+        if (pHashes !== undefined && (!Array.isArray(pHashes) || pHashes.some((h) => typeof h !== "string" || !TOMBSTONE_HASH_RE.test(h)))) {
+          errors.push("deletionTombstones.participantCodeHashes must be an array of sha256 hashes.");
+        }
+        if (sHashes !== undefined && (!Array.isArray(sHashes) || sHashes.some((h) => typeof h !== "string" || !TOMBSTONE_HASH_RE.test(h)))) {
+          errors.push("deletionTombstones.sessionIdHashes must be an array of sha256 hashes.");
+        }
+      }
+    }
+
+    // Validate sessions[] with strict allowlist schema + uniqueness + referential integrity
+    const incomingSessionsById = new Map();
+    if (Array.isArray(bundle.sessions)) {
+      bundle.sessions.forEach((s, idx) => {
+        const res = validateSessionRegistryEntry(s, this.protocol, idx);
+        if (!res.valid) {
+          errors.push(...res.errors);
+          return;
+        }
+        if (incomingSessionsById.has(s.sessionId)) {
+          errors.push(`Duplicate sessionId in bundle.sessions: ${s.sessionId}`);
+          return;
+        }
+        incomingSessionsById.set(s.sessionId, s);
+      });
+    }
+
+    // Referential integrity: records <-> sessions, primarySessionByParticipant <-> sessions
+    if (incomingSessionsById.size > 0) {
+      for (const rec of bundle.records) {
+        if (rec && typeof rec === "object" && incomingSessionsById.has(rec.sessionId)) {
+          const sess = incomingSessionsById.get(rec.sessionId);
+          if (sess.participantCode !== rec.participantCode) {
+            errors.push(`Referential mismatch: record sessionId ${rec.sessionId} participantCode differs from sessions[].`);
+          }
+          if (sess.evidenceProvenance !== rec.evidenceProvenance) {
+            errors.push(`Referential mismatch: record sessionId ${rec.sessionId} evidenceProvenance differs from sessions[].`);
+          }
+        }
+      }
+    }
+
+    const incomingPrimary =
+      bundle.primarySessionByParticipant && isPlainObject(bundle.primarySessionByParticipant)
+        ? bundle.primarySessionByParticipant
+        : {};
+    for (const [pCode, sid] of Object.entries(incomingPrimary)) {
+      if (DANGEROUS_KEYS.has(pCode) || !pCode.trim() || /\s/.test(pCode)) {
+        errors.push(`Invalid participantCode key in primarySessionByParticipant.`);
+      } else if (typeof sid !== "string" || !sid.trim() || /\s/.test(sid)) {
+        errors.push(`Invalid sessionId in primarySessionByParticipant for ${pCode}.`);
+      } else if (incomingSessionsById.has(sid) && incomingSessionsById.get(sid).participantCode !== pCode) {
+        errors.push(`Referential mismatch: primarySessionByParticipant[${pCode}] points to session owned by another participant.`);
+      }
+    }
+
+    if (errors.length > 0) {
+      return { valid: false, errors, warnings, summary: null };
     }
 
     const check = validateDatasetFn(bundle.records, this.protocol, { safetyEvents: bundle.safetyEvents });
@@ -769,7 +1165,7 @@ export class ResearchConsoleStore {
       };
     }
 
-    // Check conflicts against existing records and primary session locks
+    // Check conflicts against existing records, sessions, primary locks, provenance, safety events, and deletion tombstones
     const recordConflicts = [];
     let identicalRecordCount = 0;
     let newRecordCount = 0;
@@ -788,11 +1184,17 @@ export class ResearchConsoleStore {
       }
     }
 
+    const sessionConflicts = [];
+    if (Array.isArray(bundle.sessions)) {
+      for (const s of bundle.sessions) {
+        const existing = this.sessions.find((es) => es.sessionId === s.sessionId);
+        if (existing && !stableRecordEqual(existing, s)) {
+          sessionConflicts.push(`${s.sessionId} (${s.participantCode})`);
+        }
+      }
+    }
+
     const primaryConflicts = [];
-    const incomingPrimary =
-      bundle.primarySessionByParticipant && typeof bundle.primarySessionByParticipant === "object"
-        ? bundle.primarySessionByParticipant
-        : {};
     for (const [pCode, sid] of Object.entries(incomingPrimary)) {
       if (this.primarySessionByParticipant[pCode] && this.primarySessionByParticipant[pCode] !== sid) {
         primaryConflicts.push(`${pCode}: existing=${this.primarySessionByParticipant[pCode]} vs incoming=${sid}`);
@@ -802,12 +1204,54 @@ export class ResearchConsoleStore {
     const provenanceConflicts = [];
     const existingProvByParticipant = new Map();
     for (const r of this.records) existingProvByParticipant.set(r.participantCode, r.evidenceProvenance);
+    for (const s of this.sessions) existingProvByParticipant.set(s.participantCode, s.evidenceProvenance);
     for (const r of bundle.records) {
       const prevProv = existingProvByParticipant.get(r.participantCode);
       if (prevProv && prevProv !== r.evidenceProvenance) {
         provenanceConflicts.push(`${r.participantCode}: existing=${prevProv} vs incoming=${r.evidenceProvenance}`);
       }
     }
+    if (Array.isArray(bundle.sessions)) {
+      for (const s of bundle.sessions) {
+        const prevProv = existingProvByParticipant.get(s.participantCode);
+        if (prevProv && prevProv !== s.evidenceProvenance) {
+          const msg = `${s.participantCode}: existing=${prevProv} vs incoming=${s.evidenceProvenance}`;
+          if (!provenanceConflicts.includes(msg)) provenanceConflicts.push(msg);
+        }
+      }
+    }
+
+    // Safety event eventId collision check: same eventId + identical content = idempotent; different content = conflict
+    const safetyEventConflicts = [];
+    const idsList = Array.isArray(bundle.safetyEventIds) ? bundle.safetyEventIds : [];
+    bundle.safetyEvents.forEach((ev, idx) => {
+      const evId = idsList[idx] || null;
+      if (evId) {
+        const existing = this.safetyEventRegistry.find((e) => e.eventId === evId);
+        if (existing && !stableRecordEqual(existing.event, ev)) {
+          safetyEventConflicts.push(`${evId}: existing=${existing.event.eventType} vs incoming=${ev.eventType}`);
+        }
+      }
+    });
+
+    // Deletion tombstone resurrection check (blocks re-importing previously deleted participants/sessions via merge)
+    const deletedResurrectionConflicts = [];
+    const seenResurrected = new Set();
+    const checkDeleted = (pCode, sid) => {
+      if (pCode && this.isParticipantDeleted(pCode) && !seenResurrected.has(`p:${pCode}`)) {
+        seenResurrected.add(`p:${pCode}`);
+        deletedResurrectionConflicts.push(`Deleted participant cannot be resurrected via merge: ${pCode}`);
+      }
+      if (sid && this.isSessionDeleted(sid) && !seenResurrected.has(`s:${sid}`)) {
+        seenResurrected.add(`s:${sid}`);
+        deletedResurrectionConflicts.push(`Deleted session cannot be resurrected via merge: ${sid}`);
+      }
+    };
+    for (const rec of bundle.records) checkDeleted(rec.participantCode, rec.sessionId);
+    if (Array.isArray(bundle.sessions)) {
+      for (const s of bundle.sessions) checkDeleted(s.participantCode, s.sessionId);
+    }
+    for (const [pCode, sid] of Object.entries(incomingPrimary)) checkDeleted(pCode, sid);
 
     return {
       valid: true,
@@ -815,10 +1259,18 @@ export class ResearchConsoleStore {
       warnings,
       conflicts: {
         recordConflicts,
+        sessionConflicts,
         primaryConflicts,
         provenanceConflicts,
+        safetyEventConflicts,
+        deletedResurrectionConflicts,
         hasConflicts:
-          recordConflicts.length > 0 || primaryConflicts.length > 0 || provenanceConflicts.length > 0
+          recordConflicts.length > 0 ||
+          sessionConflicts.length > 0 ||
+          primaryConflicts.length > 0 ||
+          provenanceConflicts.length > 0 ||
+          safetyEventConflicts.length > 0 ||
+          deletedResurrectionConflicts.length > 0
       },
       summary: {
         bundleSchemaVersion: schemaVersion,
@@ -835,7 +1287,8 @@ export class ResearchConsoleStore {
   }
 
   /**
-   * Conflict-checked, idempotent merge. Never deletes existing safety events or mutates state on error.
+   * Conflict-checked, idempotent merge. Never deletes existing safety events,
+   * never resurrects deleted participants, and never mutates state on error.
    */
   mergeBundle(bundle, validateDatasetFn) {
     const inspection = this.inspectBundle(bundle, validateDatasetFn);
@@ -845,8 +1298,11 @@ export class ResearchConsoleStore {
     if (inspection.conflicts.hasConflicts) {
       const parts = [
         ...inspection.conflicts.recordConflicts.map((c) => `Record conflict: ${c}`),
+        ...inspection.conflicts.sessionConflicts.map((c) => `Session conflict: ${c}`),
         ...inspection.conflicts.primaryConflicts.map((c) => `Primary session conflict: ${c}`),
-        ...inspection.conflicts.provenanceConflicts.map((c) => `Provenance conflict: ${c}`)
+        ...inspection.conflicts.provenanceConflicts.map((c) => `Provenance conflict: ${c}`),
+        ...inspection.conflicts.safetyEventConflicts.map((c) => `Safety event conflict: ${c}`),
+        ...inspection.conflicts.deletedResurrectionConflicts.map((c) => `Deletion tombstone conflict: ${c}`)
       ];
       throw new Error(`Merge rejected due to conflicts: ${parts.join("; ")}`);
     }
@@ -870,7 +1326,7 @@ export class ResearchConsoleStore {
     bundle.safetyEvents.forEach((ev, idx) => {
       const evId = incomingIds[idx] || null;
       const alreadyExists = evId
-        ? this.safetyEventRegistry.some((e) => e.eventId === evId)
+        ? this.safetyEventRegistry.some((e) => e.eventId === evId && stableRecordEqual(e.event, ev))
         : this.safetyEventRegistry.some((e) => stableRecordEqual(e.event, ev));
       if (!alreadyExists) {
         const finalId = evId || generateUniqueId("sev");
@@ -880,7 +1336,7 @@ export class ResearchConsoleStore {
       }
     });
 
-    if (bundle.primarySessionByParticipant && typeof bundle.primarySessionByParticipant === "object") {
+    if (bundle.primarySessionByParticipant && isPlainObject(bundle.primarySessionByParticipant)) {
       for (const [pCode, sid] of Object.entries(bundle.primarySessionByParticipant)) {
         if (!this.primarySessionByParticipant[pCode]) {
           this.primarySessionByParticipant[pCode] = sid;
@@ -888,7 +1344,7 @@ export class ResearchConsoleStore {
       }
     }
 
-    if (bundle.sessionSequenceByParticipant && typeof bundle.sessionSequenceByParticipant === "object") {
+    if (bundle.sessionSequenceByParticipant && isPlainObject(bundle.sessionSequenceByParticipant)) {
       for (const [pCode, seq] of Object.entries(bundle.sessionSequenceByParticipant)) {
         if (Number.isInteger(seq) && seq > (this.sessionSequenceByParticipant[pCode] || 0)) {
           this.sessionSequenceByParticipant[pCode] = seq;
@@ -899,7 +1355,24 @@ export class ResearchConsoleStore {
     if (Array.isArray(bundle.sessions)) {
       for (const s of bundle.sessions) {
         const idx = this.sessions.findIndex((existing) => existing.sessionId === s.sessionId);
-        if (idx === -1) this.sessions.push({ ...s });
+        if (idx === -1) {
+          this.sessions.push({
+            ...s,
+            taskStates: { ...s.taskStates },
+            manualDurationOverrides: Array.isArray(s.manualDurationOverrides)
+              ? s.manualDurationOverrides.map((ov) => ({ ...ov }))
+              : []
+          });
+        }
+      }
+    }
+
+    if (bundle.deletionTombstones && isPlainObject(bundle.deletionTombstones)) {
+      for (const h of bundle.deletionTombstones.participantCodeHashes || []) {
+        this.deletedParticipantHashes.add(h);
+      }
+      for (const h of bundle.deletionTombstones.sessionIdHashes || []) {
+        this.deletedSessionHashes.add(h);
       }
     }
 
@@ -915,7 +1388,8 @@ export class ResearchConsoleStore {
   }
 
   /**
-   * Explicit-confirmed atomic replacement (backup restore). Validates completely before swapping state.
+   * Explicit-confirmed atomic replacement (authorized backup restore).
+   * Validates completely before swapping state; restores deletionTombstones from backup.
    */
   replaceBundle(bundle, validateDatasetFn, { explicitReplaceConfirmed = false } = {}) {
     if (explicitReplaceConfirmed !== true) {
@@ -935,15 +1409,28 @@ export class ResearchConsoleStore {
     this.records = [...bundle.records];
     this.safetyEventRegistry = nextRegistry;
     this.safetyEvents = nextRegistry.map((e) => e.event);
-    this.sessions = Array.isArray(bundle.sessions) ? bundle.sessions.map((s) => ({ ...s })) : [];
+    this.sessions = Array.isArray(bundle.sessions)
+      ? bundle.sessions.map((s) => ({
+          ...s,
+          taskStates: { ...s.taskStates },
+          manualDurationOverrides: Array.isArray(s.manualDurationOverrides)
+            ? s.manualDurationOverrides.map((ov) => ({ ...ov }))
+            : []
+        }))
+      : [];
     this.primarySessionByParticipant =
-      bundle.primarySessionByParticipant && typeof bundle.primarySessionByParticipant === "object"
+      bundle.primarySessionByParticipant && isPlainObject(bundle.primarySessionByParticipant)
         ? { ...bundle.primarySessionByParticipant }
         : {};
     this.sessionSequenceByParticipant =
-      bundle.sessionSequenceByParticipant && typeof bundle.sessionSequenceByParticipant === "object"
+      bundle.sessionSequenceByParticipant && isPlainObject(bundle.sessionSequenceByParticipant)
         ? { ...bundle.sessionSequenceByParticipant }
         : {};
+    this.deletedParticipants.clear();
+    this.deletedSessionIds.clear();
+    this.deletedParticipantHashes = new Set(bundle.deletionTombstones?.participantCodeHashes || []);
+    this.deletedSessionHashes = new Set(bundle.deletionTombstones?.sessionIdHashes || []);
+
     if (bundle.studySeriesId) this.studySeriesId = bundle.studySeriesId;
     this.storageRevision = Number.isInteger(bundle.storageRevision)
       ? bundle.storageRevision + 1

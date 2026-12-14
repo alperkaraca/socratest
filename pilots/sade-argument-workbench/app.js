@@ -158,6 +158,24 @@ export function validateImportableSnapshot(raw, options = {}) {
   return { ok: true, requiresEmptyConfirmation: false, snapshot: parsed };
 }
 
+export const DEFAULT_QUERY_EXPLANATION =
+  "Henüz bir sorgu yapılmadı. Sonuç açıklaması sorguya göre güncellenecek.";
+
+export const SCIENTIFIC_NOTES = Object.freeze({
+  entailed:
+    "Bu sonuç, seçtiğiniz öncüller ve mantık kuralları altında türetilmektedir (mantıksal olarak türetilmiştir); dış dünyadaki mutlak doğruluğu kanıtlamaz.",
+  contradicted:
+    "Onaylı öncülleriniz bu ifadenin değiliyle sonuçlanmaktadır; bu sonuç seçilen öncül kümesine bağlıdır ve dış dünyadaki mutlak yanlışlığı kanıtlamaz.",
+  both:
+    "Onaylı öncülleriniz ifadenin hem kendisini hem de olumsuzunu destekliyor. SADE paraconsistent koruma ile ilgisiz önermelere patlamayı engeller.",
+  unknown:
+    "Mevcut onaylı öncüller bu ifadeyi seçilen kip ve bağlamda ne türetiyor ne de çürütüyor; bu durum ifadenin yanlış olduğu anlamına gelmez.",
+  incomplete:
+    "Bu sorgu seçilen mantık katmanında tam olarak çözümlenemedi; sistem kesin gerçeklik iddiası üretmez.",
+  unformalized:
+    "Bu ifade muhafazakâr sınır gereği biçimsel mantığa dönüştürülmedi; kesin mantıksal türetim üretmez."
+});
+
 export const MODALITY_LABELS = {
   descriptive: "Betimleyici (descriptive)",
   normative: "Normatif (normative)",
@@ -242,6 +260,7 @@ const queryResultBox = el("queryResultBox");
 const queryFormulaText = el("queryFormulaText");
 const queryStatusBadge = el("queryStatusBadge");
 const queryExplanationText = el("queryExplanationText");
+const scientificIntegrityText = el("scientificIntegrityText");
 
 const proofsList = el("proofsList");
 const proofCountBadge = el("proofCountBadge");
@@ -623,38 +642,48 @@ const STATUS_META = {
   entailed: {
     label: "entailed (Türetildi)",
     cls: "badge-ok",
-    text: "Bu sonuç, seçtiğiniz öncüller ve mantık kuralları altında türetilmektedir."
+    text: SCIENTIFIC_NOTES.entailed
   },
   contradicted: {
     label: "contradicted (Olumsuzu destekleniyor)",
     cls: "badge-err",
-    text: "Onaylı öncülleriniz bu ifadenin değiliyle sonuçlanmaktadır."
+    text: SCIENTIFIC_NOTES.contradicted
   },
   both: {
     label: "both (Çelişkili destek mevcut)",
     cls: "badge-both",
-    text: "Onaylı öncülleriniz hem ifadeyi hem değilini destekliyor. SADE paraconsistent koruma ile ilgisiz önermelere patlamayı engeller."
+    text: SCIENTIFIC_NOTES.both
   },
   unknown: {
     label: "unknown (Mevcut öncüllerden belirlenemiyor)",
     cls: "badge-warn",
-    text: "Mevcut onaylı öncüller bu ifadeyi seçilen kip ve bağlamda ne türetiyor ne de çürütüyor; bu durum ifadenin yanlış olduğu anlamına gelmez."
+    text: SCIENTIFIC_NOTES.unknown
   },
   incomplete: {
     label: "incomplete (Desteklenmeyen / Eksik Biçimselleştirme)",
     cls: "badge-warn",
-    text: "Bu sorgu seçilen mantık katmanında tam olarak çözümlenemedi; sistem kesin gerçeklik iddiası üretmez."
+    text: SCIENTIFIC_NOTES.incomplete
   },
   unformalized: {
     label: "unformalized (Biçimsel mantığa dönüştürülmedi)",
     cls: "badge-warn",
-    text: "Bu ifade muhafazakâr sınır gereği biçimsel mantığa dönüştürülmedi; kesin mantıksal türetim üretmez."
+    text: SCIENTIFIC_NOTES.unformalized
   }
 };
+
+function syncExplanationElements(text) {
+  if (queryExplanationText) queryExplanationText.textContent = text;
+  if (scientificIntegrityText) scientificIntegrityText.textContent = text;
+}
 
 function renderQuery(reasonRes) {
   if (!lastQuery) {
     queryResultBox.classList.add("hidden");
+    queryFormulaText.textContent = "";
+    queryStatusBadge.className = "badge";
+    queryStatusBadge.textContent = "";
+    delete queryStatusBadge.dataset.status;
+    syncExplanationElements(DEFAULT_QUERY_EXPLANATION);
     return;
   }
   const activeModality = lastQuery.modality || "descriptive";
@@ -668,7 +697,7 @@ function renderQuery(reasonRes) {
   queryStatusBadge.className = `badge ${meta.cls}`;
   queryStatusBadge.textContent = meta.label;
   queryStatusBadge.dataset.status = qRes.status;
-  queryExplanationText.textContent = meta.text;
+  syncExplanationElements(SCIENTIFIC_NOTES[qRes.status] || meta.text);
 }
 
 formQuery.addEventListener("submit", (e) => {
@@ -965,6 +994,9 @@ renderWorkspace();
     // Non-fatal in restricted environments
   }
 })();
+
+document.body.dataset.workbenchReady = "1";
+window.__SADE_WORKBENCH_READY__ = true;
 }
 
 if (typeof document !== "undefined") {

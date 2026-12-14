@@ -510,6 +510,7 @@ function renderDashboard() {
   if (!activeProtocol || !store) return;
   const analysis = analyzePilotEvaluationDataset(store.records, activeProtocol, {
     safetyEvents: store.safetyEvents,
+    sessions: store.sessions,
     primarySessionByParticipant: store.primarySessionByParticipant
   });
   const verdictInfo = computeHumanPilotVerdict(analysis);
@@ -576,11 +577,13 @@ function renderDashboard() {
     }
   ];
 
+  const acct = h.participantAccounting || {};
   const accountingCards = [
-    { label: "Onay Vermiş İnsan Katılımcı", value: String(consentedHumanCount) },
-    { label: "Gözlemlenen İnsan Katılımcı", value: String(h.participantCount) },
-    { label: "Tamamlanan İnsan Oturumu", value: String(completedHumanSessions) },
-    { label: "Çekilen İnsan Katılımcı", value: String(withdrawnHumanCount) },
+    { label: "Onay Vermiş İnsan Katılımcı", value: String(Math.max(consentedHumanCount, acct.enrolledParticipants || 0)) },
+    { label: "Gözlemlenen İnsan Katılımcı", value: String(acct.observedParticipants ?? h.participantCount) },
+    { label: "Tamamlanan İnsan Oturumu", value: String(Math.max(completedHumanSessions, acct.completedParticipants || 0)) },
+    { label: "Çekilen İnsan Katılımcı", value: String(Math.max(withdrawnHumanCount, acct.withdrawnParticipants || 0)) },
+    { label: "Görevsiz Rızalı / Eksik İnsan", value: `${acct.consentedWithoutTasksParticipants || 0} / ${acct.incompleteParticipants || 0}` },
     { label: "Eksik Görev Sayısı (İnsan)", value: String(h.missingTaskCount || 0) },
     { label: "Tekrar Oturumu (İzole)", value: String(h.repeatedSessionSummary.repeatedSessionCount) },
     {
@@ -690,11 +693,18 @@ function loadIsolatedSyntheticDemo() {
   }
   demoMachine.completeSession();
   store.commitSession(demoMachine);
-  persistStore();
-  showAlert(
-    "İzole sentetik doğrulama kaydı (simulated_run) yüklendi. Gerçek insan pilotu metriklerinden tamamen ayrıdır.",
-    "info"
-  );
+  const demoSaved = persistStore();
+  if (demoSaved) {
+    showAlert(
+      "İzole sentetik doğrulama kaydı (simulated_run) kalıcı olarak yüklendi. Gerçek insan pilotu metriklerinden tamamen ayrıdır.",
+      "info"
+    );
+  } else {
+    showAlert(
+      "Sentetik kayıt yalnızca bellek içinde yüklendi; yerel depolamaya yazılamadı (disk kaydı oluşmadı).",
+      "error"
+    );
+  }
   renderAll();
 }
 
@@ -854,7 +864,12 @@ async function init() {
     }
     machine.grantConsent({ freeTextFeedbackConsent: $("consent-freetext").checked });
     store.commitSession(machine);
-    persistStore();
+    if (!persistStore()) {
+      showAlert(
+        "Katılımcı rızası yalnızca bellek içinde kaydedildi; yerel depolamaya yazılamadı. Yeni insan ölçümlerine devam etmeden JSON yedeği alın.",
+        "error"
+      );
+    }
     renderAll();
   });
 
@@ -892,8 +907,14 @@ async function init() {
   $("btn-withdraw-participant").addEventListener("click", () => {
     machine.withdraw("participant_requested_withdrawal");
     store.commitSession(machine);
-    persistStore();
-    showAlert("Katılımcı çalışmadan çekildi. Oturum durumu kalıcı olarak WITHDRAWN işaretlendi.", "info");
+    if (persistStore()) {
+      showAlert("Katılımcı çalışmadan çekildi. Oturum durumu kalıcı olarak WITHDRAWN işaretlendi.", "info");
+    } else {
+      showAlert(
+        "Katılımcı çekilmesi yalnızca bellek içinde işlendi; yerel depolamaya yazılamadı. Lütfen hemen JSON yedeği alın.",
+        "error"
+      );
+    }
     renderAll();
   });
 
@@ -948,6 +969,11 @@ async function init() {
       const saved = persistStore();
       if (saved) {
         showAlert(`Oturum tamamlandı ve kalıcı olarak kaydedildi: ${machine.sessionId}`, "success");
+      } else {
+        showAlert(
+          `Oturum bellek içinde tamamlandı (${machine.sessionId}) ancak yerel depolamaya YAZILAMADI. Lütfen hemen JSON yedeği alın.`,
+          "error"
+        );
       }
       renderAll();
     } catch (err) {
@@ -958,8 +984,14 @@ async function init() {
   $("btn-obs-withdraw").addEventListener("click", () => {
     machine.withdraw("observer_recorded_withdrawal");
     store.commitSession(machine);
-    persistStore();
-    showAlert("Oturum katılımcı çekilmesi (WITHDRAWN) olarak sonlandırıldı.", "info");
+    if (persistStore()) {
+      showAlert("Oturum katılımcı çekilmesi (WITHDRAWN) olarak kalıcı biçimde sonlandırıldı.", "info");
+    } else {
+      showAlert(
+        "Oturum bellek içinde WITHDRAWN olarak sonlandırıldı ancak yerel depolamaya yazılamadı. Lütfen hemen JSON yedeği alın.",
+        "error"
+      );
+    }
     renderAll();
   });
 
@@ -1014,6 +1046,11 @@ async function init() {
       resetEvalForm();
       if (saved) {
         showAlert(`${taskId} şema doğrulamasından geçerek kalıcı olarak kaydedildi.`, "success");
+      } else {
+        showAlert(
+          `${taskId} yalnızca bellek içinde kaydedildi; yerel depolamaya YAZILAMADI. Yeni ölçüm yapmadan hemen JSON yedeği alın.`,
+          "error"
+        );
       }
       renderAll();
     } catch (err) {
@@ -1035,9 +1072,11 @@ async function init() {
         validateSafetyEvent
       );
       store.commitSession(machine);
-      persistStore();
+      const saved = persistStore();
       showAlert(
-        `Güvenlik olayı (${event.eventType}) kaydedildi; oturum SAFETY_STOPPED durumuna alındı.`,
+        saved
+          ? `Güvenlik olayı (${event.eventType}) kalıcı olarak kaydedildi; oturum SAFETY_STOPPED durumuna alındı.`
+          : `Güvenlik olayı (${event.eventType}) bellek içinde kaydedildi ancak yerel depolamaya YAZILAMADI; hemen JSON yedeği alın.`,
         "error"
       );
       renderAll();
@@ -1082,11 +1121,18 @@ async function init() {
     try {
       const parsed = JSON.parse($("bundle-json-box").value);
       const resInfo = store.mergeBundle(parsed, validateEvaluationDataset);
-      persistStore();
-      showAlert(
-        `Çakışmasız birleştirme tamamlandı (+${resInfo.addedRecords} yeni kayıt, +${resInfo.addedSafetyEvents} yeni güvenlik olayı).`,
-        "success"
-      );
+      const saved = persistStore();
+      if (saved) {
+        showAlert(
+          `Çakışmasız birleştirme tamamlandı ve kalıcı olarak kaydedildi (+${resInfo.addedRecords} yeni kayıt, +${resInfo.addedSafetyEvents} yeni güvenlik olayı).`,
+          "success"
+        );
+      } else {
+        showAlert(
+          `Birleştirme yalnızca bellek içinde uygulandı (+${resInfo.addedRecords} kayıt) ancak yerel depolamaya YAZILAMADI. Kalıcı kayıt başarısız; hemen JSON yedeği alın.`,
+          "error"
+        );
+      }
       renderAll();
     } catch (err) {
       showAlert(`Birleştirme reddedildi (mevcut veriler korundu): ${err.message}`, "error");
@@ -1103,13 +1149,20 @@ async function init() {
     try {
       const parsed = JSON.parse($("bundle-json-box").value);
       const resInfo = store.replaceBundle(parsed, validateEvaluationDataset, { explicitReplaceConfirmed: true });
-      persistStore();
+      const saved = persistStore();
       $("confirm-replace-bundle").checked = false;
       $("btn-replace-bundle").disabled = true;
-      showAlert(
-        `Yedekten geri yükleme tamamlandı (${resInfo.importedRecords} kayıt, ${resInfo.importedSafetyEvents} güvenlik olayı).`,
-        "success"
-      );
+      if (saved) {
+        showAlert(
+          `Yedekten geri yükleme tamamlandı ve kalıcı olarak kaydedildi (${resInfo.importedRecords} kayıt, ${resInfo.importedSafetyEvents} güvenlik olayı).`,
+          "success"
+        );
+      } else {
+        showAlert(
+          `Yedekten geri yükleme yalnızca bellek içinde uygulandı (${resInfo.importedRecords} kayıt) ancak yerel depolamaya YAZILAMADI. Kalıcı kayıt başarısız; hemen JSON yedeği alın.`,
+          "error"
+        );
+      }
       renderAll();
     } catch (err) {
       showAlert(`Geri yükleme reddedildi (mevcut veriler korundu): ${err.message}`, "error");
@@ -1127,29 +1180,38 @@ async function init() {
     const code = $("delete-participant-select").value;
     if (!code || !$("confirm-delete-action").checked) return;
     const res = store.deleteParticipant(code, { preserveSafetyEvents: true, activeMachine: machine });
-    persistStore();
+    const saved = persistStore();
     $("confirm-delete-action").checked = false;
     $("btn-delete-participant").disabled = true;
     $("btn-reset-all").disabled = true;
     if (machine.participantCode === code) {
       startNewSession({ evidenceProvenance: "simulated_run", resetWorkbench: true });
     }
-    showAlert(
-      `${code} katılımcısına ait ${res.removedRecords} görev ve ${res.removedSessions} oturum kaydı silindi (korunan güvenlik olayı: ${res.preservedSafetyEvents}).`,
-      "info"
-    );
+    if (saved) {
+      showAlert(
+        `${code} katılımcısına ait ${res.removedRecords} görev ve ${res.removedSessions} oturum kaydı kalıcı olarak silindi (korunan güvenlik olayı: ${res.preservedSafetyEvents}).`,
+        "info"
+      );
+    } else {
+      showAlert(
+        `${code} bellek içinden silindi ancak silme işlemi yerel depolamaya YAZILAMADI. Sayfa yenilenirse eski depolama kaydı geri dönebilir.`,
+        "error"
+      );
+    }
     renderAll();
   });
 
   $("btn-reset-all").addEventListener("click", () => {
     if (!$("confirm-delete-action").checked) return;
     store.resetAll({ activeMachine: machine, newStudySeries: true });
+    let storageCleared = true;
     try {
       getStorageApi().removeItem(STORAGE_KEY);
       lastKnownStorageRevision = 0;
       corruptStorageRaw = null;
       clearStorageError();
     } catch (err) {
+      storageCleared = false;
       showStorageError("Sıfırlama Depolama Hatası", err.message);
     }
     humanPilotActivated = false;
@@ -1157,7 +1219,11 @@ async function init() {
     $("btn-delete-participant").disabled = true;
     $("btn-reset-all").disabled = true;
     startNewSession({ evidenceProvenance: "simulated_run", resetWorkbench: true });
-    showAlert("Tüm yerel deney verileri temizlendi ve yeni deney serisi simülasyon modunda başlatıldı.", "info");
+    if (storageCleared) {
+      showAlert("Tüm yerel deney verileri kalıcı olarak temizlendi ve yeni deney serisi simülasyon modunda başlatıldı.", "info");
+    } else {
+      showAlert("Bellek içi veriler temizlendi ancak yerel depolama kaydı silinemedi; tarayıcı depolamasını kontrol edin.", "error");
+    }
   });
 
   $("btn-load-synthetic-demo").addEventListener("click", loadIsolatedSyntheticDemo);
@@ -1190,7 +1256,16 @@ async function init() {
       storageHealthy
     }),
     exportBundle: () => store?.exportBundle(),
-    persistNow: () => persistStore()
+    persistNow: () => persistStore(),
+    getComputedVerdict: () => {
+      if (!activeProtocol || !store) return null;
+      const analysis = analyzePilotEvaluationDataset(store.records, activeProtocol, {
+        safetyEvents: store.safetyEvents,
+        sessions: store.sessions,
+        primarySessionByParticipant: store.primarySessionByParticipant
+      });
+      return { verdictInfo: computeHumanPilotVerdict(analysis), analysis };
+    }
   };
 }
 

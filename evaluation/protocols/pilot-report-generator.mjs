@@ -200,6 +200,7 @@ export function generatePilotEvaluationReport({
   protocolVersion = ACTIVE_PROTOCOL_VERSIONS[protocolId] || "1.0.0",
   records = [],
   safetyEvents = [],
+  sessions = [],
   primarySessionByParticipant = null,
   verificationEvidence = null,
   developerEvidenceStatus = "NOT_CONDUCTED",
@@ -225,6 +226,7 @@ export function generatePilotEvaluationReport({
 
   const analysis = analyzePilotEvaluationDataset(records, protocol, {
     safetyEvents,
+    sessions,
     primarySessionByParticipant
   });
   if (!analysis.valid) {
@@ -375,6 +377,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
 
   let records = [];
   let safetyEvents = [];
+  let sessions = [];
   let primarySessionByParticipant = null;
 
   if (recordsPath) {
@@ -385,6 +388,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
       records = Array.isArray(raw.records) ? raw.records : [];
       if (Array.isArray(raw.safetyEvents)) {
         safetyEvents.push(...raw.safetyEvents);
+      }
+      if (Array.isArray(raw.sessions)) {
+        sessions.push(...raw.sessions);
       }
       if (raw.primarySessionByParticipant && typeof raw.primarySessionByParticipant === "object") {
         primarySessionByParticipant = raw.primarySessionByParticipant;
@@ -406,6 +412,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     protocolVersion: protocolVersion || ACTIVE_PROTOCOL_VERSIONS["sade-track-a-human-usability"],
     records,
     safetyEvents,
+    sessions,
     primarySessionByParticipant
   });
   if (format === "json") {

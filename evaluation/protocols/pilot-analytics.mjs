@@ -18,7 +18,7 @@ function deterministicSortRecords(records) {
   });
 }
 
-function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByParticipant = null) {
+function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByParticipant = null, sessions = []) {
   const sortedRecords = deterministicSortRecords(records);
   const criticalTaskIds = new Set(
     (protocol?.tasks || []).filter((t) => t.critical).map((t) => t.taskId)
@@ -38,6 +38,21 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
     byParticipant.get(r.participantCode).push(r);
   }
 
+  const sessionsByParticipant = new Map();
+  const sessionById = new Map();
+  for (const s of Array.isArray(sessions) ? sessions : []) {
+    if (!s || typeof s !== "object" || !s.participantCode || !s.sessionId) continue;
+    if (s.state === "CONSENT_DECLINED" || s.explicitConsent !== true) continue;
+    sessionById.set(s.sessionId, s);
+    if (!sessionsByParticipant.has(s.participantCode)) {
+      sessionsByParticipant.set(s.participantCode, []);
+    }
+    sessionsByParticipant.get(s.participantCode).push(s);
+    if (!byParticipant.has(s.participantCode)) {
+      byParticipant.set(s.participantCode, []);
+    }
+  }
+
   const participantCount = byParticipant.size;
   if (participantCount === 0 && safetyEvents.length === 0) {
     return {
@@ -49,6 +64,10 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
         observedParticipants: 0,
         completedParticipants: 0,
         withdrawnParticipants: 0,
+        safetyStoppedParticipants: 0,
+        consentedWithoutTasksParticipants: 0,
+        incompleteParticipants: 0,
+        legacyUnknownLifecycleSessions: 0,
         evaluableForCriticalTasks: 0,
         evaluableForConditionalEntailment: 0
       },
@@ -120,6 +139,10 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
   let observedParticipants = 0;
   let completedParticipants = 0;
   let withdrawnParticipants = 0;
+  let safetyStoppedParticipants = 0;
+  let consentedWithoutTasksParticipants = 0;
+  let incompleteParticipants = 0;
+  let legacyUnknownLifecycleSessions = 0;
   let participantsPassingAllCritical = 0;
   let participantsEvaluatedCritical = 0;
   let participantsUnderstoodEntailment = 0;
@@ -137,16 +160,25 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
   const participantSummaries = [];
 
   for (const [participantCode, pRecs] of Array.from(byParticipant.entries()).sort(([a], [b]) => a.localeCompare(b))) {
-    const distinctSessionIds = Array.from(new Set(pRecs.map((r) => r.sessionId))).sort((a, b) => a.localeCompare(b));
+    const pSessions = sessionsByParticipant.get(participantCode) || [];
+    const distinctSessionIds = Array.from(
+      new Set([...pRecs.map((r) => r.sessionId), ...pSessions.map((s) => s.sessionId)])
+    ).sort((a, b) => a.localeCompare(b));
     const explicitPrimary =
       primarySessionByParticipant &&
       typeof primarySessionByParticipant[participantCode] === "string" &&
       distinctSessionIds.includes(primarySessionByParticipant[participantCode])
         ? primarySessionByParticipant[participantCode]
         : null;
-    const primarySessionId = explicitPrimary || distinctSessionIds[0];
-    const primaryRecs = pRecs.filter((r) => r.sessionId === primarySessionId);
-    const repeatedRecs = pRecs.filter((r) => r.sessionId !== primarySessionId);
+    const primarySessionId = explicitPrimary || distinctSessionIds[0] || null;
+    const primarySessionEntry = primarySessionId ? sessionById.get(primarySessionId) || null : null;
+    for (const sid of distinctSessionIds) {
+      if (!sessionById.has(sid)) {
+        legacyUnknownLifecycleSessions += 1;
+      }
+    }
+    const primaryRecs = primarySessionId ? pRecs.filter((r) => r.sessionId === primarySessionId) : [];
+    const repeatedRecs = primarySessionId ? pRecs.filter((r) => r.sessionId !== primarySessionId) : [];
 
     if (distinctSessionIds.length > 1) {
       participantsWithRepeatedSessions += 1;
@@ -198,10 +230,27 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
       }
     }
 
-    if (observedNonMissing > 0) observedParticipants += 1;
-    if (withdrawn) withdrawnParticipants += 1;
-    if (observedNonMissing === allTaskIds.length && !withdrawn) {
+    const sessionState = primarySessionEntry ? primarySessionEntry.state : null;
+    const safetyStopped = sessionState === "SAFETY_STOPPED";
+    if (sessionState === "WITHDRAWN") {
+      withdrawn = true;
+    }
+    if (observedNonMissing > 0) {
+      observedParticipants += 1;
+    } else {
+      consentedWithoutTasksParticipants += 1;
+    }
+    if (withdrawn) {
+      withdrawnParticipants += 1;
+    } else if (safetyStopped) {
+      safetyStoppedParticipants += 1;
+    } else if (
+      observedNonMissing === allTaskIds.length &&
+      (!sessionState || sessionState === "COMPLETED")
+    ) {
       completedParticipants += 1;
+    } else {
+      incompleteParticipants += 1;
     }
 
     const allCriticalCompletedUnassisted =
@@ -227,8 +276,10 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
       participantCode,
       primarySessionId,
       repeatedSessionCount: distinctSessionIds.length - 1,
+      sessionState,
       observedTasks: observedNonMissing,
       withdrawn,
+      safetyStopped,
       criticalTasksObservedOrSkipped: criticalAttemptedOrSkipped,
       criticalTasksSkipped: criticalSkippedCount,
       criticalTasksUnassistedPass: criticalUnassistedPass,
@@ -323,6 +374,10 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
       observedParticipants,
       completedParticipants,
       withdrawnParticipants,
+      safetyStoppedParticipants,
+      consentedWithoutTasksParticipants,
+      incompleteParticipants,
+      legacyUnknownLifecycleSessions,
       evaluableForCriticalTasks: participantsEvaluatedCritical,
       evaluableForConditionalEntailment: participantsEvaluatedEntailment
     },
@@ -382,7 +437,7 @@ function aggregateSubset(records, protocol, safetyEvents = [], primarySessionByP
 export function analyzePilotEvaluationDataset(
   records,
   protocol,
-  { safetyEvents = [], primarySessionByParticipant = null } = {}
+  { safetyEvents = [], primarySessionByParticipant = null, sessions = [] } = {}
 ) {
   const validation = validateEvaluationDataset(records, protocol, { safetyEvents });
   if (!validation.valid) {
@@ -395,16 +450,25 @@ export function analyzePilotEvaluationDataset(
     };
   }
 
+  const validSessions = Array.isArray(sessions) ? sessions : [];
   const humanRecords = validation.validRecords.filter((r) => r.evidenceProvenance === "human_participant");
   const syntheticRecords = validation.validRecords.filter((r) => r.evidenceProvenance !== "human_participant");
   const humanSafetyEvents = validation.validSafetyEvents.filter((e) => e.evidenceProvenance === "human_participant");
   const syntheticSafetyEvents = validation.validSafetyEvents.filter((e) => e.evidenceProvenance !== "human_participant");
+  const humanSessions = validSessions.filter((s) => s && s.evidenceProvenance === "human_participant");
+  const syntheticSessions = validSessions.filter((s) => s && s.evidenceProvenance !== "human_participant");
 
   return {
     valid: true,
     errors: [],
     excludedWithoutConsentCount: validation.excludedWithoutConsent.length,
-    human: aggregateSubset(humanRecords, protocol, humanSafetyEvents, primarySessionByParticipant),
-    syntheticOrSimulated: aggregateSubset(syntheticRecords, protocol, syntheticSafetyEvents, primarySessionByParticipant)
+    human: aggregateSubset(humanRecords, protocol, humanSafetyEvents, primarySessionByParticipant, humanSessions),
+    syntheticOrSimulated: aggregateSubset(
+      syntheticRecords,
+      protocol,
+      syntheticSafetyEvents,
+      primarySessionByParticipant,
+      syntheticSessions
+    )
   };
 }
