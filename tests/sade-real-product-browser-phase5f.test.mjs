@@ -380,6 +380,7 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
       const items = Array.from(document.querySelectorAll("#propositionsList > li"));
       const lastRemove = items[items.length - 1].querySelector('button[data-action="remove"]');
       lastRemove.click();
+      document.getElementById("btnConfirmRemove").click();
       return { statusBoth, statusUnrelated, scientificBoth, scientificUnknown, countAfterRemove: document.querySelectorAll("#propositionsList > li").length };
     })()`);
     assert.equal(contraRes.statusBoth, "both", "Contradictory premise must surface 'both'");

@@ -484,3 +484,27 @@ body[data-view-mode="basic"] .advanced-only {
     overflow-wrap: anywhere;
   }
 }
+
+/* Phase 5G.2.5.2 — Query context vs proof-specific note separation */
+.query-context-note {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border-left: 3px solid #2563eb;
+  background: #f8fafc;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.query-context-note strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #1e3a8a;
+}
+
+.proof-note {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}

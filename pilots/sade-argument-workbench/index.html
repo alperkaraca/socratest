@@ -158,6 +158,13 @@
               <button type="button" class="btn btn-secondary btn-sm" id="btnCancelRevision">Vazgeç</button>
             </div>
           </div>
+          <div id="removeConfirmBar" class="confirm-bar hidden" role="alert" aria-live="assertive">
+            <span id="removeConfirmText"></span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-danger btn-sm" id="btnConfirmRemove">Evet, Önermeyi Kaldır</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCancelRemove">Vazgeç</button>
+            </div>
+          </div>
           <ul id="propositionsList" class="list"></ul>
           <p id="emptyPropsNote" class="draft-meta">Henüz onaylı önerme yok. Onaylanmayan taslaklar çıkarıma katılmaz.</p>
         </section>
@@ -206,9 +213,10 @@
           </h2>
           <ul id="proofsList" class="list"></ul>
           <p id="emptyProofsNote" class="draft-meta">Henüz türetilmiş çıkarım bulunmuyor.</p>
-          <p class="caveat">
-            <strong>Bilimsel Dürüstlük:</strong> <span id="scientificIntegrityText" role="status" aria-live="polite">Henüz bir sorgu yapılmadı. Sonuç açıklaması sorguya göre güncellenecek.</span>
-          </p>
+          <div id="scientificIntegrityBox" class="caveat query-context-note" aria-live="polite">
+            <strong id="scientificIntegrityContextLabel">Aktif Sorgu Bilimsel Açıklaması (henüz sorgu yok):</strong>
+            <span id="scientificIntegrityText" role="status" aria-live="polite">Henüz bir sorgu yapılmadı. Sonuç açıklaması sorguya göre güncellenecek.</span>
+          </div>
         </section>
 
         <section class="card" aria-labelledby="strategyHeading">
@@ -255,16 +263,21 @@
     </div>
 
     <details class="glossary-box" id="glossaryDetails">
-      <summary>Kavram Sözlüğü (Atom, Kip, Bağlam, Kanıt ve Sonuç Durumları)</summary>
+      <summary>Kavram Sözlüğü (Önerme, Atom, Öncül, Kural, Kanıt, Revizyon ve Sonuç Durumları)</summary>
       <ul class="glossary-list">
-        <li><strong>Atom:</strong> Mantıksal olarak takip edilen tekil önerme kimliği (Türkçe harfler korunur: <code>ılık</code> ve <code>ilik</code> ayrıdır).</li>
-        <li><strong>Bağlam (Scope):</strong> Önermenin geçerli sayıldığı konu veya kapsam.</li>
-        <li><strong>Kip (Modality):</strong> İddianın betimleyici (<em>descriptive</em>), normatif (<em>normative</em>) veya değerlendirici (<em>evaluative</em>) oluşu.</li>
-        <li><strong>Kanıt (Proof):</strong> Sonucun hangi onaylı öncüller ve kurallarla türetildiğini gösteren doğrulanabilir kayıt.</li>
-        <li><strong>Snapshot:</strong> Oturumun dışa aktarılıp geri yüklenebilen durum kaydı.</li>
-        <li><strong>entailed:</strong> Önermelerden türetildi — bu dış dünyadaki mutlak gerçeklik değildir, yalnızca onaylı öncüllerinizden çıkan mantıksal sonuçtur.</li>
-        <li><strong>unknown:</strong> Eldeki bilgilerle belirlenemiyor — ifadenin yanlış olduğu anlamına gelmez.</li>
-        <li><strong>both:</strong> Aynı ifadenin iki karşıt yönü destekleniyor — sistem çelişkiyi gizlemez ve ilgisiz önermelere patlama üretmez.</li>
+        <li><strong>Önerme:</strong> Oturuma açık onayınızla eklediğiniz tekil ifade veya mantıksal kuraldır.</li>
+        <li><strong>Atom:</strong> Bir önermenin kısa mantıksal kimliğidir (ör. <code>yagmur</code>; Türkçe harfler korunur: <code>ılık</code> ve <code>ilik</code> ayrıdır).</li>
+        <li><strong>Öncül:</strong> Bir çıkarımın dayandığı, daha önce onayladığınız temel önerme veya kuraldır.</li>
+        <li><strong>Koşullu kural (P → Q):</strong> “P doğru kabul edilirse Q sonucu çıkar” biçimindeki eğer-ise mantıksal bağlantısıdır.</li>
+        <li><strong>Kanıt (Proof):</strong> Bir sonucun hangi onaylı öncüllerden ve hangi mantık kuralıyla türetildiğini gösteren, yeniden oynatılarak doğrulanabilen kayıttır.</li>
+        <li><strong>Revizyon:</strong> Onaylı bir önermeyi sonradan değiştirmenizdir; özgün kaynak metin korunur ve bağlı tüm kanıtlar yeniden hesaplanır.</li>
+        <li><strong>Bağlam (Scope) ve Kip (Modality):</strong> Önermenin geçerli sayıldığı konu kapsamı ve betimleyici/normatif/değerlendirici niteliğidir.</li>
+        <li><strong>entailed:</strong> Seçtiğiniz öncüller ve kurallar altında mantıksal olarak türetildi; dış dünyadaki mutlak doğruluğu kanıtlamaz.</li>
+        <li><strong>contradicted:</strong> Onaylı öncülleriniz bu ifadenin değilini (olumsuzunu) destekliyor; yine seçilen öncül kümesine bağlıdır.</li>
+        <li><strong>both:</strong> Aynı ifadenin hem olumlu hem olumsuz yönü destekleniyor; SADE çelişkiyi gizlemez ve ilgisiz önermelere patlama üretmez.</li>
+        <li><strong>unknown:</strong> Mevcut öncüller bu ifadeyi ne türetiyor ne çürütüyor; ifadenin yanlış olduğu anlamına gelmez.</li>
+        <li><strong>unformalized:</strong> İfade muhafazakâr sınır gereği kesin biçimsel mantığa çevrilmedi; otomatik türetime katılmaz.</li>
+        <li><strong>Snapshot / Restore:</strong> Oturumdaki önermelerin JSON olarak dışa aktarılması (Snapshot) ve daha sonra güvenli biçimde geri yüklenmesidir (Restore).</li>
       </ul>
     </details>
   </main>

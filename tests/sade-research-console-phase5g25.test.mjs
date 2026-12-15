@@ -1070,6 +1070,7 @@ test("P5G25-E2E-REHEARSAL-01: Real Headless Chromium 21-step developer rehearsal
   const staged = await stageSadeResearchConsole();
   let srv = null;
   let chromeProc = null;
+  let chromeClose = null;
   let userDataDir = null;
   let cdpWb = null;
   let cdpRc = null;
@@ -1097,6 +1098,7 @@ test("P5G25-E2E-REHEARSAL-01: Real Headless Chromium 21-step developer rehearsal
       ],
       { stdio: ["ignore", "ignore", "pipe"] }
     );
+    chromeClose = new Promise((resolve) => chromeProc.once("close", resolve));
 
     let wbWsUrl = null;
     for (let i = 0; i < 200; i++) {
@@ -1236,6 +1238,40 @@ test("P5G25-E2E-REHEARSAL-01: Real Headless Chromium 21-step developer rehearsal
     assert.equal(t5Unknown.status, "unknown");
     assert.match(t5Unknown.badgeText, /Mevcut öncüllerden belirlenemiyor/);
 
+    // Steps 9-11: Revise/remove conflicting premises -> oda_aydinlanir becomes unknown while rule premise stays intact
+    await evalWb(`
+      const removeBtns = Array.from(document.querySelectorAll('[data-action="remove"]'));
+      // Remove first literal (lamba_yaniyor) and third literal (!oda_aydinlanir), keeping the conditional rule
+      if (removeBtns.length >= 3) {
+        removeBtns[2].click();
+        document.getElementById("btnConfirmRemove").click();
+        document.querySelectorAll('[data-action="remove"]')[0].click();
+        document.getElementById("btnConfirmRemove").click();
+      }
+      document.getElementById("queryAtom").value = "oda_aydinlanir";
+      document.getElementById("formQuery").requestSubmit();
+    `);
+    const afterRevisionQuery = await evalWb(`({
+      status: window.__SADE_WORKBENCH_RESEARCH__.getLastQueryStatus(),
+      propCount: window.__SADE_WORKBENCH_RESEARCH__.getPropositionCount()
+    })`);
+    assert.equal(afterRevisionQuery.status, "unknown", "Removing supporting premises must retract oda_aydinlanir to unknown");
+    assert.equal(afterRevisionQuery.propCount, 1, "Independent conditional rule premise must remain preserved");
+
+    // Re-add lamba_yaniyor and !oda_aydinlanir before T6 snapshot export/restore verification
+    await evalWb(`
+      document.getElementById("inputKind").value = "literal";
+      document.getElementById("inputKind").dispatchEvent(new Event("change"));
+      document.getElementById("inputAtom").value = "lamba_yaniyor";
+      document.getElementById("inputNegated").value = "false";
+      document.getElementById("formStructured").requestSubmit();
+      document.getElementById("btnConfirmDraft").click();
+      document.getElementById("inputAtom").value = "oda_aydinlanir";
+      document.getElementById("inputNegated").value = "true";
+      document.getElementById("formStructured").requestSubmit();
+      document.getElementById("btnConfirmDraft").click();
+    `);
+
     // T6: Export snapshot, reject {}, restore valid snapshot
     const validSnapshotJson = await evalWb(`window.__SADE_WORKBENCH_RESEARCH__.exportSnapshotJson()`);
     assert.ok(validSnapshotJson.includes("lamba_yaniyor"));
@@ -1372,6 +1408,39 @@ test("P5G25-E2E-REHEARSAL-01: Real Headless Chromium 21-step developer rehearsal
     const storageBannerVisible = await evalRc(`!document.getElementById("storage-error-banner").classList.contains("hidden")`);
     assert.equal(storageBannerVisible, true, "Storage write error must show visible storage error banner");
 
+    // Restore mock storage and verify confirmed participant deletion + safety stop
+    await evalRc(`
+      const m2 = new Map();
+      window.__SADE_STORAGE_OVERRIDE__ = {
+        getItem(k) { return m2.has(k) ? m2.get(k) : null; },
+        setItem(k, v) { m2.set(k, String(v)); },
+        removeItem(k) { m2.delete(k); }
+      };
+      document.getElementById("btn-mode-observer").click();
+      document.querySelector('[data-subtab="obs-tab-data"]').click();
+      const sel = document.getElementById("delete-participant-select");
+      if (sel.options.length > 1) sel.selectedIndex = 1;
+      const dcb = document.getElementById("confirm-delete-action");
+      dcb.checked = true;
+      dcb.dispatchEvent(new Event("change"));
+      document.getElementById("btn-delete-participant").click();
+
+      document.querySelector('[data-subtab="obs-tab-session"]').click();
+      document.getElementById("btn-obs-new-participant").click();
+      document.getElementById("btn-mode-participant").click();
+      var cb3 = document.getElementById("consent-explicit");
+      cb3.checked = true;
+      cb3.dispatchEvent(new Event("change"));
+      document.getElementById("btn-grant-consent").click();
+      document.getElementById("btn-mode-observer").click();
+      document.querySelector('[data-subtab="obs-tab-safety"]').click();
+      document.getElementById("safety-event-type").value = "proof_replay_mismatch";
+      document.getElementById("btn-trigger-safety-stop").click();
+    `);
+    const finalRc = await evalRc(`window.__SADE_RESEARCH_CONSOLE__.getState()`);
+    assert.equal(finalRc.sessionState, "SAFETY_STOPPED");
+    assert.equal(finalRc.safetyEventCount, 1);
+
     // Zero unhandled page/console errors and zero external requests
     assert.equal(cdpWb.events.pageErrors.length, 0, `Workbench pageErrors: ${cdpWb.events.pageErrors.join("; ")}`);
     assert.equal(cdpWb.events.consoleErrors.length, 0, `Workbench consoleErrors: ${cdpWb.events.consoleErrors.join("; ")}`);
@@ -1386,9 +1455,14 @@ test("P5G25-E2E-REHEARSAL-01: Real Headless Chromium 21-step developer rehearsal
   } finally {
     if (cdpRc) cdpRc.close();
     if (cdpWb) cdpWb.close();
-    if (chromeProc && chromeProc.exitCode === null) chromeProc.kill("SIGKILL");
+    if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
+      chromeProc.kill("SIGKILL");
+    }
+    if (chromeClose) await chromeClose;
     if (srv) await srv.close();
-    if (userDataDir) try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
-    fs.rmSync(staged.workDir, { recursive: true, force: true });
+    if (userDataDir) {
+      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+    fs.rmSync(staged.workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

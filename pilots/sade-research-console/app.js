@@ -76,15 +76,51 @@ const PARTICIPANT_TASKS_TR = Object.freeze({
   }
 });
 
+const TASK_STATE_LABELS_TR = Object.freeze({
+  [TASK_STATES.PENDING]: "Bekliyor",
+  [TASK_STATES.ACTIVE]: "Aktif",
+  [TASK_STATES.PAUSED]: "Duraklatıldı",
+  [TASK_STATES.AWAITING_OBSERVER_REVIEW]: "Değerlendirme bekleniyor",
+  [TASK_STATES.RECORDED]: "Kaydedildi",
+  [TASK_STATES.SKIPPED]: "Atlandı"
+});
+
+const SESSION_STATE_LABELS_TR = Object.freeze({
+  [SESSION_STATES.AWAITING_CONSENT]: "Onay bekleniyor",
+  [SESSION_STATES.IN_PROGRESS]: "Devam ediyor",
+  [SESSION_STATES.TASK_PAUSED]: "Görev duraklatıldı",
+  [SESSION_STATES.COMPLETED]: "Tamamlandı",
+  [SESSION_STATES.CONSENT_DECLINED]: "Onay reddedildi",
+  [SESSION_STATES.WITHDRAWN]: "Çekildi",
+  [SESSION_STATES.SAFETY_STOPPED]: "Güvenlik durdurması"
+});
+
+function formatTaskStateLabel(state) {
+  return TASK_STATE_LABELS_TR[state] || String(state || "");
+}
+
+function formatSessionStateLabel(state) {
+  return SESSION_STATE_LABELS_TR[state] || String(state || "");
+}
+
+const SAMPLE_SUFFICIENCY_GATES = new Set([
+  "sufficientSampleForExploratoryPilot",
+  "sufficientEvaluableSampleAllPrimaryEndpoints"
+]);
+
 const GATE_LABELS_TR = Object.freeze({
   minSampleCriticalGate: "Kritik Görev Asgari Katılımcı (N >= 3)",
   minSampleComprehensionGate: "Kavrayış Asgari Katılımcı (N >= 3)",
   criticalCompletionGate: "Kritik Görev Yardımsız Tamamlama (>= %80)",
+  criticalTaskCompletionGate80Pct: "Kritik Görev Yardımsız Tamamlama (>= %80)",
   comprehensionGate: "Koşullu Çıkarım Kavrayışı (%100)",
+  conditionalEntailmentGate100Pct: "Koşullu Çıkarım Kavrayışı (%100)",
   zeroPrivacyIncidentsGate: "Sıfır Gizlilik İhlali",
   zeroDataLossGate: "Sıfır Veri Kaybı",
   zeroUnhandledErrorsGate: "Sıfır Beklenmedik Uygulama Hatası",
   zeroProofReplayMismatchGate: "Sıfır Kanıt Tekrar Oynatma Uyuşmazlığı",
+  sufficientSampleForExploratoryPilot: "Keşif Amaçlı Pilot Örneklem Yeterliliği",
+  sufficientEvaluableSampleAllPrimaryEndpoints: "Tüm Birincil Ölçümler İçin Değerlendirilebilir Örneklem",
   overallPilotGate: "Genel Pilot Kabul Kapısı"
 });
 
@@ -298,7 +334,10 @@ function syncComprehensionAndFeedbackControls() {
 function renderTopbar() {
   if (!activeProtocol || !machine) return;
   $("badge-protocol").textContent = `${activeProtocol.protocolId}@${activeProtocol.version} · ${activeProtocol.fingerprint.slice(0, 10)}`;
-  $("badge-session-state").textContent = machine.state;
+  const sessionBadge = $("badge-session-state");
+  sessionBadge.textContent = formatSessionStateLabel(machine.state);
+  sessionBadge.dataset.sessionState = machine.state;
+  sessionBadge.title = machine.state;
   const provBadge = $("badge-provenance");
   if (machine.evidenceProvenance === "human_participant") {
     provBadge.textContent = "GERÇEK İNSAN PİLOTU (human_participant)";
@@ -370,11 +409,15 @@ function renderParticipantView() {
     if (tState === TASK_STATES.RECORDED || tState === TASK_STATES.SKIPPED) li.classList.add("done");
     if (machine.activeTaskId === t.taskId) li.classList.add("active");
 
+    li.dataset.taskState = tState;
     const left = document.createElement("div");
+    left.className = "task-step-title";
     left.innerHTML = `<span>${trInfo.title}</span><span class="task-step-sub mono">${t.taskId}</span>`;
     const statusSpan = document.createElement("span");
-    statusSpan.className = "mono";
-    statusSpan.textContent = tState;
+    statusSpan.className = "task-step-status";
+    statusSpan.dataset.taskState = tState;
+    statusSpan.title = tState;
+    statusSpan.textContent = formatTaskStateLabel(tState);
     li.append(left, statusSpan);
     list.appendChild(li);
   }
@@ -387,7 +430,10 @@ function renderParticipantView() {
     const trInfo = PARTICIPANT_TASKS_TR[displayTaskId] || { title: displayTaskId, prompt: "" };
     const tState = machine.taskStates[displayTaskId];
     $("active-task-id-badge").textContent = displayTaskId;
-    $("active-task-state-badge").textContent = tState;
+    const activeStateBadge = $("active-task-state-badge");
+    activeStateBadge.textContent = formatTaskStateLabel(tState);
+    activeStateBadge.dataset.taskState = tState;
+    activeStateBadge.title = tState;
     $("active-task-title").textContent = trInfo.title;
     $("active-task-prompt").textContent = trInfo.prompt;
     $("active-task-timer").textContent = formatTimer(machine.getElapsedMs());
@@ -399,7 +445,10 @@ function renderParticipantView() {
     $("participant-review-note").classList.toggle("hidden", tState !== TASK_STATES.AWAITING_OBSERVER_REVIEW);
   } else {
     $("active-task-id-badge").textContent = "6/6 Kaydedildi";
-    $("active-task-state-badge").textContent = "RECORDED";
+    const activeStateBadge = $("active-task-state-badge");
+    activeStateBadge.textContent = formatTaskStateLabel(TASK_STATES.RECORDED);
+    activeStateBadge.dataset.taskState = TASK_STATES.RECORDED;
+    activeStateBadge.title = TASK_STATES.RECORDED;
     $("active-task-title").textContent = "Tüm standart görevler kaydedildi";
     $("active-task-prompt").textContent = "Gözlemci artık oturumu tamamlayabilir.";
     $("active-task-timer").textContent = "00:00";
@@ -418,7 +467,9 @@ function renderObserverView() {
   const primaryId = store.primarySessionByParticipant[machine.participantCode];
   $("obs-session-role").textContent =
     primaryId === machine.sessionId ? "Birincil Oturum (Primary)" : "Tekrar Oturumu (İzole)";
-  $("obs-session-state").textContent = machine.state;
+  const obsStateEl = $("obs-session-state");
+  obsStateEl.textContent = `${formatSessionStateLabel(machine.state)} (${machine.state})`;
+  obsStateEl.dataset.sessionState = machine.state;
   $("obs-provenance-label").textContent = machine.evidenceProvenance;
   $("obs-provenance-lock").textContent = machine.provenanceLocked ? "Kilitli (Değiştirilemez)" : "Açık (Onay Öncesi)";
 
@@ -607,13 +658,29 @@ function renderDashboard() {
 
   const gatesWrap = $("dashboard-gates");
   gatesWrap.innerHTML = "";
+  const isInsufficientSampleState =
+    verdictInfo.verdict === "NOT_CONDUCTED" || verdictInfo.verdict === "IN_PROGRESS_INSUFFICIENT_SAMPLE";
   for (const [k, v] of Object.entries(h.acceptanceGates || {})) {
+    const isSampleNeutral = SAMPLE_SUFFICIENCY_GATES.has(k) && v === false && isInsufficientSampleState;
     const isPass = v === true || v === "PASS" || v === "EXPLORATORY_PILOT_GATES_MET";
-    const isFail = v === false || v === "FAIL";
-    const sym = isPass ? "✓ GEÇTİ" : isFail ? "✕ BAŞARISIZ" : "○ BEKLİYOR";
+    const isFail = !isSampleNeutral && (v === false || v === "FAIL");
     const pill = document.createElement("span");
-    pill.className = `gate-pill ${isPass ? "gate-pass" : isFail ? "gate-fail" : "gate-pending"}`;
-    pill.textContent = `${GATE_LABELS_TR[k] || k}: ${sym} (${String(v)})`;
+    pill.dataset.gateKey = k;
+    pill.dataset.gateRaw = String(v);
+    if (isSampleNeutral) {
+      const neutralText =
+        verdictInfo.verdict === "NOT_CONDUCTED"
+          ? "○ Henüz veri yok / Örneklem bekleniyor"
+          : "○ Örneklem henüz tamamlanmadı";
+      pill.className = "gate-pill gate-neutral";
+      pill.dataset.gateStatus = "neutral";
+      pill.textContent = `${GATE_LABELS_TR[k] || k}: ${neutralText} (${String(v)})`;
+    } else {
+      const sym = isPass ? "✓ GEÇTİ" : isFail ? "✕ BAŞARISIZ" : "○ BEKLİYOR";
+      pill.className = `gate-pill ${isPass ? "gate-pass" : isFail ? "gate-fail" : "gate-pending"}`;
+      pill.dataset.gateStatus = isPass ? "pass" : isFail ? "fail" : "pending";
+      pill.textContent = `${GATE_LABELS_TR[k] || k}: ${sym} (${String(v)})`;
+    }
     gatesWrap.appendChild(pill);
   }
 

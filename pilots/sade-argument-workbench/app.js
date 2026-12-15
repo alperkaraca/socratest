@@ -176,6 +176,40 @@ export const SCIENTIFIC_NOTES = Object.freeze({
     "Bu ifade muhafazakâr sınır gereği biçimsel mantığa dönüştürülmedi; kesin mantıksal türetim üretmez."
 });
 
+export const PROOF_RULE_LABELS_TR = Object.freeze({
+  modus_ponens: "Modus Ponens (Koşuldan Sonuca)",
+  modus_tollens: "Modus Tollens (Sonucun Olumsuzundan Öncüle)",
+  hypothetical_syllogism: "Hipotetik Kıyas (Zincirleme Koşul)",
+  conjunction_intro: "Tümel Birleştirme (∧ Girişi)",
+  conjunction_elim: "Tümel Ayrıştırma (∧ Çıkışı)",
+  disjunction_intro: "Tikel Ekleme (∨ Girişi)",
+  disjunctive_syllogism: "Ayrık Kıyas (Disjunctive Syllogism)",
+  double_negation: "Çift Olumsuzlama (¬¬P → P)",
+  universal_instantiation: "Tümel Örnekleme (∀x → Birey)",
+  existential_intro: "Tikel Giriş (Birey → ∃x)",
+  universal_rule_composition: "Tümel Kural Bileşimi",
+  predicate_horn_mp: "Yüklem Mantığı Kural Çıkarımı",
+  defeasible_mp: "İstisnaya Açık (Defeasible) Çıkarım",
+  conditional_obligation_mp: "Koşullu Yükümlülük Çıkarımı"
+});
+
+export function formatProofRuleLabel(proof) {
+  const raw = typeof proof?.ruleName === "string" ? proof.ruleName.trim() : "";
+  const lower = raw.toLowerCase();
+  if (!raw || lower === "undefined" || lower === "null") {
+    return "Kural bilgisi belirtilmedi";
+  }
+  const trLabel = PROOF_RULE_LABELS_TR[raw];
+  return trLabel ? `${trLabel} (${raw})` : raw;
+}
+
+if (typeof window !== "undefined") {
+  window.__SADE_WORKBENCH_HELPERS__ = Object.freeze({
+    formatProofRuleLabel,
+    PROOF_RULE_LABELS_TR
+  });
+}
+
 export const MODALITY_LABELS = {
   descriptive: "Betimleyici (descriptive)",
   normative: "Normatif (normative)",
@@ -261,6 +295,12 @@ const queryFormulaText = el("queryFormulaText");
 const queryStatusBadge = el("queryStatusBadge");
 const queryExplanationText = el("queryExplanationText");
 const scientificIntegrityText = el("scientificIntegrityText");
+const scientificIntegrityContextLabel = el("scientificIntegrityContextLabel");
+const removeConfirmBar = el("removeConfirmBar");
+const removeConfirmText = el("removeConfirmText");
+const btnConfirmRemove = el("btnConfirmRemove");
+const btnCancelRemove = el("btnCancelRemove");
+let pendingRemoval = null;
 
 const proofsList = el("proofsList");
 const proofCountBadge = el("proofCountBadge");
@@ -502,6 +542,7 @@ function renderPropositions() {
           ast: nextNeg ? AST.not(AST.prop(rec.atom)) : AST.prop(rec.atom)
         });
         revisionMetaMap.set(rec.id, prov);
+        hideRemoveConfirm();
         renderWorkspace();
         setStatus(`${rec.id} revize edildi (orijinal kaynak korundu); kanıtlar yeniden hesaplandı.`, "success");
       });
@@ -514,6 +555,7 @@ function renderPropositions() {
       btnReviewRev.dataset.propId = rec.id;
       btnReviewRev.textContent = "Revizyonu İncele";
       btnReviewRev.addEventListener("click", () => {
+        hideRemoveConfirm();
         const nextNeg = !rec.negated;
         const prov = buildRevisionProvenance(rec, { nextNegated: nextNeg });
         pendingRevision = { rec, nextNeg, prov };
@@ -536,9 +578,19 @@ function renderPropositions() {
     btnRemove.dataset.propId = rec.id;
     btnRemove.textContent = "Kaldır";
     btnRemove.addEventListener("click", () => {
-      session.remove(rec.id);
-      renderWorkspace();
-      setStatus(`${rec.id} oturumdan kaldırıldı; türetimler güncellendi.`, "info");
+      pendingRemoval = {
+        id: rec.id,
+        statement: rec.statement,
+        atom: rec.atom,
+        negated: Boolean(rec.negated),
+        revisedAt: revisionMetaMap.get(rec.id)?.revisedAt || null
+      };
+      if (removeConfirmBar && removeConfirmText) {
+        removeConfirmText.textContent = `${rec.id} ("${rec.statement}") önermesini kaldırmak istiyor musunuz? Bu önermeye bağlı türetimler ve kanıtlar yeniden hesaplanır; bağımsız kanıtlar korunur.`;
+        removeConfirmBar.classList.remove("hidden");
+        btnCancelRemove?.focus();
+      }
+      setStatus(`${rec.id} kaldırma onayı bekleniyor. Onaylamadan oturum değişmez.`, "info");
     });
     actions.append(btnRemove);
 
@@ -564,6 +616,7 @@ if (btnConfirmRevision) {
     });
     revisionMetaMap.set(rec.id, prov);
     pendingRevision = null;
+    hideRemoveConfirm();
     revisionReviewCard?.classList.add("hidden");
     renderWorkspace();
     setStatus(`${rec.id} açık onayla revize edildi; orijinal kaynak korundu ve kanıtlar yeniden hesaplandı.`, "success");
@@ -575,6 +628,42 @@ if (btnCancelRevision) {
     pendingRevision = null;
     revisionReviewCard?.classList.add("hidden");
     setStatus("Revizyon iptal edildi; mevcut önerme ve kanıtlar korundu.", "info");
+  });
+}
+
+function hideRemoveConfirm() {
+  pendingRemoval = null;
+  removeConfirmBar?.classList.add("hidden");
+}
+
+if (btnConfirmRemove) {
+  btnConfirmRemove.addEventListener("click", () => {
+    if (!pendingRemoval) return;
+    const target = pendingRemoval;
+    const current = session.list().find((p) => p.id === target.id);
+    const currentRevisedAt = revisionMetaMap.get(target.id)?.revisedAt || null;
+    hideRemoveConfirm();
+    if (
+      !current ||
+      current.statement !== target.statement ||
+      Boolean(current.negated) !== target.negated ||
+      currentRevisedAt !== target.revisedAt
+    ) {
+      setStatus(`${target.id} önermesi değiştiği için eski kaldırma onayı iptal edildi; oturum korunuyor.`, "info");
+      return;
+    }
+    session.remove(target.id);
+    renderWorkspace();
+    setStatus(`${target.id} açık onayla oturumdan kaldırıldı; bağlı türetimler yeniden hesaplandı.`, "info");
+  });
+}
+
+if (btnCancelRemove) {
+  btnCancelRemove.addEventListener("click", () => {
+    if (!pendingRemoval) return;
+    const keptId = pendingRemoval.id;
+    hideRemoveConfirm();
+    setStatus(`${keptId} kaldırma işlemi iptal edildi; önerme ve kanıtlar korundu.`, "info");
   });
 }
 
@@ -604,7 +693,8 @@ function renderProofs(reasonRes) {
 
     const idSpan = document.createElement("span");
     idSpan.className = "code-pill";
-    idSpan.textContent = `${proof.proofId} · ${proof.rule}`;
+    const safeProofId = typeof proof?.proofId === "string" && proof.proofId.trim() ? proof.proofId.trim() : "kanit";
+    idSpan.textContent = `${safeProofId} · ${formatProofRuleLabel(proof)}`;
 
     const verBadge = document.createElement("span");
     verBadge.className = replay.verified ? "badge badge-ok" : "badge badge-err";
@@ -620,15 +710,20 @@ function renderProofs(reasonRes) {
       : Array.isArray(proof.premises)
       ? proof.premises
       : [];
+    const hasValidRuleName = typeof proof?.ruleName === "string" && proof.ruleName.trim() && proof.ruleName !== "undefined" && proof.ruleName !== "null";
+    const explanationStr = hasValidRuleName
+      ? explainProofTr(proof)
+      : `Öncüller (${premIds.join(", ") || "—"}) üzerinden türetildi (kural metaverisi belirtilmedi).`;
     const premDiv = document.createElement("div");
     premDiv.className = "draft-meta";
-    premDiv.textContent = `Öncüller: ${premIds.join(", ") || "—"} | Açıklama: ${explainProofTr(proof)}`;
+    premDiv.textContent = `Öncüller: ${premIds.join(", ") || "—"} | Açıklama: ${explanationStr}`;
 
     const provDiv = document.createElement("div");
-    provDiv.className = "draft-meta";
+    provDiv.className = "draft-meta proof-specific-note";
+    const conclLabel = conclusion ? formatAst(conclusion.ast) : (proof.conclusionId || "sonuç");
     provDiv.textContent = replay.verified
-      ? "Bu sonuç, seçtiğiniz öncüller ve mantık kuralları altında türetilmektedir."
-      : "Uyarı: Kanıt yeniden oynatımı doğrulanamadığı için bu sonuç doğrulanmış kabul edilmez.";
+      ? `Kanıta özgü doğrulama (${conclLabel}): Bu kanıt, seçtiğiniz öncüller ve mantık kuralları altında yeniden oynatılarak doğrulandı.`
+      : `Kanıta özgü uyarı (${conclLabel}): Kanıt yeniden oynatımı doğrulanamadığı için bu sonuç doğrulanmış kabul edilmez.`;
 
     li.append(head, conclDiv, premDiv, provDiv);
     proofsList.append(li);
@@ -671,9 +766,10 @@ const STATUS_META = {
   }
 };
 
-function syncExplanationElements(text) {
+function syncExplanationElements(text, contextLabel = "Aktif Sorgu Bilimsel Açıklaması (henüz sorgu yok):") {
   if (queryExplanationText) queryExplanationText.textContent = text;
   if (scientificIntegrityText) scientificIntegrityText.textContent = text;
+  if (scientificIntegrityContextLabel) scientificIntegrityContextLabel.textContent = contextLabel;
 }
 
 function renderQuery(reasonRes) {
@@ -697,7 +793,7 @@ function renderQuery(reasonRes) {
   queryStatusBadge.className = `badge ${meta.cls}`;
   queryStatusBadge.textContent = meta.label;
   queryStatusBadge.dataset.status = qRes.status;
-  syncExplanationElements(SCIENTIFIC_NOTES[qRes.status] || meta.text);
+  syncExplanationElements(SCIENTIFIC_NOTES[qRes.status] || meta.text, `Aktif Sorgu (${lastQuery.atom} · ${qRes.status}) Bilimsel Açıklaması:`);
 }
 
 formQuery.addEventListener("submit", (e) => {
@@ -742,6 +838,7 @@ function applyValidatedSnapshot(snapObj, successMsg) {
   try {
     session.restore(snapObj);
     pendingDraft = null;
+    hideRemoveConfirm();
     hideEmptySnapshotConfirm();
     renderDraftReview();
     renderWorkspace();
@@ -812,6 +909,7 @@ btnConfirmReset.addEventListener("click", () => {
   session.clear();
   pendingDraft = null;
   pendingRevision = null;
+  hideRemoveConfirm();
   revisionMetaMap.clear();
   revisionReviewCard?.classList.add("hidden");
   lastQuery = null;
@@ -948,6 +1046,7 @@ renderWorkspace();
       session.clear();
       pendingDraft = null;
       pendingRevision = null;
+      hideRemoveConfirm();
       revisionMetaMap.clear();
       revisionReviewCard?.classList.add("hidden");
       lastQuery = null;
