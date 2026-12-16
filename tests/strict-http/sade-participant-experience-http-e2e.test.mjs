@@ -65,34 +65,95 @@ function getFreePort() {
   });
 }
 
-function httpGetJson(url) {
-  return new Promise((resolve, reject) => {
-    http
-      .get(url, (res) => {
-        let data = "";
-        res.on("data", (c) => (data += c));
-        res.on("end", () => {
-          try {
-            resolve(JSON.parse(data));
-          } catch (err) {
-            reject(err);
-          }
-        });
-      })
-      .on("error", reject);
-  });
+function createBoundedDiagnosticBuffer(maxBytes = 8192) {
+  let text = "";
+  return {
+    append(chunk) {
+      if (!chunk) return;
+      text += typeof chunk === "string" ? chunk : chunk.toString("utf8");
+      if (text.length > maxBytes) {
+        text = text.slice(text.length - maxBytes);
+      }
+    },
+    getTail(limit = 1500) {
+      return text.length > limit ? text.slice(text.length - limit) : text;
+    },
+    getAll() {
+      return text;
+    }
+  };
 }
 
-function connectCdp(wsUrl) {
+function readDevToolsActivePort(userDataDir, stderrText = "") {
+  const activePortPath = path.join(userDataDir, "DevToolsActivePort");
+  try {
+    if (fs.existsSync(activePortPath)) {
+      const lines = fs
+        .readFileSync(activePortPath, "utf8")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const port = Number(lines[0]);
+      if (Number.isInteger(port) && port > 0 && port <= 65535) {
+        return { port, source: "DevToolsActivePort", browserWsPath: lines[1] || null };
+      }
+    }
+  } catch {
+    // File may still be mid-write; retry on next poll
+  }
+  const match = String(stderrText || "").match(/DevTools listening on ws:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)\//i);
+  if (match) {
+    const port = Number(match[1]);
+    if (Number.isInteger(port) && port > 0 && port <= 65535) {
+      return { port, source: "stderr", browserWsPath: null };
+    }
+  }
+  return null;
+}
+
+function isEligiblePageTarget(target) {
+  return Boolean(
+    target &&
+      target.type === "page" &&
+      typeof target.webSocketDebuggerUrl === "string" &&
+      /^wss?:\/\/[^/\s]+:\d+\/.+/i.test(target.webSocketDebuggerUrl)
+  );
+}
+
+function connectCdp(wsUrl, { timeoutMs = 5000 } = {}) {
   return new Promise((resolve, reject) => {
-    const parsed = new URL(wsUrl);
+    let parsed;
+    try {
+      parsed = new URL(wsUrl);
+    } catch (err) {
+      reject(new Error(`Invalid CDP WebSocket URL "${wsUrl}": ${err?.message || err}`));
+      return;
+    }
     const socket = net.connect({ host: parsed.hostname, port: Number(parsed.port) });
     const key = crypto.randomBytes(16).toString("base64");
     let upgraded = false;
+    let settled = false;
     let recvBuf = Buffer.alloc(0);
     let nextId = 1;
     const pending = new Map();
     const eventListeners = new Map();
+
+    const failPending = (err) => {
+      for (const [, { rej }] of pending) {
+        rej(err);
+      }
+      pending.clear();
+    };
+
+    const connectTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        const err = new Error(`CDP WebSocket connection timed out after ${timeoutMs}ms (${wsUrl})`);
+        socket.destroy(err);
+        reject(err);
+      }
+    }, timeoutMs);
+    connectTimer.unref?.();
 
     const sendTextFrame = (text) => {
       const payload = Buffer.from(text, "utf8");
@@ -143,7 +204,8 @@ function connectCdp(wsUrl) {
           return;
         }
         if (opcode === 0x09) {
-          socket.write(Buffer.concat([Buffer.from([0x8a, 0x80]), Buffer.alloc(4)]));
+          const pong = Buffer.concat([Buffer.from([0x8a, 0x80]), Buffer.alloc(4)]);
+          socket.write(pong);
           continue;
         }
         if (opcode === 0x01) {
@@ -169,14 +231,25 @@ function connectCdp(wsUrl) {
         if (sep === -1) return;
         const headerStr = recvBuf.subarray(0, sep).toString("utf8");
         if (!headerStr.includes("101")) {
-          reject(new Error(`WebSocket upgrade failed: ${headerStr}`));
+          clearTimeout(connectTimer);
+          if (!settled) {
+            settled = true;
+            socket.destroy();
+            reject(new Error(`WebSocket upgrade failed: ${headerStr}`));
+          }
           return;
         }
         upgraded = true;
+        settled = true;
+        clearTimeout(connectTimer);
         recvBuf = recvBuf.subarray(sep + 4);
         resolve({
           send(method, params = {}) {
             return new Promise((res, rej) => {
+              if (socket.destroyed) {
+                rej(new Error(`CDP socket already closed before sending ${method}`));
+                return;
+              }
               const id = nextId++;
               pending.set(id, { res, rej });
               sendTextFrame(JSON.stringify({ id, method, params }));
@@ -187,14 +260,33 @@ function connectCdp(wsUrl) {
             eventListeners.get(method).push(fn);
           },
           close() {
+            failPending(new Error("CDP connection closed"));
             socket.end();
+            socket.destroy();
           }
         });
       }
       parseFrames();
     });
 
-    socket.on("error", reject);
+    socket.on("error", (err) => {
+      clearTimeout(connectTimer);
+      failPending(err);
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+
+    socket.on("close", () => {
+      clearTimeout(connectTimer);
+      failPending(new Error("CDP WebSocket closed unexpectedly"));
+      if (!settled) {
+        settled = true;
+        reject(new Error(`CDP WebSocket closed before upgrade completed (${wsUrl})`));
+      }
+    });
+
     socket.on("connect", () => {
       socket.write(
         `GET ${parsed.pathname}${parsed.search} HTTP/1.1\r\n` +
@@ -208,11 +300,163 @@ function connectCdp(wsUrl) {
   });
 }
 
-async function launchStrictHttpBrowser({ url, readyTimeoutMs = 8000, onSpawnInfo = null }) {
+function httpGetText(url, { timeoutMs = 2000 } = {}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const req = http.get(url, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => {
+        if (!settled) {
+          settled = true;
+          resolve({
+            statusCode: res.statusCode,
+            contentType: res.headers["content-type"] || "",
+            body: data
+          });
+        }
+      });
+      res.on("error", (err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      });
+    });
+    req.setTimeout(timeoutMs, () => {
+      const err = new Error(`HTTP GET timed out after ${timeoutMs}ms (${url})`);
+      req.destroy(err);
+    });
+    req.on("error", (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+  });
+}
+
+async function httpGetJson(url, { timeoutMs = 2000 } = {}) {
+  const res = await httpGetText(url, { timeoutMs });
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    throw new Error(`HTTP ${res.statusCode} from ${url}`);
+  }
+  return JSON.parse(res.body);
+}
+
+async function waitForCdpPageTarget({
+  userDataDir,
+  proc,
+  stdoutBuf,
+  stderrBuf,
+  spawnErrorRef = null,
+  startupTimeoutMs = 30000,
+  pollIntervalMs = 150,
+  requestTimeoutMs = 2000,
+  readActivePort = readDevToolsActivePort,
+  fetchTargets = httpGetJson
+}) {
+  const startedAt = Date.now();
+  const deadline = startedAt + startupTimeoutMs;
+  let attempts = 0;
+  let discoveredPort = null;
+  let portSource = null;
+  let lastTargetsSummary = "none";
+  let lastError = null;
+
+  const formatDiagnostics = (reason) => {
+    const elapsedMs = Date.now() - startedAt;
+    const exitInfo = proc
+      ? `exitCode=${proc.exitCode}, signal=${proc.signalCode}`
+      : "no-process";
+    const stderrTail = stderrBuf ? stderrBuf.getTail(1200).trim() : "";
+    const stdoutTail = stdoutBuf ? stdoutBuf.getTail(400).trim() : "";
+    return [
+      `${reason}`,
+      `elapsedMs=${elapsedMs}/${startupTimeoutMs}`,
+      `attempts=${attempts}`,
+      `debugPort=${discoveredPort ?? "unassigned"} (${portSource || "none"})`,
+      `process=(${exitInfo})`,
+      `lastTargets=${lastTargetsSummary}`,
+      lastError ? `lastError=${lastError}` : null,
+      stderrTail ? `stderrTail=${JSON.stringify(stderrTail)}` : null,
+      stdoutTail ? `stdoutTail=${JSON.stringify(stdoutTail)}` : null
+    ]
+      .filter(Boolean)
+      .join(" | ");
+  };
+
+  while (Date.now() < deadline) {
+    attempts += 1;
+    if (spawnErrorRef?.error) {
+      throw new Error(formatDiagnostics(`Chromium failed to spawn: ${spawnErrorRef.error.message || spawnErrorRef.error}`));
+    }
+    if (proc && (proc.exitCode !== null || proc.signalCode !== null)) {
+      throw new Error(formatDiagnostics("Chromium process exited before a CDP page target became ready"));
+    }
+
+    if (!discoveredPort) {
+      const portInfo = readActivePort(userDataDir, stderrBuf ? stderrBuf.getAll() : "");
+      if (portInfo?.port) {
+        discoveredPort = portInfo.port;
+        portSource = portInfo.source || "unknown";
+      }
+    }
+
+    if (discoveredPort) {
+      const remainingMs = Math.max(100, deadline - Date.now());
+      try {
+        const targets = await fetchTargets(`http://127.0.0.1:${discoveredPort}/json/list`, {
+          timeoutMs: Math.min(requestTimeoutMs, remainingMs)
+        });
+        if (Array.isArray(targets)) {
+          lastTargetsSummary =
+            targets.length === 0
+              ? "[]"
+              : `[${targets.map((t) => `${t?.type || "unknown"}(ws=${Boolean(t?.webSocketDebuggerUrl)})`).join(", ")}]`;
+          const pageTarget = targets.find((t) => isEligiblePageTarget(t));
+          if (pageTarget) {
+            return {
+              debugPort: discoveredPort,
+              portSource,
+              pageTarget,
+              attempts,
+              elapsedMs: Date.now() - startedAt
+            };
+          }
+          lastError = "No eligible CDP page target with valid webSocketDebuggerUrl yet";
+        } else {
+          lastTargetsSummary = typeof targets;
+          lastError = "Unexpected non-array response from /json/list";
+        }
+      } catch (err) {
+        lastError = err?.message || String(err);
+      }
+    } else {
+      lastError = "DevToolsActivePort not yet written";
+    }
+
+    const sleepMs = Math.min(pollIntervalMs, Math.max(0, deadline - Date.now()));
+    if (sleepMs > 0) {
+      await new Promise((r) => setTimeout(r, sleepMs));
+    }
+  }
+
+  throw new Error(formatDiagnostics("Could not attach to Chromium CDP page target within startup timeout"));
+}
+
+async function launchStrictHttpBrowser({
+  url,
+  readyTimeoutMs = 8000,
+  startupTimeoutMs = 30000,
+  onSpawnInfo = null
+}) {
   const chromeBin = findChromium();
   assert.ok(chromeBin, "Chromium/Chrome binary is required for strict HTTP E2E verification");
-  const debugPort = await getFreePort();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "sade-strict-http-chrome-"));
+  const stdoutBuf = createBoundedDiagnosticBuffer(8192);
+  const stderrBuf = createBoundedDiagnosticBuffer(8192);
+  const spawnErrorRef = { error: null };
   const proc = spawn(
     chromeBin,
     [
@@ -222,17 +466,25 @@ async function launchStrictHttpBrowser({ url, readyTimeoutMs = 8000, onSpawnInfo
       "--disable-dev-shm-usage",
       "--disable-extensions",
       "--disable-background-networking",
-      `--remote-debugging-port=${debugPort}`,
+      "--remote-debugging-port=0",
       `--user-data-dir=${userDataDir}`,
       "about:blank"
     ],
     { stdio: ["ignore", "pipe", "pipe"] }
   );
+  proc.stdout?.on("data", (chunk) => stdoutBuf.append(chunk));
+  proc.stderr?.on("data", (chunk) => stderrBuf.append(chunk));
+  proc.once("error", (err) => {
+    spawnErrorRef.error = err;
+  });
   if (typeof onSpawnInfo === "function") {
     onSpawnInfo({ proc, userDataDir });
   }
 
-  const chromeClose = new Promise((resolve) => proc.once("close", resolve));
+  const chromeClose = new Promise((resolve) => {
+    proc.once("close", resolve);
+    proc.once("error", resolve);
+  });
   let cdp = null;
   let closed = false;
 
@@ -241,7 +493,10 @@ async function launchStrictHttpBrowser({ url, readyTimeoutMs = 8000, onSpawnInfo
     closed = true;
     if (cdp) {
       try {
-        await cdp.send("Browser.close");
+        await Promise.race([
+          cdp.send("Browser.close"),
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
       } catch {
         // Ignore if already closed
       }
@@ -251,31 +506,36 @@ async function launchStrictHttpBrowser({ url, readyTimeoutMs = 8000, onSpawnInfo
         // Ignore socket error
       }
     }
-    if (proc.exitCode === null && proc.signalCode === null) {
-      proc.kill("SIGTERM");
+    if (proc.exitCode === null && proc.signalCode === null && !spawnErrorRef.error) {
+      try {
+        proc.kill("SIGTERM");
+      } catch {
+        // Ignore if already exited
+      }
     }
     await Promise.race([chromeClose, new Promise((r) => setTimeout(r, 4000))]);
-    if (proc.exitCode === null && proc.signalCode === null) {
-      proc.kill("SIGKILL");
-      await chromeClose;
+    if (proc.exitCode === null && proc.signalCode === null && !spawnErrorRef.error) {
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        // Ignore if already exited
+      }
+      await Promise.race([chromeClose, new Promise((r) => setTimeout(r, 2000))]);
     }
     fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 150 });
   }
 
   try {
-    let targets = null;
-    for (let i = 0; i < 60; i += 1) {
-      try {
-        targets = await httpGetJson(`http://127.0.0.1:${debugPort}/json/list`);
-        if (Array.isArray(targets) && targets.some((t) => t.type === "page")) break;
-      } catch {
-        await new Promise((r) => setTimeout(r, 150));
-      }
-    }
-    const pageTarget = targets?.find((t) => t.type === "page");
-    assert.ok(pageTarget?.webSocketDebuggerUrl, "Could not attach to Chromium CDP page target");
+    const { pageTarget } = await waitForCdpPageTarget({
+      userDataDir,
+      proc,
+      stdoutBuf,
+      stderrBuf,
+      spawnErrorRef,
+      startupTimeoutMs
+    });
 
-    cdp = await connectCdp(pageTarget.webSocketDebuggerUrl);
+    cdp = await connectCdp(pageTarget.webSocketDebuggerUrl, { timeoutMs: 5000 });
     await cdp.send("Page.enable");
     await cdp.send("Runtime.enable");
     await cdp.send("Network.enable");

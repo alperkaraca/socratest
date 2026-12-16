@@ -59,6 +59,9 @@ jobs:
       - name: Unit & Integration test suite (controlled concurrency)
         run: node --test --test-concurrency=2 tests/*.test.mjs
 
+      - name: Strict HTTP Participant Experience Chromium E2E (zero-fallback)
+        run: npm run test:sade-experience:http
+
       - name: Standalone & Multi-Session examples smoke check
         run: |
           node examples/sade-standalone.mjs
