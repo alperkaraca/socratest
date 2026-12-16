@@ -4,8 +4,14 @@
 **Temel İlkeler:** *Simplify the interaction, preserve the scientific objective.* · *The human is not being tested. The system is.*\
 **Proje:** SocraTest / SADE (`alperkaraca/socratest`)\
 **SDK:** `@sade-local-rc/core@0.1.0-rc.1` (SHA-256: `69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc`)\
-**Taslak Protokol (Freeze Candidate — henüz dondurulmadı):** `sade-track-a-participant-experience@1.0.0` (`status: "draft"`, R2.2 SHA-256: `e38a98cb4d9d84bdfe0655a272780869265533bf377619001273a9e6a4f1ee90`; önceki R2.1 SHA-256: `38c9655bac7b073717426abcfb4cbfe6fe5396e4301e710c15c16eb6ad134fe5`; önceki R2 SHA-256: `e424609457be8b39ea4810c881d1e33c9464f4a0d8d9e7ff209716f8f491e3b5`; ilk R1 SHA-256: `be0ed93a23d50f1c08783917613091f8cf0a3ae1c4327a46cdc4c32d05f7b28a` — eski parmak izi kayıtları yeni sürüme sessizce taşınmaz veya yeniden etiketlenmez)\
-**Gerçek İnsan Pilotu Durumu:** `HUMAN_PILOT_EVIDENCE = NOT_CONDUCTED`
+**Tarihsel Taslak Protokol (byte düzeyinde korunur):** `evaluation/protocols/drafts/track-a-participant-experience-v1.0.0.json` (`status: "draft"`, SHA-256: `e38a98cb4d9d84bdfe0655a272780869265533bf377619001273a9e6a4f1ee90`; önceki R2.1: `38c9655bac7b073717426abcfb4cbfe6fe5396e4301e710c15c16eb6ad134fe5`; önceki R2: `e424609457be8b39ea4810c881d1e33c9464f4a0d8d9e7ff209716f8f491e3b5`; ilk R1: `be0ed93a23d50f1c08783917613091f8cf0a3ae1c4327a46cdc4c32d05f7b28a`)\
+**Önerilen Dondurma Adayı (Freeze Candidate):** `evaluation/protocols/track-a-participant-experience-v1.0.0.json` (`status: "frozen"`, SHA-256: `60dae85a6301ba014728ba24e48a28dfcd5faae47bd1a402d83fbb0ecc518997`)\
+**Doğrulama ve Pilot Durum Özeti:**
+- **Engineering verification:** `LOCAL_PASS_CI_PENDING`
+- **Freeze candidate:** `OWNER_APPROVED`
+- **Manual screen-reader verification:** `NOT_CONDUCTED`
+- **Human pilot evidence:** `NOT_CONDUCTED`
+- **Real participant data collected:** `ZERO`
 
 ## 1. Amaç, Yol Haritası Sürekliliği ve Mimari Sınır
 
@@ -112,22 +118,38 @@ Aşağıdaki matris, mevcut `sade-track-a-human-usability@1.1.0` görevleri ile 
 - `maxUnhandledApplicationErrors`: **`0`**
 - `maxProofReplayMismatches`: **`0`**
 
-## 5. Protokol Dondurma Adayı (Freeze Candidate) ve Aktivasyon Doğrulama Prosedürü
+## 5. Protokol Dondurma Adayı (Freeze Candidate), Onay Sınırı ve Operasyonel Pilot Kontrol Listesi
 
-**Mevcut Durum:** `sade-track-a-participant-experience@1.0.0` bu teslimatta **dondurulmamıştır** (`status: "draft"`). Taslak protokol altında `human_participant` aktivasyonu arayüzde, `ExperimentSessionMachine` içinde, şema doğrulayıcısında ve analiz/karar motorunda fail-closed olarak kapalıdır.
+**Onay Sınırı (`FREEZE_STATUS = OWNER_APPROVED`):** Önerilen dondurulmuş aday dosya (`evaluation/protocols/track-a-participant-experience-v1.0.0.json`) ve `protocol-manifest.json` girdisi yalnızca proje sahibinin açık onayıyla yürürlüğe girebilecek bir tekliftir. Tarihsel taslak (`evaluation/protocols/drafts/track-a-participant-experience-v1.0.0.json`) byte düzeyinde korunur; taslak altında `human_participant` aktivasyonu her zaman fail-closed kilitlidir.
 
-Proje sahibi gerçek insan pilotunu başlatmaya karar verdiğinde izlenecek onaylı dondurma ve aktivasyon prosedürü:
+**Önerilen Dondurma Adayı ve Manifest Girdisi:**
 
-1. **Protokolü Dondurma:** `evaluation/protocols/drafts/track-a-participant-experience-v1.0.0.json` dosyası incelenip `evaluation/protocols/track-a-participant-experience-v1.0.0.json` konumuna taşınır ve `"status": "frozen"` yapılır.
-2. **Kanonik SHA-256 Hesaplama:** `validateProtocol(proto, { requireManifest: false }).computedFingerprint` ile dondurulmuş protokolün kesin SHA-256 parmak izi hesaplanıp dosyanın `"fingerprint"` alanına yazılır.
-3. **Manifest Onayı:** `evaluation/protocols/protocol-manifest.json` içine `sade-track-a-participant-experience@1.0.0` kaydı (`status: "frozen"` ve kesin SHA-256 parmak izi) proje sahibinin açık onayıyla eklenir.
-4. **Otomatik Aktivasyon Bütünlük Doğrulaması:** `scripts/build-sade-research.mjs` önce onaylı manifestteki `frozen` protokolü yükler ve `verifyProtocolFreezeActivationEligibility()` ile şu 5 koşulu birlikte doğrular:
+```json
+{
+  "file": "track-a-participant-experience-v1.0.0.json",
+  "protocolId": "sade-track-a-participant-experience",
+  "version": "1.0.0",
+  "status": "frozen",
+  "fingerprint": "60dae85a6301ba014728ba24e48a28dfcd5faae47bd1a402d83fbb0ecc518997"
+}
+```
+
+### Onay ve Aktivasyon Doğrulama Prosedürü
+
+1. **Proje Sahibi İncelemesi ve Onayı:** Önerilen aday dosyanın yalnızca `status` (`"draft"` → `"frozen"`) ve kanonik `fingerprint` alanlarında değiştiği doğrulanır; diğer tüm bilimsel eşikler, görevler, rubrik ve gizlilik kuralları değişmez.
+2. **Manifest Kaydı:** Proje sahibi açık onayla yukarıdaki manifest girdisini `evaluation/protocols/protocol-manifest.json` içine alır (mevcut 4 dondurulmuş protokol değişmez).
+3. **5 Kapılı Fail-Closed Aktivasyon Kontrolü (`verifyProtocolFreezeActivationEligibility`):** `scripts/build-sade-research.mjs` onaylı manifestteki `frozen` protokolü yükler ve şu 5 koşulu birlikte doğrular (herhangi biri eksik veya uyuşmazsa `eligible: false`):
    - `isFrozen === true`
-   - `fingerprintMatches === true`
+   - `fingerprintMatches === true` (`60dae85a6301ba014728ba24e48a28dfcd5faae47bd1a402d83fbb0ecc518997`)
    - `manifestApproved === true`
    - `sdkVersionMatches === true` (`0.1.0-rc.1`)
    - `sdkHashMatches === true` (`69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc`)
-5. **İnsan Pilotu Aktivasyonu ve İzolasyon:** Tüm 5 doğrulama geçildiğinde Gözlemci ekranındaki 3 onay kutulu *Gerçek İnsan Pilotunu Etkinleştir* penceresi açılır. Varsayılan başlangıç her zaman `simulated_run` kalır; önceki taslak parmak iziyle alınmış simülasyon kayıtları çapraz parmak izi korumasıyla korunur ve yeni frozen kohorta sessizce taşınmaz veya yeniden etiketlenmez.
+4. **Oturum İçi Operasyonel Pilot Kontrol Listesi:**
+   - Uygulamayı yerel çevrimdışı modda başlatın (`npm run sade:experience -- --port 4184`).
+   - Her oturum varsayılan olarak `simulated_run` başlar; gerçek gönüllü oturumu için **onam verilmeden önce** Gözlemci panelinden 3 onay kutulu *Gerçek İnsan Pilotunu Etkinleştir* onayını tamamlayın.
+   - Onam verildikten sonra oturum kanıt kaynağı kilitlenir; hiçbir `simulated_run` oturumu sonradan `human_participant` olarak yeniden etiketlenemez.
+   - Önceki taslak parmak izleriyle alınmış simülasyon kayıtları çapraz parmak izi korumasıyla korunur ve yeni frozen kohorta karıştırılmaz; sentetik doğrulama verileri hiçbir zaman gerçek katılımcı metriklerine girmez.
+   - Katılımcının geri çekilme, adımı atlama ve veri silme haklarını koruyun; dışa aktarılan gerçek katılımcı paketlerini asla Git deposuna eklemeyin.
 
 ## 6. Gizlilik, Güvenlik ve Bilinen Sınırlar
 

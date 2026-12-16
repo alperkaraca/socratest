@@ -38,11 +38,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
 
+const EXPECTED_FROZEN_PX_FINGERPRINT = "60dae85a6301ba014728ba24e48a28dfcd5faae47bd1a402d83fbb0ecc518997";
 const EXPECTED_FROZEN_FINGERPRINTS = Object.freeze({
   "sade-track-a-human-usability@1.0.0": "a3965a0e3f43388eda3032ac1ca7dceb85269e1fc14e0c075281652178a2d3e8",
   "sade-track-a-human-usability@1.1.0": "8650ee80c68503a5a1833c2918e6a32fcc1e87ea9815f66249181e28cd320711",
   "sade-track-b-developer-eval@1.0.0": "19836f6236e65dff1fa85d5d3d058158259fa33a7fca0fca594970b9a1df04f9",
-  "sade-track-c-comparative-reasoning@1.0.0": "bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2"
+  "sade-track-c-comparative-reasoning@1.0.0": "bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2",
+  "sade-track-a-participant-experience@1.0.0": EXPECTED_FROZEN_PX_FINGERPRINT
 });
 const EXPECTED_DRAFT_FINGERPRINT = "e38a98cb4d9d84bdfe0655a272780869265533bf377619001273a9e6a4f1ee90";
 const EXPECTED_SDK_SHA = "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc";
@@ -85,6 +87,7 @@ async function loadExperienceEngineForNode() {
 const frozenRegistry = loadProtocolRegistry();
 const draftRegistry = loadDraftProtocols();
 const TRACK_A_110 = frozenRegistry.get("sade-track-a-human-usability", "1.1.0");
+const FROZEN_PX = frozenRegistry.get("sade-track-a-participant-experience", "1.0.0");
 const DRAFT_PX = draftRegistry.get("sade-track-a-participant-experience", "1.0.0");
 
 function findChromium() {
@@ -493,7 +496,10 @@ async function waitForCdpPageTarget({
   throw new Error(formatDiagnostics("Could not attach to Chromium CDP page target within startup timeout"));
 }
 
-function buildSelfContainedExperienceHtml(publicDir, { storageMode = "memory", initialStorageRaw = null } = {}) {
+function buildSelfContainedExperienceHtml(
+  publicDir,
+  { storageMode = "memory", initialStorageRaw = null, protocolOverride = null, activationOverride = null } = {}
+) {
   const expDir = path.join(publicDir, "experience");
   let html = fs.readFileSync(path.join(expDir, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(expDir, "styles.css"), "utf8");
@@ -502,10 +508,18 @@ function buildSelfContainedExperienceHtml(publicDir, { storageMode = "memory", i
   const engineJs = fs.readFileSync(path.join(expDir, "experience-engine.mjs"), "utf8");
   const appJs = fs.readFileSync(path.join(expDir, "app.js"), "utf8");
   const sdkCode = fs.readFileSync(path.join(publicDir, "workbench/vendor/sade-core/index.js"), "utf8");
-  const draftProto = fs.readFileSync(
-    path.join(publicDir, "vendor/eval/participant-experience-protocol.json"),
-    "utf8"
-  );
+  const draftProto = protocolOverride
+    ? JSON.stringify(protocolOverride)
+    : fs.readFileSync(
+        path.join(publicDir, "vendor/eval/participant-experience-protocol.json"),
+        "utf8"
+      );
+  const activationJson = activationOverride
+    ? JSON.stringify(activationOverride)
+    : fs.readFileSync(
+        path.join(publicDir, "vendor/eval/participant-experience-activation.json"),
+        "utf8"
+      );
 
   html = html.replace('<link rel="stylesheet" href="./styles.css" />', () => `<style>\n${css}\n</style>`);
   html = html.replace(/<script type="importmap">[\s\S]*?<\/script>/, () => "");
@@ -546,6 +560,7 @@ function buildSelfContainedExperienceHtml(publicDir, { storageMode = "memory", i
   const inlinedScript = `
 <script>
 window.__INLINE_EXPERIENCE_PROTOCOL__ = ${draftProto};
+window.__INLINE_EXPERIENCE_ACTIVATION__ = ${activationJson};
 ${storageSetup}
 </script>
 <script type="module">
@@ -737,11 +752,14 @@ async function launchBrowserPage({
 
 test("P5G253-01: Frozen protocols, SDK SHA-256, draft protocol integrity, N=3-5 alignment, & non-relaxed thresholds", async () => {
   const allFrozen = frozenRegistry.list();
-  assert.equal(allFrozen.length, 4, "Approved frozen protocol registry must remain at exactly 4 protocols");
+  assert.equal(allFrozen.length, 5, "Approved frozen protocol registry must contain the 4 legacy protocols plus the frozen participant experience candidate");
   for (const p of allFrozen) {
     const key = `${p.protocolId}@${p.version}`;
     assert.equal(p.fingerprint, EXPECTED_FROZEN_FINGERPRINTS[key], `Frozen fingerprint changed for ${key}`);
   }
+  assert.ok(FROZEN_PX, "Frozen participant experience protocol must be registered");
+  assert.equal(FROZEN_PX.status, "frozen");
+  assert.equal(FROZEN_PX.fingerprint, EXPECTED_FROZEN_PX_FINGERPRINT);
 
   const staged = await stageSadeResearchConsole();
   const sdkPath = path.join(staged.publicDir, "workbench/vendor/sade-core/index.js");
@@ -927,7 +945,7 @@ test("P5G253-04: Real Chromium E2E — UX1..UX6, genuine SDK restore rejection +
   assert.equal(expHtmlRes.statusCode, 200);
   assert.ok(expHtmlRes.body.includes("Birlikte Düşünelim"));
   assert.equal(protoRes.statusCode, 200);
-  assert.equal(JSON.parse(protoRes.body).fingerprint, EXPECTED_DRAFT_FINGERPRINT);
+  assert.equal(JSON.parse(protoRes.body).fingerprint, EXPECTED_FROZEN_PX_FINGERPRINT);
   assert.equal(sdkRes.statusCode, 200);
   assert.equal(crypto.createHash("sha256").update(sdkRes.body).digest("hex"), EXPECTED_SDK_SHA);
 
@@ -2207,8 +2225,16 @@ test("P5G253-19 (R2.2-04 & R2.2-05): Canonical /experience -> /experience/ HTTP 
     assert.equal(jsRes.statusCode, 200);
     assert.equal(actRes.statusCode, 200);
     const actMeta = JSON.parse(actRes.body);
-    assert.equal(actMeta.status, "draft");
-    assert.equal(actMeta.eligible, false, "Staged draft activation metadata must report eligible=false");
+    assert.equal(actMeta.status, "frozen");
+    assert.equal(actMeta.fingerprint, EXPECTED_FROZEN_PX_FINGERPRINT);
+    assert.equal(actMeta.eligible, true, "Staged frozen candidate activation metadata must pass all 5 verification gates");
+    assert.deepEqual(actMeta.checks, {
+      isFrozen: true,
+      fingerprintMatches: true,
+      manifestApproved: true,
+      sdkVersionMatches: true,
+      sdkHashMatches: true
+    });
   } finally {
     await running.close();
   }
@@ -2259,11 +2285,13 @@ test("P5G253-20 (R2.2-06): Protocol freeze readiness gate blocks draft/unapprove
   assert.equal(draftCheck.checks.isFrozen, false);
   assert.equal(draftCheck.checks.manifestApproved, false);
 
-  // 2. Simulated frozen copy WITHOUT approved manifest entry MUST fail
+  // 2. Frozen copy WITHOUT approved manifest entry MUST fail closed
   const simFrozen = structuredClone(DRAFT_PX);
   simFrozen.status = "frozen";
   simFrozen.fingerprint = validateProtocol(simFrozen, { requireManifest: false }).computedFingerprint;
+  const emptyManifest = { byKey: new Map() };
   const unapprovedCheck = verifyProtocolFreezeActivationEligibility(simFrozen, {
+    manifest: emptyManifest,
     expectedSdkVersion: "0.1.0-rc.1",
     sdkArtifactHash: sdkHash
   });
@@ -2271,6 +2299,39 @@ test("P5G253-20 (R2.2-06): Protocol freeze readiness gate blocks draft/unapprove
   assert.equal(unapprovedCheck.checks.isFrozen, true);
   assert.equal(unapprovedCheck.checks.fingerprintMatches, true);
   assert.equal(unapprovedCheck.checks.manifestApproved, false);
+
+  // 2b. Mutated frozen protocol with recomputed-but-unapproved fingerprint MUST fail closed against manifest
+  const mutatedFrozen = structuredClone(FROZEN_PX);
+  mutatedFrozen.targetSampleSize = { ...mutatedFrozen.targetSampleSize, max: 99 };
+  mutatedFrozen.fingerprint = validateProtocol(mutatedFrozen, { requireManifest: false }).computedFingerprint;
+  const mutatedCheck = verifyProtocolFreezeActivationEligibility(mutatedFrozen, {
+    expectedSdkVersion: "0.1.0-rc.1",
+    sdkArtifactHash: sdkHash
+  });
+  assert.equal(mutatedCheck.eligible, false, "Mutated protocol with recomputed unapproved fingerprint must fail closed");
+  assert.equal(mutatedCheck.checks.manifestApproved, false);
+
+  // 2c. Mismatched manifest fingerprint MUST fail closed
+  const mismatchedManifest = {
+    byKey: new Map([
+      [
+        `${FROZEN_PX.protocolId}@${FROZEN_PX.version}`,
+        {
+          protocolId: FROZEN_PX.protocolId,
+          version: FROZEN_PX.version,
+          status: "frozen",
+          fingerprint: "f".repeat(64)
+        }
+      ]
+    ])
+  };
+  const mismatchManifestCheck = verifyProtocolFreezeActivationEligibility(FROZEN_PX, {
+    manifest: mismatchedManifest,
+    expectedSdkVersion: "0.1.0-rc.1",
+    sdkArtifactHash: sdkHash
+  });
+  assert.equal(mismatchManifestCheck.eligible, false);
+  assert.equal(mismatchManifestCheck.checks.manifestApproved, false);
 
   // 3. Simulated frozen copy WITH approved in-memory manifest + wrong SDK hash MUST fail
   const simManifest = {
@@ -2426,4 +2487,209 @@ test("P5G253-21 (CI-Hotfix): Chromium CDP discovery waits through empty/non-page
     "Stuck process MUST be terminated on startup timeout"
   );
   assert.equal(fs.existsSync(timeoutInfo.userDataDir), false, "Temporary Chromium profile MUST be removed on startup timeout");
+});
+
+test("P5G253-22 (Freeze Candidate): Positive & negative activation verification, 3-checkbox gate, post-consent lock, & draft-vs-frozen cohort isolation", async () => {
+  const staged = await stageSadeResearchConsole();
+  const sdkPath = path.join(staged.publicDir, "workbench/vendor/sade-core/index.js");
+  const actualSdkHash = crypto.createHash("sha256").update(fs.readFileSync(sdkPath)).digest("hex");
+  assert.equal(actualSdkHash, EXPECTED_SDK_SHA);
+
+  // 1. Live candidate frozen protocol + candidate manifest + actual staged SDK hash passes all 5 checks
+  const liveCandidateCheck = verifyProtocolFreezeActivationEligibility(FROZEN_PX, {
+    manifest: frozenRegistry.manifest,
+    expectedSdkVersion: "0.1.0-rc.1",
+    sdkArtifactHash: actualSdkHash
+  });
+  assert.equal(liveCandidateCheck.eligible, true);
+  assert.deepEqual(liveCandidateCheck.checks, {
+    isFrozen: true,
+    fingerprintMatches: true,
+    manifestApproved: true,
+    sdkVersionMatches: true,
+    sdkHashMatches: true
+  });
+
+  // 2. Isolated draft browser context: human activation button remains disabled & confirm fails closed
+  const draftHtml = buildSelfContainedExperienceHtml(staged.publicDir, {
+    storageMode: "memory",
+    protocolOverride: DRAFT_PX,
+    activationOverride: {
+      protocolId: DRAFT_PX.protocolId,
+      version: DRAFT_PX.version,
+      status: "draft",
+      fingerprint: DRAFT_PX.fingerprint,
+      eligible: false,
+      checks: { isFrozen: false, fingerprintMatches: true, manifestApproved: false, sdkVersionMatches: true, sdkHashMatches: true },
+      errors: ["Protocol status is 'draft'"]
+    }
+  });
+  const bDraft = await launchBrowserPage({ url: null, fallbackHtml: draftHtml });
+  try {
+    const res = await bDraft.evalJson(`
+      const api = window.__SADE_PARTICIPANT_EXPERIENCE__;
+      const btnDisabled = document.getElementById("obs-btn-activate-human").disabled;
+      const confirmBtn = document.getElementById("px-btn-confirm-human");
+      document.getElementById("px-human-chk-1").checked = true;
+      document.getElementById("px-human-chk-2").checked = true;
+      document.getElementById("px-human-chk-3").checked = true;
+      confirmBtn.disabled = false;
+      confirmBtn.click();
+      return {
+        status: api.getProtocol().status,
+        btnDisabled,
+        provenanceAfterForcedClick: api.getMachineState().evidenceProvenance
+      };
+    `);
+    assert.equal(res.status, "draft");
+    assert.equal(res.btnDisabled, true);
+    assert.equal(res.provenanceAfterForcedClick, "simulated_run", "Draft protocol must NEVER activate human_participant");
+  } finally {
+    await bDraft.close();
+  }
+
+  // 3. Frozen candidate browser context: defaults to simulated_run, requires all 3 checkboxes, activates pre-consent, and locks post-consent
+  const frozenHtml = buildSelfContainedExperienceHtml(staged.publicDir, { storageMode: "memory" });
+  const bFrozen = await launchBrowserPage({ url: null, fallbackHtml: frozenHtml });
+  try {
+    const res = await bFrozen.evalJson(`
+      const api = window.__SADE_PARTICIPANT_EXPERIENCE__;
+      const initialProvenance = api.getMachineState().evidenceProvenance;
+      const activateBtn = document.getElementById("obs-btn-activate-human");
+      const enabledBeforeConsent = !activateBtn.disabled;
+
+      // Open observer & modal
+      document.getElementById("px-btn-open-observer").click();
+      document.getElementById("px-btn-confirm-observer").click();
+      activateBtn.click();
+      const modalVisible = !document.getElementById("px-human-activation-modal").classList.contains("hidden");
+      const confirmBtn = document.getElementById("px-btn-confirm-human");
+      const confirmDisabled0 = confirmBtn.disabled;
+
+      // Check only 2 of 3 checkboxes -> confirm stays disabled AND programmatic click fails closed
+      document.getElementById("px-human-chk-1").click();
+      document.getElementById("px-human-chk-2").click();
+      const confirmDisabled2 = confirmBtn.disabled;
+      confirmBtn.disabled = false;
+      confirmBtn.click();
+      const provenanceAfterPartialClick = api.getMachineState().evidenceProvenance;
+      confirmBtn.disabled = true;
+
+      // Check 3rd checkbox -> confirm enables and activates human_participant
+      document.getElementById("px-human-chk-3").click();
+      const confirmDisabled3 = confirmBtn.disabled;
+      confirmBtn.click();
+      const provenanceAfterFullConfirm = api.getMachineState().evidenceProvenance;
+
+      // Start a fresh simulated_run session, grant consent -> activation MUST lock so simulated session can NEVER be relabeled
+      document.getElementById("obs-btn-new-session").click();
+      const newSessionProvenance = api.getMachineState().evidenceProvenance;
+      document.getElementById("px-btn-back-participant").click();
+      document.getElementById("px-consent-explicit").click();
+      document.getElementById("px-btn-start").click();
+      document.getElementById("px-btn-open-observer").click();
+      document.getElementById("px-btn-confirm-observer").click();
+      const lockedAfterConsent = document.getElementById("obs-btn-activate-human").disabled;
+      const confirmBtn2 = document.getElementById("px-btn-confirm-human");
+      document.getElementById("px-human-chk-1").checked = true;
+      document.getElementById("px-human-chk-2").checked = true;
+      document.getElementById("px-human-chk-3").checked = true;
+      confirmBtn2.disabled = false;
+      confirmBtn2.click();
+      const provenanceAfterPostConsentAttempt = api.getMachineState().evidenceProvenance;
+
+      return {
+        initialProvenance,
+        enabledBeforeConsent,
+        modalVisible,
+        confirmDisabled0,
+        confirmDisabled2,
+        provenanceAfterPartialClick,
+        confirmDisabled3,
+        provenanceAfterFullConfirm,
+        newSessionProvenance,
+        lockedAfterConsent,
+        provenanceAfterPostConsentAttempt
+      };
+    `);
+
+    assert.equal(res.initialProvenance, "simulated_run");
+    assert.equal(res.enabledBeforeConsent, true);
+    assert.equal(res.modalVisible, true);
+    assert.equal(res.confirmDisabled0, true);
+    assert.equal(res.confirmDisabled2, true);
+    assert.equal(res.provenanceAfterPartialClick, "simulated_run", "Partial checkboxes must never activate human_participant");
+    assert.equal(res.confirmDisabled3, false);
+    assert.equal(res.provenanceAfterFullConfirm, "human_participant");
+    assert.equal(res.newSessionProvenance, "simulated_run", "New session must always default back to simulated_run");
+    assert.equal(res.lockedAfterConsent, true, "Human activation must lock once consent is granted");
+    assert.equal(res.provenanceAfterPostConsentAttempt, "simulated_run", "Simulated session must NEVER be relabeled as human_participant after consent");
+  } finally {
+    await bFrozen.close();
+  }
+
+  // 4. Historical draft records cannot merge into frozen cohort & synthetic/simulated fixtures never enter human metrics
+  const frozenStore = new ResearchConsoleStore(FROZEN_PX);
+  const draftStore = new ResearchConsoleStore(DRAFT_PX);
+  const draftM = new ExperimentSessionMachine({
+    protocol: DRAFT_PX,
+    participantCode: "P01-DRFT",
+    sessionId: "S-P01-DRFT-01",
+    sequenceNumber: 1,
+    isPrimarySession: true,
+    evidenceProvenance: "simulated_run"
+  });
+  draftM.grantConsent({ freeTextFeedbackConsent: false });
+  draftM.startTask("UX1_ADD_THOUGHT");
+  draftM.finishTaskForReview();
+  draftM.recordTaskOutcome(
+    {
+      taskId: "UX1_ADD_THOUGHT",
+      taskStatus: "completed",
+      assistanceLevel: "L0_none",
+      errorCategory: "none",
+      taskEvidence: { confirmed_premise_added: true }
+    },
+    validateEvaluationRecord
+  );
+  draftStore.commitSession(draftM);
+  const draftBundle = draftStore.exportBundle();
+
+  assert.throws(
+    () => frozenStore.mergeBundle(draftBundle, validateEvaluationDataset),
+    /fingerprint|protocol|mismatch/i,
+    "Historical draft bundle MUST be rejected from merging into frozen cohort"
+  );
+
+  // Synthetic/simulated records on frozen protocol stay strictly excluded from human metrics
+  const simFrozenM = new ExperimentSessionMachine({
+    protocol: FROZEN_PX,
+    participantCode: "P01-SIMF",
+    sessionId: "S-P01-SIMF-01",
+    sequenceNumber: 1,
+    isPrimarySession: true,
+    evidenceProvenance: "simulated_run"
+  });
+  simFrozenM.grantConsent({ freeTextFeedbackConsent: false });
+  simFrozenM.startTask("UX1_ADD_THOUGHT");
+  simFrozenM.finishTaskForReview();
+  simFrozenM.recordTaskOutcome(
+    {
+      taskId: "UX1_ADD_THOUGHT",
+      taskStatus: "completed",
+      assistanceLevel: "L0_none",
+      errorCategory: "none",
+      taskEvidence: { confirmed_premise_added: true }
+    },
+    validateEvaluationRecord
+  );
+  frozenStore.commitSession(simFrozenM);
+  const frozenAnalysis = analyzePilotEvaluationDataset(frozenStore.exportBundle().records, FROZEN_PX, {
+    sessions: frozenStore.exportBundle().sessions,
+    safetyEvents: frozenStore.exportBundle().safetyEvents
+  });
+  const frozenVerdict = computeHumanPilotVerdict(frozenAnalysis);
+  assert.equal(frozenAnalysis.human.recordCount, 0, "Simulated records must never enter human metrics");
+  assert.equal(frozenAnalysis.syntheticOrSimulated.recordCount, 1);
+  assert.equal(frozenVerdict.verdict, "NOT_CONDUCTED");
 });

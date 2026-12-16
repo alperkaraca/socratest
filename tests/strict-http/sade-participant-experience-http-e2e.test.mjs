@@ -832,9 +832,10 @@ test("HTTP-E2E-04 (R2.2): Strict HTTP /experience canonical redirect, duplicate 
       const styleSheetsLoaded = Array.from(document.styleSheets).length > 0;
       const api = window.__SADE_PARTICIPANT_EXPERIENCE__;
       const actElig = api.getActivationEligibility();
+      const defaultProvenance = api.getMachineState().evidenceProvenance;
       const humanBtnDisabled = document.getElementById("obs-btn-activate-human").disabled;
       const hasBypassHook = typeof api.attemptHumanActivation === "function";
-      // Attempt programmatic bypass of confirm button in draft mode -> must stay simulated_run
+      // Attempt programmatic bypass of confirm button WITHOUT 3 checkboxes checked -> must fail closed
       const confirmBtn = document.getElementById("px-btn-confirm-human");
       confirmBtn.disabled = false;
       confirmBtn.click();
@@ -843,7 +844,9 @@ test("HTTP-E2E-04 (R2.2): Strict HTTP /experience canonical redirect, duplicate 
         pathname: window.location.pathname,
         ready: document.body.dataset.experienceReady,
         styleSheetsLoaded,
+        protocolStatus: api.getProtocol().status,
         actEligible: actElig.eligible,
+        defaultProvenance,
         humanBtnDisabled,
         hasBypassHook,
         provenanceAfterBypassAttempt
@@ -852,10 +855,12 @@ test("HTTP-E2E-04 (R2.2): Strict HTTP /experience canonical redirect, duplicate 
     assert.equal(navRes.pathname, "/experience/", "Chromium must land canonically on /experience/");
     assert.equal(navRes.ready, "1");
     assert.equal(navRes.styleSheetsLoaded, true, "Stylesheet must load cleanly after /experience -> /experience/ redirect");
-    assert.equal(navRes.actEligible, false, "Draft protocol activation eligibility must remain false");
-    assert.equal(navRes.humanBtnDisabled, true, "Human pilot activation button must remain disabled in draft");
+    assert.equal(navRes.protocolStatus, "frozen", "Staged freeze candidate must load frozen status");
+    assert.equal(navRes.actEligible, true, "Frozen candidate activation eligibility must pass all 5 checks over HTTP");
+    assert.equal(navRes.defaultProvenance, "simulated_run", "Session must always default to simulated_run");
+    assert.equal(navRes.humanBtnDisabled, false, "Human pilot activation button must be reachable pre-consent on verified frozen candidate");
     assert.equal(navRes.hasBypassHook, false, "Debug hook must not expose an activation bypass");
-    assert.equal(navRes.provenanceAfterBypassAttempt, "simulated_run", "Confirm button must fail closed in draft mode");
+    assert.equal(navRes.provenanceAfterBypassAttempt, "simulated_run", "Confirm button must fail closed when checkboxes are unchecked");
 
     // 2. Full R2.2 scientific integrity flow in real browser over real HTTP
     const flowRes = await browser.evalJson(`

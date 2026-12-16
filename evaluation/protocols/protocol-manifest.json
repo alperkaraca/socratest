@@ -30,6 +30,13 @@
       "version": "1.0.0",
       "status": "frozen",
       "fingerprint": "bd9db0247479ebba1815f99fea3f4cf86d1fcd4a7d7d979ff21e0f7d31b259b2"
+    },
+    {
+      "file": "track-a-participant-experience-v1.0.0.json",
+      "protocolId": "sade-track-a-participant-experience",
+      "version": "1.0.0",
+      "status": "frozen",
+      "fingerprint": "60dae85a6301ba014728ba24e48a28dfcd5faae47bd1a402d83fbb0ecc518997"
     }
   ]
 }

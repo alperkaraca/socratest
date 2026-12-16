@@ -78,7 +78,7 @@ function makeValidRecord(protocol, overrides = {}) {
 
 test("P5G1-PROTOCOL-01: Protocol registry loads Track A, B, and C protocols cleanly with valid fingerprints", () => {
   const registry = loadProtocolRegistry();
-  assert.equal(registry.list().length, 4);
+  assert.equal(registry.list().length, 5);
   const trackA = registry.get("sade-track-a-human-usability", "1.0.0");
   const trackB = registry.get("sade-track-b-developer-eval", "1.0.0");
   const trackC = registry.get("sade-track-c-comparative-reasoning", "1.0.0");

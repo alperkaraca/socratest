@@ -860,7 +860,7 @@ function renderObserverView() {
       activationEligibility?.eligible === true &&
       machine.evidenceProvenance !== "human_participant" &&
       !machine.explicitConsent &&
-      machine.state === SESSION_STATES.CONSENT_PENDING
+      machine.state === SESSION_STATES.AWAITING_CONSENT
   );
   $("obs-draft-warning").classList.toggle("hidden", !isDraft);
   const activateBtn = $("obs-btn-activate-human");
@@ -1576,7 +1576,7 @@ function wireEvents() {
       machine &&
         machine.evidenceProvenance !== "human_participant" &&
         !machine.explicitConsent &&
-        machine.state === SESSION_STATES.CONSENT_PENDING
+        machine.state === SESSION_STATES.AWAITING_CONSENT
     );
     if (
       !allChecked ||
