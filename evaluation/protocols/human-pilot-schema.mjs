@@ -72,11 +72,16 @@ export const VALID_FEEDBACK_FRICTION_CATEGORIES = Object.freeze([
   "terminology",
   "consent_gate",
   "snapshot",
+  "task_instruction",
+  "explanation_clarity",
+  "editing_statement",
+  "declined",
   "other"
 ]);
 
 const ALLOWED_STRUCTURED_FEEDBACK_KEYS = new Set([
   "usabilityRating",
+  "usabilityDeclined",
   "clarityTag",
   "frictionCategory",
   "shortNote"
@@ -202,6 +207,13 @@ function validateStructuredFeedback(fb, errors) {
       if (val !== null && (!Number.isInteger(val) || val < 1 || val > 5)) {
         errors.push("structuredFeedback.usabilityRating must be an integer between 1 and 5.");
       }
+    } else if (key === "usabilityDeclined") {
+      if (val !== null && typeof val !== "boolean") {
+        errors.push("structuredFeedback.usabilityDeclined must be a boolean or null.");
+      }
+      if (val === true && fb.usabilityRating !== null && fb.usabilityRating !== undefined) {
+        errors.push("structuredFeedback.usabilityDeclined cannot be true when usabilityRating is provided.");
+      }
     } else if (key === "clarityTag") {
       if (val !== null && !VALID_FEEDBACK_CLARITY_TAGS.includes(val)) {
         errors.push("Invalid structuredFeedback.clarityTag enum value.");
@@ -260,6 +272,9 @@ export function validateEvaluationRecord(record, protocol = null) {
 
   if (!VALID_PROVENANCE.includes(record.evidenceProvenance)) {
     errors.push("Invalid evidenceProvenance enum value.");
+  }
+  if (protocol && protocol.status !== "frozen" && record.evidenceProvenance === "human_participant") {
+    errors.push(`human_participant records are prohibited while protocol status is '${protocol.status}' (must be 'frozen').`);
   }
 
   if (!VALID_TASK_STATUSES.includes(record.taskStatus)) {
@@ -341,8 +356,17 @@ export function validateEvaluationRecord(record, protocol = null) {
   }
 
   if (record.structuredFeedback !== undefined && record.structuredFeedback !== null) {
-    if (record.freeTextFeedbackConsent !== true) {
+    const isBoundedPx = record.protocolId === "sade-track-a-participant-experience";
+    const hasShortNote =
+      record.structuredFeedback &&
+      typeof record.structuredFeedback === "object" &&
+      record.structuredFeedback.shortNote !== undefined &&
+      record.structuredFeedback.shortNote !== null &&
+      record.structuredFeedback.shortNote !== "";
+    if (!isBoundedPx && record.freeTextFeedbackConsent !== true) {
       errors.push("structuredFeedback requires explicit freeTextFeedbackConsent=true.");
+    } else if (isBoundedPx && hasShortNote && record.freeTextFeedbackConsent !== true) {
+      errors.push("structuredFeedback.shortNote requires explicit freeTextFeedbackConsent=true.");
     }
     validateStructuredFeedback(record.structuredFeedback, errors);
   }
@@ -417,6 +441,9 @@ export function validateSafetyEvent(event, protocol = null) {
   }
   if (!VALID_PROVENANCE.includes(event.evidenceProvenance)) {
     errors.push("Invalid evidenceProvenance in safety event.");
+  }
+  if (protocol && protocol.status !== "frozen" && event.evidenceProvenance === "human_participant") {
+    errors.push(`human_participant safety events are prohibited while protocol status is '${protocol.status}' (must be 'frozen').`);
   }
   if (protocol) {
     if (event.protocolId !== protocol.protocolId || event.protocolVersion !== protocol.version || event.protocolFingerprint !== protocol.fingerprint) {

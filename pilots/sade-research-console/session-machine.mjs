@@ -239,6 +239,9 @@ export function validateSessionRegistryEntry(entry, protocol, index = 0) {
   if (typeof entry.sessionId !== "string" || !entry.sessionId.trim() || /\s/.test(entry.sessionId) || entry.sessionId.length > 128) {
     errors.push(`${prefix}: invalid sessionId.`);
   }
+  if (protocol && protocol.status !== "frozen" && entry.evidenceProvenance === "human_participant") {
+    errors.push(`${prefix}: human_participant provenance prohibited while protocol status is '${protocol.status}'.`);
+  }
   if (!Number.isInteger(entry.sequenceNumber) || entry.sequenceNumber < 1) {
     errors.push(`${prefix}: sequenceNumber must be a positive integer.`);
   }
@@ -371,6 +374,11 @@ export class ExperimentSessionMachine {
       throw new Error("ExperimentSessionMachine requires a verified frozen protocol.");
     }
     const safeProv = VALID_PROVENANCES.includes(evidenceProvenance) ? evidenceProvenance : "simulated_run";
+    if (safeProv === "human_participant" && protocol.status !== "frozen") {
+      throw new Error(
+        `Human participant activation is prohibited for non-frozen protocol (${protocol.protocolId}@${protocol.version}, status=${protocol.status}). Owner review and freeze approval required.`
+      );
+    }
     this.protocol = protocol;
     this.participantCode = participantCode;
     this.sessionId = sessionId;
@@ -398,6 +406,7 @@ export class ExperimentSessionMachine {
     this.frozenTaskDurationMs = null;
     this.reviewStartedAtMono = null;
     this.manualDurationOverrides = [];
+    this.taskReopenEvents = [];
 
     this.completedTaskIds = new Set();
     this.records = [];
@@ -425,6 +434,11 @@ export class ExperimentSessionMachine {
   setEvidenceProvenance(nextProvenance) {
     if (!VALID_PROVENANCES.includes(nextProvenance)) {
       throw new Error(`Unsupported evidenceProvenance: ${String(nextProvenance)}`);
+    }
+    if (nextProvenance === "human_participant" && this.protocol.status !== "frozen") {
+      throw new Error(
+        `Human participant activation is prohibited for non-frozen protocol (${this.protocol.protocolId}@${this.protocol.version}, status=${this.protocol.status}). Owner review and freeze approval required.`
+      );
     }
     if (this.provenanceLocked || this.explicitConsent || this.records.length > 0 || this.safetyEvents.length > 0) {
       throw new Error("Cannot change evidenceProvenance after consent, task recording, or safety event logging.");
@@ -556,6 +570,35 @@ export class ExperimentSessionMachine {
     };
   }
 
+  reopenTaskFromReview(nowMono = this._clockFn()) {
+    if (this.invalidatedByDeletion) {
+      throw new Error("Cannot reopen task: session was invalidated by deletion.");
+    }
+    if (this.state !== SESSION_STATES.IN_PROGRESS || !this.activeTaskId) {
+      throw new Error("No task awaiting observer review to reopen.");
+    }
+    if (this.taskStates[this.activeTaskId] !== TASK_STATES.AWAITING_OBSERVER_REVIEW) {
+      throw new Error(`Cannot reopen task ${this.activeTaskId} from state ${this.taskStates[this.activeTaskId]}.`);
+    }
+    const priorAccumulatedMs = Math.max(0, Math.round(this.taskAccumulatedMs));
+    this.taskStates[this.activeTaskId] = TASK_STATES.ACTIVE;
+    this.frozenTaskDurationMs = null;
+    this.reviewStartedAtMono = null;
+    this.taskStartedAtMono = nowMono;
+    const reopenEvent = {
+      taskId: this.activeTaskId,
+      reopenedAtIso: this._wallClockFn(),
+      priorAccumulatedMs
+    };
+    this.taskReopenEvents.push(reopenEvent);
+    return {
+      taskId: this.activeTaskId,
+      taskState: TASK_STATES.ACTIVE,
+      priorAccumulatedMs,
+      reopenCount: this.taskReopenEvents.filter((e) => e.taskId === this.activeTaskId).length
+    };
+  }
+
   getElapsedMs(nowMono = this._clockFn()) {
     if (!this.activeTaskId) return 0;
     const tState = this.taskStates[this.activeTaskId];
@@ -577,7 +620,8 @@ export class ExperimentSessionMachine {
       comprehensionScore = null,
       structuredFeedback = null,
       durationMs = undefined,
-      manualDurationOverrideReason = null
+      manualDurationOverrideReason = null,
+      taskEvidence = null
     },
     validateRecordFn,
     nowMono = this._clockFn()
@@ -620,6 +664,25 @@ export class ExperimentSessionMachine {
       const nextExpected = this.getNextExpectedTaskId();
       if (nextExpected !== taskId) {
         throw new Error(`Protocol task order violation: expected ${nextExpected}, got ${taskId}.`);
+      }
+    }
+
+    const taskDefForCriteria = this.protocol.tasks.find((t) => t.taskId === taskId);
+    const requiredEvidence = taskDefForCriteria?.objectiveCompletionCriteria?.requiredEvidence;
+    if (
+      Array.isArray(requiredEvidence) &&
+      requiredEvidence.length > 0 &&
+      (taskStatus === "completed" || taskStatus === "completed_with_assistance")
+    ) {
+      const evFlags =
+        taskEvidence && typeof taskEvidence === "object" && !Array.isArray(taskEvidence)
+          ? taskEvidence
+          : null;
+      const missingEvidence = requiredEvidence.filter((key) => !evFlags || evFlags[key] !== true);
+      if (missingEvidence.length > 0) {
+        throw new Error(
+          `Objective completion criteria not met for ${taskId}: missing ${missingEvidence.join(", ")}. Cannot record "${taskStatus}" without genuine SDK action evidence.`
+        );
       }
     }
 
@@ -670,7 +733,22 @@ export class ExperimentSessionMachine {
       conditionalEntailmentUnderstood: derivedEntailment,
       explicitConsent: this.explicitConsent,
       freeTextFeedbackConsent: this.freeTextFeedbackConsent,
-      structuredFeedback: this.freeTextFeedbackConsent ? structuredFeedback : null,
+      structuredFeedback: this.freeTextFeedbackConsent
+        ? structuredFeedback
+        : this.protocol.protocolId === "sade-track-a-participant-experience" &&
+            structuredFeedback &&
+            typeof structuredFeedback === "object" &&
+            !Array.isArray(structuredFeedback)
+          ? {
+              usabilityRating: structuredFeedback.usabilityRating ?? null,
+              ...(typeof structuredFeedback.usabilityDeclined === "boolean"
+                ? { usabilityDeclined: structuredFeedback.usabilityDeclined }
+                : {}),
+              clarityTag: structuredFeedback.clarityTag ?? null,
+              frictionCategory: structuredFeedback.frictionCategory ?? null,
+              shortNote: null
+            }
+          : null,
       evidenceProvenance: this.evidenceProvenance
     };
 

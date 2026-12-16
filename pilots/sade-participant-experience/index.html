@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Birlikte Düşünelim — SADE Katılımcı Deneyimi</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "@sade-local-rc/core": "../workbench/vendor/sade-core/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="px-topbar" role="banner">
+    <div class="px-topbar-inner">
+      <div class="px-brand">
+        <span class="px-brand-title">Birlikte Düşünelim</span>
+        <span class="px-brand-sub" id="px-header-sub">Altı kısa adım · Kendi hızında ilerle</span>
+      </div>
+      <div class="px-topbar-actions">
+        <button type="button" id="px-btn-withdraw-top" class="px-btn px-btn-ghost hidden">
+          Çalışmadan ayrıl
+        </button>
+        <span class="px-topbar-divider" aria-hidden="true"></span>
+        <button type="button" id="px-btn-open-observer" class="px-btn px-btn-utility" aria-haspopup="dialog">
+          Araştırmacı ekranı
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="px-main" id="px-main">
+    <div id="px-storage-banner" class="px-banner px-banner-error hidden" role="alert" aria-live="assertive">
+      <strong id="px-storage-title">Yerel kayıt uyarısı</strong>
+      <p id="px-storage-msg"></p>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PARTICIPANT VIEW (DEFAULT — ZERO TECHNICAL JARGON)                  -->
+    <!-- =================================================================== -->
+    <section id="px-participant-view" aria-label="Katılımcı alanı">
+      <div id="px-participant-notice" class="px-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- 1. WELCOME & CONSENT -->
+      <div id="px-screen-welcome" class="px-card px-card-narrow">
+        <h1 class="px-h1">Birlikte düşünelim!</h1>
+        <p class="px-lead">
+          Senden geliştirdiğimiz bir uygulamayı altı kısa adımda denemeni istiyoruz. Ekrandaki küçük işlemleri kendi hızında yapabilirsin. Teknik bilgi sahibi olman gerekmiyor. Burada seni değil, uygulamanın kullanım kolaylığını değerlendiriyoruz.
+        </p>
+        <p class="px-body">
+          Anlamadığın veya zorlandığın noktaları bize söyleyebilirsin. İstediğin zaman durabilir ya da çalışmadan ayrılabilirsin.
+        </p>
+
+        <div class="px-info-box">
+          <h2 class="px-h3">Katılmadan önce bilmen gerekenler</h2>
+          <ul class="px-bullets">
+            <li>Katılım tamamen gönüllüdür; altı kısa adımdan herhangi birini atlayabilir veya istediğin an çalışmadan ayrılabilirsin.</li>
+            <li>Adın, e-posta adresin veya kişisel kimlik bilgin istenmez; ses, görüntü veya ekran kaydı alınmaz.</li>
+            <li>Tüm işlemler yalnızca bu bilgisayarda yerel olarak çalışır; internete veya dış servislere veri gönderilmez.</li>
+            <li><strong>Yazdığın cümleler saklanmaz:</strong> Deneme sırasında yazdığın gündelik cümleler yalnızca ekranda denemek içindir ve araştırma kayıtlarına ham metin olarak kaydedilmez.</li>
+            <li><strong>Tutulan sınırlı araştırma kaydı:</strong> Yalnızca hangi adımın tamamlandığı, adım süresi, ihtiyaç duyulan yönlendirme düzeyi, uygulama açıklamalarının ne kadar anlaşılır olduğuna dair gözlemci kavrayış değerlendirmesi ve istersen paylaştığın kısa kullanım kolaylığı geri bildirimi yerel olarak tutulur.</li>
+            <li>İstediğin zaman katılım kodunla ilgili araştırma kayıtlarının silinmesini isteyebilirsin.</li>
+          </ul>
+          <p class="px-code-note">
+            Katılım kodun: <strong id="px-participant-code">P01-XXXX</strong>
+          </p>
+        </div>
+
+        <div class="px-consent-group">
+          <label class="px-check-row" for="px-consent-explicit">
+            <input type="checkbox" id="px-consent-explicit" autocomplete="off" />
+            <span>Yukarıdaki bilgileri okudum ve bu denemeye gönüllü olarak katılmayı onaylıyorum. (Başlamak için gerekli)</span>
+          </label>
+          <label class="px-check-row" for="px-consent-freetext">
+            <input type="checkbox" id="px-consent-freetext" autocomplete="off" />
+            <span>İstersem kısa yazılı görüş paylaşmama izin veriyorum. (İsteğe bağlı — kapalı kalabilir)</span>
+          </label>
+        </div>
+
+        <div class="px-actions-row">
+          <button type="button" id="px-btn-start" class="px-btn px-btn-primary" disabled>
+            Başlayalım
+          </button>
+          <button type="button" id="px-btn-decline" class="px-btn px-btn-ghost">
+            Katılmak istemiyorum
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. ACTIVE PARTICIPANT JOURNEY (UX1..UX6) -->
+      <div id="px-screen-journey" class="hidden">
+        <div class="px-progress-card" role="region" aria-label="İlerleme">
+          <div class="px-progress-top">
+            <span id="px-progress-label" class="px-progress-label">Adım 1 / 6</span>
+            <span id="px-step-status-pill" class="px-status-pill">Hazır</span>
+          </div>
+          <div class="px-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="px-progress-bar">
+            <div class="px-progress-fill" id="px-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="px-review-readonly-banner" class="px-banner px-banner-info hidden" role="status">
+          Önceki bir adımı inceleme modundasın. Kaydedilmiş adımlar değiştirilemez; güncel adımına dönebilirsin.
+          <button type="button" id="px-btn-return-current" class="px-btn px-btn-secondary px-btn-sm">
+            Güncel adıma dön
+          </button>
+        </div>
+
+        <article class="px-card" aria-live="polite">
+          <div class="px-step-header">
+            <h1 class="px-h2" id="px-task-title">Bir düşünce ekle</h1>
+            <p class="px-task-desc" id="px-task-desc"></p>
+          </div>
+
+          <div id="px-start-step-gate" class="px-gate-box">
+            <p class="px-body">Hazır olduğunda bu adımı başlatabilirsin. Süre baskısı yok, kendi hızında ilerle.</p>
+            <div class="px-actions-row">
+              <button type="button" id="px-btn-begin-step" class="px-btn px-btn-primary">
+                Bu adıma başla
+              </button>
+              <button type="button" id="px-btn-skip-step-before" class="px-btn px-btn-ghost">
+                Bu adımı atla
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Workspace Area (Real SADE SDK behind everyday Turkish UI) -->
+          <div id="px-step-workspace" class="hidden">
+            <!-- UX1: Add a thought -->
+            <div id="px-panel-ux1" class="px-task-panel hidden">
+              <label class="px-label" for="px-ux1-input">Kısa cümlen</label>
+              <input
+                type="text"
+                id="px-ux1-input"
+                class="px-input"
+                maxlength="180"
+                autocomplete="off"
+                placeholder="Örneğin: Yağmur yağıyor."
+              />
+              <div class="px-actions-row">
+                <button type="button" id="px-ux1-preview-btn" class="px-btn px-btn-primary">
+                  Cümlemi incele
+                </button>
+              </div>
+              <div id="px-ux1-draft-box" class="px-preview-box hidden" aria-live="polite">
+                <p class="px-preview-title">Eklemek istediğin cümle:</p>
+                <p id="px-ux1-draft-text" class="px-quote"></p>
+                <p id="px-ux1-honest-note" class="px-hint"></p>
+                <div class="px-actions-row">
+                  <button type="button" id="px-ux1-confirm-btn" class="px-btn px-btn-primary">
+                    Onayla ve ekle
+                  </button>
+                  <button type="button" id="px-ux1-cancel-btn" class="px-btn px-btn-ghost">
+                    Değiştir
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- UX2: Progressive Conditional Reasoning (5 guided sub-steps) -->
+            <div id="px-panel-ux2" class="px-task-panel hidden">
+              <div class="px-substep" id="px-ux2-step1">
+                <p class="px-substep-label">1. Başlangıç düşüncesini seç</p>
+                <label class="px-label" for="px-ux2-if-select">Eğer şu cümle doğru kabul edilirse:</label>
+                <select id="px-ux2-if-select" class="px-select" autocomplete="off"></select>
+                <div class="px-field hidden" id="px-ux2-if-custom-wrap">
+                  <label class="px-label" for="px-ux2-if-custom">Yeni başlangıç cümlesi</label>
+                  <input type="text" id="px-ux2-if-custom" class="px-input" maxlength="140" autocomplete="off" placeholder="Örneğin: Yağmur yağıyor." />
+                </div>
+              </div>
+
+              <div class="px-substep hidden" id="px-ux2-step2">
+                <p class="px-substep-label">2. Bağlanacak sonucu yaz ve bağlantıyı ekle</p>
+                <label class="px-label" for="px-ux2-then-input">Şu sonuç çıkar:</label>
+                <input
+                  type="text"
+                  id="px-ux2-then-input"
+                  class="px-input"
+                  maxlength="140"
+                  autocomplete="off"
+                  placeholder="Örneğin: Yollar ıslak olur."
+                />
+                <div class="px-actions-row">
+                  <button type="button" id="px-ux2-connect-btn" class="px-btn px-btn-primary" disabled>
+                    Bağlantıyı ekle
+                  </button>
+                </div>
+              </div>
+
+              <div class="px-subcard hidden" id="px-ux2-ask-box">
+                <p class="px-substep-label">3. Uygulamaya bir soru sor ve sonucu incele</p>
+                <label class="px-label" for="px-ux2-query-select">Hangi cümle hakkında sormak istersin?</label>
+                <select id="px-ux2-query-select" class="px-select" autocomplete="off"></select>
+                <div class="px-actions-row">
+                  <button type="button" id="px-ux2-ask-btn" class="px-btn px-btn-primary">
+                    Uygulamaya sor
+                  </button>
+                </div>
+                <div id="px-ux2-result-box" class="px-result-box hidden" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <!-- UX3: Genuine Human-Readable Proof Explanation -->
+            <div id="px-panel-ux3" class="px-task-panel hidden">
+              <div id="px-ux3-explanation-box" class="px-result-box" aria-live="polite"></div>
+              <div class="px-info-box">
+                <h3 class="px-h3">Birlikte düşünelim</h3>
+                <p class="px-body">
+                  Ekrandaki açıklamayı okuduktan sonra, gözlemci sana gündelik örneklerle birkaç kısa soru sorabilir. Burada seni değil, uygulamanın açıklamasının ne kadar anlaşılır olduğunu değerlendiriyoruz.
+                </p>
+              </div>
+            </div>
+
+            <!-- UX4: Conservative Ambiguity Handling -->
+            <div id="px-panel-ux4" class="px-task-panel hidden">
+              <p class="px-hint">
+                Yoruma açık cümle, herkesin farklı yorumlayabileceği veya kesinlik taşımayan gündelik bir ifadedir (örneğin: "Belki yarın hava açar." veya "Bazen uzun yürüyüşler iyi gelir.").
+              </p>
+              <label class="px-label" for="px-ux4-input">Yoruma açık gündelik bir cümle yaz</label>
+              <input
+                type="text"
+                id="px-ux4-input"
+                class="px-input"
+                maxlength="180"
+                autocomplete="off"
+                placeholder="Örneğin: Belki yarın işler daha iyi olur."
+              />
+              <div class="px-actions-row">
+                <button type="button" id="px-ux4-try-btn" class="px-btn px-btn-primary">
+                  Dene
+                </button>
+              </div>
+              <div id="px-ux4-result-box" class="px-result-box hidden" aria-live="polite"></div>
+            </div>
+
+            <!-- UX5: Guided Contradiction, Revision & Independent Proof Preservation -->
+            <div id="px-panel-ux5" class="px-task-panel hidden">
+              <div class="px-substep">
+                <p class="px-substep-label">1. Bağımsız ikinci bir sonuç zinciri hazırla (deneme örneği)</p>
+                <p class="px-hint">
+                  Bir düşünce değiştiğinde yalnızca ona bağlı sonucun geri çekildiğini ve ilgisiz diğer sonucun korunduğunu doğrulamak için ayrı bir deneme örneği ekleyebilirsin. Bu örnek senin kendi düşüncen gibi kaydedilmez, açıkça deneme örneği olarak etiketlenir.
+                </p>
+                <div class="px-actions-row">
+                  <button type="button" id="px-ux5-add-example-btn" class="px-btn px-btn-secondary px-btn-sm">
+                    Örnek bağımsız zincir ekle (deneme örneği)
+                  </button>
+                </div>
+              </div>
+
+              <div class="px-substep">
+                <p class="px-substep-label">2. Karşıt bilgi ekle veya bir düşünceyi değiştir</p>
+                <p class="px-hint">
+                  Aşağıdaki düşüncelerinden birine karşıt bilgi ekleyip çelişkiyi görebilir, ardından düşünceyi değiştirerek hangi sonucun geri çekildiğini ve hangisinin korunduğunu inceleyebilirsin.
+                </p>
+                <div id="px-ux5-controls" class="px-list"></div>
+              </div>
+
+              <div id="px-ux5-result-box" class="px-result-box hidden" aria-live="polite"></div>
+            </div>
+
+            <!-- UX6: Guided 4-Step Save, Corrupted Rejection & Restore -->
+            <div id="px-panel-ux6" class="px-task-panel hidden">
+              <div class="px-info-box">
+                <p class="px-body">
+                  Buradaki kaydetme işlemi çalışmanı yalnızca bu oturum içinde geçici olarak saklar; kalıcı bir yedekleme değildir. Aşağıdaki dört adımı sırayla deneyebilirsin.
+                </p>
+              </div>
+              <div class="px-actions-row">
+                <button type="button" id="px-ux6-save-btn" class="px-btn px-btn-primary">
+                  1. Çalışmamı kaydet
+                </button>
+                <button type="button" id="px-ux6-corrupt-btn" class="px-btn px-btn-secondary" disabled>
+                  2. Bozuk bir kayıt örneğini dene
+                </button>
+                <button type="button" id="px-ux6-clear-btn" class="px-btn px-btn-secondary" disabled>
+                  3. Listeyi geçici olarak temizle
+                </button>
+                <button type="button" id="px-ux6-restore-btn" class="px-btn px-btn-primary" disabled>
+                  4. Kaydettiğim haline geri getir
+                </button>
+              </div>
+              <div id="px-ux6-status-box" class="px-result-box hidden" aria-live="polite"></div>
+            </div>
+
+            <!-- Shared live summary of participant's own everyday thoughts -->
+            <section class="px-thoughts-summary" aria-label="Eklediğin düşünceler">
+              <h3 class="px-h3">Eklediğin düşünceler (<span id="px-thoughts-count">0</span>)</h3>
+              <ul id="px-thoughts-list" class="px-thoughts-list"></ul>
+              <p id="px-thoughts-empty" class="px-hint">Henüz bir düşünce eklemedin.</p>
+            </section>
+
+            <div class="px-step-footer">
+              <div class="px-actions-row">
+                <button type="button" id="px-btn-prev-step" class="px-btn px-btn-ghost hidden">
+                  Önceki adımı gör
+                </button>
+                <button type="button" id="px-btn-skip-step" class="px-btn px-btn-ghost">
+                  Bu adımı atla
+                </button>
+              </div>
+              <button type="button" id="px-btn-finish-step" class="px-btn px-btn-primary">
+                Bu adımı bitirdim
+              </button>
+            </div>
+          </div>
+
+          <!-- Separate Post-Task Neutral Micro-Feedback Screen (Timer ALREADY Stopped!) -->
+          <section class="px-feedback-card hidden" id="px-step-feedback-screen" aria-label="Adım sonrası kısa görüş">
+            <h2 class="px-h3">Kısa görüşün (isteğe bağlı)</h2>
+            <p class="px-hint">
+              Bu adım için süren durduruldu. Hiçbir soruyu yanıtlamak zorunda değilsin; doğrudan ilerleyebilir veya yanlışlıkla bastıysan adıma geri dönebilirsin.
+            </p>
+            <form id="px-feedback-form" autocomplete="off">
+              <fieldset class="px-fieldset">
+                <legend class="px-label">Bu işlemi yapmak senin için ne kadar kolaydı?</legend>
+                <div class="px-radio-grid" id="px-ease-options">
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="5" autocomplete="off" /><span>Çok kolaydı</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="4" autocomplete="off" /><span>Kolaydı</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="3" autocomplete="off" /><span>Ne kolay ne zordu</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="2" autocomplete="off" /><span>Zordu</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="1" autocomplete="off" /><span>Çok zordu</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-ease" value="declined" autocomplete="off" /><span>Yanıtlamak istemiyorum</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="px-fieldset">
+                <legend class="px-label">En çok hangi konuda zorlandın? (İsteğe bağlı)</legend>
+                <div class="px-radio-grid" id="px-friction-options">
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="task_instruction" autocomplete="off" /><span>Ne yapmam gerektiğini anlamakta</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="navigation" autocomplete="off" /><span>Kullanacağım yeri bulmakta</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="explanation_clarity" autocomplete="off" /><span>Ekrandaki açıklamayı anlamakta</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="editing_statement" autocomplete="off" /><span>Yazdığım bilgiyi düzenlemekte</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="none" autocomplete="off" /><span>Zorlanmadım</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="other" autocomplete="off" /><span>Başka bir konuda</span></label>
+                  <label class="px-radio-pill"><input type="radio" name="px-friction" value="declined" autocomplete="off" /><span>Yanıtlamak istemiyorum</span></label>
+                </div>
+              </fieldset>
+
+              <div class="px-field" id="px-short-note-wrap">
+                <label class="px-label" for="px-short-note">Kısa notun (isteğe bağlı, kişisel bilgi yazma)</label>
+                <input
+                  type="text"
+                  id="px-short-note"
+                  class="px-input"
+                  maxlength="280"
+                  autocomplete="off"
+                  disabled
+                  placeholder="Başlangıçta kısa yazılı görüş izni verilmediği için kapalı."
+                />
+              </div>
+
+              <div class="px-step-footer">
+                <button type="button" id="px-btn-reopen-from-feedback" class="px-btn px-btn-ghost">
+                  Yanlışlıkla bastım, adıma geri dön
+                </button>
+                <button type="button" id="px-btn-submit-feedback" class="px-btn px-btn-primary">
+                  Devam et
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Waiting for observer note (neutral, non-judgmental, with controlled reopen until recorded) -->
+          <div id="px-awaiting-observer-box" class="px-info-box hidden" aria-live="polite">
+            <h3 class="px-h3">Teşekkürler!</h3>
+            <p class="px-body">
+              Bu adım için süren durduruldu. Gözlemci kısa notunu tamamladığında bir sonraki adıma geçebilirsin.
+            </p>
+            <div class="px-actions-row">
+              <button type="button" id="px-btn-reopen-step" class="px-btn px-btn-ghost px-btn-sm">
+                Yanlışlıkla bitirdim, adıma geri dön
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3. TERMINAL SCREEN (COMPLETED / WITHDRAWN / DECLINED / SAFETY STOPPED) -->
+      <div id="px-screen-terminal" class="px-card px-card-narrow hidden">
+        <h1 class="px-h1" id="px-terminal-title">Teşekkürler</h1>
+        <p class="px-lead" id="px-terminal-msg"></p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- OBSERVER / RESEARCHER VIEW (SEPARATE — HIDDEN BEHIND CONFIRMATION)  -->
+    <!-- =================================================================== -->
+    <section id="px-observer-view" class="hidden" aria-label="Araştırmacı ve gözlemci paneli">
+      <div id="obs-notice" class="px-banner hidden" role="status" aria-live="polite"></div>
+
+      <div class="px-obs-header">
+        <div>
+          <h1 class="px-h2">Gözlemci ve Araştırmacı Değerlendirme Alanı</h1>
+          <p class="px-hint">
+            Protokol: <span id="obs-protocol-label" class="px-mono"></span> ·
+            Durum: <strong id="obs-protocol-status"></strong> ·
+            Kanıt Kaynağı: <strong id="obs-provenance-label"></strong>
+          </p>
+          <p class="px-hint">
+            Not: Katılımcı / Gözlemci görünüm ayrımı yalnızca yerel arayüz korumasıdır; kriptografik kimlik doğrulama değildir.
+          </p>
+        </div>
+        <button type="button" id="px-btn-back-participant" class="px-btn px-btn-primary">
+          Katılımcı görünümüne dön
+        </button>
+      </div>
+
+      <div id="obs-draft-warning" class="px-banner px-banner-warn px-banner-block" role="status">
+        <strong>Taslak Protokol Koruması (DRAFT):</strong>
+        Bu protokol henüz proje sahibi incelemesi ve dondurma onayı bekleyen <code>draft</code> durumundadır.
+        Gerçek insan katılımcı (<code>human_participant</code>) aktivasyonu bilimsel bütünlük gereği engellenmiştir; yalnızca <code>simulated_run</code> provaları yürütülebilir.
+      </div>
+
+      <div class="px-obs-grid">
+        <!-- Session Controls -->
+        <div class="px-card">
+          <h2 class="px-h3">Oturum Yönetimi</h2>
+          <p class="px-body">
+            Katılım Kodu: <strong id="obs-pcode" class="px-mono"></strong><br />
+            Oturum Kimliği: <strong id="obs-sid" class="px-mono"></strong><br />
+            Oturum Durumu: <strong id="obs-sstate"></strong>
+          </p>
+          <div class="px-actions-row">
+            <button type="button" id="obs-btn-new-session" class="px-btn px-btn-secondary px-btn-sm">
+              Yeni Simülasyon Oturumu
+            </button>
+            <button type="button" id="obs-btn-repeat-session" class="px-btn px-btn-secondary px-btn-sm">
+              Tekrar Oturumu (İzole)
+            </button>
+            <button type="button" id="obs-btn-activate-human" class="px-btn px-btn-ghost px-btn-sm" disabled>
+              Gerçek İnsan Pilotu (Taslakta Kilitli)
+            </button>
+            <button type="button" id="obs-btn-complete-session" class="px-btn px-btn-primary px-btn-sm" disabled>
+              Oturumu Tamamla (0/6)
+            </button>
+          </div>
+        </div>
+
+        <!-- Objective Observer Evaluation Form -->
+        <div class="px-card">
+          <h2 class="px-h3">Bağımsız Gözlemci Değerlendirmesi</h2>
+          <p class="px-hint">
+            Katılımcı beyanı otomatik başarı sayılmaz. Arayüzdeki standart yönlendirmeler <code>L0_none</code> kapsamındadır; gözlemcinin harici müdahalesi mutlaka <code>L1</code>–<code>L3</code> olarak kaydedilmelidir.
+          </p>
+          <div id="obs-skip-intent-banner" class="px-banner px-banner-warn hidden" role="status"></div>
+          <div id="obs-task-recorded-banner" class="px-banner px-banner-info hidden" role="status"></div>
+          <div id="obs-evidence-banner" class="px-banner hidden" role="status"></div>
+          <form id="obs-eval-form" autocomplete="off">
+            <div class="px-field">
+              <label class="px-label" for="obs-task-select">Görev</label>
+              <select id="obs-task-select" class="px-select"></select>
+            </div>
+            <div class="px-field">
+              <label class="px-label" for="obs-status-select">Nesnel Görev Sonucu</label>
+              <select id="obs-status-select" class="px-select" required>
+                <option value="">-- Seçiniz (Varsayılan: Değerlendirilmedi) --</option>
+                <option value="completed">Yardımsız tamamlandı (completed)</option>
+                <option value="completed_with_assistance">Yardımla tamamlandı (completed_with_assistance)</option>
+                <option value="failed">Tamamlanamadı (failed)</option>
+                <option value="skipped">Atlandı (skipped)</option>
+                <option value="aborted_by_participant">Katılımcı bıraktı (aborted_by_participant)</option>
+                <option value="missing">Eksik (missing)</option>
+              </select>
+            </div>
+            <div class="px-field">
+              <label class="px-label" for="obs-assist-select">Harici Gözlemci Yardım Düzeyi</label>
+              <select id="obs-assist-select" class="px-select" required>
+                <option value="">-- Seçiniz --</option>
+                <option value="L0_none">L0 — Yardım verilmedi</option>
+                <option value="L1_clarification_only">L1 — Talimat açıklandı</option>
+                <option value="L2_navigation_hint">L2 — Arayüzde yön gösterildi</option>
+                <option value="L3_observer_intervention">L3 — Gözlemci müdahale etti</option>
+              </select>
+            </div>
+            <div class="px-field">
+              <label class="px-label" for="obs-error-select">Hata Kategorisi</label>
+              <select id="obs-error-select" class="px-select" required>
+                <option value="none">Yok (none)</option>
+                <option value="ui_navigation_confusion">Arayüz yön bulma zorluğu</option>
+                <option value="terminology_misunderstanding">İfade / kavram karışıklığı</option>
+                <option value="consent_gate_confusion">Onay ekranı karışıklığı</option>
+                <option value="snapshot_format_error">Kaydet / geri getir hatası</option>
+                <option value="unexpected_app_error">Beklenmedik uygulama hatası</option>
+                <option value="data_loss_event">Veri kaybı olayı</option>
+                <option value="privacy_incident">Gizlilik olayı</option>
+                <option value="proof_replay_mismatch">Kanıt doğrulama uyuşmazlığı</option>
+              </select>
+            </div>
+            <div class="px-field hidden" id="obs-comp-wrap">
+              <label class="px-label" for="obs-comp-select">
+                İnsan Odaklı Kavrayış Değerlendirmesi (Yalnızca Adım 3 — Açıklamayı Anlama)
+              </label>
+              <div class="px-hint">
+                <p>
+                  <strong>Temel İlke:</strong> Katılımcının mantık bilgisini değil, uygulamanın açıklamalarının anlaşılabilirliğini ölçüyoruz. Sınav havası oluşturmayın; akademik terim beklemeyin; katılımcıya puan, doğru/yanlış veya başarısızlık bildirmeyin. Katılımcı isterse yanıt vermeyebilir.
+                </p>
+                <p>
+                  <strong>Kısa, açık uçlu gündelik sorular (kendi sözleriyle kısa cevap yeterlidir):</strong>
+                  (1) <em>Öncüle bağlılık:</em> "Otobüs gecikirse derse geç kalınır" ve "Otobüs gecikti" yazsaydık, uygulama "Derse geç kalınır" sonucuna nasıl ulaşmış olurdu?
+                  (2) <em>Bilgi yetersizliği ≠ yanlışlık:</em> Hiç bilgi girmediğimiz bir cümle için uygulama "karar verilemiyor" derse, bu mesaj sana ne anlatır?
+                  (3) <em>Değişiklik etkisi:</em> Başlangıçta girdiğimiz bilgiyi sonradan değiştirirsek, ona dayanan önceki sonuca ne olur sence?
+                </p>
+                <p>
+                  <strong>Belirsiz cevap kuralı:</strong> Belirsiz bir ifadeyi otomatik olarak yanlış saymayın; doğru cevabı telkin etmeden tarafsız takip sorun (ör. <em>"Bunu kendi sözlerinle biraz daha açabilir misin?"</em>). Ekrandaki cümleyi ezbere tekrar etmek tek başına <code>2</code> puanı için yeterli değildir.
+                </p>
+              </div>
+              <select id="obs-comp-select" class="px-select" disabled>
+                <option value="">-- Uygulanmaz / Yanıtlanmadı / Değerlendirilmedi --</option>
+                <option value="0">0 — Açık yanlış kavrayış (gerçek dünya doğruluğu sanıyor veya bilgi eksikliğini yanlış sayıyor)</option>
+                <option value="1">1 — Kısmi veya takip sorusuna rağmen belirsiz kalan kavrayış</option>
+                <option value="2">2 — Üç boyutu da (verilen bilgiye bağlılık, bilgi eksikliği ≠ yanlışlık, değişiklik etkisi) kendi sözleriyle yeni örneklerde ifade etti</option>
+              </select>
+            </div>
+            <div class="px-actions-row">
+              <button type="submit" id="obs-btn-save-record" class="px-btn px-btn-primary">
+                Değerlendirmeyi kaydet
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Safety Stop -->
+        <div class="px-card">
+          <h2 class="px-h3">Güvenlik Durdurma Olayı</h2>
+          <div class="px-field">
+            <label class="px-label" for="obs-safety-type">Olay Türü</label>
+            <select id="obs-safety-type" class="px-select">
+              <option value="privacy_incident">Gizlilik İhlali (privacy_incident)</option>
+              <option value="data_loss_event">Veri Kaybı (data_loss_event)</option>
+              <option value="unexpected_app_error">Beklenmedik Uygulama Hatası (unexpected_app_error)</option>
+              <option value="proof_replay_mismatch">Kanıt Doğrulama Uyuşmazlığı (proof_replay_mismatch)</option>
+            </select>
+          </div>
+          <button type="button" id="obs-btn-safety-stop" class="px-btn px-btn-danger">
+            Güvenlik Durdurmasını Tetikle
+          </button>
+        </div>
+
+        <!-- Isolated Data Export / Import / Deletion -->
+        <div class="px-card">
+          <h2 class="px-h3">İzole Veri Paketi, İçe Aktarım ve Silme</h2>
+          <p class="px-hint">
+            Depolama anahtarı: <code>sade_participant_experience_store_v1</code>. Teknik Track A (<code>1.1.0</code>) ve farklı parmak izine sahip paketler çapraz protokol korumasıyla reddedilir.
+          </p>
+          <div class="px-actions-row">
+            <button type="button" id="obs-btn-export" class="px-btn px-btn-primary px-btn-sm">
+              Paketi dışa aktar (v2.0.0)
+            </button>
+            <button type="button" id="obs-btn-import-merge" class="px-btn px-btn-secondary px-btn-sm">
+              Güvenli birleştir
+            </button>
+          </div>
+          <div class="px-field">
+            <label class="px-label" for="obs-bundle-box">Araştırma Paketi</label>
+            <textarea id="obs-bundle-box" rows="5" class="px-textarea px-mono"></textarea>
+          </div>
+          <div class="px-actions-row">
+            <select id="obs-delete-select" class="px-select"></select>
+            <label class="px-check-row" for="obs-confirm-delete">
+              <input type="checkbox" id="obs-confirm-delete" autocomplete="off" />
+              <span>Silmeyi onayla</span>
+            </label>
+            <button type="button" id="obs-btn-delete-participant" class="px-btn px-btn-danger px-btn-sm" disabled>
+              Katılımcıyı sil
+            </button>
+          </div>
+        </div>
+
+        <!-- Scientific Summary -->
+        <div class="px-card px-card-wide">
+          <h2 class="px-h3">Bilimsel Özet (İnsan vs Simülasyon İzole)</h2>
+          <div id="obs-verdict-banner" class="px-banner px-banner-info"></div>
+          <pre id="obs-summary-json" class="px-code-box"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Observer Mode Confirmation Modal -->
+  <div id="px-observer-modal" class="px-modal hidden" role="dialog" aria-modal="true" aria-labelledby="px-modal-title">
+    <div class="px-modal-card">
+      <h2 id="px-modal-title" class="px-h3">Araştırmacı ekranına geçilsin mi?</h2>
+      <p class="px-body">
+        Bu alan yalnızca araştırmacı ve gözlemci değerlendirmesi içindir. Katılımcının ekranda değerlendirme rubriklerini görmemesi için ayrı tutulur. (Yerel arayüz korumasıdır; kimlik doğrulama değildir.)
+      </p>
+      <div class="px-actions-row">
+        <button type="button" id="px-btn-confirm-observer" class="px-btn px-btn-primary">
+          Araştırmacı olarak geç
+        </button>
+        <button type="button" id="px-btn-cancel-observer" class="px-btn px-btn-ghost">
+          Vazgeç
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Human Pilot Activation Modal (ONLY reachable when frozen + manifest + fingerprint + SDK verified) -->
+  <div id="px-human-activation-modal" class="px-modal hidden" role="dialog" aria-modal="true" aria-labelledby="px-human-modal-title">
+    <div class="px-modal-card">
+      <h2 id="px-human-modal-title" class="px-h3">Gerçek İnsan Pilotunu Etkinleştir</h2>
+      <p class="px-body">
+        Gerçek insan katılımcı kaydı yalnızca dondurulmuş (<code>frozen</code>), manifest ve SHA-256 parmak izi doğrulanmış protokol ile açılabilir. Başlamadan önce üç koşulu onaylayın:
+      </p>
+      <div class="px-consent-group">
+        <label class="px-check-row" for="px-human-chk-1">
+          <input type="checkbox" id="px-human-chk-1" autocomplete="off" />
+          <span>Protokol <code>frozen</code> durumunda, manifest ve SDK SHA-256 doğrulaması geçti.</span>
+        </label>
+        <label class="px-check-row" for="px-human-chk-2">
+          <input type="checkbox" id="px-human-chk-2" autocomplete="off" />
+          <span>Katılımcı gerçek bir gönüllüdür (geliştirici provası veya simülasyon değildir) ve açık onam alınacaktır.</span>
+        </label>
+        <label class="px-check-row" for="px-human-chk-3">
+          <input type="checkbox" id="px-human-chk-3" autocomplete="off" />
+          <span>Yerel çevrimdışı modda çalışıldığı, ham cümlelerin ve kimlik bilgilerinin kaydedilmeyeceği teyit edildi.</span>
+        </label>
+      </div>
+      <div class="px-actions-row">
+        <button type="button" id="px-btn-confirm-human" class="px-btn px-btn-primary" disabled>
+          İnsan Pilotunu Etkinleştir
+        </button>
+        <button type="button" id="px-btn-cancel-human" class="px-btn px-btn-ghost">
+          Vazgeç
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

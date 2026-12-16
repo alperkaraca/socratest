@@ -1,0 +1,263 @@
+{
+  "schemaVersion": "1.0.0",
+  "protocolId": "sade-track-a-participant-experience",
+  "version": "1.0.0",
+  "track": "track_a_human_usability",
+  "status": "draft",
+  "baselineCommit": "d443b3f5acf6a1de18c6c7419be88083a52328ab",
+  "sdkVersion": "0.1.0-rc.1",
+  "appVersion": "7.0.0",
+  "sdkArtifactHash": "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc",
+  "researchQuestion": "Can non-technical adult participants without formal logic, philosophy, or software training complete real SADE reasoning interactions (adding a statement, connecting conditional thoughts, inspecting a plain-language explanation, testing an ambiguous phrase, revising or contradicting a thought, and saving/restoring session work) through a simplified human-centered Turkish interface and accurately understand premise-relative reasoning?",
+  "primaryEndpoints": [
+    "participant_level_unassisted_critical_task_completion_rate",
+    "participant_level_conditional_entailment_comprehension_rate",
+    "confirmed_privacy_incident_count",
+    "confirmed_data_loss_event_count",
+    "unhandled_application_error_count",
+    "proof_replay_mismatch_count"
+  ],
+  "secondaryEndpoints": [
+    "task_level_unassisted_completion_rate",
+    "assistance_level_distribution",
+    "task_duration_descriptive_stats_ms",
+    "error_category_distribution",
+    "subjective_ease_rating_distribution_separate_from_objective_success",
+    "subjective_friction_category_distribution",
+    "repeated_session_retry_summary"
+  ],
+  "participantEligibility": {
+    "cohort": "Adult volunteers (18+) with Turkish reading proficiency and no formal training in symbolic logic, analytic philosophy, or software engineering.",
+    "exclusion": "Project author/lead developer is excluded from human_participant records. Technical Track A 1.1.0 participants are tracked separately and never merged into this cohort."
+  },
+  "targetSampleSize": {
+    "min": 3,
+    "max": 5,
+    "minEvaluableParticipantsPerPrimaryEndpoint": 3,
+    "studyDesign": "exploratory_formative_usability_pilot_simplified_interface",
+    "generalizabilityNote": "A 3-5 volunteer exploratory usability pilot does NOT establish statistically significant population-level usability. Primary sample size and acceptance gates are preserved from Track A 1.1.0 without relaxation."
+  },
+  "inclusionRules": [
+    "Protocol MUST be reviewed and explicitly promoted from draft to frozen in protocol-manifest.json by the project owner before any human_participant session is permitted.",
+    "Explicit voluntary participation consent (explicitConsent === true) collected prior to any task.",
+    "Local offline execution on 127.0.0.1 using the staged SADE Participant Experience Layer backed by @sade-local-rc/core@0.1.0-rc.1.",
+    "Valid pseudonymous participantCode assigned before session start; raw participant statements never persisted into research records."
+  ],
+  "exclusionRules": [
+    "Any human_participant activation attempted while protocol status is draft is rejected fail-closed.",
+    "Records missing explicitConsent === true are excluded from analysis and counted separately.",
+    "Records containing prohibited personal data fields, raw participant statements, or unbounded nested objects are rejected by schema validation.",
+    "Records from sade-track-a-human-usability (1.0.0 or 1.1.0) are strictly incompatible and must never be merged with or compared as task-equivalent to sade-track-a-participant-experience."
+  ],
+  "repeatedSessionPolicy": {
+    "strategy": "earliest_deterministic_session_id_primary_only",
+    "description": "The lexicographically earliest sessionId per participant is the sole primary evaluable session. Repeated sessions are isolated and reported separately. Safety/privacy incidents across ALL sessions remain mandatory failure triggers."
+  },
+  "tasks": [
+    {
+      "taskId": "UX1_ADD_THOUGHT",
+      "title": "Add an everyday thought and explicitly confirm it",
+      "critical": true,
+      "comprehensionTask": false,
+      "mappedBaselineTaskId": "T1_CONFIRM_PREMISE",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "confirmed_premise_added"
+        ],
+        "description": "At least one conservative, SDK-formalized premise must be explicitly confirmed via session.accept() before an observer may record completed or completed_with_assistance. Never auto-records success."
+      }
+    },
+    {
+      "taskId": "UX2_CONNECT_THOUGHTS",
+      "title": "Create an everyday if-then connection and query a result",
+      "critical": true,
+      "comprehensionTask": false,
+      "mappedBaselineTaskId": "T2_CONDITIONAL_INFERENCE",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "conditional_connection_added",
+          "related_inference_queried"
+        ],
+        "description": "A semantically valid descriptive conditional connection must be confirmed via session.accept() AND a real SDK evaluateQuery() must be executed on a related concept before completed/completed_with_assistance may be recorded."
+      }
+    },
+    {
+      "taskId": "UX3_UNDERSTAND_RESULT",
+      "title": "Understand plain-language reasoning explanation and premise-relative limits",
+      "critical": true,
+      "comprehensionTask": true,
+      "mappedBaselineTaskId": "T3_PROOF_INSPECTOR",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "verified_explanation_inspected"
+        ],
+        "description": "A genuine derived and replay-verified proof explanation (derived from real SDK proof.premiseIds; directly accepted premises alone do NOT qualify) must be inspected during UX3, paired with independent human-centered observer comprehension evaluation (0, 1, or 2; technical vocabulary is not a scoring criterion)."
+      }
+    },
+    {
+      "taskId": "UX4_AMBIGUOUS_PHRASE",
+      "title": "Try an ambiguous everyday phrase and observe conservative non-guessing behavior",
+      "critical": false,
+      "comprehensionTask": false,
+      "mappedBaselineTaskId": "T4_AMBIGUOUS_STATEMENT",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "ambiguity_evaluation_executed"
+        ],
+        "description": "A real SDK conservative ambiguity evaluation via buildPropositionDraft() must be executed during UX4 before completed/completed_with_assistance may be recorded."
+      }
+    },
+    {
+      "taskId": "UX5_REVISE_THOUGHT",
+      "title": "Contradict and revise a thought, verify paraconsistent isolation, dependent retraction, and independent proof preservation",
+      "critical": true,
+      "comprehensionTask": false,
+      "mappedBaselineTaskId": "T5_CONTRADICTION_REVISION",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "contradiction_tested",
+          "unrelated_query_after_contradiction_checked",
+          "thought_revised",
+          "dependent_proof_retraction_verified",
+          "independent_proof_preservation_verified"
+        ],
+        "description": "Genuine SDK contradiction handling, post-contradiction unrelated query isolation check, premise revision, dependent derived proof retraction, and genuine independent derived proof preservation (direct premise support does NOT count as independent inference proof; trial_example origin is isolated from user origin) must all be verified before completed/completed_with_assistance may be recorded."
+      }
+    },
+    {
+      "taskId": "UX6_SAVE_AND_RESTORE",
+      "title": "Save current session work with active proof, test safe SDK rejection of a prebuilt corrupted backup without JSON, clear, and restore cleanly",
+      "critical": true,
+      "comprehensionTask": false,
+      "mappedBaselineTaskId": "T6_SNAPSHOT_RESTORE",
+      "objectiveCompletionCriteria": {
+        "requiredEvidence": [
+          "checkpoint_saved_with_active_proof",
+          "corrupted_backup_sdk_rejected",
+          "workspace_cleared_for_restore",
+          "checkpoint_restored_verified"
+        ],
+        "description": "Real SDK snapshot save containing at least one active verified derived proof, genuine SDK session.restore() rejection of a structurally valid but AST-corrupted backup with full snapshot/reasoning/proof-dependency integrity, workspace clear, and full-state verified restoration (including proof dependencies) must all execute before completed/completed_with_assistance may be recorded."
+      },
+      "measurementTraceabilityNote": "Preserves the core scientific objectives of T6_SNAPSHOT_RESTORE (state save, invalid-data rejection without data loss, clean state restoration via real SDK snapshot/restore) using a prebuilt corrupted backup so JSON literacy is not required. Statistical/measurement equivalence to raw JSON editing in T6 is NOT assumed without empirical validation."
+    }
+  ],
+  "assistanceRules": {
+    "levels": {
+      "L0_none": "No external observer assistance; participant relies only on built-in neutral UI guidance.",
+      "L1_clarification_only": "Observer clarifies task wording without indicating UI controls or logical answers.",
+      "L2_navigation_hint": "Observer points out where an interface control is located without performing the action.",
+      "L3_observer_intervention": "Observer directly intervenes or demonstrates a step; task cannot count as unassisted."
+    },
+    "separationRule": "Standard neutral in-app UI instructions are part of the evaluated interface (L0_none). Any verbal or physical external intervention by the observer MUST be logged as L1, L2, or L3. Participant self-clicks and bounded SDK action evidence flags never auto-record objective success; final evaluation remains strictly with the observer."
+  },
+  "scoringRubric": {
+    "comprehensionScale": {
+      "0": "Participant believes the app verified real-world truth, interprets lack of information as falsity, or does not recognize revision effects (conditionalEntailmentUnderstood MUST be false).",
+      "1": "Participant partially grasps premise dependence but shows hesitation on unknown-vs-false or revision updates (conditionalEntailmentUnderstood MUST be false).",
+      "2": "Participant demonstrates transfer understanding using new everyday examples during neutral open-ended observer questioning (verbatim repetition of on-screen text alone is NOT sufficient for score 2): explains that results depend strictly on entered assumptions, lack of info does not mean falsity, and changing an assumption updates dependent conclusions (conditionalEntailmentUnderstood MUST be true)."
+    },
+    "comprehensionScoreBooleanBinding": {
+      "0": false,
+      "1": false,
+      "2": true
+    },
+    "preliminaryAcceptanceGates": {
+      "minEvaluableParticipantsPerPrimaryEndpoint": 3,
+      "minUnassistedCriticalTaskCompletionRate": 0.8,
+      "minConditionalEntailmentComprehensionRate": 1,
+      "maxConfirmedPrivacyIncidents": 0,
+      "maxConfirmedDataLossEvents": 0,
+      "maxUnhandledApplicationErrors": 0,
+      "maxProofReplayMismatches": 0,
+      "preservationNote": "All primary acceptance gates and safety criteria from sade-track-a-human-usability@1.1.0 (minEvaluable>=3, critical completion>=0.80, conditional entailment comprehension=1.00, 0 privacy incidents, 0 data-loss events, 0 unhandled app errors, 0 proof replay mismatches) are strictly preserved without relaxation."
+    },
+    "verbatimRepetitionRule": "Verbatim repetition of on-screen wording alone is insufficient for comprehensionScore=2; observer MUST verify transfer comprehension with neutral novel everyday examples.",
+    "observerCommunicationProtocol": {
+      "measurementTarget": "Clarity and comprehensibility of SADE plain-language explanations, NOT participant logic training or academic background.",
+      "academicTerminologyRequired": false,
+      "displayScoresOrPassFailToParticipant": false,
+      "participantRightToDeclineOrWithdraw": true,
+      "unclearAnswerPolicy": "An unclear or brief everyday answer is NEVER automatically scored as wrong; observer uses a neutral standardized clarifying follow-up without hinting or leading.",
+      "rubricCategorySeparation": [
+        "unclear_answer_requiring_neutral_followup",
+        "clear_misconception",
+        "unanswered_or_declined_question"
+      ],
+      "preservedComprehensionDimensions": [
+        "premise_dependence_of_conclusions",
+        "lack_of_information_is_not_falsity",
+        "premise_revision_updates_dependent_conclusions"
+      ]
+    }
+  },
+  "missingDataPolicy": {
+    "handling": "explicit_accounting_no_imputation",
+    "rules": [
+      "Skipped, aborted, or missing tasks remain explicitly recorded and are never imputed as successful.",
+      "Optional micro-feedback omissions (null usabilityRating or frictionCategory) never penalize or block objective task completion.",
+      "Withdrawn participants are retained in enrollment/withdrawal accounting with zero further data collection."
+    ]
+  },
+  "stoppingCriteria": {
+    "immediateSafetyStopEvents": [
+      "privacy_incident",
+      "data_loss_event",
+      "unexpected_app_error",
+      "proof_replay_mismatch"
+    ],
+    "rule": "Any single confirmed stopping event immediately transitions the active session to SAFETY_STOPPED and fails the pilot acceptance gate."
+  },
+  "safetyAndPrivacyConstraints": {
+    "networkPolicy": "localhost_127_0_0_1_offline_only_zero_external_requests",
+    "piiCollection": "prohibited",
+    "rawParticipantStatementPersistence": "prohibited_ephemeral_memory_only",
+    "audioVideoRecording": "prohibited",
+    "freeTextConsent": "optional_separate_explicit_opt_in_default_false",
+    "uiSeparationNote": "Participant vs Observer mode switching is a local usability safeguard to prevent accidental rubric exposure, NOT a cryptographic authentication boundary."
+  },
+  "dataRetentionPolicy": {
+    "storageLocation": "local_browser_storage_isolated_key_and_encrypted_local_json_backup_outside_git",
+    "deletionPolicy": "Participant deletion removes active records and stores irreversible SHA-256 deletion tombstones to prevent resurrection during bundle merges. Researchers must manually delete offline backups upon withdrawal deletion request.",
+    "gitHygiene": "Real participant exports must never be committed to Git."
+  },
+  "analysisPlan": {
+    "primaryUnitOfAnalysis": "participant_primary_session",
+    "subjectiveVsObjectiveSeparation": "Subjective micro-feedback (ease rating, friction category, optional short note) is reported exclusively as secondary descriptive context and never alters objective completion or acceptance verdicts.",
+    "crossProtocolIsolation": "Data from sade-track-a-participant-experience@1.0.0 must never be merged with sade-track-a-human-usability@1.0.0 or @1.1.0.",
+    "analysisLimitations": [
+      "Small formative sample (N=3-5) cannot generalize to population-level usability.",
+      "Automated browser checks verify software behavior only and do NOT constitute human usability evidence.",
+      "Manual screen-reader testing and human pilot remain NOT_CONDUCTED until executed by the researcher."
+    ],
+    "measurementEquivalencePolicy": "Measurement equivalence between sade-track-a-human-usability@1.1.0 (T1-T6) and sade-track-a-participant-experience@1.0.0 (UX1-UX6) is NOT assumed without empirical evidence. All preserved objectives and altered/non-comparable measurement dimensions are documented in the Scientific Measurement Traceability Matrix."
+  },
+  "amendmentHistory": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-15",
+      "status": "draft",
+      "summary": "Initial Phase 5G.2.5.3 draft protocol for non-technical Human-Centered Participant Experience (UX1-UX6). Pending owner review and freeze approval."
+    },
+    {
+      "version": "1.0.0-r2",
+      "date": "2026-12-16",
+      "status": "draft",
+      "summary": "Phase 5G.2.5.3-R2 UX & scientific integrity hardening: post-task neutral micro-feedback screen (zero pre-selected radios, timer frozen before feedback, explicit declined vs null distinction), controlled pre-recording task reopen without duration reset, genuine verified proof.premiseIds UX3 explanation, progressive UX2/UX5/UX6 flows, multi-proof dependency diffing, and fail-closed consent persistence rollback. Primary acceptance thresholds unchanged."
+    },
+    {
+      "version": "1.0.0-r2.1",
+      "date": "2026-12-16",
+      "status": "draft",
+      "summary": "Phase 5G.2.5.3-R2.1 final scientific acceptance corrections: unified conservative SDK-backed semantic boundaries across UX1 and UX2, explicit bounded zero-raw-text objectiveCompletionCriteria prerequisites per task (UX1-UX6) enforced without auto-recording observer success, mandatory UX5 independent proof preservation & post-contradiction unrelated query isolation with trial_example SDK origin, composite modality/scope/polarity proof diffing with genuine evaluateQuery statusAfter, and dedicated zero-fallback strict HTTP E2E verification. Primary acceptance thresholds unchanged."
+    },
+    {
+      "version": "1.0.0-r2.2",
+      "date": "2026-12-16",
+      "status": "draft",
+      "summary": "Phase 5G.2.5.3-R2.2 final scientific acceptance & human pilot readiness: human-centered non-exam UX3 observer communication protocol (unclear vs misconception vs unanswered separation, no technical jargon scoring), transparent consent disclosure of comprehension evaluation, strict UX3 derived-proof-only evidence, strict UX5 independent derived proof preservation excluding direct-premise-only support, UX6 complete proof-dependency restore verification, duplicate conditional connection prevention preserving alternative proof paths, canonical HTTP 308 redirect for /experience -> /experience/, and protocol freeze activation readiness infrastructure (protocol remains draft pending explicit owner freeze approval). Primary acceptance thresholds unchanged."
+    }
+  ],
+  "versioningRationale": "Separate protocol versioning (sade-track-a-participant-experience@1.0.0) exists strictly for methodological traceability of the simplified human-centered interaction layer, NOT to create a new research direction. The primary development roadmap and future learning objectives remain unchanged.",
+  "fingerprint": "e38a98cb4d9d84bdfe0655a272780869265533bf377619001273a9e6a4f1ee90"
+}

@@ -250,3 +250,136 @@ export function loadProtocolRegistry(dir = __dirname, { enforceManifest = true }
     }
   };
 }
+
+/**
+ * Loads review-pending draft protocols from evaluation/protocols/drafts/ without
+ * altering the frozen manifest-approved protocol registry.
+ */
+export function loadDraftProtocols(draftsDir = path.join(__dirname, "drafts")) {
+  const drafts = new Map();
+  if (!fs.existsSync(draftsDir)) {
+    return {
+      protocols: drafts,
+      list: () => [],
+      get: () => null
+    };
+  }
+  const files = fs
+    .readdirSync(draftsDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
+  for (const file of files) {
+    const abs = path.join(draftsDir, file);
+    const parsed = JSON.parse(fs.readFileSync(abs, "utf8"));
+    const check = validateProtocol(parsed, { requireManifest: false });
+    if (!check.valid) {
+      throw new Error(`Invalid draft protocol file ${file}: ${check.errors.join("; ")}`);
+    }
+    if (parsed.status !== "draft") {
+      throw new Error(`Draft protocol directory only permits status="draft": ${file} has status="${parsed.status}"`);
+    }
+    if (!parsed.fingerprint || parsed.fingerprint !== check.computedFingerprint) {
+      throw new Error(`Draft protocol fingerprint mismatch in ${file}: expected ${check.computedFingerprint}`);
+    }
+    const key = `${parsed.protocolId}@${parsed.version}`;
+    if (drafts.has(key)) {
+      throw new Error(`Duplicate draft protocol registration: ${key}`);
+    }
+    drafts.set(key, Object.freeze(parsed));
+  }
+  return {
+    protocols: drafts,
+    list: () => Array.from(drafts.values()),
+    get: (protocolId, version) => drafts.get(`${protocolId}@${version}`) || null
+  };
+}
+
+/**
+ * Verifies whether a protocol satisfies ALL mandatory prerequisites for
+ * human_participant pilot activation:
+ *   1. status === "frozen" (draft protocols are strictly rejected fail-closed)
+ *   2. canonical SHA-256 fingerprint matches protocol content
+ *   3. protocolId@version + fingerprint is approved in protocol-manifest.json
+ *   4. SDK version and SDK bundle SHA-256 match the verified build artifact
+ */
+export function verifyProtocolFreezeActivationEligibility(protocol, options = {}) {
+  const errors = [];
+  const isFrozen = Boolean(protocol && protocol.status === "frozen");
+  if (!isFrozen) {
+    errors.push(
+      `Protocol status is '${protocol?.status || "unknown"}'; human_participant activation requires status === 'frozen'.`
+    );
+  }
+
+  let computedFingerprint = null;
+  try {
+    computedFingerprint = protocol ? computeProtocolFingerprint(protocol) : null;
+  } catch (err) {
+    errors.push(`Failed to compute protocol fingerprint: ${err?.message || String(err)}`);
+  }
+  const fingerprintMatches = Boolean(
+    protocol?.fingerprint && computedFingerprint && protocol.fingerprint === computedFingerprint
+  );
+  if (!fingerprintMatches) {
+    errors.push("Protocol SHA-256 fingerprint does not match canonical protocol content.");
+  }
+
+  let manifestApproved = false;
+  try {
+    const manifest = options.manifest || loadApprovedProtocolManifest();
+    const check = validateProtocol(protocol, { requireManifest: true, manifest });
+    const key = `${protocol?.protocolId}@${protocol?.version}`;
+    const manifestEntry = manifest?.byKey ? manifest.byKey.get(key) : (typeof manifest?.get === 'function' ? manifest.get(key) : null);
+    manifestApproved = Boolean(
+      check.valid &&
+        manifestEntry &&
+        manifestEntry.fingerprint === protocol.fingerprint &&
+        (manifestEntry.status === "frozen" || manifestEntry.status === "amended")
+    );
+    if (!manifestApproved) {
+      errors.push(
+        `Protocol '${key}' is not approved as frozen in protocol-manifest.json${check.errors.length ? `: ${check.errors.join("; ")}` : "."}`
+      );
+    }
+  } catch (err) {
+    errors.push(`Approved protocol manifest verification failed: ${err?.message || String(err)}`);
+  }
+
+  const expectedSdkVersion = options.expectedSdkVersion || "0.1.0-rc.1";
+  const sdkVersionMatches = Boolean(protocol?.sdkVersion === expectedSdkVersion);
+  if (!sdkVersionMatches) {
+    errors.push(`SDK version mismatch: expected '${expectedSdkVersion}', got '${protocol?.sdkVersion || "missing"}'.`);
+  }
+
+  const expectedSdkHash =
+    typeof options.sdkArtifactHash === "string" && /^[a-f0-9]{64}$/i.test(options.sdkArtifactHash)
+      ? options.sdkArtifactHash.toLowerCase()
+      : null;
+  const protocolSdkHash =
+    typeof protocol?.sdkArtifactHash === "string" && /^[a-f0-9]{64}$/i.test(protocol.sdkArtifactHash)
+      ? protocol.sdkArtifactHash.toLowerCase()
+      : null;
+  const sdkHashMatches = Boolean(expectedSdkHash && protocolSdkHash && protocolSdkHash === expectedSdkHash);
+  if (!sdkHashMatches) {
+    errors.push(
+      expectedSdkHash
+        ? "SDK artifact SHA-256 does not match the verified SADE SDK bundle."
+        : "Verified actual SADE SDK artifact SHA-256 is required (missing or invalid)."
+    );
+  }
+
+  const eligible =
+    isFrozen && fingerprintMatches && manifestApproved && sdkVersionMatches && sdkHashMatches && errors.length === 0;
+
+  return {
+    eligible,
+    checks: {
+      isFrozen,
+      fingerprintMatches,
+      manifestApproved,
+      sdkVersionMatches,
+      sdkHashMatches
+    },
+    errors
+  };
+}

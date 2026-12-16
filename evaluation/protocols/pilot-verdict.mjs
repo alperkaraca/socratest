@@ -35,6 +35,29 @@ export function computeHumanPilotVerdict(analysis) {
 
   const h = analysis.human;
   const humanCount = Number(h.participantCount) || 0;
+  if (analysis.protocolStatus && analysis.protocolStatus !== "frozen") {
+    const anyHumanSafety =
+      (Number(h.privacyIncidentCount) || 0) > 0 ||
+      (Number(h.dataLossEventCount) || 0) > 0 ||
+      (Number(h.unhandledAppErrorCount) || 0) > 0 ||
+      (Number(h.proofReplayMismatchCount) || 0) > 0;
+    if (humanCount > 0 || anyHumanSafety) {
+      return {
+        verdict: HUMAN_PILOT_VERDICTS.INVALID_DATASET,
+        valid: false,
+        humanParticipantCount: humanCount,
+        anyHumanSafetyIncident: anyHumanSafety,
+        overallPilotGate: "INVALID"
+      };
+    }
+    return {
+      verdict: HUMAN_PILOT_VERDICTS.NOT_CONDUCTED,
+      valid: true,
+      humanParticipantCount: 0,
+      anyHumanSafetyIncident: false,
+      overallPilotGate: "NOT_EVALUATED"
+    };
+  }
   const anyHumanSafetyIncident =
     (Number(h.privacyIncidentCount) || 0) > 0 ||
     (Number(h.dataLossEventCount) || 0) > 0 ||

@@ -25,10 +25,11 @@ import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import { REPO_ROOT } from "./build-sade-sdk.mjs";
 import { stageSadePilotApp } from "./build-sade-pilot.mjs";
-import { loadProtocolRegistry, ACTIVE_PROTOCOL_VERSIONS } from "../evaluation/protocols/registry.mjs";
+import { loadProtocolRegistry, loadDraftProtocols, ACTIVE_PROTOCOL_VERSIONS, verifyProtocolFreezeActivationEligibility } from "../evaluation/protocols/registry.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const CONSOLE_SRC_DIR = path.join(REPO_ROOT, "pilots/sade-research-console");
+const EXPERIENCE_SRC_DIR = path.join(REPO_ROOT, "pilots/sade-participant-experience");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -103,10 +104,56 @@ export async function stageSadeResearchConsole(options = {}) {
     fs.copyFileSync(path.join(CONSOLE_SRC_DIR, filename), path.join(publicDir, filename));
   }
 
+  // 6. Stage Human-Centered Participant Experience Layer (/experience/)
+  // Prefers an approved frozen protocol from protocol-manifest.json when promoted by owner;
+  // otherwise stages the review-pending draft protocol with human_participant strictly locked.
+  const draftRegistry = loadDraftProtocols();
+  const frozenExperienceProtocol = registry.get("sade-track-a-participant-experience", "1.0.0");
+  const experienceDraftProtocol = frozenExperienceProtocol || draftRegistry.get("sade-track-a-participant-experience", "1.0.0");
+  const experienceActivationCheck = experienceDraftProtocol
+    ? verifyProtocolFreezeActivationEligibility(experienceDraftProtocol, {
+        manifest: registry.manifest,
+        expectedSdkVersion: "0.1.0-rc.1",
+        sdkArtifactHash: pilotStage.sdkBuild.files.bundle.sha256
+      })
+    : null;
+  if (experienceDraftProtocol && fs.existsSync(EXPERIENCE_SRC_DIR)) {
+    const experiencePublicDir = path.join(publicDir, "experience");
+    fs.mkdirSync(experiencePublicDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(evalVendorDir, "participant-experience-protocol.json"),
+      JSON.stringify(experienceDraftProtocol, null, 2) + "\n",
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(evalVendorDir, "participant-experience-activation.json"),
+      JSON.stringify(
+        {
+          protocolId: experienceDraftProtocol.protocolId,
+          version: experienceDraftProtocol.version,
+          status: experienceDraftProtocol.status,
+          fingerprint: experienceDraftProtocol.fingerprint,
+          sdkVersion: experienceDraftProtocol.sdkVersion,
+          sdkArtifactHash: pilotStage.sdkBuild.files.bundle.sha256,
+          ...experienceActivationCheck
+        },
+        null,
+        2
+      ) + "\n",
+      "utf8"
+    );
+    for (const filename of ["index.html", "app.js", "styles.css", "experience-engine.mjs"]) {
+      fs.copyFileSync(path.join(EXPERIENCE_SRC_DIR, filename), path.join(experiencePublicDir, filename));
+    }
+  }
+
   return {
     workDir,
     publicDir,
     activeProtocol,
+    experienceDraftProtocol,
+    experienceProtocol: experienceDraftProtocol,
+    experienceActivationCheck,
     pilotStage
   };
 }
@@ -151,6 +198,18 @@ export async function startSadeResearchServer(options = {}) {
 
     if (decodedPath === "/") decodedPath = "/index.html";
     if (decodedPath === "/workbench" || decodedPath === "/workbench/") decodedPath = "/workbench/index.html";
+    if (decodedPath === "/experience") {
+      const qIdx = rawUrl.indexOf("?");
+      const safeQuery = qIdx >= 0 ? rawUrl.slice(qIdx).split("#")[0] : "";
+      res.writeHead(308, {
+        "Location": `/experience/${safeQuery}`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      });
+      res.end();
+      return;
+    }
+    if (decodedPath === "/experience/") decodedPath = "/experience/index.html";
 
     const segments = decodedPath.split("/").filter(Boolean);
     if (segments.some((s) => s === ".." || s === "." || s.startsWith("."))) {
@@ -261,6 +320,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     try {
       const running = await startSadeResearchServer({ staged, port });
       console.log(`Local Research Console URL: ${running.url}`);
+      if (staged.experienceDraftProtocol) {
+        console.log(`Human-Centered Participant Experience URL (${staged.experienceDraftProtocol.status.toUpperCase()}): ${running.url}experience/`);
+      }
       console.log("Local-only 127.0.0.1 server active. Press Ctrl+C to stop.");
       const cleanup = async () => {
         await running.close();

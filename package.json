@@ -60,7 +60,9 @@
     "brain:train": "node learning/train-sade-brain.mjs",
     "sade:typecheck": "tsc --project tests/fixtures/sade-typescript-consumer/tsconfig.json --noEmit",
     "sade:build-sdk": "node scripts/build-sade-sdk.mjs",
-    "sade:research": "node scripts/build-sade-research.mjs --serve"
+    "sade:research": "node scripts/build-sade-research.mjs --serve",
+    "sade:experience": "node scripts/build-sade-research.mjs --serve",
+    "test:sade-experience:http": "node --test tests/strict-http/sade-participant-experience-http-e2e.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

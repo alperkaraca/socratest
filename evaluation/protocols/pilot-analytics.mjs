@@ -451,6 +451,20 @@ export function analyzePilotEvaluationDataset(
   }
 
   const validSessions = Array.isArray(sessions) ? sessions : [];
+  if (
+    protocol &&
+    protocol.status !== "frozen" &&
+    validSessions.some((s) => s && s.evidenceProvenance === "human_participant")
+  ) {
+    return {
+      valid: false,
+      protocolStatus: protocol.status,
+      errors: [`human_participant sessions are prohibited while protocol status is '${protocol.status}' (must be 'frozen').`],
+      excludedWithoutConsentCount: validation.excludedWithoutConsent.length,
+      human: null,
+      syntheticOrSimulated: null
+    };
+  }
   const humanRecords = validation.validRecords.filter((r) => r.evidenceProvenance === "human_participant");
   const syntheticRecords = validation.validRecords.filter((r) => r.evidenceProvenance !== "human_participant");
   const humanSafetyEvents = validation.validSafetyEvents.filter((e) => e.evidenceProvenance === "human_participant");
@@ -460,6 +474,7 @@ export function analyzePilotEvaluationDataset(
 
   return {
     valid: true,
+    protocolStatus: protocol?.status || "unknown",
     errors: [],
     excludedWithoutConsentCount: validation.excludedWithoutConsent.length,
     human: aggregateSubset(humanRecords, protocol, humanSafetyEvents, primarySessionByParticipant, humanSessions),
