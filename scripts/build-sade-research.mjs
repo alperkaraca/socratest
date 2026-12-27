@@ -21,6 +21,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import { REPO_ROOT } from "./build-sade-sdk.mjs";
@@ -30,6 +32,12 @@ import { loadProtocolRegistry, loadDraftProtocols, ACTIVE_PROTOCOL_VERSIONS, ver
 const __filename = fileURLToPath(import.meta.url);
 const CONSOLE_SRC_DIR = path.join(REPO_ROOT, "pilots/sade-research-console");
 const EXPERIENCE_SRC_DIR = path.join(REPO_ROOT, "pilots/sade-participant-experience");
+const FROZEN_SDK = Object.freeze({
+  commit: "93d69ff2238b059a138e21bef7f881bdfc963e6e",
+  version: "0.1.0-rc.1",
+  bundleSha256: "69fe6e2e0ae899f4bffc16d63792ec793d404fc5db59378f1d6d598a77fc5acc",
+  typesSha256: "083a8b4470aa79e8bfea8c9961c97151d6c06a135f2f72fd3955ce55c3ebb8b1"
+});
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -40,6 +48,37 @@ const MIME_TYPES = {
   ".md": "text/markdown; charset=utf-8",
   ".svg": "image/svg+xml"
 };
+
+function buildFrozenResearchSdk(workDir) {
+  fs.mkdirSync(workDir, { recursive: true });
+  const source = fs.mkdtempSync(path.join(workDir, "frozen-sdk-source-"));
+  try {
+    const archive = execFileSync(
+      "git",
+      ["archive", FROZEN_SDK.commit, "src", "types/sade-public-api.d.ts", "scripts/build-sade-sdk.mjs"],
+      { cwd: REPO_ROOT, maxBuffer: 16 * 1024 * 1024 }
+    );
+    execFileSync("tar", ["-xf", "-", "-C", source], { input: archive });
+    const require = createRequire(import.meta.url);
+    const nodeModules = path.join(source, "node_modules");
+    fs.mkdirSync(nodeModules);
+    fs.symlinkSync(path.dirname(require.resolve("esbuild/package.json")), path.join(nodeModules, "esbuild"), "junction");
+
+    const sdkBuild = JSON.parse(execFileSync(
+      process.execPath,
+      ["scripts/build-sade-sdk.mjs", "--out", path.join(workDir, "frozen-sdk-stage"), "--json"],
+      { cwd: source, encoding: "utf8" }
+    ));
+    if (sdkBuild.version !== FROZEN_SDK.version ||
+        sdkBuild.files.bundle.sha256 !== FROZEN_SDK.bundleSha256 ||
+        sdkBuild.files.types.sha256 !== FROZEN_SDK.typesSha256) {
+      throw new Error("Frozen research SDK failed its version or SHA-256 check.");
+    }
+    return sdkBuild;
+  } finally {
+    fs.rmSync(source, { recursive: true, force: true });
+  }
+}
 
 export async function stageSadeResearchConsole(options = {}) {
   // 1. Fail-closed verification of active Track A protocol against approved manifest
@@ -60,7 +99,10 @@ export async function stageSadeResearchConsole(options = {}) {
   }
 
   // 2. Stage real offline SADE Argument Workbench (tarball install)
-  const pilotStage = await stageSadePilotApp({ outDir: path.join(workDir, "workbench-stage") });
+  const pilotStage = await stageSadePilotApp({
+    outDir: path.join(workDir, "workbench-stage"),
+    sdkBuild: buildFrozenResearchSdk(workDir)
+  });
 
   const publicDir = path.join(workDir, "public");
   const workbenchPublicDir = path.join(publicDir, "workbench");
@@ -113,7 +155,7 @@ export async function stageSadeResearchConsole(options = {}) {
   const experienceActivationCheck = experienceDraftProtocol
     ? verifyProtocolFreezeActivationEligibility(experienceDraftProtocol, {
         manifest: registry.manifest,
-        expectedSdkVersion: "0.1.0-rc.1",
+        expectedSdkVersion: FROZEN_SDK.version,
         sdkArtifactHash: pilotStage.sdkBuild.files.bundle.sha256
       })
     : null;

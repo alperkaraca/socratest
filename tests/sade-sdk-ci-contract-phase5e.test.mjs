@@ -96,12 +96,12 @@ test("P5E-BLD-12: npm pack --dry-run packs exactly 4 files with zero secret, UI,
   }
 });
 
-test("P5E-HYG-13: root package.json stays private, preserves app version 7.0.0, and API remains 0.1.0-rc.1", () => {
+test("P5E-HYG-13: root package.json stays private, preserves app version 7.0.0, and API remains 0.1.0-rc.2", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(pkg.private, true);
   assert.equal(pkg.version, "7.0.0");
   assert.equal(pkg.exports, undefined, "Root package.json must not expose package exports");
-  assert.equal(SADE_PUBLIC_API_VERSION, "0.1.0-rc.1");
+  assert.equal(SADE_PUBLIC_API_VERSION, "0.1.0-rc.2");
 });
 
 test("P5E-HYG-14: .gitignore and .assetsignore guard SDK outputs and repo root has zero permanent build artifacts", () => {

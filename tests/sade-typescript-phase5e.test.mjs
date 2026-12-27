@@ -121,7 +121,7 @@ test("P5E-TYPE-06: built SDK tarball resolves both JS ESM and dist/index.d.ts in
     fs.writeFileSync(
       path.join(consumerDir, "consumer.ts"),
       `import { SADE_PUBLIC_API_VERSION, createSession, AST, evaluateQuery } from "@sade-local-rc/core";
-const v: "0.1.0-rc.1" = SADE_PUBLIC_API_VERSION;
+const v: "0.1.0-rc.2" = SADE_PUBLIC_API_VERSION;
 const s = createSession();
 s.accept({
   kind: "literal",
@@ -157,7 +157,7 @@ console.log(JSON.stringify({ version: SADE_PUBLIC_API_VERSION, status: q.status 
 `
     );
     const runOut = JSON.parse(execFileSync(process.execPath, [runtimeCheck], { cwd: consumerDir, encoding: "utf8" }));
-    assert.equal(runOut.version, "0.1.0-rc.1");
+    assert.equal(runOut.version, "0.1.0-rc.2");
     assert.equal(runOut.status, "entailed");
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });

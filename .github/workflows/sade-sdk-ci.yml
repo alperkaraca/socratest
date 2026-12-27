@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Research verification rebuilds its frozen RC from the pinned source commit.
 
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -74,9 +76,15 @@ jobs:
           trap 'rm -rf "$OUT1" "$OUT2"' EXIT
           node scripts/build-sade-sdk.mjs --out "$OUT1" --json > "$OUT1/meta.json"
           node scripts/build-sade-sdk.mjs --out "$OUT2" --json > "$OUT2/meta.json"
-          cmp -s "$OUT1/sade-package/dist/index.js" "$OUT2/sade-package/dist/index.js"
-          cmp -s "$OUT1/sade-package/dist/index.d.ts" "$OUT2/sade-package/dist/index.d.ts"
+          diff -qr "$OUT1/sade-package" "$OUT2/sade-package"
           npm pack --dry-run --json --ignore-scripts "$OUT1/sade-package" > /dev/null
+          PACK1="$(cd "$OUT1" && npm pack --silent --ignore-scripts ./sade-package)"
+          PACK2="$(cd "$OUT2" && npm pack --silent --ignore-scripts ./sade-package)"
+          test "$PACK1" = "$PACK2"
+          cmp "$OUT1/$PACK1" "$OUT2/$PACK2"
+          node --version
+          npm --version
+          (cd "$OUT1" && sha256sum sade-package/README.md sade-package/dist/index.js sade-package/dist/index.d.ts sade-package/package.json "$PACK1")
 
       - name: Chromium E2E suites (S04.1 & Session Recovery 22.3.1)
         if: matrix.node-version == 22

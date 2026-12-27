@@ -5,7 +5,7 @@
  * Creator & Lead Developer: Alper Karaca (https://github.com/alperkaraca)
  * Repository: https://github.com/alperkaraca/socratest
  *
- * Public API Version: 0.1.0-rc.1 (Pre-release / Release Candidate)
+ * Public API Version: 0.1.0-rc.2 (Pre-release / Release Candidate)
  *
  * Scientific Integrity Note:
  * Deterministic proof, fuzzy, and strategy replay verification confirms
@@ -15,7 +15,7 @@
 
 // ── Public API Version & Schema Constants ───────────────────────────────────
 
-export declare const SADE_PUBLIC_API_VERSION: "0.1.0-rc.1";
+export declare const SADE_PUBLIC_API_VERSION: "0.1.0-rc.2";
 
 export declare const SCHEMA_VERSION: 1;
 export declare const SEMANTIC_SCHEMA_VERSION: 2;
@@ -206,14 +206,18 @@ export declare function formatAst(node: FormalAstNode | null | undefined): strin
 export declare const OPERATOR_SUPPORT_MATRIX: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 export interface ComputationalLimits {
-  readonly maxPropositions: number;
-  readonly maxDerived: number;
-  readonly maxIterations: number;
-  readonly maxDepth: number;
-  readonly maxAstDepth: number;
-  readonly maxProofSteps: number;
-  readonly maxInstantiations: number;
-  readonly maxTimeMs: number;
+  readonly MAX_PROPOSITIONS: number;
+  readonly MAX_PREDICATES: number;
+  readonly MAX_CONSTANTS: number;
+  readonly MAX_PREDICATE_ARITY: number;
+  readonly MAX_RULES: number;
+  readonly MAX_DERIVATION_DEPTH: number;
+  readonly MAX_PROOF_NODES: number;
+  readonly MAX_INFERENCE_ITERATIONS: number;
+  readonly MAX_AST_DEPTH: number;
+  readonly MAX_FORMULA_SIZE: number;
+  readonly MAX_GRAPH_SIZE: number;
+  readonly MAX_REASONING_DURATION_MS: number;
   readonly [key: string]: number;
 }
 
@@ -300,9 +304,10 @@ export interface RelationRecord {
 }
 
 export interface RejectedDraftRecord {
-  draft: Record<string, unknown>;
+  quote: string;
   reason: string;
-  rejectedAt?: string;
+  status: "rejected";
+  timestamp: number;
 }
 
 export declare function validateDraft(raw: PropositionDraftInput | unknown, source: string): ValidatedDraft;
@@ -337,14 +342,26 @@ export interface ProofSequence {
 
 export interface ProofTrace {
   proofId: string;
-  rule: string;
-  premises: string[];
   conclusionId: string;
-  logicType: string;
-  stepCount: number;
-  premiseRevisions?: Record<string, number>;
-  substitution?: Record<string, unknown>;
-  explanationTr?: string;
+  conclusionKey: string;
+  conclusionFormula: string;
+  premiseIds: string[];
+  premiseRevisions: Record<string, number>;
+  ruleName: string;
+  ruleType: string;
+  logicModule: string;
+  substitutions: Record<string, unknown>;
+  derivationDepth: number;
+  context: {
+    scope: string;
+    modality: Modality;
+    temporalContext: string;
+    situationalContext: string;
+  };
+  assumptions: unknown[];
+  exceptions: unknown[];
+  status: string;
+  invalidReason?: string;
   [key: string]: unknown;
 }
 
@@ -374,16 +391,30 @@ export interface DerivedProposition {
   scope?: string;
   ast: FormalAstNode;
   status?: string;
-  proofId?: string;
-  premises?: string[];
-  logicType?: string;
+  proofIds?: string[];
+  proof?: string[];
+  ruleId?: string;
+  logicModule?: string;
+  derivationDepth?: number;
+  derivationStatus?: string;
+  revision?: number;
   [key: string]: unknown;
+}
+
+export interface ActiveDerivedProposition extends DerivedProposition {
+  activeProofIds: string[];
+  supportCount: number;
+}
+
+export interface RetractedDerivedProposition extends DerivedProposition {
+  status: "retracted";
+  retractionReason: "no_independent_grounded_support";
 }
 
 export interface TmsRetractionResult {
   grounded: Set<string>;
-  activeDerived: string[];
-  retractedDerived: string[];
+  activeDerived: ActiveDerivedProposition[];
+  retractedDerived: RetractedDerivedProposition[];
   activeProofsByNode: Map<string, ProofTrace[]>;
 }
 
@@ -394,10 +425,10 @@ export interface TmsRetractionResult {
  * but NOT directly `structuredClone`-safe.
  */
 export interface TmsState {
-  cyclesDetected: Array<Record<string, unknown>>;
-  justificationsByConclusion: Record<string, ProofTrace[]> | Map<string, ProofTrace[]>;
-  activeDerived: string[];
-  retractedDerived: string[];
+  cyclesDetected: string[][];
+  justificationsByConclusion: Map<string, ProofTrace[]>;
+  activeDerived: ActiveDerivedProposition[];
+  retractedDerived: RetractedDerivedProposition[];
   retractPremises(
     retractedIds?: readonly string[],
     revisedRevisions?: Readonly<Record<string, number>>
@@ -432,25 +463,86 @@ export declare function listReasoningModules(options?: {
 export interface ReasoningRouterOptions {
   extensionRegistry?: ReasoningRegistry | Map<string, ReasoningModuleHandler>;
   proofSequence?: ProofSequence;
-  fuzzyWorkspace?: FuzzyWorkspace;
+  fuzzyState?: Partial<FuzzyWorkspaceState> | null;
   limits?: Partial<ComputationalLimits>;
   [key: string]: unknown;
 }
 
+export type ReasoningStatus = "complete" | "resource_limit";
+export type EvidenceState = "true_only" | "false_only" | "both" | "neither";
+
+export interface ReasoningBudget {
+  status: ReasoningStatus;
+  exceeded: boolean;
+  reason: string | null;
+  iterations: number;
+  proofNodes: number;
+  elapsedMs: number;
+  limits: ComputationalLimits;
+  truncatedInput: boolean;
+}
+
+export interface EvidenceEntry {
+  fullKey: string;
+  scope: string;
+  modality: Modality;
+  formula: string;
+  state: EvidenceState;
+  positiveIds: string[];
+  negativeIds: string[];
+}
+
+export interface ConfirmedReasoningRecord extends PropositionRecord {
+  ast: FormalAstNode;
+  status: "user_confirmed";
+  routedModule: string;
+  derivationDepth: 0;
+}
+
 export interface ReasoningRouterResult {
-  problemType: string;
-  confirmedCount: number;
-  derived: DerivedProposition[];
-  contradictions: Array<Record<string, unknown>>;
-  conflicts?: Array<Record<string, unknown>>;
-  warnings: Array<Record<string, unknown> | string>;
+  status: ReasoningStatus;
+  policy: "classical" | "contradiction_tolerant";
+  budget: ReasoningBudget;
+  modulesUsed: string[];
+  confirmedRecords: ConfirmedReasoningRecord[];
+  derived: ActiveDerivedProposition[];
+  retracted: RetractedDerivedProposition[];
+  defeated: Array<Record<string, unknown>>;
+  conflictingDefaults: Array<Record<string, unknown>>;
+  unresolvedExceptions: Array<Record<string, unknown>>;
+  deonticFindings: Array<Record<string, unknown>>;
+  contradictions: Array<{
+    source: string;
+    target: string;
+    relation: "contradicts";
+    formula: string;
+    scope: string;
+    modality: Modality;
+    evidenceState: "both";
+    affectedDerivedIds: string[];
+    explanationTr: string;
+  }>;
+  evidenceTable: EvidenceEntry[];
   proofs: ProofTrace[];
+  invalidProofs: ProofTrace[];
+  proofVerifications: Array<{
+    proofId: string;
+    conclusionId: string;
+    ruleName: string;
+    verified: boolean;
+    reason: string;
+  }>;
+  unverifiedDerived: RetractedDerivedProposition[];
   allProofsVerified: boolean;
+  gatedSkips: Array<{ rule: string; reason: string; premises: string[] }>;
+  arityConflicts: Array<{ recordId: string; predicate: string; expectedArity: number; actualArity: number }>;
+  clarificationNeeded: Array<{ recordId: string; reason: string; messageTr: string }>;
+  unsupported: Array<{ id: string; statement: string; reason: string; status: "unsupported" }>;
+  validationErrors: Array<{ id: string; errors: string[] }>;
+  cyclesDetected: string[][];
   tms: TmsState;
-  limitsReached?: boolean;
-  fuzzy?: Record<string, unknown> | null;
-  elapsedMs?: number;
-  [key: string]: unknown;
+  fuzzy: FuzzyRouterResult | null;
+  queryEvidenceState(queryAst: FormalAstNode, context?: QueryContext): EvidenceState;
 }
 
 export declare function runReasoningRouter(
@@ -458,26 +550,21 @@ export declare function runReasoningRouter(
   options?: ReasoningRouterOptions
 ): ReasoningRouterResult;
 
-export type QueryStatus = "entailed" | "contradicted" | "both" | "unknown";
+export type QueryStatus = "entailed" | "contradicted" | "both" | "unknown" | "unsupported";
 
 export interface QueryContext {
   scope?: string;
   modality?: Modality;
 }
 
-export interface QueryResult {
-  status: QueryStatus;
-  query: string;
-  supportingIds?: string[];
-  contradictingIds?: string[];
-  proofs?: ProofTrace[];
-  explanation?: string;
-  [key: string]: unknown;
-}
+export type QueryResult =
+  | { status: QueryStatus; reason: string }
+  | { status: "entailed"; recordId: string; derivationStatus: string | undefined }
+  | { status: "contradicted"; recordId: string };
 
 export declare function evaluateQuery(
   routerResult: ReasoningRouterResult,
-  queryAst: FormalAstNode,
+  queryAst: unknown,
   context?: QueryContext
 ): QueryResult;
 
@@ -553,10 +640,36 @@ export declare function verifyFuzzyTraceReplay(
   tolerance?: number
 ): FuzzyReplayResult;
 
+export interface FuzzyWorkspaceState extends Record<string, unknown> {
+  schemaVersion: 1;
+  revision: number;
+  operatorFamily: string;
+  defuzzificationMethod: string;
+  concepts: Array<Record<string, unknown>>;
+  sets: Array<Record<string, unknown>>;
+  rules: Array<Record<string, unknown>>;
+  observations: Array<Record<string, unknown>>;
+  candidates: Array<Record<string, unknown>>;
+}
+
+export interface FuzzyRouterResult {
+  module: "fuzzy";
+  status: ReasoningStatus | "invalid";
+  operatorFamily: string;
+  evaluations: Array<Record<string, unknown>>;
+  conflicts: Array<Record<string, unknown>>;
+  candidates: Array<Record<string, unknown>>;
+  pendingCandidates: Array<Record<string, unknown>>;
+  followups: Array<Record<string, unknown>>;
+  crispBridgeDerivatives: [];
+  allTracesVerified: boolean;
+}
+
 export interface FuzzyWorkspace {
-  snapshot(): Record<string, unknown>;
+  getState(): FuzzyWorkspaceState;
+  snapshot(): FuzzyWorkspaceState;
   restore(snap: unknown): void;
-  clear?(): void;
+  clear(): void;
   [key: string]: unknown;
 }
 
@@ -642,13 +755,14 @@ export interface SessionSnapshot {
   sequence: number;
   propositions: PropositionRecord[];
   relations: RelationRecord[];
-  rejected: RejectedDraftRecord[];
-  fuzzyState?: Record<string, unknown>;
+  /** Legacy restore accepts cloneable entries without validating their individual shape. */
+  rejected: unknown[];
+  fuzzyState?: FuzzyWorkspaceState;
   strategyState?: Record<string, unknown>;
 }
 
 export interface SadeSession {
-  readonly fuzzyWorkspace: FuzzyWorkspace;
+  readonly fuzzy: FuzzyWorkspace;
   readonly strategyState: DialogueStrategyState;
   accept(
     draft: PropositionDraftInput,
@@ -665,12 +779,12 @@ export interface SadeSession {
     }>
   ): PropositionRecord[];
   revise(id: string, patch?: Partial<PropositionDraftBase>): PropositionRecord;
-  reject(draft: PropositionDraftInput | Record<string, unknown>, reason?: string): RejectedDraftRecord;
-  get(id: string): PropositionRecord | undefined;
+  reject(draft?: unknown, reason?: string): RejectedDraftRecord;
+  get(id: string): PropositionRecord | null;
   list(): PropositionRecord[];
-  remove(id: string): boolean;
-  relate(source: string, target: string, relation: RelationType): RelationRecord;
-  unrelate(source: string, target: string, relation?: RelationType): boolean;
+  remove(id: string): void;
+  relate(source: string, target: string, relation: RelationType): void;
+  unrelate(source: string, target: string, relation?: RelationType): void;
   snapshot(): SessionSnapshot;
   /**
    * Restores a session snapshot atomically.

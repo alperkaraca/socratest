@@ -20,7 +20,7 @@ test("P5E-PILOT-15: examples/sade-standalone.mjs runs cleanly with attribution a
     encoding: "utf8",
     env: NO_COLOR_ENV
   });
-  assert.ok(out.includes("API v0.1.0-rc.1"));
+  assert.ok(out.includes("API v0.1.0-rc.2"));
   assert.ok(out.includes("Alper Karaca"));
   assert.ok(out.includes("https://github.com/alperkaraca"));
   assert.ok(out.includes("Replay verified: true"));
@@ -126,7 +126,7 @@ test("P5E-AUTH-20: staged isolated SDK package.json and README.md carry verified
     const readme = fs.readFileSync(path.join(buildRes.packageDir, "README.md"), "utf8");
 
     assert.equal(pkg.private, true);
-    assert.equal(pkg.version, "0.1.0-rc.1");
+    assert.equal(pkg.version, "0.1.0-rc.2");
     assert.equal(pkg.author?.name, "Alper Karaca");
     assert.equal(pkg.author?.url, "https://github.com/alperkaraca");
     assert.equal(pkg.repository?.url, "git+https://github.com/alperkaraca/socratest.git");

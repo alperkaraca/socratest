@@ -3,7 +3,7 @@
  *
  * Covers:
  *   - P5D-PKG-03: Self-contained ESM bundle via esbuild in isolated os.tmpdir() stage (zero repo coupling)
- *   - P5D-PKG-04: Real `npm pack --dry-run --json` + `npm pack` tarball extraction into external consumer
+ *   - P5D-PKG-04: Real `npm pack --dry-run --json` + offline tarball install into an external consumer
  *   - P5D-PKG-05: Supply-chain hygiene audit (no secrets, no UI/server/D1/datasets, root .assetsignore & private:true)
  *   - P5D-CNS-06: Consumer A — Independent Node.js ESM subprocess outside repository
  *   - P5D-CNS-07: Consumer B — Independent Browser ESM in real Headless Chromium (zero index.html / browser-engine.js)
@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync, spawn } from "node:child_process";
 import * as esbuild from "esbuild";
 import * as SADE_SOURCE from "../src/sade/index.js";
+import { buildSadeSdkPackage } from "../scripts/build-sade-sdk.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -110,7 +111,7 @@ async function buildIsolatedSdkStage() {
   };
 }
 
-function packAndExtractToConsumer(stage) {
+function packAndInstallToConsumer(stage) {
   // Dry-run pack JSON verification (offline, zero publish)
   const dryJson = execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
     cwd: stage.pkgDir,
@@ -119,7 +120,7 @@ function packAndExtractToConsumer(stage) {
   const dryParsed = JSON.parse(dryJson);
   assert.ok(Array.isArray(dryParsed) && dryParsed.length === 1);
 
-  // Real local tarball creation inside tmpBase (never inside repo!)
+  // Create the real tarball in the temporary package directory.
   const packOut = execFileSync("npm", ["pack", "--json", "--ignore-scripts"], {
     cwd: stage.pkgDir,
     encoding: "utf8"
@@ -133,13 +134,16 @@ function packAndExtractToConsumer(stage) {
   // Create external consumer project outside repository
   const consumerDir = path.join(stage.tmpBase, "external-consumer");
   const modTarget = path.join(consumerDir, "node_modules", "@sade-local-rc", "core");
-  fs.mkdirSync(modTarget, { recursive: true });
-  execFileSync("tar", ["-xzf", tgzPath, "-C", modTarget, "--strip-components=1"]);
+  fs.mkdirSync(consumerDir, { recursive: true });
   fs.writeFileSync(
     path.join(consumerDir, "package.json"),
     JSON.stringify({ name: "third-party-consumer", private: true, type: "module" }, null, 2) + "\n",
     "utf8"
   );
+  execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", tgzPath], {
+    cwd: consumerDir,
+    encoding: "utf8"
+  });
 
   return { dryMeta: dryParsed[0], packMeta, tgzPath, tgzSha256, consumerDir, modTarget };
 }
@@ -184,7 +188,7 @@ test("P5D-PKG-03: Self-contained ESM bundle builds cleanly in isolated temp stag
 test("P5D-PKG-04 & P5D-PKG-05: Isolated npm pack tarball passes strict supply-chain hygiene and root .assetsignore guard", async () => {
   const stage = await buildIsolatedSdkStage();
   try {
-    const { dryMeta, tgzSha256 } = packAndExtractToConsumer(stage);
+    const { dryMeta, tgzSha256 } = packAndInstallToConsumer(stage);
     assert.equal(tgzSha256.length, 64);
 
     const packedPaths = dryMeta.files.map(f => f.path).sort();
@@ -228,7 +232,7 @@ test("P5D-PKG-04 & P5D-PKG-05: Isolated npm pack tarball passes strict supply-ch
 test("P5D-CNS-06: Independent Node.js ESM consumer outside repo executes full reasoning, replay, snapshot, isolation, and security checks", async () => {
   const stage = await buildIsolatedSdkStage();
   try {
-    const { consumerDir } = packAndExtractToConsumer(stage);
+    const { consumerDir } = packAndInstallToConsumer(stage);
 
     const consumerScript = `
 import assert from "node:assert/strict";
@@ -340,13 +344,14 @@ test("P5D-CNS-07: Independent Browser ESM consumer runs in real Headless Chromiu
   const chromiumBin = findChromium();
   assert.ok(chromiumBin, "Headless Chromium binary must be available for Consumer B verification");
 
-  const stage = await buildIsolatedSdkStage();
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "sade-browser-consumer-"));
   let server = null;
   let chromeProc = null;
   let userDataDir = null;
 
   try {
-    const { modTarget } = packAndExtractToConsumer(stage);
+    const { packageDir } = await buildSadeSdkPackage({ outDir: tmpBase });
+    const { modTarget } = packAndInstallToConsumer({ tmpBase, pkgDir: packageDir });
     const sdkJs = fs.readFileSync(path.join(modTarget, "dist", "index.js"), "utf8");
     const seenRequests = [];
     const unexpectedRequests = [];
@@ -621,6 +626,6 @@ test("P5D-CNS-07: Independent Browser ESM consumer runs in real Headless Chromiu
     if (chromeProc) try { chromeProc.kill("SIGKILL"); } catch {}
     if (server) try { server.close(); } catch {}
     if (userDataDir) try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
-    stage.cleanup();
+    fs.rmSync(tmpBase, { recursive: true, force: true });
   }
 });

@@ -1,0 +1,348 @@
+{
+  "assessment": "SC-R0.1",
+  "sourceRepository": "alperkaraca/socratest",
+  "sourceCommit": "93d69ff2238b059a138e21bef7f881bdfc963e6e",
+  "sourceTree": "1ab6ed96ae0cf6a73eccb1c0d5421c9cfcfe59a6",
+  "candidateBranch": "sadecore/sc-r0.1",
+  "candidateCommit": null,
+  "candidatePackage": "@sade-local-rc/core@0.1.0-rc.2",
+  "targetRepository": "alperkaraca/sadecore",
+  "targetVisibility": "private",
+  "authorAttribution": "Alper Karaca",
+  "runtimeEntry": "src/sade/index.js",
+  "runtimeModuleCount": 57,
+  "sourceFileCount": 59,
+  "files": {
+    "scripts/build-sade-sdk.mjs": {
+      "sourceGitBlob": "be1fa69a9bad4d45359de4cd295d25462927fcdc",
+      "sourceSha256": "44b9fef9e008c485a9155b1853943a1fae0d8eaed4c00ff2028062fecb1bb95d",
+      "candidateSha256": "b433f69dcb970c94d693fbada1d05a83a8620e87ed5895453eb68515ba76f158"
+    },
+    "src/argumentation/counterexamples.js": {
+      "sourceGitBlob": "cdce4bae9327179421af43f0f2e771b9215ca7a4",
+      "sourceSha256": "e01d8b0c6685c79d5549f99381ee3e64f5b79708632efc7744d834544c150c12",
+      "candidateSha256": "e01d8b0c6685c79d5549f99381ee3e64f5b79708632efc7744d834544c150c12"
+    },
+    "src/argumentation/critical-questions.js": {
+      "sourceGitBlob": "19afed2ee9c15f3b521b6a68f6fb9472562392e4",
+      "sourceSha256": "7f7cf02709d7849fd7de501f8d1974d0d7b2848bf8328731220ee44ef000e543",
+      "candidateSha256": "7f7cf02709d7849fd7de501f8d1974d0d7b2848bf8328731220ee44ef000e543"
+    },
+    "src/argumentation/fallacies.js": {
+      "sourceGitBlob": "73363d14aa064d07d815196490ffb049ff8a2915",
+      "sourceSha256": "153c43f1a524924fd434f679df5f89c3ef8117e3edeafa52d7630f59a3552e94",
+      "candidateSha256": "153c43f1a524924fd434f679df5f89c3ef8117e3edeafa52d7630f59a3552e94"
+    },
+    "src/argumentation/graph-adapter.js": {
+      "sourceGitBlob": "9c9089bb78677ff00babf38ef7dfca6145ad0119",
+      "sourceSha256": "09f50bf361e203758e2a19f8576b30e05b81094a0cc8705f22667e76a8334480",
+      "candidateSha256": "09f50bf361e203758e2a19f8576b30e05b81094a0cc8705f22667e76a8334480"
+    },
+    "src/argumentation/index.js": {
+      "sourceGitBlob": "a4de47c3dfdf1ff6877dc40e38c89c39884edb20",
+      "sourceSha256": "f612a59f0f03f02be5e51df2c5f01a37564e67ebe89f240493c29c6816ab6dba",
+      "candidateSha256": "f612a59f0f03f02be5e51df2c5f01a37564e67ebe89f240493c29c6816ab6dba"
+    },
+    "src/argumentation/mining.js": {
+      "sourceGitBlob": "615b6fc3ea5fe1f0cebfddb0fd382fab2b7e5ab9",
+      "sourceSha256": "6d69ee5dd71e378ea6fdfb0d5c086b1bbe8e332b951936631e2c8de872622481",
+      "candidateSha256": "6d69ee5dd71e378ea6fdfb0d5c086b1bbe8e332b951936631e2c8de872622481"
+    },
+    "src/argumentation/model.js": {
+      "sourceGitBlob": "37a2e8dd13ab49aaacdf1564abf36eca94e463d4",
+      "sourceSha256": "e5b4cb471e5f4748cd60665218d6aadae2eaf6ee16be4d20d62d409bf06feb06",
+      "candidateSha256": "e5b4cb471e5f4748cd60665218d6aadae2eaf6ee16be4d20d62d409bf06feb06"
+    },
+    "src/argumentation/relations.js": {
+      "sourceGitBlob": "de0a3517b3e07556f56bdae7dffef247a2862905",
+      "sourceSha256": "988fba44faf066edba363451ae5a07b73b7f69b4d41b0c74953599450821f0c2",
+      "candidateSha256": "988fba44faf066edba363451ae5a07b73b7f69b4d41b0c74953599450821f0c2"
+    },
+    "src/argumentation/schemes.js": {
+      "sourceGitBlob": "56071272711d3bd580d2b1cd5dfde09730e9b5ff",
+      "sourceSha256": "b159cea2cf40c059736bae2a479f4789583cfb8adcb661d1bb8321654d97b639",
+      "candidateSha256": "b159cea2cf40c059736bae2a479f4789583cfb8adcb661d1bb8321654d97b639"
+    },
+    "src/argumentation/toulmin.js": {
+      "sourceGitBlob": "e9fc05ed9f9b6d273dd3f590bb4ac80a227f35da",
+      "sourceSha256": "cc3045ca31603b1ebb516fdf34519e93062c164012cb92d503ad4a122f6270f7",
+      "candidateSha256": "cc3045ca31603b1ebb516fdf34519e93062c164012cb92d503ad4a122f6270f7"
+    },
+    "src/argumentation/validation.js": {
+      "sourceGitBlob": "4a29795a73b32721ed87dcb28e08e6153262ad63",
+      "sourceSha256": "ef7344b9a310893b93017e477ef03816f48aa8cab7da4a9e501980c445f788fa",
+      "candidateSha256": "ef7344b9a310893b93017e477ef03816f48aa8cab7da4a9e501980c445f788fa"
+    },
+    "src/core/graph.js": {
+      "sourceGitBlob": "27f4ce9e3942ddb5fe20a5f5a9762b002f72abdd",
+      "sourceSha256": "721d11596bca2c6f440f573ef5d69a71014f68f23e6c21bcd3cb3a076bc4aa82",
+      "candidateSha256": "721d11596bca2c6f440f573ef5d69a71014f68f23e6c21bcd3cb3a076bc4aa82"
+    },
+    "src/core/logic.js": {
+      "sourceGitBlob": "a204de863aa8f64ac6e97c682edfdac2c57df6ab",
+      "sourceSha256": "78315b5aea48edab924e9b218fa6359ff9c0c4fec1e18e09409ddfcd5927c907",
+      "candidateSha256": "78315b5aea48edab924e9b218fa6359ff9c0c4fec1e18e09409ddfcd5927c907"
+    },
+    "src/core/model.js": {
+      "sourceGitBlob": "62232bdb0c3babd3c41ed9591b48b9f08e0ad059",
+      "sourceSha256": "feffdf5e1559edbccafdd3d2614d3817528712ff726470baf290dd32b6b6a0ba",
+      "candidateSha256": "feffdf5e1559edbccafdd3d2614d3817528712ff726470baf290dd32b6b6a0ba"
+    },
+    "src/core/session.js": {
+      "sourceGitBlob": "bdc47af169e6175451a0d74e4643bbd9697cab8a",
+      "sourceSha256": "933f3f9ccd63290ac80c9666bd023425f42857fa2867abc8c71aa559ecd7984b",
+      "candidateSha256": "933f3f9ccd63290ac80c9666bd023425f42857fa2867abc8c71aa559ecd7984b"
+    },
+    "src/core/tension.js": {
+      "sourceGitBlob": "5ed6c02aac71093571d723bfd958c450b561b495",
+      "sourceSha256": "025078e4e47ebaaf0195f7f8a808a15a6e917d681b73ccbdcbbcac5da9945d19",
+      "candidateSha256": "025078e4e47ebaaf0195f7f8a808a15a6e917d681b73ccbdcbbcac5da9945d19"
+    },
+    "src/reasoning/ast.js": {
+      "sourceGitBlob": "27f7e11bc224924b96cd76f951bdf7a5edce6583",
+      "sourceSha256": "6d2b3bd353acd9c4069d11c421f58b6003bbb222d8a0aefc9c5f4e7d735804be",
+      "candidateSha256": "6d2b3bd353acd9c4069d11c421f58b6003bbb222d8a0aefc9c5f4e7d735804be"
+    },
+    "src/reasoning/defeasible.js": {
+      "sourceGitBlob": "1ba788cfb2e462375ce10aba29166dfc94fb34ae",
+      "sourceSha256": "01f8415acd044105a17004b741b3b36d127be16585c8b2dbc4777faac592b599",
+      "candidateSha256": "01f8415acd044105a17004b741b3b36d127be16585c8b2dbc4777faac592b599"
+    },
+    "src/reasoning/deontic.js": {
+      "sourceGitBlob": "0324e2113545972dccb0d828665f29121a1eff6a",
+      "sourceSha256": "e773691746843e9fc5c46e054db4e4053a9951626cfa2e4ae161331213cb4c54",
+      "candidateSha256": "e773691746843e9fc5c46e054db4e4053a9951626cfa2e4ae161331213cb4c54"
+    },
+    "src/reasoning/fuzzy/defuzzification.js": {
+      "sourceGitBlob": "988128c05de14e8acc37c7c1b755a1d1189b6f84",
+      "sourceSha256": "117586a18802fff69dd113b4b3d325ea057d7aca888fd98711ce6699fd9b90c9",
+      "candidateSha256": "117586a18802fff69dd113b4b3d325ea057d7aca888fd98711ce6699fd9b90c9"
+    },
+    "src/reasoning/fuzzy/followups.js": {
+      "sourceGitBlob": "2ae936586e06ea604c6e84d3175f2017553feb91",
+      "sourceSha256": "67666c2223f8cd7f9492ba8dddbd2930cdd0efb3aa01ae8b2c57b139c2528ca3",
+      "candidateSha256": "67666c2223f8cd7f9492ba8dddbd2930cdd0efb3aa01ae8b2c57b139c2528ca3"
+    },
+    "src/reasoning/fuzzy/index.js": {
+      "sourceGitBlob": "da324f0812bd34aab271ae87d68f71d6212d470d",
+      "sourceSha256": "df0a825134d56474c37dc42d6e8f4153884223294c447ad31c8f390296ae5d73",
+      "candidateSha256": "df0a825134d56474c37dc42d6e8f4153884223294c447ad31c8f390296ae5d73"
+    },
+    "src/reasoning/fuzzy/inference.js": {
+      "sourceGitBlob": "6f33d59ce7385e26f9a9e6d7869dd1a9878d1715",
+      "sourceSha256": "b496af5399c8d48ffc5d71f1f13cfaefbc9ace93e7eff7149f7dc52d452ede8a",
+      "candidateSha256": "b496af5399c8d48ffc5d71f1f13cfaefbc9ace93e7eff7149f7dc52d452ede8a"
+    },
+    "src/reasoning/fuzzy/lab-analytics.js": {
+      "sourceGitBlob": "eab1c70495f530c3f788db476d9445184050cfba",
+      "sourceSha256": "fd477f8b79b9366de7cb1869c4302fc92baacc6bee2ffd61515870ab1fd88806",
+      "candidateSha256": "fd477f8b79b9366de7cb1869c4302fc92baacc6bee2ffd61515870ab1fd88806"
+    },
+    "src/reasoning/fuzzy/linguistic-terms.js": {
+      "sourceGitBlob": "9273820c9d63990db8c678239e3487705e2cb969",
+      "sourceSha256": "eaddd72ce50f8418f22d5afe46552bd4bd481654249d57626f8854cfc69ef778",
+      "candidateSha256": "eaddd72ce50f8418f22d5afe46552bd4bd481654249d57626f8854cfc69ef778"
+    },
+    "src/reasoning/fuzzy/membership.js": {
+      "sourceGitBlob": "707e5451f6d49863ae94de9fd51f5bc091d04892",
+      "sourceSha256": "6f7f594e779007c6231be88a2727268b78f2affeba26c0c789ea8b3603a352f6",
+      "candidateSha256": "6f7f594e779007c6231be88a2727268b78f2affeba26c0c789ea8b3603a352f6"
+    },
+    "src/reasoning/fuzzy/model.js": {
+      "sourceGitBlob": "5b9dea77a588a2696d3d5275dd2a8c03f2ae7057",
+      "sourceSha256": "3e55631b9ef5abc4e9b83ab82f7e1ad0b34a3ced0fb6516a7a752b808d45f97e",
+      "candidateSha256": "3e55631b9ef5abc4e9b83ab82f7e1ad0b34a3ced0fb6516a7a752b808d45f97e"
+    },
+    "src/reasoning/fuzzy/operators.js": {
+      "sourceGitBlob": "c8c90a4e5f6900a8a84b10c9cd2b36d126e427ee",
+      "sourceSha256": "c9f3be7c8ecf6ff3f31cab02a54a2e314e7bec30d50f35ee6f17e58ffa357082",
+      "candidateSha256": "c9f3be7c8ecf6ff3f31cab02a54a2e314e7bec30d50f35ee6f17e58ffa357082"
+    },
+    "src/reasoning/fuzzy/router-adapter.js": {
+      "sourceGitBlob": "488a747d996211ffd70081cd4e220e70e2d66831",
+      "sourceSha256": "3b5d7103b16c814c99d936ad19e79a1626f2dd9b39c776f5d7b7b5a3aac938eb",
+      "candidateSha256": "3b5d7103b16c814c99d936ad19e79a1626f2dd9b39c776f5d7b7b5a3aac938eb"
+    },
+    "src/reasoning/fuzzy/trace.js": {
+      "sourceGitBlob": "644cd881c7e47cc5613930c5e054df29ef84b8ae",
+      "sourceSha256": "e9656b8c5a52327ead6661dd5b3e3b47126af410100aeba32e494f17f9635d3b",
+      "candidateSha256": "e9656b8c5a52327ead6661dd5b3e3b47126af410100aeba32e494f17f9635d3b"
+    },
+    "src/reasoning/fuzzy/vagueness.js": {
+      "sourceGitBlob": "17ae203390fc5b2a06b56a30b59c7225dc79c7ee",
+      "sourceSha256": "c3c81c7935844dcaa7eb1fe0e68b26ea7396e4fc2916d83828a47f60e32d697d",
+      "candidateSha256": "c3c81c7935844dcaa7eb1fe0e68b26ea7396e4fc2916d83828a47f60e32d697d"
+    },
+    "src/reasoning/fuzzy/validation.js": {
+      "sourceGitBlob": "6b9063f37bf7f7e62e8ea5d50541806d877d9818",
+      "sourceSha256": "9c3dd44519b9e7f38b17b1d120b62ce1db7a5f82b5d40c4fd2a0d5e8ed1f740c",
+      "candidateSha256": "9c3dd44519b9e7f38b17b1d120b62ce1db7a5f82b5d40c4fd2a0d5e8ed1f740c"
+    },
+    "src/reasoning/limits.js": {
+      "sourceGitBlob": "5df822b3c3fd5b0919c41bd8a0a57edd398e4f45",
+      "sourceSha256": "2f0a204a61fc0e04f3317d3edd51de1666abcc292119235596961e0d4dcb44aa",
+      "candidateSha256": "2f0a204a61fc0e04f3317d3edd51de1666abcc292119235596961e0d4dcb44aa"
+    },
+    "src/reasoning/paraconsistent.js": {
+      "sourceGitBlob": "fb4bae63266202d36aac33eaf1a4ac30e55797cc",
+      "sourceSha256": "a27cd79f06db6dd1bc7e944034dabd115c0dfe3187977e058d234ee53372e369",
+      "candidateSha256": "a27cd79f06db6dd1bc7e944034dabd115c0dfe3187977e058d234ee53372e369"
+    },
+    "src/reasoning/predicate.js": {
+      "sourceGitBlob": "7e4a9bf5b5d5d8c75263e9ccd008a06a09be212e",
+      "sourceSha256": "65287f5b35403d977ec40ca3fea2a20cec295a0900cb12678b6d6d85d62ffadf",
+      "candidateSha256": "65287f5b35403d977ec40ca3fea2a20cec295a0900cb12678b6d6d85d62ffadf"
+    },
+    "src/reasoning/proof.js": {
+      "sourceGitBlob": "e7c78cb4841739ba208b101db11b9412bf68a8ba",
+      "sourceSha256": "011eedb3340d5f7c591cc343d48fdc22a37781f92a038aa1a2cdaff22c3a22ee",
+      "candidateSha256": "011eedb3340d5f7c591cc343d48fdc22a37781f92a038aa1a2cdaff22c3a22ee"
+    },
+    "src/reasoning/propositional.js": {
+      "sourceGitBlob": "44eb0e4607115e45190ab67f37299dbd30468a4d",
+      "sourceSha256": "0abddebd4ca063a944f7c8a98c7e466e2269a812bd39c9a2ab2a2c2641c3176b",
+      "candidateSha256": "0abddebd4ca063a944f7c8a98c7e466e2269a812bd39c9a2ab2a2c2641c3176b"
+    },
+    "src/reasoning/quantifier.js": {
+      "sourceGitBlob": "e381276afb87d28e3022aac71b5868f778b00461",
+      "sourceSha256": "6701f54070946882a44f9c283d58662aa8b7e7ac36bcd14918f02777da82752c",
+      "candidateSha256": "6701f54070946882a44f9c283d58662aa8b7e7ac36bcd14918f02777da82752c"
+    },
+    "src/reasoning/router.js": {
+      "sourceGitBlob": "d7f11a40adeebbeba16e04b517895000852553d9",
+      "sourceSha256": "73ee4237b3ef8fc77bafd977a7f92ac5f7de1083c595e72080be16dec166e5e4",
+      "candidateSha256": "73ee4237b3ef8fc77bafd977a7f92ac5f7de1083c595e72080be16dec166e5e4"
+    },
+    "src/reasoning/tms.js": {
+      "sourceGitBlob": "4651b039435343bc93674c24356bf21e745b1f1c",
+      "sourceSha256": "48a0e186be213d7975f2ff1a420345edff4c687acf47300720a555b58d607e7b",
+      "candidateSha256": "48a0e186be213d7975f2ff1a420345edff4c687acf47300720a555b58d607e7b"
+    },
+    "src/sade/index.js": {
+      "sourceGitBlob": "3ca66cba56e0f5b33745a1940750931d679f2f8e",
+      "sourceSha256": "8433f58e6d8b9fe564322aec3375764d06dde497bceba4a7b89030fce1f2e8e8",
+      "candidateSha256": "89273152ba1e1875d9dc8a91d201497dde332344689addefa5eddb61c2ee7f12"
+    },
+    "src/semantic/local-drafts.js": {
+      "sourceGitBlob": "e84b4186cfa16fd24bbfbc5f0965a3b813991074",
+      "sourceSha256": "e934684e83ead86be49ff7a632cb870448dd3b4a723816a4064254640dda4c71",
+      "candidateSha256": "e934684e83ead86be49ff7a632cb870448dd3b4a723816a4064254640dda4c71"
+    },
+    "src/semantic/local-semantic-provider.js": {
+      "sourceGitBlob": "bd386b61589bfa28d25a1ee4b9a2dccf283cc6eb",
+      "sourceSha256": "273da43ce253a81d4063c5cb6eeaae03dcfca0c93ce4f52f1d3949aa795cc4c6",
+      "candidateSha256": "273da43ce253a81d4063c5cb6eeaae03dcfca0c93ce4f52f1d3949aa795cc4c6"
+    },
+    "src/semantic/semantic-to-ast.js": {
+      "sourceGitBlob": "f46a701be093a5de4e49222a4312c8db26f2f95a",
+      "sourceSha256": "faeacee4e599d8bafae9d70d974b7409ee45df7672650e100a554ebf764dd615",
+      "candidateSha256": "faeacee4e599d8bafae9d70d974b7409ee45df7672650e100a554ebf764dd615"
+    },
+    "src/semantic/validation-pipeline.js": {
+      "sourceGitBlob": "60c98feae86ea848ed4f832dd9a5af25922d3fd2",
+      "sourceSha256": "51b7100efd0d12403fe3b4bbba4d838205f888921cc42a94c77dcca91c590798",
+      "candidateSha256": "51b7100efd0d12403fe3b4bbba4d838205f888921cc42a94c77dcca91c590798"
+    },
+    "src/strategy/candidate-generator.js": {
+      "sourceGitBlob": "b333024af9c35e45274a247fefe992307b05a2c5",
+      "sourceSha256": "a26fe6d742ff922d66eb650b6637577d34a9b71428482775f8fda118fc74743c",
+      "candidateSha256": "a26fe6d742ff922d66eb650b6637577d34a9b71428482775f8fda118fc74743c"
+    },
+    "src/strategy/dialogue-state.js": {
+      "sourceGitBlob": "54f05ff060eb72a7855d11a7b45e3f9a6b574b59",
+      "sourceSha256": "89fd985735f2cbe67b17ae5946dc15e22a177e1aa1a3918fd8e0d58c300af403",
+      "candidateSha256": "89fd985735f2cbe67b17ae5946dc15e22a177e1aa1a3918fd8e0d58c300af403"
+    },
+    "src/strategy/engine.js": {
+      "sourceGitBlob": "4546b8fb78ff3c7482409945dbde2c776875bcd6",
+      "sourceSha256": "fc7ca45cb3b5b40d9227eeca104ec5527eb8ebfcc9044ccb9309393097cc057c",
+      "candidateSha256": "fc7ca45cb3b5b40d9227eeca104ec5527eb8ebfcc9044ccb9309393097cc057c"
+    },
+    "src/strategy/index.js": {
+      "sourceGitBlob": "0737e7a8e0ac9a818f87422435dbe5d4b99e925d",
+      "sourceSha256": "b1b62410e549aba2517c97976304443cccc585c97738ee9f27c21cd7fbc95a2a",
+      "candidateSha256": "b1b62410e549aba2517c97976304443cccc585c97738ee9f27c21cd7fbc95a2a"
+    },
+    "src/strategy/model.js": {
+      "sourceGitBlob": "eed9a7163b44cee21b83e66ee643274de9baf0ef",
+      "sourceSha256": "bed454812a942c6d02a1260975044c9b503cbeec81d4ab03c079040f68561a5a",
+      "candidateSha256": "bed454812a942c6d02a1260975044c9b503cbeec81d4ab03c079040f68561a5a"
+    },
+    "src/strategy/ontology.js": {
+      "sourceGitBlob": "a5ab4de2bf978efebdd11d2d44c70df9305d6c49",
+      "sourceSha256": "8747021e10e4da2a16ab759477e35fd0125106e518336c179dd2d9a0be1e076b",
+      "candidateSha256": "8747021e10e4da2a16ab759477e35fd0125106e518336c179dd2d9a0be1e076b"
+    },
+    "src/strategy/priority-policy.js": {
+      "sourceGitBlob": "7d3f919707a09dd55de6a65a7591efeb040742e2",
+      "sourceSha256": "47758c9d191e8922b783d2c4a51f2b8efe7bdc3e5bb2a617e168db58eedf8b3d",
+      "candidateSha256": "47758c9d191e8922b783d2c4a51f2b8efe7bdc3e5bb2a617e168db58eedf8b3d"
+    },
+    "src/strategy/question-templates.js": {
+      "sourceGitBlob": "13675de6cb6512bd3a26dd03e6af98f10dcc54f0",
+      "sourceSha256": "c4baec2d672f9d1a6b8c51e753b10f45b2d226de4804a3d1cc2302651f900fca",
+      "candidateSha256": "c4baec2d672f9d1a6b8c51e753b10f45b2d226de4804a3d1cc2302651f900fca"
+    },
+    "src/strategy/ranking.js": {
+      "sourceGitBlob": "b8ce38573ed4731da49cbbb55b422e64e24cb8ca",
+      "sourceSha256": "6cd90689bbcc85055cfb138a705008a02e32185e11170931091f813bcd196113",
+      "candidateSha256": "6cd90689bbcc85055cfb138a705008a02e32185e11170931091f813bcd196113"
+    },
+    "src/strategy/repetition-control.js": {
+      "sourceGitBlob": "06db0b96a5d994e8fdb4295a1e11ceaba132ca26",
+      "sourceSha256": "73efd0c01750d76576c2832f771217d17f36b4e06734ed72fc4ec2574a92d57f",
+      "candidateSha256": "73efd0c01750d76576c2832f771217d17f36b4e06734ed72fc4ec2574a92d57f"
+    },
+    "src/strategy/trace.js": {
+      "sourceGitBlob": "8ebf5afe9b32afbd28ef571d038510b3ccd591c6",
+      "sourceSha256": "785dd94a6d483faff249d47951fe9ecdcb8127528eeb1bc639da600427aafe5f",
+      "candidateSha256": "785dd94a6d483faff249d47951fe9ecdcb8127528eeb1bc639da600427aafe5f"
+    },
+    "src/strategy/validation.js": {
+      "sourceGitBlob": "01813f363e2d2f75a40272ae83b0889f4fc2539e",
+      "sourceSha256": "27dd974bfe5509aab4848d645664e37d4d0bcf99221d4faccd4c5c9108f63bef",
+      "candidateSha256": "27dd974bfe5509aab4848d645664e37d4d0bcf99221d4faccd4c5c9108f63bef"
+    },
+    "types/sade-public-api.d.ts": {
+      "sourceGitBlob": "cef7318bce522b63f7748015d2e4951399d393af",
+      "sourceSha256": "083a8b4470aa79e8bfea8c9961c97151d6c06a135f2f72fd3955ce55c3ebb8b1",
+      "candidateSha256": "35e283533700dc00c472e932069d8130d74caa7bbab97e1783466621e712abeb"
+    }
+  },
+  "verificationFixtures": {
+    "tests/fixtures/sade-typescript-consumer/negative.ts": "5d0e93d3ad03fb0da56227df097791e05197aed7b9e5a9725f0631b068dda8c7",
+    "tests/fixtures/sade-typescript-consumer/positive.ts": "722c114fe2396edd9f373ced9262b5e21e54cf9a058f0b5be31297f7b3b9b1aa",
+    "tests/fixtures/sade-typescript-consumer/runtime-contract.ts": "8a3fe833831ed212c6428b92d89811e121c551bd1629f2547233f84b653f9b47",
+    "tests/fixtures/sade-typescript-consumer/tsconfig.json": "b3b68932eee530904291b2cf8726ad3fc514bea6ba823b41c33d50ac21dea2fc",
+    "tests/sade-sdk-runtime-contract.test.mjs": "93326506d1183b19eb0aeaa793b00e5e470979337bbe0e5fcbd056c8d05a2718"
+  },
+  "buildDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  },
+  "runtimeDependencies": [],
+  "packageFiles": {
+    "README.md": {
+      "bytes": 1418,
+      "sha256": "54d2f000cf219a88d25dcc11ed624ca53177f26bd4191d0d102637c45c9b2c04"
+    },
+    "dist/index.d.ts": {
+      "bytes": 23974,
+      "sha256": "35e283533700dc00c472e932069d8130d74caa7bbab97e1783466621e712abeb"
+    },
+    "dist/index.js": {
+      "bytes": 459105,
+      "sha256": "f3d183e2132b3bbe9a881c4bbaf94855ba1fa1dda324de3c915911b491b9eb11"
+    },
+    "package.json": {
+      "bytes": 773,
+      "sha256": "4a87ffcde8ba558b9bfe0f038e49c8bcdb3847d669299c59b04a3daa741eefbb"
+    }
+  },
+  "tarball": {
+    "name": "sade-local-rc-core-0.1.0-rc.2.tgz",
+    "bytes": 112472,
+    "sha256": "c12947466224357afc8cf3b64ad2bcd71eb6f2ed6d86b6740a6e37141a0f6823",
+    "integrity": "sha512-aVBahK8mhQC+yklB5/iU2hICQUaxV7C5Zdhq9N7/G7R/Vniz4Fo8GeAy913aDcbtqI5b4G0IrVSC0IUq/8SShQ=="
+  }
+}

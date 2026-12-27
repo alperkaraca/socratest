@@ -199,7 +199,7 @@ test("P5E5-PKG-07: External consumer resolves @sade-local-rc/core from its own n
   const expectedPrefix = fs.realpathSync(path.join(ext.consumerDir, "node_modules/@sade-local-rc/core"));
   assert.ok(resolved.startsWith(expectedPrefix), `Expected module resolution under ${expectedPrefix}, got ${resolved}`);
   assert.equal(resolved.startsWith(fs.realpathSync(REPO_ROOT)), false, "Resolved module must not point into SocraTest repo");
-  assert.equal(ext.report.apiVersion, "0.1.0-rc.1");
+  assert.equal(ext.report.apiVersion, "0.1.0-rc.2");
 });
 
 test("P5E5-ISO-08: Two tenants run independent Modus Ponens with zero cross-tenant data leakage and isolated clear()", async () => {
@@ -247,7 +247,7 @@ test("P5E5-SEC-11: External consumer rejects tampered proof traces, isolates unc
 test("P5E5-AUTH-12: Installed SDK package metadata carries Alper Karaca attribution with zero leakage into logical payloads", async () => {
   const { report } = await getExternalRun();
   assert.equal(report.packageMeta.name, "@sade-local-rc/core");
-  assert.equal(report.packageMeta.version, "0.1.0-rc.1");
+  assert.equal(report.packageMeta.version, "0.1.0-rc.2");
   assert.equal(report.packageMeta.authorName, "Alper Karaca");
   assert.equal(report.packageMeta.authorUrl, "https://github.com/alperkaraca");
   assert.ok(report.packageMeta.repositoryUrl.includes("alperkaraca/socratest"));
@@ -260,7 +260,7 @@ test("P5E5-REG-13: Existing in-repo multi-session service example remains intact
     [path.join(REPO_ROOT, "examples/sade-multi-session-service.mjs")],
     { cwd: REPO_ROOT, encoding: "utf8", env: NO_COLOR_ENV }
   );
-  assert.ok(out.includes("API v0.1.0-rc.1"));
+  assert.ok(out.includes("API v0.1.0-rc.2"));
   assert.ok(out.includes("Alper Karaca"));
   assert.ok(out.includes("tenant-alpha:prf_1"));
   assert.ok(out.includes("tenant-beta:prf_1"));

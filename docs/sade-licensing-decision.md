@@ -4,18 +4,25 @@
 **Creator & Lead Developer:** Alper Karaca ([https://github.com/alperkaraca](https://github.com/alperkaraca))  
 **Repository:** [https://github.com/alperkaraca/socratest](https://github.com/alperkaraca/socratest)  
 **License File Status:** `NO LICENSE FILE IN REPOSITORY ROOT` (verified during Phase 5F audit; intentionally NOT created automatically)  
-**Decision Status:** `OWNER DECISION PENDING`
+**Private Transfer Status:** `PRIVATE_TRANSFER_APPROVED` (SC-R0.1)
+**Public or Commercial Licensing Status:** `OWNER DECISION PENDING`
 
-> *Note: This document provides an objective engineering comparison of common software licensing models to support the repository owner's decision. It is not legal advice; consult qualified legal counsel before adopting a commercial, dual-licensing, or custom license structure.*
+## SC-R0.1 private transfer decision
+
+Proje sahibi, gelecekteki `alperkaraca/sadecore` deposu için **private** görünürlüğü ve kapalı geliştirme modelini onayladı. Kaynak ve doğrulanmış paketler sahibi tarafından yetkilendirilen SADE projeleri arasında dahili olarak kullanılabilir. Kamuya açık dağıtım, npm yayını ve ticari lisanslama kapalıdır.
+
+Aktarımda kaynak depo ve tam commit SHA’sı, dosya yolları ve köken kayıtları, Alper Karaca geliştirici atıfları ile geçerli tüm üçüncü taraf lisans/bildirimleri korunur. Kaynak paket grafiğinde üçüncü taraf runtime modülü görülmedi. Git geçmişi ve mevcut atıflar, tüm kod parçalarının hak sahipliğini ve olası üçüncü taraf kökenini bağımsız olarak doğrulamaya yeterli kanıt sağlamıyor. Doğrulanamayan hak ve köken iddiaları açık kalır.
+
+Bu karar kapsamında bir açık kaynak lisansı seçilmedi veya hukuki lisans metni oluşturulmadı. Dış dağıtım, yeniden lisanslama ya da hukuki metin gereksinimi doğarsa proje sahibi ayrı karar verir. Sahip tarafından verilen özel aktarım izni SC-R0.1 karar kaydıdır.
 
 ---
 
 ## 1. Current Intellectual Property & Dependency Audit
 
-1. **Repository License State:** No `LICENSE` or `LICENSE.md` file exists at the root of `alperkaraca/socratest`. Under default copyright law, all rights remain reserved by the creator (**Alper Karaca**) until an explicit license is added.
+1. **Repository License State:** No `LICENSE` or `LICENSE.md` file exists at the root of `alperkaraca/socratest`. The source and SDK metadata attribute the project to Alper Karaca.
 2. **Zero Bundled Third-Party Code in SADE SDK:**
    - `dist/index.js` (`459,105 bytes`, 57 internal ESM source modules under `src/`) contains **zero third-party npm runtime dependencies** (`dependencies: {}`).
-   - No GPL/LGPL/AGPL/Apache/MIT third-party libraries are bundled into `@sade-local-rc/core`. This gives the project owner unrestricted freedom to choose any open-source, copyleft, commercial, or dual-license model without upstream license contamination.
+   - The RC.1 module graph showed no bundled third-party libraries. Build tools are tracked separately with their applicable notices.
 3. **Permanent Attribution & Non-Intrusive Policy:**
    - Author metadata (`Alper Karaca`, `https://github.com/alperkaraca`, `https://github.com/alperkaraca/socratest`) is preserved in `package.json`, `README.md`, documentation, and the pilot footer (`Powered by SADE · Developed by Alper Karaca`).
    - Importing `@sade-local-rc/core` produces **zero console/stdout output** and **zero telemetry**.
@@ -42,7 +49,7 @@ No public npm publish, public GitHub Release, or external open-source distributi
 2. Updates `scripts/build-sade-sdk.mjs` so the packed SDK `package.json` `license` field matches the committed `LICENSE` file and includes `LICENSE` inside the tarball.
 3. Approves the public package name/scope and distribution model in `docs/sade-distribution-strategy.md`.
 
-**Current Gate Verdict:** `OWNER DECISION PENDING`
+**Public Release Gate Verdict:** `OWNER DECISION PENDING`
 
 
 ---
