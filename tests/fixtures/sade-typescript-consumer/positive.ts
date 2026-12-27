@@ -59,7 +59,7 @@ import {
 } from "@sade-local-rc/core";
 
 // 1. Version and schema constants
-export const apiVersion: "0.1.0-rc.1" = SADE_PUBLIC_API_VERSION;
+export const apiVersion: "0.1.0-rc.2" = SADE_PUBLIC_API_VERSION;
 export const schemaMeta = {
   schema: SCHEMA_VERSION,
   semantic: SEMANTIC_SCHEMA_VERSION,

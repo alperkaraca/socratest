@@ -59,7 +59,7 @@ export async function stageSadePilotApp(options = {}) {
   fs.mkdirSync(vendorDir, { recursive: true });
 
   // 1. Build isolated SDK package
-  const sdkBuild = await buildSadeSdkPackage({ outDir: sdkStageDir });
+  const sdkBuild = options.sdkBuild ?? await buildSadeSdkPackage({ outDir: sdkStageDir });
 
   // 2. Pack real local tarball
   const tgzName = execFileSync(

@@ -3,16 +3,17 @@
 **Project:** SocraTest / SADE  
 **Creator & Lead Developer:** Alper Karaca ([https://github.com/alperkaraca](https://github.com/alperkaraca))  
 **Repository:** [https://github.com/alperkaraca/socratest](https://github.com/alperkaraca/socratest)  
-**Current SDK Version:** `@sade-local-rc/core@0.1.0-rc.1` (48 public exports, zero third-party runtime dependencies)  
-**Distribution Decision Status:** `OWNER DECISION PENDING` (no public registry publish, no GitHub Release/tag, and no new repository created in Phase 5F)
+**Current private candidate:** `@sade-local-rc/core@0.1.0-rc.2` (48 public exports, zero third-party runtime dependencies)
+
+**Private transfer:** `PRIVATE_TRANSFER_APPROVED` for the future private repository `alperkaraca/sadecore`. The owner authorizes closed development and internal use by authorized SADE projects. Model A, local verified tarballs shared internally, is the active model. Public distribution, npm publication and commercial licensing are closed. Public or commercial licensing retains `OWNER DECISION PENDING` status. [Owner decision](sade-licensing-decision.md)
 
 ---
 
-## 1. Distribution Model Comparison Matrix (Models A–D)
+## 1. Phase 5F Distribution Model Comparison (Models A–D)
 
 | Criterion | Model A: Local Packed Tarball (`npm pack` / Private Pilot) | Model B: GitHub Release Asset / Private GitHub Packages | Model C: Monorepo Workspace Package (`packages/sade-core`) | Model D: Public npm Registry (`@alperkaraca/sade-core` or `sade-core`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Current Legal / License Readiness** | **Ready now** (no public license required for private local trials) | Requires license decision before public release | Internal-safe now; public publish still requires license | **Blocked** until `LICENSE` file is chosen and committed by owner |
+| **1. Authorization and license decisions** | Owner authorization for private local use | Separate distribution and license decision | Owner authorization for internal use | Separate public distribution and license decision |
 | **2. Maintenance & Operational Overhead** | Very low (`scripts/build-sade-sdk.mjs` already deterministic) | Low–Medium (release tagging, SHA-256 release notes, checksums) | Medium (workspace refactor, CI path filters, Cloudflare `.assetsignore` care) | Medium–High (2FA, provenance, deprecation policy, issue triage) |
 | **3. External Developer Ergonomics** | Low (manual `.tgz` copy + `npm install --offline`) | Medium (`npm install <release-tarball-url>` or GitHub registry auth) | Medium for internal apps; still needs tarball/publish for external repos | **Highest** (`npm install <pkg>`, standard SemVer resolution) |
 | **4. Supply-Chain & Reproducibility Control** | **Maximum** (bit-for-bit verified SHA-256, zero registry exposure) | High (immutable release assets + SHA-256 checksums) | High inside monorepo | High if paired with npm Trusted Publishing / OIDC provenance |
@@ -25,24 +26,18 @@
 
 ---
 
-## 2. Concrete Recommendation
+## 2. Internal delivery and rollback
 
-**Recommended Immediate Model: Model A (Local Packed Tarball — `@sade-local-rc/core@0.1.0-rc.1`)** until two owner-controlled gates close:
+The owner-approved model distributes a local tarball only to authorized SADE projects. Consumers pin the candidate version and SHA-256, install offline, and retain the previous approved artifact for rollback. Record the source repo, commit, paths, hashes, author attribution and applicable third-party notices with each transfer.
 
-1. **Controlled Human Pilot Completion:** Complete the 3–5 volunteer protocol in `docs/sade-real-world-pilot-evaluation.md` and incorporate any ergonomics findings (e.g., draft builder helpers or `session.verifyProof`) into `0.1.0-rc.2` or `0.2.0` before locking a public registry version.
-2. **Explicit License & Ownership Decision:** Finalize and commit the owner-selected `LICENSE` file per `docs/sade-licensing-decision.md`.
-
-**Recommended Progression Path (Owner-Gated):**
-- **Now (Phase 5F):** **Model A** (local `.tgz` + isolated pilot staging via `scripts/build-sade-pilot.mjs`).
-- **Post-Human-Pilot & License Selection:** **Model B** (immutable GitHub Release pre-release tarball with SHA-256 manifest under `alperkaraca/socratest`) for early external adopters.
-- **Public General Availability:** **Model D** (public npm under an owner-controlled scope, published only via CI with OIDC provenance once API stability reaches `0.1.0` / `1.0.0`).
+The frozen research protocol continues to use the verified `@sade-local-rc/core@0.1.0-rc.1` artifact. Its reference hashes and protocol records remain tied to the original release. The historical alternatives in section 1 require separate decisions before use.
 
 ---
 
 ## 3. Versioning, RC, Changelog, Integrity & Rollback Policy
 
 - **SemVer Discipline (`MAJOR.MINOR.PATCH[-prerelease]`):**
-  - Current release candidate remains `0.1.0-rc.1` (SocraTest application version remains `7.0.0`; root `package.json` remains `"private": true`).
+  - The private SDK candidate is `0.1.0-rc.2`. SocraTest application version stays `7.0.0` and the root package stays private.
   - No breaking changes to any of the 48 exported symbols in `src/sade/index.js` without incrementing the pre-release/minor version and updating `types/sade-public-api.d.ts` plus `docs/sade-api-compatibility-matrix.md`.
 - **RC Promotion Criteria:** Every RC promotion requires green Node `22/24/26` CI, strict TypeScript typecheck, isolated tarball install verification, Chromium E2E, and 5/5 deterministic formal/scientific evaluation suites.
 - **Integrity Verification:** Every packed tarball is verified against deterministic SHA-256 digests (`dist/index.js` and `dist/index.d.ts`) and exact 4-file tarball contents (`package.json`, `README.md`, `dist/index.js`, `dist/index.d.ts`).

@@ -34,10 +34,10 @@ test("P5F-PKG-01 & P5F-PKG-02: Pilot stages outside repo via real offline npm in
       fs.readFileSync(path.join(staged.installedPkgDir, "package.json"), "utf8")
     );
     assert.equal(installedPkg.name, "@sade-local-rc/core");
-    assert.equal(installedPkg.version, "0.1.0-rc.1");
+    assert.equal(installedPkg.version, "0.1.0-rc.2");
 
     const sade = await import(pathToFileURL(staged.installedBundle).href);
-    assert.equal(sade.SADE_PUBLIC_API_VERSION, "0.1.0-rc.1");
+    assert.equal(sade.SADE_PUBLIC_API_VERSION, "0.1.0-rc.2");
     assert.equal(Object.keys(sade).length, 48, "Installed SDK must preserve exact 48 public exports");
 
     srv = await startSadePilotServer({ staged, port: 0 });
@@ -281,13 +281,13 @@ test("P5F-PRV-16 & P5F-ATTR-17: SDK import is completely silent and pilot displa
   }
 });
 
-test("P5F-REG-21 & P5F-ARCH-22: Root package.json stays private v7.0.0, SDK stays 0.1.0-rc.1, and src/ has zero imports from pilots/", () => {
+test("P5F-REG-21 & P5F-ARCH-22: Root package.json stays private v7.0.0, SDK stays 0.1.0-rc.2, and src/ has zero imports from pilots/", () => {
   const rootPkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(rootPkg.private, true);
   assert.equal(rootPkg.version, "7.0.0");
 
   const sdkEntry = fs.readFileSync(path.join(REPO_ROOT, "src/sade/index.js"), "utf8");
-  assert.match(sdkEntry, /SADE_PUBLIC_API_VERSION\s*=\s*["']0\.1\.0-rc\.1["']/);
+  assert.match(sdkEntry, /SADE_PUBLIC_API_VERSION\s*=\s*["']0\.1\.0-rc\.2["']/);
 
   // Walk src/ to ensure zero references to pilots/
   const walk = (dir) => {

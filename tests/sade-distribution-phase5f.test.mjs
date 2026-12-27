@@ -6,7 +6,7 @@ import { REPO_ROOT } from "../scripts/build-sade-sdk.mjs";
 
 const readDoc = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
 
-test("P5F-DIST-18: Distribution strategy covers Models A–D, recommends Model A until gates close, and defines SemVer/RC/rollback policy", () => {
+test("P5F-DIST-18: Distribution strategy preserves the Models A–D comparison and records approved private RC distribution", () => {
   const distDoc = readDoc("docs/sade-distribution-strategy.md");
   for (const token of [
     "Model A",
@@ -16,6 +16,9 @@ test("P5F-DIST-18: Distribution strategy covers Models A–D, recommends Model A
     "OWNER DECISION PENDING",
     "SemVer",
     "0.1.0-rc.1",
+    "0.1.0-rc.2",
+    "PRIVATE_TRANSFER_APPROVED",
+    "alperkaraca/sadecore",
     "Alper Karaca",
     "https://github.com/alperkaraca"
   ]) {
@@ -23,7 +26,7 @@ test("P5F-DIST-18: Distribution strategy covers Models A–D, recommends Model A
   }
 });
 
-test("P5F-LIC-19: No LICENSE file was auto-created, zero third-party code bundled is documented, and licensing decision stays OWNER DECISION PENDING", () => {
+test("P5F-LIC-19: No LICENSE file was auto-created, zero third-party code bundled is documented, and the private transfer decision retains its public licensing gate", () => {
   for (const name of ["LICENSE", "LICENSE.md", "LICENSE.txt"]) {
     assert.equal(
       fs.existsSync(path.join(REPO_ROOT, name)),
@@ -41,6 +44,8 @@ test("P5F-LIC-19: No LICENSE file was auto-created, zero third-party code bundle
     "Dual-Licensing",
     "OWNER DECISION PENDING",
     "NO LICENSE FILE IN REPOSITORY ROOT",
+    "PRIVATE_TRANSFER_APPROVED",
+    "alperkaraca/sadecore",
     "zero third-party npm runtime dependencies",
     "Alper Karaca"
   ]) {
@@ -109,5 +114,5 @@ test("P5F5-DOC-20, P5F5-ATTR-21 & P5F5-REG-22: Phase 5F CI run 49119213786, flex
   const rootPkg = JSON.parse(readDoc("package.json"));
   assert.equal(rootPkg.private, true);
   assert.equal(rootPkg.version, "7.0.0");
-  assert.match(readDoc("src/sade/index.js"), /SADE_PUBLIC_API_VERSION\s*=\s*["']0\.1\.0-rc\.1["']/);
+  assert.match(readDoc("src/sade/index.js"), /SADE_PUBLIC_API_VERSION\s*=\s*["']0\.1\.0-rc\.2["']/);
 });

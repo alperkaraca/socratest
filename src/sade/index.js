@@ -19,7 +19,7 @@
  *      and tamper detection, not standalone proof of external empirical truth.
  */
 
-export const SADE_PUBLIC_API_VERSION = "0.1.0-rc.1";
+export const SADE_PUBLIC_API_VERSION = "0.1.0-rc.2";
 
 // ── Session & Canonical Model (Stable) ──────────────────────────────────────
 export {

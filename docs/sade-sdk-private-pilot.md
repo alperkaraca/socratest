@@ -2,7 +2,7 @@
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
-**SADE Public API Sürümü:** `0.1.0-rc.1` (Ön-Sürüm — Kontrollü Özel Pilot Adayı; genel npm yayını yapılmamıştır)  
+**SADE Public API Sürümü:** `0.1.0-rc.2` (Sahibin yetkilendirdiği SADE projelerinde dahili kullanım için özel aday).
 **Hedef Node.js Politikası:** Node.js **22 LTS**, **24 LTS** ve **26 Active LTS** (`>=22.0.0`)  
 **Son Doğrulanmış GitHub Actions Koşusu:** Commit `9446ded` — [Run `49054414305`](https://github.com/alperkaraca/socratest/actions/runs/49054414305) (`SUCCESS`, Node 22/24/26) | **Phase 5E.5 Adayı:** `PENDING NEW CI VERIFICATION`
 
@@ -26,7 +26,7 @@ Bu belgedeki Pilot A–D senaryoları **otomatik ve sentetik (automated/syntheti
 2. Tarball oluşturun ve tüketici projesine ağsız kurun:
    ```bash
    npm pack --ignore-scripts /tmp/sade-pilot-stage/sade-package
-   npm install --offline --ignore-scripts --no-audit --no-fund ./sade-local-rc-core-0.1.0-rc.1.tgz
+   npm install --offline --ignore-scripts --no-audit --no-fund ./sade-local-rc-core-0.1.0-rc.2.tgz
    ```
 3. Tüketici projesinde hem ESM hem TypeScript strict doğrulamasını çalıştırın:
    - `import { createSession, AST, evaluateQuery, verifyProofTrace } from "@sade-local-rc/core";`

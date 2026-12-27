@@ -2,7 +2,10 @@
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
-**Sürüm Adayı:** `0.1.0-rc.1` (Ön-Sürüm — npm yayını, GitHub Packages yayını ve Cloudflare deploy yapılmamıştır)
+**Güncel Özel Aday:** `0.1.0-rc.2` (SC-R0.1)
+**Tarihsel Aday:** `0.1.0-rc.1`
+
+SC-R0.1 yerel doğrulaması, yeni ve tarihsel paket hash’leri ile özel aktarım koşulları [RC.2 değişiklik kaydında](sade-sdk-changelog.md) yer alır. Aşağıdaki CI koşuları ve pilot sonuçları belirtilen kaynak sürümlerine aittir.
 
 ## CI Doğrulama Durumu (Tarihsel vs. Güncel Aday)
 
