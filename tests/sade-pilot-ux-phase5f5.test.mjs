@@ -285,10 +285,10 @@ test("P5F5-UX-16 to P5F5-UX-19: Real Chromium CDP verifies guided onboarding con
     let mounted = false;
     for (let i = 0; i < 100; i += 1) {
       const ver = await evalJs(`document.getElementById("sdkVersionBadge")?.textContent || ""`);
-      if (ver.includes("0.1.0-rc.1")) { mounted = true; break; }
+      if (ver.includes("0.1.0-rc.2")) { mounted = true; break; }
       await new Promise((r) => setTimeout(r, 50));
     }
-    assert.equal(mounted, true, "Pilot must mount installed SDK 0.1.0-rc.1");
+    assert.equal(mounted, true, "Pilot must mount installed SDK 0.1.0-rc.2");
 
     // P5F5-UX-16: Guided onboarding opens draft ONLY (zero auto-confirmation), user confirms with real Space key
     await evalJs(`document.getElementById("btnStartGuidedExample").focus()`);

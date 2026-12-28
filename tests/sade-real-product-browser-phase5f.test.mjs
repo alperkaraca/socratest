@@ -266,13 +266,13 @@ test("P5F-BRW-14, P5F-BRW-15 & P5F-UX-01..P5F-UX-18: Real Headless Chromium E2E 
     let mounted = false;
     for (let i = 0; i < 100; i += 1) {
       const ver = await evalJs(`document.getElementById("sdkVersionBadge")?.textContent || ""`);
-      if (ver.includes("0.1.0-rc.1")) {
+      if (ver.includes("0.1.0-rc.2")) {
         mounted = true;
         break;
       }
       await new Promise((r) => setTimeout(r, 50));
     }
-    assert.equal(mounted, true, "Pilot app must load installed @sade-local-rc/core 0.1.0-rc.1 in real Chromium");
+    assert.equal(mounted, true, "Pilot app must load installed @sade-local-rc/core 0.1.0-rc.2 in real Chromium");
 
     // P5F-UX-01 & P5F-UX-17: Initial page, attribution footer, zero SocraTest chrome
     const initialCheck = await evalJs(`(() => {

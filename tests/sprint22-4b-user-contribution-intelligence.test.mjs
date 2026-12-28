@@ -207,7 +207,11 @@ test("S22.4B-4: Real temporary SQLite (0006–0012) API opt-in, PII zero-persist
       db.applyMigrationFile(path.join(REPO_ROOT, "migrations", mig));
     }
 
-    const env = { SOCRATEST_DB: db };
+    const env = {
+      SADE_RUNTIME_MODE: "full",
+      SADE_API_ORIGIN: "https://socratest.alperkaraca.workers.dev",
+      SOCRATEST_DB: db
+    };
     const ownerToken = crypto.randomBytes(24).toString("hex");
     const strangerToken = crypto.randomBytes(24).toString("hex");
     const duelId = "duel_s22_4b_sql_01";

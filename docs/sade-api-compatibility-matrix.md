@@ -2,14 +2,14 @@
 
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)  
 **Kaynak Depo:** https://github.com/alperkaraca/socratest  
-**Public API Sürümü:** `0.1.0-rc.1` (Ön-Sürüm — SemVer `1.0.0` taahhüdü değildir)  
+**Public API Sürümü:** `0.1.0-rc.2` (Ön-Sürüm — SemVer `1.0.0` taahhüdü değildir)
 **TypeScript Sözleşmesi:** `types/sade-public-api.d.ts` (SDK paketi içinde `dist/index.d.ts`, `strict: true`, 48/48 export)
 
 ## 1. Public Export Sözleşme Tablosu (10 Ölçüt)
 
 | Export | İmza | Girdi | Çıktı | Mutasyon | Hata Davranışı | Serileştirme | Determinizm | Sürüm Garantisi | Provenance / Güvenlik Sınırı | Sınıf |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `SADE_PUBLIC_API_VERSION` | `const string` | — | `"0.1.0-rc.1"` | Yok | Yok | JSON | Sabit | Ön-sürüm | — | Stable Candidate |
+| `SADE_PUBLIC_API_VERSION` | Sürüm literali | — | `"0.1.0-rc.2"` | Yok | Yok | JSON | Sabit | Ön-sürüm | — | Stable Candidate |
 | `createSession` | `() => SadeSession` | Yok | Oturum nesnesi | Kendi iç durumu | `accept`/`relate`/`restore` geçersiz girdide fırlatır | `snapshot()` JSON + `structuredClone` | Oturum içi tam | Ön-sürüm | Yalnızca `user_confirmed` çıkarıma girer; `restore(unknown)` atomik rollback | Stable Candidate |
 | `validateDraft` | `(raw, source) => ValidatedDraft` | Taslak nesnesi + kaynak metin | Normalize taslak | Girdiyi değiştirmez | `TypeError` (eksik alan, alıntı uyuşmazlığı) | JSON | Tam | Ön-sürüm | Kaynak metin dışı alıntı reddedilir | Stable Candidate |
 | `SCHEMA_VERSION`, `SEMANTIC_SCHEMA_VERSION`, `MAX_ACCEPTED`, `AST_AFFECTING_SEMANTIC_FIELDS`, `MODALITIES`, `KINDS`, `RELATIONS`, `EPISTEMIC_STATUSES`, `FORMALIZATION_STATUSES` | Sabitler | — | Sayı / Dizi | Salt-okunur | Yok | JSON | Sabit | Ön-sürüm | Şema sabitleri API sürümünden bağımsızdır | Stable Candidate |
@@ -17,8 +17,8 @@
 | `validateAndGroundSemanticOutput` | `(payload, sourceText, provider?) => Result` | Semantik çıktı + kaynak metin | Doğrulanmış adaylar | Girdiyi değiştirmez | Yapısal red raporu | JSON | Tam | Ön-sürüm | Uydurma alıntı ve güvenlik duvarı ihlali engellenir | Stable Candidate |
 | `AST`, `validateAst`, `formatAst`, `OPERATOR_SUPPORT_MATRIX` | Builder / `(ast, opts?)` | `FormalAstNode` | AST / `{valid,errors}` / string | Yok | `validateAst` fırlatmaz, `{valid:false}` döner | JSON | Tam | Ön-sürüm | Desteklenmeyen operatör ve bağlı olmayan değişken reddedilir | Stable Candidate |
 | `COMPUTATIONAL_LIMITS` | Sabit nesne | — | Limit haritası | Salt-okunur | Yok | JSON | Sabit | Ön-sürüm | Hesaplama bütçesi üst sınırları | Stable Candidate |
-| `runReasoningRouter` | `(records, options?) => ReasoningRouterResult` | Önerme dizisi + opsiyonlar | Çıkarımlar, çelişkiler, kanıtlar, uyarılar, `tms` | Girdiyi değiştirmez | Hata yerine uyarı/limit bayrağı | `JSON.stringify` güvenli (`tms.retractPremises` metot içerdiğinden ham sonuç `structuredClone` edilmez) | Tam (`elapsedMs` hariç) | Ön-sürüm | Onaysız kayıtlar dışlanır; Is-Ought ve paraconsistent koruma aktif | Stable Candidate |
-| `evaluateQuery` | `(routerRes, queryAst, ctx?) => QueryResult` | Router çıktısı + AST | `{status, ...}` | Yok | Geçersiz AST'de `unknown` | JSON | Tam | Ön-sürüm | `entailed`/`contradicted`/`both`/`unknown` ayrımı | Stable Candidate |
+| `runReasoningRouter` | `(records, options?) => ReasoningRouterResult` | Önerme dizisi ve opsiyonlar | Çıkarımlar, çelişkiler, kanıtlar, bütçe, tanılar ve `tms` | Girdiyi değiştirmez | Durum `complete` veya `resource_limit` | JSON canlı metotları atlar. Ham sonuç `structuredClone` ile kopyalanamaz. | Tam (`budget.elapsedMs` hariç) | Ön-sürüm | Onaysız kayıtlar dışlanır. Is-Ought ve çelişki-toleranslı koruma aktif. | Stable Candidate |
+| `evaluateQuery` | `(routerRes, queryAst: unknown, ctx?) => QueryResult` | Router çıktısı ve doğrulanacak AST | Durum ve `reason` ya da eşleşen kayıt | Yok | Geçersiz AST’de `unsupported` | JSON | Tam | Ön-sürüm | `entailed` / `contradicted` / `both` / `unknown` / `unsupported` | Stable Candidate |
 | `classifyProblemType` | `(records) => string` | Önerme dizisi | Problem sınıfı | Yok | Yok | JSON | Tam | Ön-sürüm | Salt-okunur sınıflandırıcı | Stable Candidate |
 | `verifyProofTrace`, `createProofSequence`, `explainProofTr` | `(proof, recordMap, ast)` / `(start?)` | Proof nesnesi + Map + AST | `{verified, ...}` / sayaç / string | Yok (sayaç hariç) | Fail-closed `{verified:false}` | Sonuç JSON | Tam | Ön-sürüm | Kurcalanmış kanıt reddedilir; dış gerçeklik kanıtı değildir | Stable Candidate |
 | `buildTmsState` | `(records, derived, proofs) => TmsState` | Kayıtlar + kanıtlar | TMS grafı (`retractPremises` metoduyla) | Yok | Döngüsel kanıt reddedilir | JSON (metotlar hariç) | Tam | Ön-sürüm | Çoklu destek ve revizyon geçersizleştirme | Stable Candidate |
@@ -27,9 +27,22 @@
 | `analyzeArgumentation`, `ARGUMENTATION_SCHEMA_VERSION` | `(input) => ArgumentationResult` | Metin veya önermeler | Bileşenler, Toulmin, Dung | Yok | Güvenli boş analiz | JSON | Tam | Experimental | Örtük öncül `unconfirmed_assumption_candidate`; atıf izole | Experimental |
 | `selectSocraticStrategy`, `createDialogueStrategyState`, `verifyStrategyTraceReplay`, `createStrategyTraceSequence`, `STRATEGY_*` | `(input) => StrategySelectionResult` | Argüman + reasoning + state | Seçilen strateji + soru + iz | State kendi içi | Fail-closed `verified:false` / `snapshot_restore_failed` | JSON | Tam | Experimental | Kullanıcı sonlandırma özerkliğine uyar; dayanağı olmayan soru engellenir | Experimental |
 
+## RC.2 davranış ve tip uyumu
+
+| Yüzey | Kurulu SDK sözleşmesi |
+| --- | --- |
+| `session.get(id)` | Kayıt varsa kopyasını, yoksa `null` döndürür. |
+| `session.fuzzy` | Oturuma ait `FuzzyWorkspace`. `getState()` ve `snapshot()` kopya döndürür. |
+| `remove`, `unrelate`, `relate` | Başarılı çağrı ve etkisiz çağrıda `void`. Yinelenen ilişki etkisizdir. Geçersiz ilişki ve 48 ilişki sınırını aşan yeni ilişki hata fırlatır. |
+| `reject(draft?, reason?)` | `{ quote, reason, status: "rejected", timestamp }`. Metin olmayan alıntı boş dizgeye düşer, varsayılan neden `user_rejected`, zaman damgası epoch milisaniyedir. Eski snapshot’lardan geri yüklenen ret dizisi elemanları alan alan doğrulanmadığından `snapshot().rejected` tipi `unknown[]`. |
+| `ReasoningRouterResult` | `status`, `policy`, `budget`, `confirmedRecords`, `modulesUsed`, çıkarımlar, tanı dizileri, proof/replay alanları, `evidenceTable`, canlı `queryEvidenceState` ve `tms` döndürür. Fuzzy giriş yoksa `fuzzy: null`. Problem sınıfı ayrı `classifyProblemType` çağrısından alınır. |
+| `QueryResult` | Kanıt, bilinmeyen veya desteklenmeyen sorgu yolu `{ status, reason }` döndürür. Tam eşleşme `{ status: "entailed", recordId, derivationStatus }` döndürür. Karşıt kayıt eşleşmesi `{ status: "contradicted", recordId }` döndürür. |
+
+RC.2’deki bildirim değişiklikleri TypeScript tüketicilerini etkileyebilir. JavaScript muhakeme davranışı ve snapshot şemaları RC.1 ile aynıdır. Ayrı sürüm kaydı ve doğrulama [RC.2 değişiklik kaydında](sade-sdk-changelog.md) bulunur.
+
 ## 2. Şema Sürümleri vs. Public API Sürümü
 
-Public API sürümü (`0.1.0-rc.1`) ile veri/snapshot şema sürümleri bağımsızdır:
+Public API sürümü (`0.1.0-rc.2`) ile veri/snapshot şema sürümleri bağımsızdır:
 
 | Bileşen | Sabit | Güncel Değer | Kabul Edilen Legacy Değerler |
 |---|---|---|---|

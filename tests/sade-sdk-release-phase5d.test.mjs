@@ -113,7 +113,7 @@ test("P5D-API-01: Programmatic public export inventory matches exact frozen Phas
 
   const actualExports = Object.keys(SADE).sort();
   assert.deepEqual(actualExports, expectedExports, "Public API exports must match the frozen inventory 1:1");
-  assert.equal(SADE_PUBLIC_API_VERSION, "0.1.0-rc.1");
+  assert.equal(SADE_PUBLIC_API_VERSION, "0.1.0-rc.2");
 });
 
 test("P5D-API-02: Stable Candidate and Experimental exports preserve non-mutation, serialization, and type contracts", () => {
@@ -329,7 +329,7 @@ test("P5D-ARCH-17: Transitive dependency graph from src/sade/index.js has zero f
   assert.ok(color.size >= 40, `Expected full core closure, visited ${color.size} files`);
 });
 
-test("P5D-DOC-18: All 3 SADE SDK docs exist, match public exports, state 0.1.0-rc.1, and include deterministic verification caveat", () => {
+test("P5D-DOC-18: All 3 SADE SDK docs exist, match public exports, state 0.1.0-rc.2, and include deterministic verification caveat", () => {
   const docPaths = [
     "docs/sade-public-api.md",
     "docs/sade-api-compatibility-matrix.md",
@@ -340,7 +340,7 @@ test("P5D-DOC-18: All 3 SADE SDK docs exist, match public exports, state 0.1.0-r
     const full = path.join(REPO_ROOT, rel);
     assert.ok(fs.existsSync(full), `Required doc missing: ${rel}`);
     const content = fs.readFileSync(full, "utf8");
-    assert.ok(content.includes("0.1.0-rc.1"), `${rel} must reference 0.1.0-rc.1`);
+    assert.ok(content.includes("0.1.0-rc.2"), `${rel} must reference 0.1.0-rc.2`);
     assert.ok(content.includes(caveat), `${rel} must contain mandatory deterministic verification caveat`);
     return content;
   }).join("\n");

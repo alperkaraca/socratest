@@ -1,6 +1,6 @@
 # SADE Independent Public API Reference (`src/sade/index.js`)
 
-**Public API Sürümü:** `0.1.0-rc.1` (Ön-Sürüm / Release Candidate — henüz SemVer `1.0.0` taahhüdü değildir)
+**Public API Sürümü:** `0.1.0-rc.2` (Ön-Sürüm / Release Candidate — henüz SemVer `1.0.0` taahhüdü değildir)
 **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)
 **Kaynak Depo:** https://github.com/alperkaraca/socratest
 **TypeScript Tip Sözleşmesi:** `types/sade-public-api.d.ts` (SDK paketi: `dist/index.d.ts`, strict mode)
@@ -73,7 +73,7 @@ Ayrıntılı 10 sütunlu imza, girdi/çıktı, mutasyon, hata ve determinizm tab
 
 | Export | Kaynak Modül | Kararlılık | Determinizm & Provenance Notu |
 |---|---|---|---|
-| `SADE_PUBLIC_API_VERSION` | `src/sade/index.js` | Stable Candidate | Salt-okunur sürüm sabiti (`0.1.0-rc.1`). |
+| `SADE_PUBLIC_API_VERSION` | `src/sade/index.js` | Stable Candidate | Salt-okunur sürüm sabiti (`0.1.0-rc.2`). |
 | `createSession` | `src/core/session.js` | Stable Candidate | Oturum-kapsamlı durum, TMS revizyonu, atomik snapshot/restore, izole strateji sayacı. |
 | `validateDraft` | `src/core/model.js` | Stable Candidate | Taslak şema doğrulayıcısı; geçersiz taslakta `TypeError` fırlatır. |
 | `SCHEMA_VERSION`, `SEMANTIC_SCHEMA_VERSION`, `MAX_ACCEPTED`, `AST_AFFECTING_SEMANTIC_FIELDS`, `MODALITIES`, `KINDS`, `RELATIONS`, `EPISTEMIC_STATUSES`, `FORMALIZATION_STATUSES` | `src/core/model.js`, `src/core/session.js` | Stable Candidate | Salt-okunur şema ve alan sabitleri. |
@@ -98,9 +98,13 @@ SADE kesin olarak dört aşamalı akışı zorunlu kılar:
 3. **Explicit Acceptance (`session.accept(draft, source, origin)`):** Yalnızca açıkça kabul edilen önermeler `user_confirmed` olarak oturuma girer. Reddedilen yorumlar `session.reject()` ile izole edilir.
 4. **Formal Inference (`session.reason()` / `runReasoningRouter`):** Yalnızca onaylı önermeler ve doğrulanmış AST'ler biçimsel çıkarıma katılır.
 
+`session.get(id)` kaydın kopyasını veya `null` döndürür. Bulanık çalışma alanına `session.fuzzy` üzerinden erişilir. `remove`, `unrelate` ve `relate` dönüş değeri üretmez. `reject` kısa ret kaydı olarak `quote`, `reason`, `status: "rejected"` ve `timestamp` döndürür.
+
+Router’ın `complete` ve `resource_limit` durumlarında sonuç alanları aynıdır. Neden ve sayaçlar `budget` içinde, doğrulanmış girdiler `confirmedRecords` içinde, desteklenmeyen girdiler `unsupported` içinde bulunur. Sorgu için canlı `queryEvidenceState` ve `tms` içeren router sonucunu kullanın. Kalıcılık için oturum snapshot’ını saklayın.
+
 ## 6. Proof Trace, Fuzzy Trace ve Deterministik Kimlik Kapsamı
 
-- **Proof Trace (`prf_*`):** Her `runReasoningRouter()` çağrısı kendi yerel `createProofSequence()` örneğini oluşturur ve 5 mantık alt modülüne (`propositional`, `quantifier`, `predicate`, `deontic`, `defeasible`) geçirir. Alanlar: `proofId`, `rule`, `premises`, `conclusionId`, `logicType`, `stepCount`.
+- **Proof Trace (`prf_*`):** Her `runReasoningRouter()` çağrısı kendi yerel `createProofSequence()` örneğini oluşturur ve 5 mantık alt modülüne (`propositional`, `quantifier`, `predicate`, `deontic`, `defeasible`) geçirir. Başlıca alanlar `proofId`, `ruleName`, `premiseIds`, `conclusionId`, `logicModule`, `derivationDepth` ve `status`.
 - **Fuzzy Trace (`ft_*`):** Her `runFuzzyRouterAdapter()` / `runFuzzyInference()` çağrısı kendi yerel `createFuzzyTraceSequence()` örneğini kullanır; `traceSequence` nesnesi asla `replaySnapshot` içine yazılmaz.
 - **Strategy Trace (`st_*`):** Her `createSession()` örneği kendi oturum-kapsamlı `strategyTraceSequence` sayacını taşır. `clear()` veya `restore()` sonrası sayaç sıfırlanır.
 - **Küresel vs. Oturum-Yerel Kimlik Farkı:** `prf_1`, `ft_1`, `st_1` kimlikleri hesaplama/oturum yerelinde deterministiktir; çoklu kiracılı/dağıtık sistemler küresel benzersizlik için kendi oturum kimliğiyle birleştirmelidir (`${sessionId}:${proofId}`).
@@ -114,14 +118,14 @@ SADE kesin olarak dört aşamalı akışı zorunlu kılar:
   - `schema_mismatch`: Desteklenmeyen snapshot, fuzzy veya strategy şema sürümü.
   - `snapshot_restore_failed`: Yapısal olarak bozuk, klonlanamayan, yinelenen ID'li veya geçersiz AST/ilişki içeren snapshot.
   - `resource_limit`: `MAX_ACCEPTED` (24 önerme), 48 ilişki veya `COMPUTATIONAL_LIMITS` / `FUZZY_LIMITS` aşımı (asla sessiz `complete` gibi sunulmaz).
-  - Sorgu durumları (`evaluateQuery`): `entailed`, `contradicted`, `both`, `unknown`.
+  - `evaluateQuery` beş durum döndürür. `entailed`, `contradicted`, `both`, `unknown` ve `unsupported`. Kanıt ve hata yollarında `reason`, tam veya karşıt kayıt eşleşmesinde `recordId` alanını okuyun.
   - Replay doğrulama (`verifyProofTrace`, `verifyFuzzyTraceReplay`, `verifyStrategyTraceReplay`): Kurcalanmış izlerde `{ verified: false, ... }` ile fail-closed reddeder.
 
 ## 8. Bilinen Sınırlamalar ve Bilimsel Dürüstlük Beyanı
 
 - **Deterministik doğrulama, kullanıcı iddialarının dış dünyada doğru olduğunu kanıtlamaz.** Aynı deterministik motorla proof/fuzzy/strategy yeniden oynatımı yalnızca hesaplama bütünlüğü, revizyon uyumu ve kurcalama tespitini doğrular; ampirik veya felsefi hakikat ispatı değildir.
 - **Doğal dil yorumu kesin değildir:** `buildPropositionDraft()` muhafazakâr bir Türkçe aday ayrıştırıcıdır; karmaşık, belirsiz, niceleyicili veya üçüncü şahsa atfedilen ifadeleri `unformalized` bırakır.
-- **Ön-Sürüm Uyarısı:** `0.1.0-rc.1` bir sürüm adayıdır. `Stable Candidate` olarak işaretlenen export'lar kararlı adaydır ancak SemVer `1.0.0` garantisi ayrı bir sürüm kararıyla verilecektir. `Experimental` API'ler minor sürümlerde değişebilir.
+- **Ön-Sürüm Uyarısı:** `0.1.0-rc.2` bir sürüm adayıdır. `Stable Candidate` olarak işaretlenen export'lar kararlı adaydır ancak SemVer `1.0.0` garantisi ayrı bir sürüm kararıyla verilecektir. `Experimental` API'ler minor sürümlerde değişebilir.
 
 ## 9. Çalıştırılabilir Örnekler ve Kontrollü Özel Pilot
 

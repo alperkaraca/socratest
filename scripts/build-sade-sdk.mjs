@@ -35,7 +35,8 @@ function buildSdkReadme(version) {
 
 **SADE** (*Socratic Argumentation & Deductive Engine*) — Bağımsız Nöro-Sembolik Muhakeme Çekirdeği
 
-- **Sürüm:** \`${version}\` (Ön-Sürüm / Kontrollü Özel Pilot Adayı — npm yayını yapılmamıştır)
+- **Sürüm:** \`${version}\` (Özel geliştirme sürüm adayı)
+- **Kullanım:** Yalnızca proje sahibinin yetkilendirdiği SADE projelerinde dahili kullanım.
 - **Proje ve Geliştirici:** SocraTest / SADE — **Alper Karaca** (https://github.com/alperkaraca)
 - **Kaynak Depo:** https://github.com/alperkaraca/socratest
 - **Hedef Node.js Politikası:** Node.js 22 LTS, 24 LTS ve 26 Active LTS (\`>=22.0.0\`) — Node 18 ve 20 EOL'dir.
@@ -96,6 +97,7 @@ export async function buildSadeSdkPackage(options = {}) {
   const typesOut = path.join(distDir, "index.d.ts");
 
   await esbuild({
+    absWorkingDir: REPO_ROOT,
     entryPoints: [entryPoint],
     bundle: true,
     format: "esm",

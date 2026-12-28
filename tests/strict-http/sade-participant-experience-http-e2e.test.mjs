@@ -17,6 +17,8 @@ import net from "node:net";
 import http from "node:http";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import worker from "../../worker.js";
 
 import {
   stageSadeResearchConsole,
@@ -447,6 +449,8 @@ async function waitForCdpPageTarget({
 
 async function launchStrictHttpBrowser({
   url,
+  readyProbe = 'document.body?.dataset?.experienceReady || null',
+  localNetworkOnly = false,
   readyTimeoutMs = 8000,
   startupTimeoutMs = 30000,
   onSpawnInfo = null
@@ -466,6 +470,10 @@ async function launchStrictHttpBrowser({
       "--disable-dev-shm-usage",
       "--disable-extensions",
       "--disable-background-networking",
+      ...(localNetworkOnly ? [
+        "--no-proxy-server",
+        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
+      ] : []),
       "--remote-debugging-port=0",
       `--user-data-dir=${userDataDir}`,
       "about:blank"
@@ -542,6 +550,8 @@ async function launchStrictHttpBrowser({
 
     const requestedUrls = [];
     const runtimeExceptions = [];
+    const blockedUrls = [];
+    const interceptionErrors = [];
     cdp.on("Network.requestWillBeSent", (params) => {
       if (params?.request?.url) requestedUrls.push(params.request.url);
     });
@@ -553,12 +563,28 @@ async function launchStrictHttpBrowser({
       );
     });
 
-    await cdp.send("Page.navigate", { url });
+    if (localNetworkOnly) {
+      const localOrigin = new URL(url).origin;
+      cdp.on("Fetch.requestPaused", ({ request, requestId }) => {
+        const allowed = new URL(request.url).origin === localOrigin;
+        if (!allowed) blockedUrls.push(request.url);
+        const command = allowed
+          ? cdp.send("Fetch.continueRequest", { requestId })
+          : cdp.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        command.catch(error => interceptionErrors.push(error.message));
+      });
+      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "http*://*" }] });
+    }
+
+    const navigation = await cdp.send("Page.navigate", { url });
+    if (localNetworkOnly) {
+      assert.equal(navigation.errorText, undefined, `STRICT HTTP E2E FAILED: Chromium navigation failed for ${url}`);
+    }
     const deadline = Date.now() + readyTimeoutMs;
     let readyState = null;
     while (Date.now() < deadline) {
       const check = await cdp.send("Runtime.evaluate", {
-        expression: `JSON.stringify({ href: location.href, ready: document.body?.dataset?.experienceReady || null })`,
+        expression: `JSON.stringify({ href: location.href, ready: (${readyProbe}) })`,
         returnByValue: true
       });
       readyState = JSON.parse(check?.result?.value || "{}");
@@ -588,7 +614,7 @@ async function launchStrictHttpBrowser({
       return res.result?.value;
     }
 
-    return { cdp, evalJson, close, requestedUrls, runtimeExceptions };
+    return { cdp, evalJson, close, requestedUrls, runtimeExceptions, blockedUrls, interceptionErrors };
   } catch (err) {
     await close();
     throw err;
@@ -998,4 +1024,98 @@ test("HTTP-E2E-04 (R2.2): Strict HTTP /experience canonical redirect, duplicate 
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
   }
+});
+
+test("SC-R0.2: real Chromium uses the local-only Worker and never requests production services", async t => {
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const contentTypes = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".jpg": "image/jpeg",
+    ".png": "image/png"
+  };
+  const requests = [];
+  const leakedBindings = [];
+  const serverErrors = [];
+  const env = {
+    SADE_RUNTIME_MODE: "preview",
+    ASSETS: {
+      fetch(request) {
+        const pathname = new URL(request.url).pathname;
+        const file = path.join(root, pathname === "/" ? "index.html" : pathname);
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+          return new Response("Not Found", { status: 404 });
+        }
+        return new Response(request.method === "HEAD" ? null : fs.readFileSync(file), {
+          headers: { "Content-Type": contentTypes[path.extname(file)] ?? "application/octet-stream" }
+        });
+      }
+    }
+  };
+  for (const name of ["SOCRATEST_DB", "SOCRATEST_RL", "GEMINI_API_KEY"]) {
+    Object.defineProperty(env, name, { get() {
+      leakedBindings.push(name);
+      throw new Error("Preview used a protected binding");
+    } });
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const { port } = server.address();
+      const url = new URL(req.url, `http://127.0.0.1:${port}`);
+      requests.push([req.method, url.pathname]);
+      const result = await worker.fetch(new Request(url, { method: req.method, headers: req.headers }), env);
+      res.writeHead(result.status, Object.fromEntries(result.headers));
+      res.end(Buffer.from(await result.arrayBuffer()));
+    } catch (error) {
+      serverErrors.push(error.message);
+      res.writeHead(500).end();
+    }
+  });
+  let browser;
+  t.after(async () => {
+    try {
+      await browser?.close();
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchStrictHttpBrowser({
+    url: origin + "/",
+    readyProbe: 'window.__socratestTestApi ? "1" : null',
+    localNetworkOnly: true
+  });
+
+  const flow = await browser.evalJson(`
+    const api = window.__socratestTestApi;
+    api.setEngineMode("local");
+    await api.startDialogue(null, "Adalet ve özgürlük ilişkisi");
+    const started = Boolean(api.getState().currentNode?.question);
+    const health = await fetch("/api/socratest").then(response => response.json());
+    const memory = await fetch("/api/memory/status").then(response => response.json());
+    const write = await fetch("/api/socratest", { method: "POST", body: "{}" });
+    const userData = await fetch("/api/memory/export");
+    const research = await fetch("/evaluation/participant-exports/example.json");
+    return { started, configured: health.configured, d1: memory.readiness.hasD1Binding,
+      write: write.status, userData: userData.status, research: research.status };
+  `);
+  assert.deepEqual(flow, { started: true, configured: false, d1: false, write: 503, userData: 503, research: 404 });
+  assert.deepEqual(leakedBindings, []);
+  assert.deepEqual(serverErrors, []);
+  assert.deepEqual(browser.interceptionErrors, []);
+  assert.deepEqual(browser.runtimeExceptions, []);
+  assert.ok(requests.some(([method, pathname]) => method === "GET" && pathname === "/src/adapters/browser-engine.js"));
+
+  // Fonts and script CDNs already referenced by the page are also intercepted, never contacted.
+  const inertAssetHosts = new Set(["fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com", "unpkg.com"]);
+  const outbound = [...browser.requestedUrls, ...browser.blockedUrls].map(url => new URL(url))
+    .filter(url => url.protocol === "http:" || url.protocol === "https:")
+    .filter(url => url.origin !== origin && !inertAssetHosts.has(url.hostname));
+  assert.deepEqual(outbound.map(url => url.origin), []);
 });
