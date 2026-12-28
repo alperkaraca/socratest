@@ -1,3 +1,13 @@
+# Default deny: publish only what the site needs
+*
+!/index.html
+!/assets/
+!/assets/**
+!/styles/
+!/styles/**
+!/src/
+!/src/**
+
 # Backend & Wrangler config
 worker.js
 wrangler.jsonc

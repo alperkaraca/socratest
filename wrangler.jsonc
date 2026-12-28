@@ -15,9 +15,19 @@
     }
   ],
   "vars": {
+    "SADE_RUNTIME_MODE": "full",
+    "SADE_API_ORIGIN": "https://socratest.alperkaraca.workers.dev",
     "CLOUD_MEMORY_ENABLED": "false",
     "AUTH_PROVIDER_ENABLED": "false",
     "PRIVACY_SELF_SERVICE_ENABLED": "false"
+  },
+  "previews": {
+    "vars": {
+      "SADE_RUNTIME_MODE": "preview",
+      "CLOUD_MEMORY_ENABLED": "false",
+      "AUTH_PROVIDER_ENABLED": "false",
+      "PRIVACY_SELF_SERVICE_ENABLED": "false"
+    }
   },
   "env": {
     "staging": {
@@ -31,6 +41,8 @@
         }
       ],
       "vars": {
+        "SADE_RUNTIME_MODE": "full",
+        "SADE_API_ORIGIN": "https://socratest-staging.alperkaraca.workers.dev",
         "CLOUD_MEMORY_ENABLED": "false",
         "AUTH_PROVIDER_ENABLED": "false",
         "PRIVACY_SELF_SERVICE_ENABLED": "false"

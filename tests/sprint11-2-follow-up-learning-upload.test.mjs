@@ -24,7 +24,7 @@ function send(db, data, options = {}) {
     method,
     headers: { Origin: source, "Content-Type": type },
     body: method === "POST" ? JSON.stringify(data) : undefined
-  }), { SOCRATEST_DB: db });
+  }), { SADE_RUNTIME_MODE: "full", SADE_API_ORIGIN: origin, SOCRATEST_DB: db });
 }
 
 function setup(t) {

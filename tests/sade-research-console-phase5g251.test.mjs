@@ -68,7 +68,7 @@ function getFreePort() {
   });
 }
 
-function connectCdp(wsUrl) {
+function connectCdp(wsUrl, { connectTimeoutMs = 10000, commandTimeoutMs = 30000 } = {}) {
   return new Promise((resolve, reject) => {
     const parsed = new URL(wsUrl);
     const socket = net.connect({ host: parsed.hostname, port: Number(parsed.port) });
@@ -77,6 +77,22 @@ function connectCdp(wsUrl) {
     let recvBuf = Buffer.alloc(0);
     let nextId = 1;
     const pending = new Map();
+    let failure = null;
+
+    // Settles the connection attempt and every pending command exactly once.
+    const fail = (error) => {
+      if (failure) return;
+      failure = error;
+      clearTimeout(connectTimer);
+      reject(error);
+      for (const { rej } of pending.values()) rej(error);
+      pending.clear();
+      socket.destroy();
+    };
+    const connectTimer = setTimeout(
+      () => fail(new Error(`CDP connection timed out after ${connectTimeoutMs} ms`)),
+      connectTimeoutMs
+    );
 
     const sendTextFrame = (text) => {
       const payload = Buffer.from(text, "utf8");
@@ -123,7 +139,7 @@ function connectCdp(wsUrl) {
         const payload = recvBuf.subarray(offset, offset + len);
         recvBuf = recvBuf.subarray(offset + len);
         if (opcode === 0x08) {
-          socket.end();
+          fail(new Error("CDP WebSocket closed by the browser"));
           return;
         }
         if (opcode === 0x09) {
@@ -132,7 +148,13 @@ function connectCdp(wsUrl) {
           continue;
         }
         if (opcode === 0x01) {
-          const msg = JSON.parse(payload.toString("utf8"));
+          let msg;
+          try {
+            msg = JSON.parse(payload.toString("utf8"));
+          } catch (error) {
+            fail(error);
+            return;
+          }
           if (msg.id && pending.has(msg.id)) {
             const { res, rej } = pending.get(msg.id);
             pending.delete(msg.id);
@@ -150,28 +172,42 @@ function connectCdp(wsUrl) {
         if (sep === -1) return;
         const headerStr = recvBuf.subarray(0, sep).toString("utf8");
         if (!headerStr.includes("101")) {
-          reject(new Error(`WebSocket upgrade failed: ${headerStr}`));
+          fail(new Error(`WebSocket upgrade failed: ${headerStr}`));
           return;
         }
         upgraded = true;
+        clearTimeout(connectTimer);
         recvBuf = recvBuf.subarray(sep + 4);
         resolve({
-          send(method, params = {}) {
+          send(method, params = {}, timeoutMs = commandTimeoutMs) {
             return new Promise((res, rej) => {
+              if (failure) {
+                rej(failure);
+                return;
+              }
               const id = nextId++;
-              pending.set(id, { res, rej });
+              const timer = setTimeout(() => {
+                pending.delete(id);
+                rej(new Error(`CDP ${method} timed out after ${timeoutMs} ms`));
+              }, timeoutMs);
+              pending.set(id, {
+                res: (value) => { clearTimeout(timer); res(value); },
+                rej: (error) => { clearTimeout(timer); rej(error); }
+              });
               sendTextFrame(JSON.stringify({ id, method, params }));
             });
           },
           close() {
-            socket.end();
+            fail(new Error("CDP connection closed by the test"));
           }
         });
       }
       parseFrames();
     });
 
-    socket.on("error", reject);
+    socket.on("error", fail);
+    socket.on("end", () => fail(new Error("CDP socket ended")));
+    socket.on("close", () => fail(new Error("CDP socket closed")));
     socket.on("connect", () => {
       socket.write(
         `GET ${parsed.pathname}${parsed.search} HTTP/1.1\r\n` +
@@ -185,12 +221,13 @@ function connectCdp(wsUrl) {
   });
 }
 
-function httpGetJson(url) {
+function httpGetJson(url, timeoutMs = 2000) {
   return new Promise((resolve, reject) => {
     http
-      .get(url, (res) => {
+      .get(url, { signal: AbortSignal.timeout(timeoutMs) }, (res) => {
         let data = "";
         res.on("data", (c) => (data += c));
+        res.on("error", reject);
         res.on("end", () => {
           try {
             resolve(JSON.parse(data));
@@ -255,7 +292,18 @@ ${appJs}
   return html.replace('<script type="module" src="./app.js"></script>', () => inlined);
 }
 
-async function launchBrowserPage(targetUrl, fallbackHtml = null) {
+// A failed launch happens before the caller's try block, so release its server here.
+async function closeServerOnFailure(launch, srv, staged) {
+  try {
+    return await launch;
+  } catch (error) {
+    await srv.close();
+    fs.rmSync(staged.workDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+async function launchBrowserPage(targetUrl, fallbackHtml = null, { launchTimeoutMs = 15000 } = {}) {
   const chromium = findChromium();
   assert.ok(chromium, "Headless Chromium binary is required for Phase 5G.2.5.1 browser tests.");
   const debugPort = await getFreePort();
@@ -267,6 +315,8 @@ async function launchBrowserPage(targetUrl, fallbackHtml = null) {
       "--no-sandbox",
       "--disable-gpu",
       "--disable-dev-shm-usage",
+      "--use-mock-keychain",
+      "--no-proxy-server",
       `--remote-debugging-port=${debugPort}`,
       `--user-data-dir=${userDataDir}`,
       "about:blank"
@@ -274,40 +324,60 @@ async function launchBrowserPage(targetUrl, fallbackHtml = null) {
     { stdio: "ignore" }
   );
 
-  let wsUrl = null;
-  for (let i = 0; i < 60; i += 1) {
-    try {
-      const targets = await httpGetJson(`http://127.0.0.1:${debugPort}/json/list`);
-      const pageTarget = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-      if (pageTarget) {
-        wsUrl = pageTarget.webSocketDebuggerUrl;
-        break;
+  let cdp = null;
+  const exited = new Promise((resolve) => {
+    proc.once("exit", resolve);
+    proc.once("error", resolve);
+  });
+  const killOnExit = () => proc.kill("SIGKILL");
+  process.once("exit", killOnExit);
+
+  async function close() {
+    cdp?.close();
+    proc.kill("SIGKILL");
+    let timer;
+    await Promise.race([exited, new Promise((resolve) => { timer = setTimeout(resolve, 5000); })]);
+    clearTimeout(timer);
+    process.removeListener("exit", killOnExit);
+    try { fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* ignore */ }
+  }
+
+  try {
+    let wsUrl = null;
+    const deadline = Date.now() + launchTimeoutMs;
+    while (!wsUrl && Date.now() < deadline && proc.exitCode === null && proc.signalCode === null) {
+      try {
+        const targets = await httpGetJson(`http://127.0.0.1:${debugPort}/json/list`);
+        wsUrl = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl)?.webSocketDebuggerUrl ?? null;
+      } catch {
+        // retry
       }
-    } catch {
-      // retry
+      if (!wsUrl) await new Promise((r) => setTimeout(r, 150));
     }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  assert.ok(wsUrl, "Failed to obtain Chromium CDP WebSocket URL");
+    assert.ok(wsUrl, "Failed to obtain Chromium CDP WebSocket URL");
 
-  const cdp = await connectCdp(wsUrl);
-  await cdp.send("Page.enable");
-  await cdp.send("Runtime.enable");
-  const nav = await cdp.send("Page.navigate", { url: targetUrl });
-  if (fallbackHtml && nav?.errorText && nav.errorText.includes("ERR_BLOCKED_BY_ADMINISTRATOR")) {
-    const ft = await cdp.send("Page.getFrameTree");
-    await cdp.send("Page.setDocumentContent", {
-      frameId: ft.frameTree.frame.id,
-      html: fallbackHtml
-    });
+    cdp = await connectCdp(wsUrl);
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    const nav = await cdp.send("Page.navigate", { url: targetUrl });
+    if (fallbackHtml && nav?.errorText && nav.errorText.includes("ERR_BLOCKED_BY_ADMINISTRATOR")) {
+      const ft = await cdp.send("Page.getFrameTree");
+      await cdp.send("Page.setDocumentContent", {
+        frameId: ft.frameTree.frame.id,
+        html: fallbackHtml
+      });
+    }
+  } catch (error) {
+    await close();
+    throw error;
   }
 
-  async function evalJs(expression) {
+  async function evalJs(expression, timeoutMs) {
     const out = await cdp.send("Runtime.evaluate", {
       expression,
       awaitPromise: true,
       returnByValue: true
-    });
+    }, timeoutMs);
     if (out.exceptionDetails) {
       throw new Error(`Browser JS exception: ${JSON.stringify(out.exceptionDetails)}`);
     }
@@ -317,25 +387,11 @@ async function launchBrowserPage(targetUrl, fallbackHtml = null) {
   async function waitFor(predicateExpr, timeoutMs = 8000) {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
-      const ok = await evalJs(predicateExpr);
+      const ok = await evalJs(predicateExpr, Math.max(1000, timeoutMs - (Date.now() - start)));
       if (ok) return true;
       await new Promise((r) => setTimeout(r, 100));
     }
     throw new Error(`Timed out waiting for: ${predicateExpr}`);
-  }
-
-  async function close() {
-    try {
-      cdp.close();
-    } catch {
-      // ignore
-    }
-    try {
-      proc.kill("SIGKILL");
-    } catch {
-      // ignore
-    }
-    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 
   return { cdp, evalJs, waitFor, close };
@@ -396,7 +452,7 @@ test("P5G251-SCIENCE-02: Standalone Workbench updates both queryExplanationText 
   const staged = await stageSadeResearchConsole();
   const port = await getFreePort();
   const srv = await startSadeResearchServer({ staged, port });
-  const browser = await launchBrowserPage(`${srv.url}workbench/index.html`, buildSelfContainedWorkbenchHtml(staged.publicDir, { researchMode: false }));
+  const browser = await closeServerOnFailure(launchBrowserPage(`${srv.url}workbench/index.html`, buildSelfContainedWorkbenchHtml(staged.publicDir, { researchMode: false })), srv, staged);
   try {
     await browser.waitFor(`Boolean(window.__SADE_WORKBENCH_READY__ === true && document.body?.dataset?.workbenchReady === "1")`);
 
@@ -499,7 +555,7 @@ test("P5G251-SCIENCE-03: Workbench ?researchMode=1 updates both queryExplanation
   const staged = await stageSadeResearchConsole();
   const port = await getFreePort();
   const srv = await startSadeResearchServer({ staged, port });
-  const browser = await launchBrowserPage(`${srv.url}workbench/index.html?researchMode=1&protocol=1.1.0`, buildSelfContainedWorkbenchHtml(staged.publicDir, { researchMode: true }));
+  const browser = await closeServerOnFailure(launchBrowserPage(`${srv.url}workbench/index.html?researchMode=1&protocol=1.1.0`, buildSelfContainedWorkbenchHtml(staged.publicDir, { researchMode: true })), srv, staged);
   try {
     await browser.waitFor(`Boolean(window.__SADE_WORKBENCH_READY__ === true && window.__SADE_WORKBENCH_RESEARCH__)`);
     const res = await browser.evalJs(`(() => {
@@ -785,7 +841,7 @@ test("P5G251-STORAGE-01: Browser never displays success alert when persistStore 
   const staged = await stageSadeResearchConsole();
   const port = await getFreePort();
   const srv = await startSadeResearchServer({ staged, port });
-  const browser = await launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir));
+  const browser = await closeServerOnFailure(launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir)), srv, staged);
   try {
     await browser.waitFor(`Boolean(window.__SADE_RESEARCH_CONSOLE__)`);
 
@@ -844,7 +900,7 @@ test("P5G251-STORAGE-02: Concurrent tab higher storageRevision blocks overwrite 
   const staged = await stageSadeResearchConsole();
   const port = await getFreePort();
   const srv = await startSadeResearchServer({ staged, port });
-  const browser = await launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir));
+  const browser = await closeServerOnFailure(launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir)), srv, staged);
   try {
     await browser.waitFor(`Boolean(window.__SADE_RESEARCH_CONSOLE__)`);
 
@@ -972,7 +1028,7 @@ test("P5G251-REPORT-03: 100% CLI <-> Browser verdict and accounting parity on co
   const staged = await stageSadeResearchConsole();
   const port = await getFreePort();
   const srv = await startSadeResearchServer({ staged, port });
-  const browser = await launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir));
+  const browser = await closeServerOnFailure(launchBrowserPage(srv.url, buildSelfContainedConsoleHtml(staged.publicDir)), srv, staged);
   try {
     await browser.waitFor(`Boolean(window.__SADE_RESEARCH_CONSOLE__)`);
     const browserRes = await browser.evalJs(`(() => {

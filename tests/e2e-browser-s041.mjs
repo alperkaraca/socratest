@@ -3211,7 +3211,11 @@ async function runE2E() {
         const body = await Array.fromAsync(request);
         const result = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, {
           method: request.method, headers: request.headers, body: Buffer.concat(body)
-        }), { SOCRATEST_DB: learningDb });
+        }), {
+          SADE_RUNTIME_MODE: "full",
+          SADE_API_ORIGIN: `http://127.0.0.1:${feedbackServer.address().port}`,
+          SOCRATEST_DB: learningDb
+        });
         uploadStatuses.push(result.status);
         response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
         return;
@@ -3240,7 +3244,11 @@ async function runE2E() {
                   method: ev.request.method,
                   headers: ev.request.headers || {},
                   body: ev.request.postData || undefined
-                }), { SOCRATEST_DB: learningDb });
+                }), {
+                  SADE_RUNTIME_MODE: "full",
+                  SADE_API_ORIGIN: "https://socratest-feedback.local",
+                  SOCRATEST_DB: learningDb
+                });
                 uploadStatuses.push(result.status);
                 const bodyText = await result.text();
                 const responseHeaders = [...result.headers.entries()].map(([name, value]) => ({ name, value }));
